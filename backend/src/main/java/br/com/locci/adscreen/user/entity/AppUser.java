@@ -53,6 +53,17 @@ public class AppUser extends BaseAuditableEntity {
         return user;
     }
 
+    /** Hash que nenhuma senha satisfaz: a conta existe, mas não entra até ganhar uma senha. */
+    public static final String LOCKED_PASSWORD = "!";
+
+    public boolean isLocked() {
+        return LOCKED_PASSWORD.equals(passwordHash);
+    }
+
+    public void changePassword(final String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
     public boolean isSuperAdmin() {
         return globalRole == GlobalRole.SUPERADMIN;
     }

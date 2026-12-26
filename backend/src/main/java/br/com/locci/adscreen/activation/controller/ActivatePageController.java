@@ -52,9 +52,7 @@ public class ActivatePageController {
             return "activate/activate";
         }
 
-        ActivationSession session = activationSessionService
-                .findPendingByScreenId(screen.getId())
-                .orElseGet(() -> activationSessionService.createPending(screen.getId()));
+        ActivationSession session = activationSessionService.createPending(screen.getId());
 
         String pairUrl = buildPairUrl(request, session.getToken());
         String qrCodeBase64 = qrCodeService.generateBase64Png(pairUrl, 320, 320);
@@ -70,7 +68,7 @@ public class ActivatePageController {
 
     @GetMapping("/activate/status")
     public ResponseEntity<ActivationStatusResponse> status(@RequestParam("token") String token) {
-        ActivationSession session = activationSessionService.findByToken(token);
+        ActivationSession session = activationSessionService.findByTokenExpiringIfNeeded(token);
         return ResponseEntity.ok(new ActivationStatusResponse(session.getStatus().name()));
     }
 
