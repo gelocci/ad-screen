@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TV — ad-screen</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1 th:text="${screen.name}"></h1>
+      <p th:text="'TV de ' + ${screen.organization.name}"></p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <h2>Programação</h2>
+    <p th:if="${#lists.isEmpty(playlist)}" class="empty">
+      Nada passando. Abra um <a th:href="@{/admin/ads}">anúncio</a> e coloque nesta TV.
+    </p>
+    <ol class="playlist">
+      <li th:each="p, it : ${playlist}" th:classappend="${!p.enabled} ? 'is-off'"
+          th:with="url=@{/admin/screens/{s}/placements/{p}(s=${screen.id},p=${p.id})}">
+        <div class="ad-preview"
+             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=${p.ad.imageVersion != null ? '/admin/ads/' + p.ad.id + '/image?v=' + p.ad.imageVersion : null}"></div>
+        <span class="playlist-name">
+          <strong th:text="${p.ad.title}"></strong>
+          <span class="text-muted" th:if="${p.thirdParty}" th:text="'Anúncio de ' + ${p.ad.organization.name}"></span>
+          <span class="text-muted" th:unless="${canEdit}" th:text="${p.durationSeconds} + ' segundos'"></span>
+        </span>
+        <form method="post" th:action="${url}" th:if="${canEdit}" class="playlist-actions">
+          <label>Segundos
+            <input type="number" name="seconds" min="4" max="60" required th:value="${p.durationSeconds}"/>
+          </label>
+          <button class="btn btn-sm btn-secondary" name="action" value="duration">Salvar tempo</button>
+          <button class="btn btn-sm btn-secondary" name="action" value="up" th:disabled="${it.first}">Subir</button>
+          <button class="btn btn-sm btn-secondary" name="action" value="toggle"
+                  th:text="${p.enabled} ? 'Pausar' : 'Voltar a passar'"></button>
+          <button class="btn btn-sm btn-secondary" name="action" value="remove">Retirar</button>
+        </form>
+      </li>
+    </ol>
+
+    <form th:if="${venueManager}" class="admin-form" method="post"
+          th:action="@{/admin/screens/{s}(s=${screen.id})}">
+      <h2>Sobre esta TV</h2>
+      <div class="form-group">
+        <label for="name">Nome</label>
+        <input id="name" name="name" maxlength="60" required th:value="${screen.name}"/>
+      </div>
+      <label class="check">
+        <input type="checkbox" name="acceptsThirdParty" value="true" th:checked="${screen.acceptsThirdParty}"/>
+        Aceitar pedidos de anunciantes de fora
+      </label>
+      <p class="text-muted">
+        A TV aparece para outros anunciantes, e cada anúncio espera a sua aprovação.
+        Desligar isso não tira os que você já aprovou.
+      </p>
+      <div class="actions"><button class="btn btn-primary">Salvar</button></div>
+    </form>
+  </main>
+</div>
+<script th:src="@{/js/ad.js}"></script>
+</body>
+</html>

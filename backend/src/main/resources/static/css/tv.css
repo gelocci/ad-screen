@@ -1,0 +1,48 @@
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  background: #101a5c;
+  color: #fff;
+  font-family: Lexend, Arial, sans-serif;
+}
+#stage { position: absolute; top: 50%; left: 50%; }
+#stage .ad {
+  position: absolute;
+  top: -28.125em;
+  left: -50em;
+}
+.ad-enter { -webkit-animation: ad-enter .8s ease-out; animation: ad-enter .8s ease-out; }
+@-webkit-keyframes ad-enter { from { opacity: 0; } }
+@keyframes ad-enter { from { opacity: 0; } }
+
+.arches {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: auto;
+  background: url(/img/arches.svg) center / cover no-repeat;
+}
+.panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 36em;
+  max-width: 92%;
+  padding: 2em;
+  border-radius: 1.5em;
+  background: #101a5c;
+  font-size: 16px;
+  font-size: calc(10px + .7vw);
+  text-align: center;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+}
+.panel h1 { margin: 0 0 .5em; font-size: 2em; line-height: 1.15; }
+.panel p { margin: .5em 0; line-height: 1.4; }
+.panel a { color: #ffd21a; }
+.panel .qr { width: 17em; max-width: 100%; margin: 1em 0; border-radius: 1em; background: #fff; }
+.panel-logo { margin-bottom: 1.2em; font-weight: 700; }
+.panel-logo img { height: 2em; margin-right: .3em; vertical-align: middle; }

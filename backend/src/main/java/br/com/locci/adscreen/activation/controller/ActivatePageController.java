@@ -47,9 +47,7 @@ public class ActivatePageController {
         Screen screen = resolveOrCreateScreen(request, response);
 
         if (screen.getOrganization() != null) {
-            model.addAttribute("status", "ACTIVE");
-            model.addAttribute("screenName", screen.getName());
-            return "activate/activate";
+            return "redirect:/tv";
         }
 
         ActivationSession session = activationSessionService.createPending(screen.getId());

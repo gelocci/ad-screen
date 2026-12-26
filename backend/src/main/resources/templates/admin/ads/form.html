@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Anúncio — ad-screen</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('ads')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1 th:text="${ad == null} ? 'Novo anúncio' : ${ad.title}"></h1>
+      <p th:if="${ad != null}" th:text="'De ' + ${ad.organization.name}"></p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <div class="ad-editor">
+      <form id="ad-form" class="admin-form" method="post" enctype="multipart/form-data"
+            th:action="${ad == null} ? @{/admin/ads} : @{/admin/ads/{id}(id=${ad?.id})}">
+        <fieldset th:disabled="${!canEdit}">
+          <div class="form-group" th:if="${ad == null and #lists.size(organizations) > 1}">
+            <label for="organizationId">Cliente</label>
+            <select id="organizationId" name="organizationId" required>
+              <option value="">Selecione...</option>
+              <option th:each="org : ${organizations}" th:value="${org.id}" th:text="${org.name}"></option>
+            </select>
+          </div>
+          <input type="hidden" name="organizationId" th:if="${ad == null and #lists.size(organizations) == 1}"
+                 th:value="${organizations[0].id}"/>
+          <div class="form-group">
+            <label for="title">Título</label>
+            <input id="title" name="title" maxlength="60" required th:value="${ad?.title}"/>
+          </div>
+          <div class="form-group">
+            <label for="subtitle">Texto de apoio</label>
+            <input id="subtitle" name="subtitle" maxlength="90" th:value="${ad?.subtitle}"/>
+          </div>
+          <div class="form-group">
+            <label for="badge">Destaque, como preço ou desconto</label>
+            <input id="badge" name="badge" maxlength="24" th:value="${ad?.badge}"/>
+          </div>
+          <div class="form-group" role="radiogroup" aria-labelledby="color-label">
+            <label id="color-label">Cor</label>
+            <div class="swatches">
+              <label th:each="c, it : ${colors}" th:title="${c.label}">
+                <input type="radio" name="color" th:value="${c}" th:aria-label="${c.label}"
+                       th:data-background="${c.background}" th:data-ink="${c.ink}"
+                       th:checked="${ad == null ? it.first : ad.color == c}"/>
+                <span th:style="'background:' + ${c.background}"></span>
+              </label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="image">Foto (JPG ou PNG, até 5 MB)</label>
+            <input id="image" name="image" type="file" accept="image/jpeg,image/png"/>
+          </div>
+          <label class="check" th:if="${ad?.imageVersion != null}">
+            <input id="removeImage" type="checkbox" name="removeImage" value="true"/> Tirar a foto atual
+          </label>
+          <p class="text-muted" th:if="${ad != null}">
+            Ao salvar uma mudança, as TVs de outros locais precisam aprovar o anúncio de novo.
+          </p>
+          <div class="actions" th:if="${canEdit}">
+            <button class="btn btn-primary" th:text="${ad == null} ? 'Criar anúncio' : 'Salvar'"></button>
+            <a class="btn btn-secondary" th:href="@{/admin/ads}">Voltar</a>
+          </div>
+        </fieldset>
+      </form>
+
+      <section>
+        <h2>Como fica na TV</h2>
+        <div id="live" class="ad-preview"
+             th:data-saved-image="${ad?.imageVersion != null ? '/admin/ads/' + ad.id + '/image?v=' + ad.imageVersion : null}"></div>
+
+        <th:block th:if="${ad != null}">
+          <h2>TVs</h2>
+          <p class="text-muted" th:if="${#lists.isEmpty(placements)}">Este anúncio ainda não está em nenhuma TV.</p>
+          <ul class="places">
+            <li th:each="p : ${placements}">
+              <span>
+                <strong th:text="${p.screen.name}"></strong>
+                <span class="text-muted" th:text="${p.screen.organization?.name}"></span>
+              </span>
+              <span class="badge" th:classappend="${p.status.cssClass}" th:text="${p.status.label}"></span>
+              <form method="post" th:if="${canEdit}"
+                    th:action="@{/admin/ads/{a}/placements/{p}/delete(a=${ad.id},p=${p.id})}">
+                <button class="btn btn-sm btn-secondary">Retirar</button>
+              </form>
+            </li>
+          </ul>
+
+          <form class="inline-form" method="post" th:action="@{/admin/ads/{a}/placements(a=${ad.id})}"
+                th:if="${canEdit and !#lists.isEmpty(availableScreens)}">
+            <label>TV
+              <select name="screenId" required>
+                <option th:each="s : ${availableScreens}" th:value="${s.id}"
+                        th:text="${s.organization.name + ' · ' + s.name}"></option>
+              </select>
+            </label>
+            <label>Segundos
+              <input type="number" name="seconds" min="4" max="60" value="10" required/>
+            </label>
+            <button class="btn btn-primary">Colocar na TV</button>
+          </form>
+          <p class="text-muted" th:if="${canEdit and #lists.isEmpty(availableScreens)}">
+            Não há outra TV disponível para este anúncio.
+          </p>
+
+          <form method="post" th:if="${canEdit}" th:action="@{/admin/ads/{a}/delete(a=${ad.id})}"
+                onsubmit="return confirm('Excluir este anúncio e tirá-lo de todas as TVs?')">
+            <button class="btn btn-sm btn-secondary">Excluir anúncio</button>
+          </form>
+        </th:block>
+      </section>
+    </div>
+  </main>
+</div>
+<script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/ad-form.js}"></script>
+</body>
+</html>

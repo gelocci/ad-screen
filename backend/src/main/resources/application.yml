@@ -16,11 +16,21 @@ spring:
       hibernate:
         format_sql: true
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   thymeleaf:
     cache: false
 
   flyway:
     enabled: true
+
+server:
+  tomcat:
+    # deixa o Tomcat ler o envio grande demais até o fim, para mostrar o aviso em vez de cortar a conexão
+    max-swallow-size: 30MB
 
 management:
   endpoints:

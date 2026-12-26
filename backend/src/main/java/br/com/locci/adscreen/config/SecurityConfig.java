@@ -44,11 +44,13 @@ public class SecurityConfig {
                     "/auth/login",
                     "/activate",
                     "/activate/status",
+                    "/tv/**",
                     "/login",
                     "/error",
                     "/css/**",
                     "/js/**",
                     "/img/**",
+                    "/fonts/**",
                     "/actuator/health",
                     "/actuator/info",
                     "/register"

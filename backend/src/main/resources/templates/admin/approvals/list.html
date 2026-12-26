@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Aprovações — ad-screen</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('approvals')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1>Aprovações</h1>
+      <p>Anúncios de fora que pediram para passar nas suas TVs. Só entram no ar depois do seu sim.</p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <p th:if="${#lists.isEmpty(pending)}" class="empty">Nada esperando aprovação.</p>
+    <div class="ad-grid">
+      <article class="ad-card" th:each="p : ${pending}">
+        <div class="ad-preview"
+             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=${p.ad.imageVersion != null ? '/admin/ads/' + p.ad.id + '/image?v=' + p.ad.imageVersion : null}"></div>
+        <strong th:text="${p.ad.title}"></strong>
+        <span class="text-muted"
+              th:text="${p.ad.organization.name + ' quer passar em ' + p.screen.name + ', ' + p.durationSeconds + ' segundos por vez'}"></span>
+        <form method="post" class="decision" th:action="@{/admin/approvals/{id}(id=${p.id})}">
+          <input type="hidden" name="seen" th:value="${p.ad.updatedAt}"/>
+          <button class="btn btn-approve" name="approve" value="true">Aprovar</button>
+          <button class="btn btn-secondary" name="approve" value="false">Recusar</button>
+        </form>
+      </article>
+    </div>
+  </main>
+</div>
+<script th:src="@{/js/ad.js}"></script>
+</body>
+</html>
