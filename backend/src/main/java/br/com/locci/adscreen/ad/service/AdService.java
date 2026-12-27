@@ -63,6 +63,7 @@ public class AdService {
         boolean priced = draft.format() == AdFormat.PRICE || draft.format() == AdFormat.FLASH;
         target.update(draft.format(), draft.title(), draft.subtitle(), draft.badge(), draft.color(),
                 priced ? Money.parse(draft.price()) : null);
+        target.changeTransition(draft.transition());
         switch (draft.format()) {
             case FLASH -> target.updateFlash(Money.parse(draft.details().oldPrice()), draft.details().endsAt());
             case QR -> target.updateLink(draft.details().link());

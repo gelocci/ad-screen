@@ -23,7 +23,7 @@
     const pair = [samples[turn % 2], samples[(turn + 1) % 2]];
     turn++;
     const el = scale(Ad.slide(field('layout').value === 'DOUBLE' ? pair : pair.slice(0, 1), live(), hasColumn(), hasFooter()));
-    if (box.querySelector('.ad-slide')) el.className += ' ' + field('transition').selectedOptions[0].dataset.css;
+    if (box.querySelector('.ad-slide')) el.className += ' ' + (field('transition').selectedOptions[0].dataset.css || Ad.varied(turn));
     box.prepend(el);
     // o novo entra por cima do anterior, e os dois ficam atrás da coluna e do rodapé
     const old = [...box.querySelectorAll('.ad-slide')].slice(1);

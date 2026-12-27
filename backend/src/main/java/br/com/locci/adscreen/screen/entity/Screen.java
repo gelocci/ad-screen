@@ -38,6 +38,10 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "transition", nullable = false, length = 20)
     private Transition transition;
 
+    /** Ligado, a TV muda de transição a cada anúncio, e transition não vale. */
+    @Column(name = "vary_transition", nullable = false)
+    private boolean varyTransition;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "footer", nullable = false, length = 20)
     private ScreenFooter footer;
@@ -87,7 +91,7 @@ public class Screen extends BaseAuditableEntity {
         screen.name = name;
         screen.description = description;
         screen.status = ScreenStatus.PENDING;
-        screen.transition = Transition.FADE;
+        screen.changeTransition(null);
         screen.footer = ScreenFooter.NONE;
         screen.layout = ScreenLayout.SINGLE;
         return screen;
@@ -106,7 +110,7 @@ public class Screen extends BaseAuditableEntity {
         this.organization = null;
         this.status = ScreenStatus.PENDING;
         this.acceptsThirdParty = false;
-        this.transition = Transition.FADE;
+        changeTransition(null);
         this.layout = ScreenLayout.SINGLE;
         this.columnText = null;
         this.columnLink = null;
@@ -160,7 +164,12 @@ public class Screen extends BaseAuditableEntity {
     public void configure(final String name, final boolean acceptsThirdParty, final Transition transition) {
         rename(name);
         this.acceptsThirdParty = acceptsThirdParty;
-        this.transition = transition;
+        changeTransition(transition);
+    }
+
+    private void changeTransition(final Transition transition) {
+        this.varyTransition = transition == null;
+        this.transition = transition == null ? Transition.FADE : transition;
     }
 
     public void changeCity(final String city) {
@@ -233,8 +242,9 @@ public class Screen extends BaseAuditableEntity {
         return city;
     }
 
+    /** Nula quando a TV varia. */
     public Transition getTransition() {
-        return transition;
+        return varyTransition ? null : transition;
     }
 
     public boolean isAcceptsThirdParty() {

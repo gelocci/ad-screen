@@ -56,7 +56,7 @@ public class AdminPlaylistController {
     @PostMapping
     public String configure(@PathVariable UUID screenId, @RequestParam String name,
                             @RequestParam(defaultValue = "false") boolean acceptsThirdParty,
-                            @RequestParam Transition transition,
+                            @RequestParam(required = false) Transition transition,
                             @RequestParam(defaultValue = "NONE") ScreenFooter footer,
                             @RequestParam(required = false) String city,
                             @RequestParam(defaultValue = "SINGLE") ScreenLayout layout,

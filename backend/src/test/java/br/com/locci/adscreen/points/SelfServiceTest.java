@@ -216,14 +216,14 @@ class SelfServiceTest {
         UUID banner = adService.create(org, AdDraft.image("Banner", AdColor.BLUE, png.toByteArray())).getId();
         assertThrows(IllegalArgumentException.class,
                 () -> adService.update(banner,
-                        new AdDraft(AdFormat.IMAGE, "Banner", null, null, AdColor.BLUE, null, List.of(), null, true, AdDraft.Details.NONE)));
+                        new AdDraft(AdFormat.IMAGE, "Banner", null, null, AdColor.BLUE, null, List.of(), null, true, null, AdDraft.Details.NONE)));
         adService.place(banner, tv.getId(), 10);
 
         mvc.perform(post("/admin/screens/{id}", tv.getId()).with(dono())
                 .param("name", "TV da vitrine").param("transition", "ARCHES")).andExpect(status().isFound());
         assertEquals(Transition.ARCHES, screenService.findById(tv.getId()).getTransition());
         mvc.perform(get("/tv/playlist").cookie(new Cookie("screenId", tv.getId().toString())))
-                .andExpect(jsonPath("$.transition").value("ad-enter-arches"))
+                .andExpect(jsonPath("$.slides[0].transition").value("ad-enter-arches"))
                 .andExpect(jsonPath("$.slides[0].fullScreen").value(true));
         for (String url : new String[]{"/admin", "/admin/points", "/admin/ads/" + banner, "/admin/screens/" + tv.getId()}) {
             mvc.perform(get(url).with(dono())).andExpect(status().isOk());

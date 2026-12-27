@@ -182,6 +182,12 @@
     showScreens();
   }
 
+  // refresh já redesenhou a prévia, no evento input
+  form.transition.addEventListener('change', () => {
+    const css = form.transition.selectedOptions[0].dataset.css;
+    if (css) live.firstElementChild.classList.add(css);
+  });
+
   form.addEventListener('input', refresh);
   window.addEventListener('resize', refresh);
   refresh();

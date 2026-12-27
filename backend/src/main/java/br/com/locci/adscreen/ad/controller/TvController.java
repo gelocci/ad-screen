@@ -10,6 +10,7 @@ import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.entity.Wall;
 import br.com.locci.adscreen.screen.entity.WallShape;
 import br.com.locci.adscreen.screen.service.ScreenService;
@@ -60,11 +61,14 @@ public class TvController {
         this.adService = adService;
     }
 
-    /** O anúncio e quantos segundos ele fica. */
-    public record Slide(@JsonUnwrapped AdView ad, int seconds) {
+    /** O anúncio, quantos segundos ele fica e como ele entra: transition é nula quando a TV varia. */
+    public record Slide(@JsonUnwrapped AdView ad, int seconds, String transition) {
 
         static Slide of(AdPlacement placement) {
-            return new Slide(AdView.of(placement.getAd(), "/tv/ads"), placement.getDurationSeconds());
+            Transition own = placement.getAd().getTransition();
+            Transition transition = own != null ? own : placement.getScreen().getTransition();
+            return new Slide(AdView.of(placement.getAd(), "/tv/ads"), placement.getDurationSeconds(),
+                    transition == null ? null : transition.getCssClass());
         }
     }
 
@@ -102,7 +106,7 @@ public class TvController {
     }
 
     /** columns: quantos anúncios aparecem lado a lado. wall: nulo quando a TV passa sozinha. */
-    public record Playlist(String transition, int columns, WallTile wall, List<Slide> slides) {
+    public record Playlist(int columns, WallTile wall, List<Slide> slides) {
     }
 
     @GetMapping
@@ -150,7 +154,7 @@ public class TvController {
 
     private Playlist playlist(Screen own) {
         Screen screen = wallService.leadOf(own);
-        return new Playlist(screen.getTransition().getCssClass(), screen.getLayout() == ScreenLayout.DOUBLE ? 2 : 1,
+        return new Playlist(screen.getLayout() == ScreenLayout.DOUBLE ? 2 : 1,
                 WallTile.of(own), slides(screen));
     }
 

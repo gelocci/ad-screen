@@ -13,7 +13,8 @@
   var playlist = [];
   var columns = 1;
   var signature = '';
-  var transition = '';
+  var entered = 0; // quantas trocas esta TV já variou
+  var entrance = ''; // a última transição usada
   var index = 0; // o próximo a entrar
   var current = 0; // onde começou o slide atual
   var turn = 0; // cada troca invalida os temporizadores da anterior
@@ -169,7 +170,8 @@
     var total = 0;
     for (var i = 0; i < playlist.length; i++) total += playlist[i].seconds * 1000;
     if (!total && !Ad.isInfoTile(wall)) return rest();
-    var left = clock() % total;
+    var time = clock();
+    var left = time % total;
     var slot = 0;
     while (total && left >= playlist[slot].seconds * 1000) left -= playlist[slot++].seconds * 1000;
     if (total) timer = setTimeout(showTile, Math.ceil(playlist[slot].seconds * 1000 - left) + 1);
@@ -177,7 +179,7 @@
     if (!ad && !Ad.isInfoTile(wall)) return rest();
     // cada volta da programação mostra a notícia seguinte, a mesma em todas as TVs
     var list = ad && ad.format === 'NEWS' ? newsOf(ad) : [];
-    var news = list.length ? list[Math.floor(clock() / total) % list.length] : null;
+    var news = list.length ? list[Math.floor(time / total) % list.length] : null;
     var now = live();
     var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
     var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather, news && news.title]);
@@ -188,7 +190,9 @@
     drawn.photos = missing;
     idle.style.display = 'none';
     var old = stage.lastChild;
-    var el = Ad.tile(ad && only(ad, photos, news), now, wall, entering && old ? transition : '');
+    // quantas trocas já houve desde sempre: o mesmo número, e a mesma transição, em todas as TVs do painel
+    var enter = ad && (ad.transition || Ad.varied(Math.floor(time / total) * playlist.length + slot));
+    var el = Ad.tile(ad && only(ad, photos, news), now, wall, entering && old ? enter : '');
     stage.appendChild(el);
     document.body.style.backgroundColor = ad ? ad.background : '';
     setTimeout(function () { if (old && old.parentNode) old.parentNode.removeChild(old); }, 900);
@@ -258,10 +262,16 @@
     showFixed();
     var old = stage.lastChild;
     var el = Ad.slide(ads, live(), !!(info && info.column), !!(info && info.footer));
-    el.className += ' ' + transition;
+    entrance = ads[0].transition || another();
+    el.className += ' ' + entrance;
     stage.appendChild(el);
     document.body.style.backgroundColor = ads[0].background;
     setTimeout(function () { if (old && old.parentNode) old.parentNode.removeChild(old); }, 900);
+  }
+
+  function another() {
+    if (Ad.varied(entered) === entrance) entered++; // um anúncio com transição própria acabou de usar esta
+    return Ad.varied(entered++);
   }
 
   // Coluna e rodapé, que não saem na troca de anúncio.
@@ -369,7 +379,6 @@
           playlist = data.slides;
           columns = data.columns;
           wall = data.wall;
-          transition = data.transition;
         } catch (e) {
           return;
         }

@@ -10,6 +10,7 @@ import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.screen.entity.Transition;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
@@ -190,6 +191,7 @@ public class AdminAdController {
         model.addAttribute("missingTopics", chosenTopics.stream()
                 .filter(id -> topics.stream().noneMatch(t -> t.id().equals(id))).toList());
         model.addAttribute("formats", AdFormat.values());
+        model.addAttribute("transitions", Transition.values());
         model.addAttribute("colors", AdColor.values());
     }
 }

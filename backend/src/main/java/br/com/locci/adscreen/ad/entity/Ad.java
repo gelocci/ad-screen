@@ -4,6 +4,7 @@ import br.com.locci.adscreen.qr.Links;
 import br.com.locci.adscreen.common.entity.BaseAuditableEntity;
 import br.com.locci.adscreen.organization.entity.Organization;
 
+import br.com.locci.adscreen.screen.entity.Transition;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
@@ -74,6 +75,11 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "topics", length = 600)
     private String topics;
 
+    /** Como este anúncio entra na tela. Nula segue a TV. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transition", length = 20)
+    private Transition transition;
+
     /** Sobe a cada alteração. Garante que updated_at mude também quando só um produto mudou. */
     @Column(name = "revision", nullable = false)
     private int revision;
@@ -129,6 +135,10 @@ public class Ad extends BaseAuditableEntity {
         }
         this.oldPriceCents = oldPriceCents;
         this.endsAt = endsAt;
+    }
+
+    public void changeTransition(Transition transition) {
+        this.transition = transition;
     }
 
     public void updateLink(String link) {
@@ -226,6 +236,7 @@ public class Ad extends BaseAuditableEntity {
     public Integer getPriceCents() { return priceCents; }
     public Integer getOldPriceCents() { return oldPriceCents; }
     public LocalDateTime getEndsAt() { return endsAt; }
+    public Transition getTransition() { return transition; }
     public String getLink() { return link; }
     public List<String> getTopics() { return topics == null ? List.of() : List.of(topics.split(",")); }
     public LocalDate getEventDate() { return eventDate; }

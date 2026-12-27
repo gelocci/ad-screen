@@ -358,6 +358,10 @@ var Ad = (function () {
     return el;
   }
 
+  // A transição de número n quando a TV varia: duas trocas seguidas nunca usam a mesma.
+  var VARIED = ['ad-enter-slide', 'ad-enter-arches', 'ad-enter-fade', 'ad-enter-curtain', 'ad-enter-zoom'];
+  function varied(n) { return VARIED[n % VARIED.length]; }
+
   function oneProduct(ad, position) {
     var item = ad.items[position % ad.items.length];
     return { format: 'SHOWCASE', title: ad.title, background: item.background, ink: item.ink, items: [item] };
@@ -523,7 +527,7 @@ var Ad = (function () {
   previews();
   window.addEventListener('resize', previews);
   return {
-    slide: slide, tile: tile, isInfoTile: isInfoTile, number: number, column: column, footer: footer, teaser: teaser, tick: tick, images: images,
+    slide: slide, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, column: column, footer: footer, teaser: teaser, tick: tick, images: images,
     preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();
