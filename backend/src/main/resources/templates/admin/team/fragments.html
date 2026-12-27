@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<body>
+<svg th:fragment="trash" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+
+<!--/* O link que acabou de ser gerado. Só aparece uma vez. */-->
+<section class="tv-box team-form team-link" role="status" th:fragment="newLink" th:if="${newLink != null}">
+  <h2 th:text="${newLink.title}"></h2>
+  <p th:text="${newLink.help}"></p>
+  <input readonly aria-label="Link" id="new-link" th:value="${newLink.url}"/>
+  <div class="dash-actions">
+    <button type="button" class="btn btn-primary" data-copy="new-link">Copiar link</button>
+    <a class="btn btn-secondary" target="_blank" rel="noopener noreferrer"
+       th:href="@{https://wa.me/(text=${newLink.message + newLink.url})}">Mandar pelo WhatsApp</a>
+  </div>
+</section>
+
+<!--/* Check boxes do que a pessoa pode. Quem marca só vê ligado o que também pode. */-->
+<fieldset class="perms" th:fragment="permissions">
+  <legend>O que a pessoa pode fazer</legend>
+  <div class="perm perm-one" th:each="c : ${choices}">
+    <label>
+      <input type="checkbox" name="permissions" th:value="${c}" th:checked="${access.can(c)}" th:disabled="${!own.can(c)}"/>
+      <span><strong th:text="${c.label}"></strong><th:block th:text="${c.description}"></th:block></span>
+    </label>
+    <div class="perm-limit" th:if="${c.name() == 'POINTS'}">
+      <label for="monthlyLimit">Pode gastar até, por mês</label>
+      <input id="monthlyLimit" name="monthlyLimit" inputmode="decimal" placeholder="100,00" autocomplete="off" th:value="${monthlyLimit}"/>
+      <span th:text="${own.administrator or own.monthlyLimitCents == null ? 'Em branco, não tem limite.' : 'O seu limite é o máximo que você pode dar.'}"></span>
+    </div>
+  </div>
+  <div class="perm" th:if="${own.administrator}">
+    <label>
+      <input type="checkbox" name="administrator" value="true" th:checked="${access.administrator}"/>
+      <span><strong>Administrador</strong>Pode tudo, sem limite de gasto, e escolhe outros administradores.</span>
+    </label>
+  </div>
+</fieldset>
+</body>
+</html>

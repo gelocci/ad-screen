@@ -45,6 +45,12 @@ grátis da Cloudflare não cobre esse segundo nível; quem tira o certificado é
 
 Para desligar: apague `ORGANIZATION_DOMAIN` de `deploy/.env` e rode o `up -d` acima; o painel volta para `/admin`.
 
+## Convite de usuário por e-mail
+
+Sem configurar nada, o painel mostra o link do convite para copiar ou mandar pelo WhatsApp. Para o AdScreen mandar
+sozinho, preencha em `deploy/.env` os dados do serviço de e-mail (SMTP com STARTTLS) e rode o `up -d` acima:
+`MAIL_HOST`, `MAIL_PORT` (587 se faltar), `MAIL_USER`, `MAIL_PASSWORD` e `MAIL_FROM` (o endereço que aparece como remetente).
+
 ## Endereços
 
 | | |

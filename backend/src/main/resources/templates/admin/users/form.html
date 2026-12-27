@@ -43,13 +43,8 @@
         </select>
       </div>
       <div class="form-group">
-        <label for="role">Papel na organização</label>
-        <select id="role" name="role" required>
-          <option th:each="r : ${roles}"
-                  th:value="${r}"
-                  th:text="${r}">
-          </option>
-        </select>
+        <label class="check"><input type="checkbox" name="administrator" value="true"/> Administrador da organização</label>
+        <span class="text-muted">Sem marcar, a pessoa cuida só dos anúncios. O administrador muda isso no painel dele.</span>
       </div>
       <div class="actions">
         <button type="submit" class="btn btn-primary">Salvar</button>

@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.ad.controller;
 
+import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.admin.service.AdminContextService;
@@ -50,7 +51,7 @@ public class AdminPlaylistController {
         model.addAttribute("screen", screenService.findById(screenId));
         model.addAttribute("weatherOn", weatherService.isOn());
         model.addAttribute("canEdit", context.canEdit(auth, organizationId));
-        model.addAttribute("venueManager", context.isVenueManager(auth, organizationId));
+        model.addAttribute("venueManager", context.can(auth, organizationId, Permission.SCREENS));
         model.addAttribute("layouts", ScreenLayout.values());
         model.addAttribute("footers", ScreenFooter.values());
         model.addAttribute("transitions", Transition.values());
@@ -69,7 +70,7 @@ public class AdminPlaylistController {
                             @RequestParam(required = false) String storeHours,
                             @RequestParam(required = false) String storeContact,
                             Authentication auth, RedirectAttributes flash) {
-        context.requireVenueManager(auth, organizationOf(screenId));
+        context.requireAny(auth, organizationOf(screenId), Permission.SCREENS);
         try {
             screenService.configure(screenId, new ScreenSettings(transition, layout,
                     columnText, columnLink, footer, ticker, storeHours, storeContact));

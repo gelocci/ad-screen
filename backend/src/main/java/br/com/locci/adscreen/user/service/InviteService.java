@@ -8,12 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,7 +22,6 @@ public class InviteService {
     // o BCrypt só considera os primeiros 72 bytes
     private static final int MAX_PASSWORD_BYTES = 72;
     private static final Duration VALIDITY = Duration.ofDays(7);
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final AppUserRepository appUserRepository;
     private final PasswordEncoder passwordEncoder;
@@ -49,10 +44,8 @@ public class InviteService {
         if (user.isSuperAdmin()) {
             throw new IllegalArgumentException("A senha de um administrador do AdScreen não é trocada por link.");
         }
-        byte[] bytes = new byte[24];
-        SECURE_RANDOM.nextBytes(bytes);
-        String token = HexFormat.of().formatHex(bytes);
-        user.invite(hash(token), Instant.now().plus(VALIDITY));
+        String token = LinkToken.create();
+        user.invite(LinkToken.hash(token), Instant.now().plus(VALIDITY));
         return token;
     }
 
@@ -61,28 +54,24 @@ public class InviteService {
         if (token == null || token.isBlank()) {
             return Optional.empty();
         }
-        return appUserRepository.findByInviteHash(hash(token)).filter(u -> u.isInviteValid(Instant.now()));
+        return appUserRepository.findByInviteHash(LinkToken.hash(token)).filter(u -> u.isInviteValid(Instant.now()));
     }
 
     public void accept(String token, String password) {
         AppUser user = find(token)
                 .orElseThrow(() -> new IllegalArgumentException("Este link venceu ou já foi usado. Peça outro."));
+        user.acceptInvite(encode(password));
+        refreshTokenService.revokeAll(user);
+    }
+
+    /** Confere e embaralha uma senha nova. */
+    public String encode(String password) {
         if (password == null || password.length() < MIN_PASSWORD) {
             throw new IllegalArgumentException("A senha precisa ter pelo menos " + MIN_PASSWORD + " caracteres.");
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
             throw new IllegalArgumentException("A senha é longa demais.");
         }
-        user.acceptInvite(passwordEncoder.encode(password));
-        refreshTokenService.revokeAll(user);
-    }
-
-    private static String hash(String token) {
-        try {
-            return HexFormat.of().formatHex(
-                    MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return passwordEncoder.encode(password);
     }
 }

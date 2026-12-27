@@ -173,4 +173,19 @@ class EnderecoDaOrganizacaoTest {
             assertTrue(slug.matches("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?"), slug);
         }
     }
+
+    @Test
+    void oConviteAbreNoEnderecoDaOrganizacao() throws Exception {
+        String email = UUID.randomUUID() + "@teste.example";
+        var convite = mvc.perform(post("/users").with(em(padaria)).with(como(bia)).param("name", "Davi")
+                .param("email", email).param("permissions", "ADS")).andExpect(redirectedUrl("/users")).andReturn();
+        String link = ((br.com.locci.adscreen.team.TeamController.NewLink) convite.getFlashMap().get("newLink")).url();
+        assertTrue(link.startsWith(url(padaria, "/invite/")), link);
+        String caminho = link.substring(link.indexOf("/invite/"));
+        mvc.perform(get(caminho).with(em(farmacia))).andExpect(content().string(containsString("não vale mais")));
+        mvc.perform(post(caminho).with(em(farmacia)).param("name", "Davi").param("password", "senha-do-davi")).andExpect(status().isOk());
+        mvc.perform(post(caminho).with(em(padaria)).param("name", "Davi").param("password", "senha-do-davi"))
+                .andExpect(redirectedUrl(url(padaria, "/")));
+        mvc.perform(get("/users").with(em(padaria)).with(user(email).roles("USER"))).andExpect(status().isOk());
+    }
 }

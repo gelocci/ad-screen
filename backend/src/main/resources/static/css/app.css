@@ -721,3 +721,41 @@ a.dash-more { text-decoration: none; text-align: center; }
   .ad-editor.is-free { grid-template-columns: minmax(0, 1fr); }
   .ad-editor.is-free > section { order: -1; }
 }
+
+/* ── Usuários ── */
+
+.team { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.team > li { display: grid; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; }
+.team-row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+.team-face { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 99px; font-size: 18px; font-weight: 700; }
+.team-face:not([class*=tv-color]) { background: #e5e7eb; }
+.team-who { flex: 1 1 200px; min-width: 0; font-size: 14px; line-height: 1.45; color: #5b6472; overflow-wrap: anywhere; }
+.team-who > * { display: block; }
+.team-who strong { font-size: 16px; color: #1f2937; }
+.team-can { display: flex; flex-wrap: wrap; gap: 6px; }
+.team-can .badge { padding: 6px 10px; }
+.team .badge-inactive { color: #374151; }
+.badge-admin { background: #eaf1ff; color: #083db0; }
+.badge-you { border: 1px solid #d1d5db; background: #fff; color: #374151; }
+.team-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.team-actions form { margin: 0; }
+.team-ask { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; padding: 12px 14px; border-radius: 10px; background: #fef2f2; color: #7f1d1d; font-size: 14px; line-height: 1.5; }
+.team-ask > span { flex: 1 1 240px; }
+.team-form { max-width: 760px; box-sizing: border-box; }
+.team-form > .tv-fields, .team-form > .perms, .team-link > input { justify-self: stretch; }
+.team-form > .tv-fields { align-items: start; }
+.team-form .form-group { margin: 0; }
+.team-form input:disabled { color: #5b6472; }
+.team-link { border-color: #a7f3d0; background: #ecfdf5; }
+.team-link > input { min-width: 0; padding: 12px 14px; border: 1px solid #a7f3d0; border-radius: 10px; font-size: 14px; }
+.perms legend { padding: 0 0 8px; font-weight: 700; font-size: 14px; }
+.perm { border-top: 1px solid #e5e7eb; }
+.perm > label { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; font-size: 14px; line-height: 1.5; color: #5b6472; cursor: pointer; }
+.perm > label input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: #0a4fe0; }
+.perm > label strong { display: block; font-size: 16px; color: #1f2937; }
+.perm > label:has(:disabled), .perms:has([name=administrator]:checked) .perm-one { opacity: .5; }
+.perm-limit { display: none; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 14px 36px; padding: 14px; border-radius: 10px; background: #f4f6f8; font-size: 14px; color: #5b6472; }
+.perm-limit label { font-weight: 700; color: #1f2937; }
+.perm-limit input { width: 130px; padding: 10px 12px; border: 1px solid #8a93a1; border-radius: 10px; font-size: 14px; }
+.perm:has([value=POINTS]:checked) .perm-limit { display: flex; }
+.perms:has([name=administrator]:checked) .perm-limit { display: none; }

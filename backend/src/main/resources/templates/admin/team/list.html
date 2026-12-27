@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Usuários — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('users')}"></aside>
+  <main class="admin-main dash">
+    <div th:replace="~{admin/fragments/sidebar :: orgSwitch}"></div>
+    <div class="admin-header header-with-action">
+      <div>
+        <h1>Usuários</h1>
+        <p th:text="${'Quem pode entrar no painel de ' + currentOrg.name}"></p>
+      </div>
+      <a class="btn btn-primary" th:if="${canInvite}" th:href="@{/admin/users/new}">Convidar pessoa</a>
+    </div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
+    <section th:replace="~{admin/team/fragments :: newLink}"></section>
+
+    <ul class="team">
+      <li th:each="p : ${people}">
+        <div class="team-row">
+          <span class="team-face" aria-hidden="true" th:classappend="${'tv-color-' + pStat.index % 6}"
+                th:text="${#strings.toUpperCase(#strings.substring(p.name, 0, 1))}"></span>
+          <div class="team-who"><strong th:text="${p.name}"></strong><span th:text="${p.email}"></span></div>
+          <div class="team-can">
+            <span class="badge" th:each="c : ${p.can}" th:classappend="${p.administrator ? 'badge-admin' : 'badge-inactive'}" th:text="${c}"></span>
+            <span class="badge badge-you" th:if="${p.self}">Você</span>
+          </div>
+          <div class="team-actions" th:if="${p.manageable}">
+            <a class="icon-button" th:href="@{/admin/users/{id}(id=${p.id})}" th:title="${'Editar ' + p.name}" th:aria-label="${'Editar ' + p.name}">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg></a>
+            <button type="button" class="icon-button icon-danger" th:unless="${p.self}" data-ask aria-expanded="false"
+                    th:aria-controls="${'ask-' + p.id}" th:title="${'Excluir ' + p.name}" th:aria-label="${'Excluir ' + p.name}">
+              <svg th:replace="~{admin/team/fragments :: trash}"></svg></button>
+          </div>
+        </div>
+        <form method="post" class="team-ask" hidden th:if="${p.manageable and !p.self}" th:id="${'ask-' + p.id}"
+              th:action="@{/admin/users/{id}/delete(id=${p.id})}">
+          <span><strong th:text="${'Excluir ' + p.name + '?'}"></strong> O acesso acaba na hora. Os anúncios da organização continuam no ar.</span>
+          <button type="button" class="btn btn-secondary" data-cancel>Cancelar</button>
+          <button class="btn btn-danger">Excluir</button>
+        </form>
+      </li>
+      <li th:each="w : ${waiting}" th:with="i=${w.invite}">
+        <div class="team-row">
+          <span class="team-face" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(i.name, 0, 1))}"></span>
+          <div class="team-who"><strong th:text="${i.name}"></strong><span th:text="${i.email}"></span>
+            <span th:unless="${i.expired}" th:text="${'O convite vale até ' + #temporals.format(i.expiresAt, 'dd/MM')}"></span></div>
+          <div class="team-can">
+            <span class="badge" th:each="c : ${w.can}" th:classappend="${w.administrator ? 'badge-admin' : 'badge-inactive'}" th:text="${c}"></span>
+            <span class="badge badge-pending" th:text="${i.expired ? 'Convite vencido' : 'Convite esperando'}"></span>
+          </div>
+          <div class="team-actions" th:if="${w.manageable}">
+            <form method="post" th:action="@{/admin/users/invites/{id}/resend(id=${i.id})}">
+              <button class="btn btn-secondary" th:aria-label="${'Enviar de novo o convite de ' + i.name}">Enviar de novo</button></form>
+            <button type="button" class="icon-button icon-danger" data-ask aria-expanded="false" th:aria-controls="${'ask-' + i.id}"
+                    th:title="${'Cancelar o convite de ' + i.name}" th:aria-label="${'Cancelar o convite de ' + i.name}">
+              <svg th:replace="~{admin/team/fragments :: trash}"></svg></button>
+          </div>
+        </div>
+        <form method="post" class="team-ask" hidden th:if="${w.manageable}" th:id="${'ask-' + i.id}"
+              th:action="@{/admin/users/invites/{id}/delete(id=${i.id})}">
+          <span><strong th:text="${'Cancelar o convite de ' + i.name + '?'}"></strong> O link para de funcionar.</span>
+          <button type="button" class="btn btn-secondary" data-cancel>Voltar</button>
+          <button class="btn btn-danger">Cancelar convite</button>
+        </form>
+      </li>
+    </ul>
+  </main>
+</div>
+<script th:src="@{/js/team.js}"></script>
+</body>
+</html>

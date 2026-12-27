@@ -19,7 +19,7 @@
         <p th:text="${currentOrg.name}"></p>
       </div>
       <div class="dash-actions">
-        <form method="post" th:if="${canEdit and !#lists.isEmpty(list.entries)}" th:action="@{/admin/screens/identify}">
+        <form method="post" th:if="${(canEdit or venueManager) and !#lists.isEmpty(list.entries)}" th:action="@{/admin/screens/identify}">
           <button class="btn btn-secondary">Identificar TVs</button>
         </form>
         <a class="btn btn-primary" th:if="${venueManager}" th:href="@{/admin/screens/new}">Ativar TV</a>
@@ -78,7 +78,7 @@
           <strong th:text="${#lists.isEmpty(list.entries) ? 'Ativar uma TV' : 'Ativar mais uma TV'}"></strong>
           <span th:text="${list.freePoints == 1 ? 'Você tem 1 ponto livre' : 'Você tem ' + list.freePoints + ' pontos livres'}"></span>
         </a>
-        <a class="dash-more" th:if="${venueManager and list.freePoints == 0}" th:href="@{/admin/points}">
+        <a class="dash-more" th:if="${canContract and list.freePoints == 0}" th:href="@{/admin/points}">
           <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <strong>Contratar mais um ponto</strong>

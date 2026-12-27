@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.admin.controller;
 
+import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.admin.service.DashboardService;
 import br.com.locci.adscreen.admin.service.DashboardService.Entry;
@@ -65,7 +66,7 @@ public class AdminScreenController {
         if (org == null) {
             return "redirect:/platform/screens";
         }
-        context.requireVenueManager(auth, org.getId());
+        context.requireAny(auth, org.getId(), Permission.SCREENS);
         model.addAttribute("list", dashboardService.screensOf(org));
         model.addAttribute("activateUrl", activateUrl());
         return "admin/screens/activate";
@@ -90,7 +91,7 @@ public class AdminScreenController {
                        @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime opensAt,
                        @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime closesAt,
                        Authentication auth, RedirectAttributes flash) {
-        context.requireVenueManager(auth, owned(screenId).getOrganization().getId());
+        context.requireAny(auth, owned(screenId).getOrganization().getId(), Permission.SCREENS);
         try {
             screenService.register(screenId, new ScreenRegistration(name, place, city, opensAt, closesAt));
             flash.addFlashAttribute("success", "TV salva.");
@@ -108,7 +109,7 @@ public class AdminScreenController {
             throw new AccessDeniedException("Só quem trabalha no local vê as TVs dele.");
         }
         Organization org = context.resolveCurrentOrg(auth, request, response);
-        context.requireEditor(auth, org.getId());
+        context.requireAny(auth, org.getId(), Permission.ADS, Permission.SCREENS);
         ScreenList list = dashboardService.screensOf(org);
         screenService.identify(list.entries().stream().map(Entry::screen).toList());
         flash.addFlashAttribute("identifying", true);
@@ -118,7 +119,9 @@ public class AdminScreenController {
     @PostMapping("/{screenId}/identify")
     public String identify(@PathVariable UUID screenId, Authentication auth, RedirectAttributes flash) {
         Screen screen = owned(screenId);
-        context.requireEditor(auth, screen.getOrganization().getId());
+        if (!context.isSuperAdmin(auth)) {
+            context.requireAny(auth, screen.getOrganization().getId(), Permission.ADS, Permission.SCREENS);
+        }
         screenService.identify(List.of(screen));
         flash.addFlashAttribute("identifying", true);
         return "redirect:/admin/screens/" + screenId;
@@ -130,7 +133,7 @@ public class AdminScreenController {
         UUID organizationId = owned(screenId).getOrganization().getId();
         boolean superAdmin = context.isSuperAdmin(auth);
         if (!superAdmin) {
-            context.requireVenueManager(auth, organizationId);
+            context.requireAny(auth, organizationId, Permission.SCREENS);
         }
         screenService.release(screenId);
         flash.addFlashAttribute("success", "TV desativada. Ela voltou a mostrar o QR code e a vaga está livre.");
@@ -142,7 +145,7 @@ public class AdminScreenController {
     public String delete(@PathVariable UUID screenId, Authentication auth, RedirectAttributes flash) {
         boolean superAdmin = context.isSuperAdmin(auth);
         if (!superAdmin) {
-            context.requireVenueManager(auth, owned(screenId).getOrganization().getId());
+            context.requireAny(auth, owned(screenId).getOrganization().getId(), Permission.SCREENS);
         }
         try {
             String name = screenService.findById(screenId).getName();
@@ -180,7 +183,8 @@ public class AdminScreenController {
 
     private void fillPermissions(Model model, Authentication auth, UUID organizationId) {
         model.addAttribute("canEdit", context.canEdit(auth, organizationId));
-        model.addAttribute("venueManager", context.isVenueManager(auth, organizationId));
+        model.addAttribute("canContract", context.can(auth, organizationId, Permission.POINTS));
+        model.addAttribute("venueManager", context.can(auth, organizationId, Permission.SCREENS));
     }
 
     private String activateUrl() {

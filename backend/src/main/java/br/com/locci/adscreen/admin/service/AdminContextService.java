@@ -4,7 +4,8 @@ import br.com.locci.adscreen.login.NoCompanyException;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import org.springframework.ui.Model;
 import org.springframework.security.access.AccessDeniedException;
-import br.com.locci.adscreen.user.entity.OrganizationUserRole;
+import br.com.locci.adscreen.user.entity.Access;
+import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.user.entity.AppUser;
 import br.com.locci.adscreen.user.service.AppUserService;
@@ -59,59 +60,43 @@ public class AdminContextService {
         return OrganizationAddress.currentId().map(organizationId::equals).orElse(true);
     }
 
-    private Optional<OrganizationUserRole> roleIn(Authentication authentication, UUID organizationId) {
+    /** O que a pessoa pode nesta organização. Vazio quando ela não é daqui ou está em outro endereço. */
+    public Optional<Access> accessIn(Authentication authentication, UUID organizationId) {
         return isHere(organizationId)
-                ? organizationAccessService.findRole(authentication.getName(), organizationId) : Optional.empty();
+                ? organizationAccessService.findAccess(authentication.getName(), organizationId) : Optional.empty();
     }
 
-    /**
-     * Superadmin concede qualquer papel. Na própria organização, OWNER concede qualquer papel
-     * e ADMIN concede todos menos OWNER. EDITOR e VIEWER não criam usuários.
-     */
-    public boolean canGrantRole(Authentication authentication, UUID organizationId, OrganizationUserRole role) {
-        if (isSuperAdmin(authentication)) return true;
-        return roleIn(authentication, organizationId)
-                .map(own -> own == OrganizationUserRole.OWNER
-                        || (own == OrganizationUserRole.ADMIN && role != OrganizationUserRole.OWNER))
-                .orElse(false);
+    public boolean can(Authentication authentication, UUID organizationId, Permission permission) {
+        return accessIn(authentication, organizationId).filter(a -> a.can(permission)).isPresent();
     }
 
-    /** Editar anúncios e a programação das TVs da organização. */
+    /** Basta uma das permissões. */
+    public void requireAny(Authentication authentication, UUID organizationId, Permission... permissions) {
+        if (Arrays.stream(permissions).noneMatch(p -> can(authentication, organizationId, p))) {
+            throw new AccessDeniedException("Peça a um administrador da organização para liberar isso para você.");
+        }
+    }
+
+    /** Editar anúncios e a programação das TVs da organização. O superadmin também pode. */
     public boolean canEdit(Authentication authentication, UUID organizationId) {
-        return isSuperAdmin(authentication) || hasRole(authentication, organizationId,
-                OrganizationUserRole.OWNER, OrganizationUserRole.ADMIN, OrganizationUserRole.EDITOR);
+        return isSuperAdmin(authentication) || can(authentication, organizationId, Permission.ADS);
     }
 
     public void requireEditor(Authentication authentication, UUID organizationId) {
-        if (!canEdit(authentication, organizationId)) {
-            throw new AccessDeniedException("Sem permissão nesta organização.");
-        }
+        if (!isSuperAdmin(authentication)) requireAny(authentication, organizationId, Permission.ADS);
     }
 
     /**
-     * Quem responde pelo local: aprova anúncios de fora e abre a TV para eles.
-     * O superadmin não entra aqui de propósito, porque a decisão é do dono do local.
+     * Aprova anúncios de fora. O superadmin não entra aqui de propósito, porque a decisão é do local.
      */
-    public boolean isVenueManager(Authentication authentication, UUID organizationId) {
-        return hasRole(authentication, organizationId, OrganizationUserRole.OWNER, OrganizationUserRole.ADMIN);
-    }
-
-    public void requireVenueManager(Authentication authentication, UUID organizationId) {
-        if (!isVenueManager(authentication, organizationId)) {
-            throw new AccessDeniedException("Só quem responde pelo local pode fazer isso.");
-        }
+    public boolean isAdministrator(Authentication authentication, UUID organizationId) {
+        return accessIn(authentication, organizationId).filter(Access::administrator).isPresent();
     }
 
     public void requireMember(Authentication authentication, UUID organizationId) {
-        if (!isSuperAdmin(authentication) && !hasRole(authentication, organizationId, OrganizationUserRole.values())) {
+        if (!isSuperAdmin(authentication) && accessIn(authentication, organizationId).isEmpty()) {
             throw new AccessDeniedException("Sem permissão nesta organização.");
         }
-    }
-
-    private boolean hasRole(Authentication authentication, UUID organizationId, OrganizationUserRole... roles) {
-        return roleIn(authentication, organizationId)
-                .filter(List.of(roles)::contains)
-                .isPresent();
     }
 
     /** Dados que o menu e o seletor de organização usam. Devolve null para superadmin, que vê tudo. */

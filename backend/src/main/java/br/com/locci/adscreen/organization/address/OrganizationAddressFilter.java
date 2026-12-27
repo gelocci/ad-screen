@@ -30,6 +30,9 @@ class OrganizationAddressFilter extends OncePerRequestFilter {
     /** Páginas que só existem no endereço principal. */
     private static final Pattern MAIN = under("login|register|invite|activate|pair|tv|contact|platform|landing|auth|oauth2|actuator");
 
+    /** O convite é aceito no endereço da organização, antes de a pessoa ter o painel. */
+    private static final Pattern INVITE = Pattern.compile("/invite/[^/;]+");
+
     private final OrganizationAddress address;
     private final OrganizationRepository organizations;
 
@@ -47,7 +50,8 @@ class OrganizationAddressFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        if (MAIN.matcher(path).matches()) {
+        boolean invite = INVITE.matcher(path).matches();
+        if (!invite && MAIN.matcher(path).matches()) {
             if (!"GET".equals(request.getMethod())) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
@@ -65,7 +69,7 @@ class OrganizationAddressFilter extends OncePerRequestFilter {
             return;
         }
         request.setAttribute(OrganizationAddress.CURRENT, organization.get().getId());
-        chain.doFilter(isUnderPanel(path) ? request : new PanelRequest(request), response);
+        chain.doFilter(invite || isUnderPanel(path) ? request : new PanelRequest(request), response);
     }
 
     private static Pattern under(String names) {

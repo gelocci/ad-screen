@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Editar usuário — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('users')}"></aside>
+  <main class="admin-main dash">
+    <div class="admin-header">
+      <a class="back" th:href="@{/admin/users}">Todos os usuários</a>
+      <h1 th:text="${person.name}"></h1>
+    </div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
+    <section th:replace="~{admin/team/fragments :: newLink}"></section>
+    <form method="post" class="tv-box team-form" th:action="@{/admin/users/{id}(id=${person.id})}">
+      <h2>Cadastro</h2>
+      <p>O e-mail é a conta com que a pessoa entra, por isso não muda aqui.</p>
+      <div class="tv-fields">
+        <div class="form-group">
+          <label for="name">Nome</label>
+          <input id="name" name="name" maxlength="100" autocomplete="off" required th:value="${person.name}" th:disabled="${!canRename}"/>
+          <span class="text-muted field-tip" th:unless="${canRename}">Esta pessoa também é de outra organização, então o nome não muda aqui.</span>
+        </div>
+        <div class="form-group">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" disabled th:value="${person.email}"/>
+        </div>
+      </div>
+      <th:block th:if="${canChangeAccess}">
+        <input type="hidden" name="withAccess" value="true"/>
+        <fieldset th:replace="~{admin/team/fragments :: permissions}"></fieldset>
+      </th:block>
+      <p th:unless="${canChangeAccess}">Só um administrador muda o que você pode fazer.</p>
+      <button class="btn btn-primary">Salvar</button>
+    </form>
+    <section class="tv-box team-form" th:if="${canLinkPassword}">
+      <h2>Esqueceu a senha?</h2>
+      <p>Gere um link e mande para a pessoa criar uma senha nova. Você não fica sabendo qual é.</p>
+      <form method="post" th:action="@{/admin/users/{id}/password-link(id=${person.id})}">
+        <button class="btn btn-secondary">Gerar link de senha</button>
+      </form>
+    </section>
+    <section class="tv-box team-form" th:unless="${self}">
+      <h2>Excluir</h2>
+      <p>O acesso acaba na hora. Os anúncios da organização continuam no ar.</p>
+      <button type="button" class="btn btn-danger" data-ask aria-expanded="false" aria-controls="ask-person"
+              th:text="${'Excluir ' + person.name}"></button>
+      <form method="post" class="team-ask" id="ask-person" hidden th:action="@{/admin/users/{id}/delete(id=${person.id})}">
+        <span><strong>Tem certeza?</strong> Para voltar, a pessoa precisa de outro convite.</span>
+        <button type="button" class="btn btn-secondary" data-cancel>Cancelar</button>
+        <button class="btn btn-danger">Excluir</button>
+      </form>
+    </section>
+  </main>
+</div>
+<script th:src="@{/js/team.js}"></script>
+</body>
+</html>

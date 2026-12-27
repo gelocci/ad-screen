@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.admin.controller;
 
+import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
@@ -39,7 +40,7 @@ public class AdminWallController {
         if (org == null) {
             return "redirect:/platform/screens"; // a plataforma vê todas as TVs, mas não monta painel
         }
-        context.requireVenueManager(auth, org.getId());
+        context.requireAny(auth, org.getId(), Permission.SCREENS);
         model.addAttribute("organization", org);
         model.addAttribute("shapes", WallShape.values());
         model.addAttribute("screens", wallService.availableFor(org.getId()));
@@ -52,7 +53,7 @@ public class AdminWallController {
                          @RequestParam(required = false) String infoText,
                          @RequestParam(required = false) String infoLink,
                          Authentication auth, RedirectAttributes flash) {
-        context.requireVenueManager(auth, organizationId);
+        context.requireAny(auth, organizationId, Permission.SCREENS);
         try {
             Wall wall = wallService.create(organizationService.findById(organizationId), name, shape, screens,
                     infoText, infoLink);
@@ -67,7 +68,7 @@ public class AdminWallController {
     public String show(@PathVariable UUID id, Authentication auth, HttpServletRequest request,
                        HttpServletResponse response, Model model) {
         Wall wall = wallService.find(id);
-        context.requireVenueManager(auth, wall.getOrganization().getId());
+        context.requireAny(auth, wall.getOrganization().getId(), Permission.SCREENS);
         context.fillContext(auth, request, response, model);
         model.addAttribute("wall", wall);
         model.addAttribute("screens", wallService.screensOf(id));
@@ -108,7 +109,7 @@ public class AdminWallController {
     }
 
     private void requireManager(Authentication auth, UUID wallId) {
-        context.requireVenueManager(auth, wallService.find(wallId).getOrganization().getId());
+        context.requireAny(auth, wallService.find(wallId).getOrganization().getId(), Permission.SCREENS);
     }
 
     private static String change(UUID id, RedirectAttributes flash, String done, Runnable action) {

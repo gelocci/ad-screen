@@ -72,6 +72,7 @@ public class SecurityConfig {
                     "/actuator/info",
                     "/register",
                     "/invite",
+                    "/invite/*",
                     "/contact"
                 ).permitAll()
                 .requestMatchers("/platform/**").hasRole("SUPERADMIN")

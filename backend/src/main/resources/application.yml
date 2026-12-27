@@ -21,6 +21,22 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
 
+  # convite de usuário por e-mail. Em branco, o painel mostra o link para a pessoa mandar
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USER:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp:
+        auth: true
+        starttls:
+          enable: true
+          required: true
+        connectiontimeout: 5000
+        timeout: 5000
+        writetimeout: 5000
+
   thymeleaf:
     cache: ${THYMELEAF_CACHE:false}
 
@@ -44,6 +60,10 @@ server:
     max-part-count: 100
 
 management:
+  health:
+    mail:
+      # o AdScreen continua no ar sem e-mail
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -69,6 +89,8 @@ app:
     client-secret: ${KEYCLOAK_CLIENT_SECRET:}
     # e-mails, separados por vírgula, de quem administra o AdScreen inteiro
     platform-admins: ${PLATFORM_ADMINS:}
+  mail:
+    from: ${MAIL_FROM:}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
   admin:
