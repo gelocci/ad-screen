@@ -83,7 +83,7 @@ public class RegisterController {
             return page(typed, message(binding), model);
         }
         try {
-            return finish(signupService.signUp(request, person.getName()), "/admin/points", flash);
+            return finish(signupService.signUp(request, person.getName()), "/admin/screens/new", flash);
         } catch (IllegalArgumentException e) {
             return page(typed, e.getMessage(), model);
         }

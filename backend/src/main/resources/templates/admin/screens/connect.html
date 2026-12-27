@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ligar os aparelhos — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <main class="admin-main dash">
+    <div class="admin-header">
+      <a class="back" th:href="@{/admin/screens}">Todas as TVs</a>
+      <h1 th:text="${#lists.size(waiting) == 1 ? 'Ligar o aparelho' : 'Ligar os aparelhos'}"></h1>
+    </div>
+    <div class="alert alert-success" role="status" th:if="${activated != null}">
+      <strong th:text="${activated == 1 ? 'Pronto! A TV está ativa.' : 'Pronto! As ' + activated + ' TVs estão ativas.'}"></strong>
+      <th:block th:text="${activated == 1 ? 'Agora ligue o aparelho, hoje ou outro dia.' : 'Agora faça isto em cada uma, hoje ou outro dia.'}"></th:block>
+    </div>
+    <section class="tv-box">
+      <h2>Esperando o aparelho</h2>
+      <ul class="tv-names">
+        <li th:each="s : ${waiting}"><span th:replace="~{admin/fragments/screen :: number(${s.number})}"></span>
+          <strong th:text="${s.name}"></strong> <span class="text-muted" th:if="${s.place != null}" th:text="${s.place}"></span></li>
+      </ul>
+    </section>
+    <ol class="tv-steps">
+      <li>
+        <div class="tv-step-art"><strong th:text="${#strings.replace(#strings.replace(activateUrl, 'https://', ''), 'http://', '')}"></strong></div>
+        <h2><span class="tv-number tv-color-2">1</span> Na TV, abra o endereço</h2>
+        <p>Use o navegador da própria TV. O QR code aparece sozinho.</p>
+      </li>
+      <li>
+        <div class="tv-step-art"><svg viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="currentColor" stroke-width="1.6"
+          stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM20 14h1M14 20h1"/></svg></div>
+        <h2><span class="tv-number tv-color-0">2</span> Leia o QR code</h2>
+        <p>Aponte a câmera do celular para a tela da TV.</p>
+      </li>
+      <li>
+        <div class="tv-step-art"><svg viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="currentColor" stroke-width="1.6"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM10 12l1.6 1.6L14.5 10.5"/></svg></div>
+        <h2><span class="tv-number tv-color-3">3</span> Diga qual TV é</h2>
+        <p>Escolha o nome dela no celular e confirme. Ela começa sozinha.</p>
+      </li>
+    </ol>
+    <div class="dash-actions">
+      <a class="btn btn-secondary" th:href="@{/admin/screens}">Ir para as TVs</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

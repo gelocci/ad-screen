@@ -49,7 +49,8 @@
                 th:text="${screen.organization != null} ? ${screen.organization.name} : '—'">
             </td>
             <td>
-              <span class="badge"
+              <span class="badge badge-pending" th:if="${screen.awaitingDevice}" th:text="${screen.draft ? 'Não ativada' : 'Falta ligar'}"></span>
+              <span class="badge" th:unless="${screen.awaitingDevice}"
                     th:classappend="'badge-' + ${screen.status.name().toLowerCase()}"
                     th:text="${screen.status.name() == 'PENDING' ? 'Esperando ativação' : screen.status.name() == 'ACTIVE' ? 'Ativa' : screen.status}">
               </span>

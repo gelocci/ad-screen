@@ -1,0 +1,279 @@
+package br.com.locci.adscreen.screen;
+
+import br.com.locci.adscreen.activation.service.ActivationSessionService;
+import br.com.locci.adscreen.ad.entity.AdColor;
+import br.com.locci.adscreen.ad.service.AdDraft;
+import br.com.locci.adscreen.ad.service.AdService;
+import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.points.entity.PaymentCard;
+import br.com.locci.adscreen.points.entity.PointPricing;
+import br.com.locci.adscreen.points.service.CheckoutService;
+import br.com.locci.adscreen.points.service.PointService;
+import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.service.ScreenRegistration;
+import br.com.locci.adscreen.screen.service.ScreenService;
+import br.com.locci.adscreen.user.entity.AppUser;
+import br.com.locci.adscreen.user.entity.OrganizationUserRole;
+import br.com.locci.adscreen.user.service.AppUserService;
+import br.com.locci.adscreen.user.service.OrganizationUserService;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
+
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Cadastrar de graça, ativar pagando (demonstração), ligar o aparelho, e a página Minha conta. */
+@SpringBootTest
+class AtivarEPagarTest {
+
+    @Autowired WebApplicationContext context;
+    @Autowired OrganizationService organizationService;
+    @Autowired AppUserService appUserService;
+    @Autowired OrganizationUserService organizationUserService;
+    @Autowired ActivationSessionService sessions;
+    @Autowired ScreenService screenService;
+    @Autowired AdService adService;
+    @Autowired PointService pointService;
+    @Autowired CheckoutService checkoutService;
+    @Autowired PasswordEncoder passwordEncoder;
+    @Autowired JdbcTemplate jdbc;
+
+    MockMvc mvc;
+    Organization loja;
+    String email;
+    RequestPostProcessor dono;
+    PointPricing precoAntes;
+
+    @BeforeEach
+    void loja() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        precoAntes = pointService.pricing();
+        pointService.changePricing(3990, 3, 10);
+        loja = novaLoja(0);
+        email = pessoa(loja, OrganizationUserRole.OWNER, "");
+        dono = user(email).roles("USER");
+    }
+
+    @AfterEach
+    void devolvePreco() {
+        pointService.changePricing(precoAntes.getMonthlyCents(), precoAntes.getDiscountEvery(), precoAntes.getDiscountPercent());
+    }
+
+    private Organization novaLoja(int pontos) {
+        String slug = "loja-" + UUID.randomUUID();
+        Organization org = Organization.create(slug, slug);
+        org.changeScreenLimit(pontos);
+        return organizationService.create(org);
+    }
+
+    private String pessoa(Organization org, OrganizationUserRole papel, String permissoes) {
+        AppUser u = appUserService.create(AppUser.create("Bia", UUID.randomUUID() + "@teste.example", passwordEncoder.encode("senha-antiga")));
+        organizationUserService.linkUserToOrganization(org.getId(), u.getId(), papel);
+        jdbc.update("update organization_user set permissions = ? where user_id = ?", permissoes, u.getId());
+        return u.getEmail();
+    }
+
+    private Screen cadastra(String nome) {
+        return screenService.enroll(loja.getId(), new ScreenRegistration(nome, null, "Campinas, SP", null, null));
+    }
+
+    private ResultActions salva(RequestPostProcessor quem, String nome, String depois) throws Exception {
+        return mvc.perform(post("/admin/screens/new").with(quem).param("organizationId", loja.getId().toString())
+                .param("name", nome).param("place", "Porta").param("city", "Campinas, SP").param("then", depois));
+    }
+
+    private ResultActions ativa(RequestPostProcessor quem, int pontos, int livres, String pagamento, Screen... tvs) throws Exception {
+        var pedido = post("/admin/screens/activate").with(quem).param("organizationId", loja.getId().toString())
+                .param("points", "" + pontos).param("freePoints", "" + livres).param("payment", pagamento).param("sample", "VISA");
+        for (Screen tv : tvs) pedido.param("screens", tv.getId().toString());
+        return mvc.perform(pedido);
+    }
+
+    private Screen atual(Screen tv) { return screenService.findById(tv.getId()); }
+    private int pontos() { return organizationService.findById(loja.getId()).getScreenLimit(); }
+
+    @Test
+    void cadastraVariasSemPagarEElasAparecemNaLista() throws Exception {
+        salva(dono, "Fachada", "another").andExpect(redirectedUrl("/admin/screens/new"))
+                .andExpect(flash().attribute("success", containsString("Fachada foi salva")));
+        salva(dono, "Corredor", "list").andExpect(redirectedUrl("/admin/screens"));
+        salva(dono, "Caixa", "activate").andExpect(redirectedUrl("/admin/screens/activate"));
+        assertEquals(0, pontos());
+        mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Fachada"),
+                containsString("Corredor"), containsString("Não ativada"), containsString("Ativar as 3"))));
+        mvc.perform(get("/admin").with(dono)).andExpect(content().string(allOf(containsString("faltam ativar"),
+                containsString("Fachada, Corredor, Caixa"), not(containsString("Pontos")))));
+        mvc.perform(get("/admin/screens/" + screenService.drafts(loja.getId()).getFirst().getId()).with(dono))
+                .andExpect(content().string(containsString("Ativar esta TV")));
+
+        // com erro, nada é gravado e o que foi digitado volta
+        mvc.perform(post("/admin/screens/new").with(dono).param("organizationId", loja.getId().toString())
+                        .param("name", "Errada").param("city", "Atlântida"))
+                .andExpect(flash().attribute("typed", new ScreenRegistration("Errada", null, "Atlântida", null, null))).andExpect(flash().attributeExists("error"));
+        assertEquals(3, screenService.drafts(loja.getId()).size());
+    }
+
+    @Test
+    void pagaVariasDeUmaVezEOCartaoFicaSalvo() throws Exception {
+        Screen a = cadastra("A"), b = cadastra("B"), c = cadastra("C"), d = cadastra("D");
+        ativa(dono, 0, 0, "NEW_CARD", a, b, c).andExpect(redirectedUrl("/admin/screens/connect"));
+        assertEquals(3, pontos());
+        assertFalse(atual(a).isDraft());
+        assertTrue(atual(d).isDraft());
+        mvc.perform(get("/admin/screens/connect").with(dono)).andExpect(content().string(containsString("Esperando o aparelho")));
+
+        List<PaymentCard> cartoes = checkoutService.cards(loja.getId());
+        assertEquals(List.of("Visa final 4242"), cartoes.stream().map(PaymentCard::getLabel).toList());
+        assertTrue(cartoes.getFirst().isInUse());
+        mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
+                containsString("Visa final 4242"), containsString("Outro cartão"), containsString("R$ 107,73"))));
+        // 3 x 39,90 menos 10%
+        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("R$ 107,73"),
+                containsString("R$ 11,97"), containsString("Mais 3 TVs, Visa final 4242"), containsString("Não ativada"))));
+
+        ativa(dono, 3, 0, "PIX", d).andExpect(redirectedUrl("/admin/screens/connect"));
+        assertFalse(checkoutService.cards(loja.getId()).getFirst().isInUse());
+        cadastra("E");
+        mvc.perform(get("/admin/screens/activate").with(dono)) // vem marcado o que está em uso
+                .andExpect(content().string(containsString("value=\"PIX\" required checked=\"checked\"")));
+        assertEquals(3990, checkoutService.payments(loja.getId()).getFirst().getAddedCents());
+    }
+
+    @Test
+    void semEscolherDireitoNadaMuda() throws Exception {
+        Screen a = cadastra("A");
+        Screen deOutra = screenService.enroll(novaLoja(1).getId(), new ScreenRegistration("X", null, null, null, null));
+        ativa(dono, 0, 0, "PIX").andExpect(flash().attribute("error", containsString("pelo menos uma")));
+        ativa(dono, 0, 0, "", a).andExpect(flash().attribute("error", containsString("como pagar")));
+        ativa(dono, 0, 0, UUID.randomUUID().toString(), a).andExpect(flash().attribute("error", containsString("como pagar")));
+        ativa(dono, 5, 5, "PIX", a).andExpect(flash().attribute("error", containsString("mudaram")));
+        ativa(dono, 0, 0, "PIX", a, deOutra).andExpect(flash().attribute("error", containsString("já foi ativada")));
+        assertEquals(0, pontos());
+        assertTrue(atual(a).isDraft());
+        assertTrue(atual(deOutra).isDraft());
+        assertTrue(checkoutService.payments(loja.getId()).isEmpty());
+    }
+
+    @Test
+    void cliqueDuploPagaUmaVez() throws Exception {
+        Screen a = cadastra("A");
+        var cliques = IntStream.range(0, 5).mapToObj(i -> (Callable<Integer>) () ->
+                ativa(dono, 0, 0, "PIX", a).andReturn().getFlashMap().containsKey("activated") ? 1 : 0).toList();
+        int ok = 0;
+        try (var pool = Executors.newFixedThreadPool(5)) {
+            for (var f : pool.invokeAll(cliques)) ok += f.get();
+        }
+        assertEquals(1, ok);
+        assertEquals(1, pontos());
+        assertEquals(1, checkoutService.payments(loja.getId()).size());
+    }
+
+    @Test
+    void vagaLivreNaoPagaDeNovoEPrecoACombinarNaoPedePagamento() throws Exception {
+        Screen a = cadastra("A"), b = cadastra("B");
+        ativa(dono, 0, 0, "PIX", a);
+        mvc.perform(post("/admin/screens/{id}/delete", a.getId()).with(dono)).andExpect(flash().attribute("success", containsString("já está paga")));
+        ativa(dono, 1, 1, "", b).andExpect(redirectedUrl("/admin/screens/connect"));
+        assertEquals(1, pontos());
+
+        pointService.changePricing(null, 3, 10);
+        Screen c = cadastra("C");
+        mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
+                containsString("a combinar"), not(containsString("Como você quer pagar?")))));
+        ativa(dono, 1, 0, "", c).andExpect(redirectedUrl("/admin/screens/connect"));
+        assertEquals(2, pontos());
+        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(containsString("a combinar")));
+    }
+
+    @Test
+    void oAparelhoAssumeATvQueEsperava() throws Exception {
+        Screen a = cadastra("Fachada");
+        cadastra("Corredor");
+        ativa(dono, 0, 0, "PIX", a);
+        adService.place(adService.create(loja, AdDraft.text("Pão", AdColor.RED)).getId(), a.getId(), 10);
+        Screen aparelho = screenService.createPending("Tela", null);
+        String token = sessions.createPending(aparelho.getId()).getToken();
+        mvc.perform(get("/pair").param("token", token).with(dono)).andExpect(content().string(allOf(
+                containsString("Esperando o aparelho"), containsString("Corredor ainda não foi ativada"))));
+        mvc.perform(post("/pair/confirm").with(dono).param("token", token).param("replaces", a.getId().toString()))
+                .andExpect(content().string(containsString("Pronto! A TV começa sozinha")));
+        assertEquals("Fachada", atual(aparelho).getName());
+        assertFalse(atual(aparelho).isAwaitingDevice());
+        assertThrows(IllegalArgumentException.class, () -> atual(a));
+        mvc.perform(get("/tv/playlist").cookie(new Cookie("screenId", aparelho.getId().toString())))
+                .andExpect(jsonPath("$.slides[0].title").value("Pão"));
+        mvc.perform(get("/admin/screens/connect").with(dono)).andExpect(redirectedUrl("/admin/screens"));
+    }
+
+    @Test
+    void cadaPessoaSoFazOQuePode() throws Exception {
+        Screen a = cadastra("A"), b = cadastra("B");
+        checkoutService.changePayment(loja.getId(), "NEW_CARD", PaymentCard.Sample.ELO);
+        RequestPostProcessor tvs = user(pessoa(loja, OrganizationUserRole.EDITOR, "SCREENS")).roles("USER");
+        RequestPostProcessor contrata = user(pessoa(loja, OrganizationUserRole.EDITOR, "POINTS")).roles("USER");
+        RequestPostProcessor anuncios = user(pessoa(loja, OrganizationUserRole.EDITOR, "ADS")).roles("USER");
+        RequestPostProcessor deFora = user(pessoa(novaLoja(1), OrganizationUserRole.OWNER, "")).roles("USER");
+
+        for (RequestPostProcessor quem : List.of(anuncios, contrata, deFora)) salva(quem, "X", "list").andExpect(status().isForbidden());
+        salva(tvs, "C", "list").andExpect(redirectedUrl("/admin/screens"));
+        for (RequestPostProcessor quem : List.of(tvs, anuncios, deFora)) ativa(quem, 0, 0, "PIX", a).andExpect(status().isForbidden());
+        assertEquals(0, pontos());
+
+        // quem contrata usa o cartão da empresa sem ver qual é, e não troca o cartão
+        mvc.perform(get("/admin/screens/activate").with(contrata)).andExpect(content().string(allOf(
+                containsString("Cartão da empresa"), not(containsString("7117")))));
+        ativa(contrata, 0, 0, "NEW_CARD", a).andExpect(flash().attribute("error", containsString("como pagar")));
+        ativa(contrata, 0, 0, "COMPANY_CARD", a).andExpect(redirectedUrl("/admin/screens/connect"));
+        mvc.perform(get("/admin/account").with(contrata)).andExpect(content().string(allOf(
+                containsString("Você paga por mês"), not(containsString("7117")), not(containsString("Formas de pagamento")))));
+        mvc.perform(get("/admin/account").with(anuncios)).andExpect(content().string(allOf(
+                containsString("Seus dados"), not(containsString("Você paga por mês")), not(containsString("R$")))));
+        for (RequestPostProcessor quem : List.of(tvs, contrata, anuncios, deFora)) {
+            mvc.perform(post("/admin/account/payment").with(quem).param("organizationId", loja.getId().toString())
+                    .param("payment", "PIX")).andExpect(status().isForbidden());
+        }
+        assertTrue(checkoutService.cards(loja.getId()).getFirst().isInUse());
+
+        // o limite por mês vale aqui também
+        jdbc.update("update organization_user set monthly_limit_cents = 5000 where organization_id = ? and permissions = 'POINTS'", loja.getId());
+        ativa(contrata, 1, 0, "PIX", b).andExpect(flash().attribute("error", containsString("Seu limite")));
+        assertEquals(1, pontos());
+    }
+
+    @Test
+    void nomeESenha() throws Exception {
+        mvc.perform(post("/admin/account/name").with(dono).param("name", " Bia Souza ")).andExpect(flash().attributeExists("success"));
+        assertEquals("Bia Souza", appUserService.findByEmail(email).getName());
+        mvc.perform(post("/admin/account/password").with(dono).param("current", "errada").param("next", "senha-nova-1"))
+                .andExpect(flash().attribute("error", containsString("não confere")));
+        mvc.perform(post("/admin/account/password").with(dono).param("current", "senha-antiga").param("next", "curta"))
+                .andExpect(flash().attributeExists("error"));
+        assertTrue(passwordEncoder.matches("senha-antiga", appUserService.findByEmail(email).getPasswordHash()));
+        mvc.perform(post("/admin/account/password").with(dono).param("current", "senha-antiga").param("next", "senha-nova-1"))
+                .andExpect(flash().attributeExists("success"));
+        assertTrue(passwordEncoder.matches("senha-nova-1", appUserService.findByEmail(email).getPasswordHash()));
+        assertEquals(1, jdbc.queryForObject("select count(*) from refresh_token r join app_user u on u.id = r.user_id where u.email = ? and not r.revoked", Integer.class, email));
+    }
+}

@@ -100,6 +100,10 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "identify_until")
     private Instant identifyUntil;
 
+    /** Cadastrada no painel, mas nenhum aparelho leu o QR code ainda. */
+    @Column(name = "awaiting_device", nullable = false)
+    private boolean awaitingDevice;
+
     protected Screen() {}
 
     public static Screen create(final String name, final String description) {
@@ -116,6 +120,27 @@ public class Screen extends BaseAuditableEntity {
         screen.footer = ScreenFooter.NONE;
         screen.layout = ScreenLayout.SINGLE;
         return screen;
+    }
+
+    /** Entra na lista do estabelecimento sem ocupar ponto: falta ativar, e depois ligar o aparelho. */
+    public void enroll(final Organization organization, final int number) {
+        this.organization = organization;
+        this.number = number;
+        this.status = ScreenStatus.INACTIVE;
+        this.awaitingDevice = true;
+    }
+
+    public void activate() {
+        this.status = ScreenStatus.ACTIVE;
+    }
+
+    /** Cadastrada, mas ainda não ativada. */
+    public boolean isDraft() {
+        return status == ScreenStatus.INACTIVE;
+    }
+
+    public boolean isAwaitingDevice() {
+        return awaitingDevice;
     }
 
     public void assignOrganization(final Organization organization, final int number) {
@@ -146,6 +171,7 @@ public class Screen extends BaseAuditableEntity {
         this.opensAt = null;
         this.closesAt = null;
         this.identifyUntil = null;
+        this.awaitingDevice = false;
     }
 
     /** Copia o cadastro e a aparência de outra TV. O número e o painel ficam com quem troca o aparelho. */

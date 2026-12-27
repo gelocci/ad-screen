@@ -228,16 +228,15 @@ class UsuariosTest {
         AppUser anuncios = pessoa("A", null, Permission.ADS), tvs = pessoa("T", null, Permission.SCREENS),
                 pontos = pessoa("P", null, Permission.POINTS), olha = pessoa("O", null);
         for (AppUser u : new AppUser[]{anuncios, tvs, pontos, olha}) {
-            for (String url : new String[]{"/admin", "/admin/screens", "/admin/ads", "/admin/points", "/admin/users"}) {
+            for (String url : new String[]{"/admin", "/admin/screens", "/admin/ads", "/admin/account", "/admin/users"}) {
                 mvc.perform(get(url).with(como(u))).andExpect(status().isOk());
             }
             mvc.perform(get("/admin/screens/new").with(como(u))).andExpect(status().is(u == tvs ? 200 : 403));
             mvc.perform(post("/admin/screens/identify").with(como(u))).andExpect(status().is(u == tvs || u == anuncios ? 302 : 403));
             mvc.perform(post("/admin/birthdays").with(como(u)).param("organizationId", padaria.getId().toString())
                     .param("people", "Ana 01/01")).andExpect(status().is(u == anuncios ? 302 : 403));
-            int agora = organizationService.findById(padaria.getId()).getScreenLimit();
-            mvc.perform(post("/admin/points").with(como(u)).param("organizationId", padaria.getId().toString())
-                    .param("current", "" + agora).param("quantity", "1")).andExpect(status().is(u == pontos ? 302 : 403));
+            mvc.perform(post("/admin/screens/activate").with(como(u)).param("organizationId", padaria.getId().toString())
+                    .param("points", "0").param("freePoints", "0")).andExpect(status().is(u == tvs || u == pontos ? 302 : 403));
         }
     }
 

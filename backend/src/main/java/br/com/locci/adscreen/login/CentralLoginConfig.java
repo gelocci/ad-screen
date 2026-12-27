@@ -54,11 +54,12 @@ public class CentralLoginConfig {
         };
     }
 
-    /** Abre direto a tela de criar conta, ou o login com o e-mail já escrito. */
+    /** Abre direto a tela de criar conta ou de trocar a senha, ou o login com o e-mail já escrito. */
     private static OAuth2AuthorizationRequest adjust(HttpServletRequest request, OAuth2AuthorizationRequest original) {
         if (original == null) return null;
         return OAuth2AuthorizationRequest.from(original).additionalParameters(extra -> {
             if (request.getParameter("new") != null) extra.put("prompt", "create");
+            if (request.getParameter("password") != null) extra.put("kc_action", "UPDATE_PASSWORD");
             String email = request.getParameter("email");
             if (email != null && !email.isBlank()) extra.put("login_hint", email);
         }).build();

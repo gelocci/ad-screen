@@ -79,7 +79,7 @@ class SelfServiceTest {
                 .andExpect(redirectedUrl("/admin"));
         Organization org = organizationAccessService.findOrganizationsByUserEmail(email).get(0);
         assertEquals(0, liberados(org));
-        if (pontos > 0) contrata(dono(), org, 0, pontos);
+        if (pontos > 0) pointService.contract(org.getId(), email, 0, pontos);
         return org;
     }
 
@@ -118,13 +118,12 @@ class SelfServiceTest {
                 .getOrganization());
 
         // mais um ponto: 4 no total
-        contrata(dono(), org, 3, 1).andExpect(redirectedUrl("/admin/points"));
+        pointService.contract(org.getId(), email, 3, 1);
         assertEquals(4, liberados(org));
-        mvc.perform(get("/admin/points").with(dono())).andExpect(content().string(containsString("R$ 185,00")));
+        mvc.perform(get("/admin/points").with(dono())).andExpect(redirectedUrl("/admin/screens"));
+        mvc.perform(get("/admin/account").with(dono())).andExpect(content().string(containsString("R$ 185,00")));
         mvc.perform(get("/platform/points").with(adscreen())).andExpect(content().string(containsString("Pet Shop")));
 
-        String outro = UUID.randomUUID() + "@teste.example";
-        contrata(user(outro).roles("USER"), org, 4, 1).andExpect(status().isForbidden());
         mvc.perform(post("/platform/points/pricing").with(dono())
                 .param("price", "1").param("discountEvery", "3").param("discountPercent", "0")).andExpect(status().isForbidden());
         assertEquals(4, liberados(org));
@@ -136,7 +135,7 @@ class SelfServiceTest {
         combina(adscreen(), org, "30,00", "", "").andExpect(redirectedUrl("/platform/organizations/" + org.getId()));
         assertEquals(8100, pointService.pricingFor(org.getId()).monthlyFor(3)); // desconto padrão, preço dele
         assertEquals(13500, pointService.pricing().monthlyFor(3)); // o padrão não muda
-        mvc.perform(get("/admin/points").with(dono())).andExpect(content().string(containsString("R$ 81,00")));
+        mvc.perform(get("/admin/account").with(dono())).andExpect(content().string(containsString("R$ 81,00")));
         mvc.perform(get("/platform/organizations").with(adscreen()))
                 .andExpect(content().string(containsString("(só dele)")));
         mvc.perform(get("/platform/organizations/{id}", org.getId()).with(adscreen()))
@@ -162,19 +161,14 @@ class SelfServiceTest {
     @Test
     void menuMostraQuemEstaLogado() throws Exception {
         cadastra(1);
-        mvc.perform(get("/admin/points").with(dono()))
-                .andExpect(content().string(containsString("title=\"Bia\"")))
+        mvc.perform(get("/admin/account").with(dono()))
+                .andExpect(content().string(containsString("<strong>Bia</strong>")))
                 .andExpect(content().string(containsString("title=\"" + email + "\"")));
     }
 
     private ResultActions combina(RequestPostProcessor quem, Organization org, String preco, String aCada, String desconto) throws Exception {
         return mvc.perform(post("/platform/organizations/{id}/pricing", org.getId()).with(quem)
                 .param("price", preco).param("discountEvery", aCada).param("discountPercent", desconto));
-    }
-
-    private ResultActions contrata(RequestPostProcessor quem, Organization org, int vistos, int mais) throws Exception {
-        return mvc.perform(post("/admin/points").with(quem).param("organizationId", org.getId().toString())
-                .param("current", String.valueOf(vistos)).param("quantity", String.valueOf(mais)));
     }
 
     @Test
@@ -228,7 +222,7 @@ class SelfServiceTest {
         mvc.perform(get("/tv/playlist").cookie(new Cookie("screenId", tv.getId().toString())))
                 .andExpect(jsonPath("$.slides[0].transition").value("ad-enter-arches"))
                 .andExpect(jsonPath("$.slides[0].fullScreen").value(true));
-        for (String url : new String[]{"/admin", "/admin/points", "/admin/ads/" + banner, "/admin/screens/" + tv.getId()}) {
+        for (String url : new String[]{"/admin", "/admin/account", "/admin/ads/" + banner, "/admin/screens/" + tv.getId()}) {
             mvc.perform(get(url).with(dono())).andExpect(status().isOk());
         }
     }

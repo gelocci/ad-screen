@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -24,6 +26,7 @@ import java.util.UUID;
 @Transactional
 public class ScreenService {
 
+    private static final int MAX_DRAFTS = 50;
     private static final Duration IDENTIFY = Duration.ofSeconds(20);
 
     private final ScreenRepository screenRepository;
@@ -84,7 +87,57 @@ public class ScreenService {
 
     /** Com um campo errado, nada muda. */
     public void register(UUID screenId, ScreenRegistration r) {
-        Screen screen = findById(screenId);
+        apply(findById(screenId), r);
+    }
+
+    /** Cadastra sem ativar: não ocupa ponto e não custa nada. */
+    public Screen enroll(UUID organizationId, ScreenRegistration r) {
+        Organization organization = lock(organizationId);
+        if (screenRepository.countByOrganization_IdAndStatus(organizationId, ScreenStatus.INACTIVE) >= MAX_DRAFTS) {
+            throw new IllegalArgumentException("Você já tem " + MAX_DRAFTS + " TVs por ativar. Ative ou exclua algumas antes.");
+        }
+        Screen screen = Screen.create("TV", null);
+        apply(screen, r);
+        screen.enroll(organization, nextNumber(organizationId));
+        return screenRepository.save(screen);
+    }
+
+    /** Ativa TVs cadastradas. Só com pontos livres para todas. */
+    public void activate(UUID organizationId, Collection<UUID> screenIds) {
+        lock(organizationId);
+        if (screenIds.size() > freePoints(organizationId)) {
+            throw new IllegalArgumentException("Faltam pontos para ativar essas TVs.");
+        }
+        List<Screen> drafts = drafts(organizationId).stream().filter(s -> screenIds.contains(s.getId())).toList();
+        if (drafts.size() != Set.copyOf(screenIds).size()) {
+            throw new IllegalArgumentException("Uma dessas TVs já foi ativada ou excluída. Confira a lista.");
+        }
+        drafts.forEach(Screen::activate);
+    }
+
+    /** As cadastradas que faltam ativar. */
+    @Transactional(readOnly = true)
+    public List<Screen> drafts(UUID organizationId) {
+        return screenRepository.findByOrganization_IdAndStatus(organizationId, ScreenStatus.INACTIVE).stream()
+                .sorted(Comparator.comparing(Screen::getNumber)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public int freePoints(UUID organizationId) {
+        int points = organizationRepository.findById(organizationId).orElseThrow().getScreenLimit();
+        return Math.max(0, points - (int) active(organizationId));
+    }
+
+    private long active(UUID organizationId) {
+        return screenRepository.countByOrganization_IdAndStatus(organizationId, ScreenStatus.ACTIVE);
+    }
+
+    private Organization lock(UUID organizationId) {
+        return organizationRepository.findForUpdate(organizationId)
+                .orElseThrow(() -> new IllegalArgumentException("Estabelecimento não encontrado."));
+    }
+
+    private void apply(Screen screen, ScreenRegistration r) {
         screen.rename(r.name());
         screen.locate(r.place(), cityLabel(r.city()));
         screen.changeHours(r.opensAt(), r.closesAt());
@@ -123,6 +176,10 @@ public class ScreenService {
 
     /** Libera a vaga da TV. Os anúncios saem da programação dela. */
     public void release(UUID screenId) {
+        if (findById(screenId).isAwaitingDevice()) {
+            delete(screenId); // não há aparelho para voltar ao QR code
+            return;
+        }
         leaveWall(screenId);
         screenRepository.deletePlacements(screenId);
         screenRepository.deleteSignal(screenId);
@@ -143,16 +200,15 @@ public class ScreenService {
     public Screen assignOrganization(UUID screenId, UUID organizationId) {
         Screen screen = findById(screenId);
 
-        Organization organization = organizationRepository.findForUpdate(organizationId)
-                .orElseThrow(() -> new IllegalArgumentException("Estabelecimento não encontrado."));
+        Organization organization = lock(organizationId);
 
         boolean alreadyThere = screen.getOrganization() != null
                 && screen.getOrganization().getId().equals(organizationId);
-        if (!alreadyThere && screenRepository.countByOrganization_Id(organizationId) >= organization.getScreenLimit()) {
+        if (!alreadyThere && active(organizationId) >= organization.getScreenLimit()) {
             throw new IllegalArgumentException(organization.getScreenLimit() == 0
-                    ? organization.getName() + " ainda não tem pontos. Contrate o primeiro e leia o QR code de novo."
+                    ? organization.getName() + " ainda não tem pontos. Cadastre e ative a TV no painel, e leia o QR code de novo."
                     : "Os pontos de " + organization.getName() + " já estão em uso ("
-                        + organization.getScreenLimit() + "). Contrate mais ou desative uma TV.");
+                        + organization.getScreenLimit() + "). Cadastre e ative a TV no painel, ou exclua uma.");
         }
 
         if (!alreadyThere) {
@@ -172,7 +228,7 @@ public class ScreenService {
         return number;
     }
 
-    /** O aparelho novo fica no lugar do antigo, com o cadastro, a programação e o painel. O antigo volta ao QR code. */
+    /** O aparelho novo fica no lugar do antigo, ou assume uma TV que esperava por ele, com o cadastro, a programação e o painel. O antigo volta ao QR code. */
     public Screen replaceDevice(UUID oldId, UUID newId) {
         Screen old = findById(oldId);
         Screen fresh = findById(newId);
@@ -186,6 +242,7 @@ public class ScreenService {
         organizationRepository.findForUpdate(organization.getId());
 
         int number = old.getNumber();
+        boolean awaiting = old.isAwaitingDevice();
         Wall wall = old.getWall();
         Integer position = old.getWallPosition();
         fresh.copySettingsFrom(old);
@@ -199,6 +256,9 @@ public class ScreenService {
         screenRepository.movePlacements(old, fresh);
         screenRepository.moveWallLead(oldId, newId);
         screenRepository.deleteSignal(oldId);
+        if (awaiting) {
+            screenRepository.deleteWithEverything(oldId); // não há aparelho para voltar ao QR code
+        }
         return findById(newId);
     }
 }

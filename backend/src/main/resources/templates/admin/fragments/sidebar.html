@@ -20,15 +20,19 @@
     <a th:href="@{/admin/screens}" th:classappend="${active == 'screens'} ? 'active'">TVs</a>
     <a th:href="@{/admin/ads}" th:classappend="${active == 'ads'} ? 'active'">Anúncios</a>
     <a th:href="@{/admin/birthdays}" th:classappend="${active == 'birthdays'} ? 'active'">Aniversariantes</a>
-    <a th:href="@{/admin/points}" th:unless="${superAdmin}"
-       th:classappend="${active == 'points'} ? 'active'">Meus pontos</a>
     <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">Usuários</a>
   </nav>
   <div class="sidebar-footer">
-    <div class="who" th:with="name=${@signedInPerson.name},email=${@signedInPerson.email}">
-      <strong th:text="${name}" th:title="${name}"></strong>
-      <span th:if="${name != email}" th:text="${email}" th:title="${email}"></span>
-    </div>
+    <th:block th:with="name=${@signedInPerson.name},email=${@signedInPerson.email}">
+      <div class="who" th:if="${superAdmin}">
+        <strong th:text="${name}" th:title="${name}"></strong>
+        <span th:if="${name != email}" th:text="${email}" th:title="${email}"></span>
+      </div>
+      <a class="who" th:unless="${superAdmin}" th:href="@{/admin/account}" th:title="${email}" th:classappend="${active == 'account'} ? 'active'">
+        <strong th:text="${name}"></strong>
+        <span>Minha conta</span>
+      </a>
+    </th:block>
     <form method="post" th:action="@{/logout}">
       <button title="Sair" aria-label="Sair">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"

@@ -69,8 +69,10 @@ public class PairController {
             Answer answer = new Answer(organizationId, replaces, screenName, place, city);
             model.addAttribute("answer", answer);
             try {
+                boolean awaited = replaces != null && pairingService.replaceable(orgs).stream()
+                        .anyMatch(s -> s.getId().equals(replaces) && s.isAwaitingDevice());
                 session = pairingService.confirm(token, answer, orgs);
-                model.addAttribute("success", replaces == null ? "Pronto! A TV começa sozinha em alguns segundos."
+                model.addAttribute("success", replaces == null || awaited ? "Pronto! A TV começa sozinha em alguns segundos."
                         : "Pronto! Os anúncios continuam neste aparelho em alguns segundos.");
             } catch (IllegalArgumentException e) {
                 // nada foi gravado: o formulário volta com o que a pessoa digitou
@@ -101,6 +103,7 @@ public class PairController {
         model.addAttribute("organizations", options);
         List<Screen> replaceable = pairingService.replaceable(orgs);
         model.addAttribute("replaceable", replaceable);
+        model.addAttribute("drafts", pairingService.drafts(orgs));
         // as TVs de uma loja costumam ficar na mesma cidade
         model.addAttribute("usualCity", orgs.size() > 1 ? null
                 : replaceable.stream().map(Screen::getCity).filter(Objects::nonNull).findFirst().orElse(null));

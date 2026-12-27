@@ -13,7 +13,7 @@
     <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
     <h1>Ativar TV</h1>
     <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
-    <a th:if="${error != null and #strings.contains(error, 'pontos')}" th:href="@{/admin/points}" class="btn btn-secondary w-full mb-2">Ver meus pontos</a>
+    <a th:if="${error != null and #strings.contains(error, 'pontos')}" th:href="@{/admin/screens/new}" class="btn btn-secondary w-full mb-2">Cadastrar uma TV</a>
     <div th:if="${success}" class="alert alert-success mb-2" role="status" th:text="${success}"></div>
 
     <form method="post" th:action="@{/pair/confirm}" th:if="${status == 'PENDING'}">
@@ -22,12 +22,23 @@
       <div class="form-group" th:unless="${#lists.isEmpty(replaceable)}">
         <label for="replaces">Esta TV é</label>
         <select id="replaces" name="replaces">
+          <optgroup label="Esperando o aparelho" th:if="${!#lists.isEmpty(replaceable) and replaceable[0].awaitingDevice}">
+            <option th:each="s : ${replaceable}" th:if="${s.awaitingDevice}" th:value="${s.id}" th:selected="${answer != null ? s.id == answer.replaces : s.awaitingDevice and s.id == replaceable[0].id}"
+                    th:data-awaiting="${s.awaitingDevice}"
+                    th:text="${s.name + (#lists.size(organizations) > 1 ? ', em ' + s.organization.name : '')}"></option>
+          </optgroup>
           <option value="">Uma TV nova</option>
-          <option th:each="s : ${replaceable}" th:value="${s.id}" th:selected="${answer != null and s.id == answer.replaces}"
-                  th:text="${'No lugar de ' + s.name + (#lists.size(organizations) > 1 ? ', em ' + s.organization.name : '')}"></option>
+          <optgroup label="Trocar o aparelho" th:if="${!#lists.isEmpty(replaceable.?[!awaitingDevice])}">
+            <option th:each="s : ${replaceable}" th:if="${!s.awaitingDevice}" th:value="${s.id}" th:selected="${answer != null ? s.id == answer.replaces : s.awaitingDevice and s.id == replaceable[0].id}"
+                    th:data-awaiting="${s.awaitingDevice}"
+                    th:text="${'No lugar de ' + s.name + (#lists.size(organizations) > 1 ? ', em ' + s.organization.name : '')}"></option>
+          </optgroup>
         </select>
         <span class="text-muted" id="replaces-note" hidden>O cadastro e os anúncios passam para este aparelho. O antigo sai do ar.</span>
       </div>
+      <p class="text-muted" th:if="${!#lists.isEmpty(drafts)}">
+        <th:block th:text="${#strings.listJoin(drafts.![name], ', ') + (#lists.size(drafts) == 1 ? ' ainda não foi ativada.' : ' ainda não foram ativadas.')}"></th:block>
+        <a th:href="@{/admin/screens/activate}">Ative no painel</a> e leia o QR code de novo.</p>
       <fieldset id="new-screen">
       <div class="form-group" th:if="${#lists.size(organizations) > 1}">
         <label for="organizationId">Estabelecimento</label>
@@ -67,7 +78,7 @@
     function apply() {
       var fresh = !choice.value;
       document.getElementById('new-screen').disabled = document.getElementById('new-screen').hidden = !fresh;
-      document.getElementById('replaces-note').hidden = fresh;
+      document.getElementById('replaces-note').hidden = fresh || choice.selectedOptions[0].dataset.awaiting === 'true';
     }
     choice.addEventListener('change', apply);
     apply();

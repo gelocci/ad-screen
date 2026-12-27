@@ -48,11 +48,12 @@ public class LoginController {
         return "login";
     }
 
-    /** Vai ao Gelocci Auth. "new" abre a tela de criar conta; "email" já vem escrito nela. */
+    /** Vai ao Gelocci Auth. "new" abre a tela de criar conta; "password", a de trocar a senha; "email" já vem escrito nela. */
     @GetMapping("/login/start")
     public String start(@RequestParam(required = false) String redirect,
                         @RequestParam(name = "new", required = false) String createAccount,
                         @RequestParam(required = false) String email,
+                        @RequestParam(required = false) String password,
                         HttpServletRequest request) {
         if (!centralLogin.enabled()) {
             return "redirect:/login";
@@ -60,6 +61,7 @@ public class LoginController {
         request.getSession().setAttribute(CentralLoginHandler.TARGET, address.safeTarget(redirect, "/admin"));
         var start = UriComponentsBuilder.fromPath("/oauth2/authorization/" + CentralLoginConfig.REGISTRATION);
         if (createAccount != null) start.queryParam("new", "1");
+        if (password != null) start.queryParam("password", "1");
         if (email == null) return "redirect:" + start.toUriString();
         return "redirect:" + start.queryParam("email", "{e}").encode().buildAndExpand(email).toUriString();
     }

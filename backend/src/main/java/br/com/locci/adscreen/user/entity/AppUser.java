@@ -70,6 +70,13 @@ public class AppUser extends BaseAuditableEntity {
         return LOCKED_PASSWORD.equals(passwordHash);
     }
 
+    public void rename(final String name) {
+        if (name == null || name.isBlank() || name.strip().length() > 100) {
+            throw new IllegalArgumentException("Escreva o seu nome, com até 100 caracteres.");
+        }
+        this.name = name.strip();
+    }
+
     public void changePassword(final String newPasswordHash) {
         this.passwordHash = newPasswordHash;
     }
@@ -96,10 +103,6 @@ public class AppUser extends BaseAuditableEntity {
     public void linkLogin(final String loginId) {
         this.loginId = loginId;
         invite(null, null);
-    }
-
-    public void rename(final String name) {
-        this.name = name;
     }
 
     public void changeEmail(final String email) {

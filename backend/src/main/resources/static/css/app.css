@@ -775,3 +775,42 @@ a.dash-more { text-decoration: none; text-align: center; }
 .address-done strong { display: block; color: #083db0; }
 .address-buttons { display: grid; gap: 12px; }
 .address-buttons .btn { box-sizing: border-box; }
+
+/* ── Ativar, pagar e Minha conta ── */
+
+.tv-quote dl { display: grid; gap: 10px; justify-self: stretch; font-size: 14px; }
+.tv-quote dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.tv-quote dt { color: #5b6472; }
+.tv-quote dd { margin: 0; }
+.tv-price { display: block; color: #1f2937; font-size: 28px; line-height: 1.3; }
+.pay-options { display: grid; gap: 10px; justify-self: stretch; }
+.pay-options > label { display: flex; gap: 14px; align-items: center; min-height: 60px; padding: 10px 14px; box-sizing: border-box; border: 2px solid #b6bdc8; border-radius: 12px; cursor: pointer; }
+.pay-options > label:has(:checked) { border-color: #0a4fe0; }
+.pay-options input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #0a4fe0; }
+.pay-options label span span { display: block; color: #5b6472; font-size: 14px; }
+.pay-options #new-card { display: none; margin: 0; }
+.pay-options:has([value=NEW_CARD]:checked) #new-card { display: block; }
+.pay-options > label > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+fieldset.tv-box { margin: 0; padding: 20px; border: 1px solid #e5e7eb; }
+fieldset.tv-box[hidden] { display: none; }
+fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 700; }
+.tv-quote .btn { justify-self: stretch; }
+.tv-quote .btn:disabled { opacity: .5; cursor: default; }
+.tv-drafts { border: 2px solid #0a4fe0; }
+.dash-dot-new { background: #0a4fe0; }
+.tv-names { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 0; list-style: none; }
+.tv-names li { display: flex; gap: 8px; align-items: center; }
+.sidebar-footer a.who { flex: 1; padding: 8px 10px; margin-left: -10px; border-radius: 10px; text-decoration: none; }
+.sidebar-footer a.who:hover, .sidebar-footer a.who.active { background: #1f2937; }
+.sidebar-footer a.who span { color: #d1d5db; }
+.account.tv-edit > :first-child { flex: 1 1 400px; }
+.account.tv-edit > :last-child { flex: 1 1 340px; }
+.account-total { font-size: 38px; line-height: 1.1; }
+.account-list { justify-self: stretch; padding: 0; list-style: none; }
+.account-list li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; min-height: 48px; padding: 8px 0; border-top: 1px solid #e5e7eb; }
+.account-list li > span:not(.badge):not(.tv-number) { flex: 1 1 130px; min-width: 0; font-size: 14px; line-height: 1.4; color: #5b6472; overflow-wrap: anywhere; }
+.account-list li > span > strong { display: block; font-size: 15px; color: #1f2937; }
+.account-list form { margin: 0; }
+.account-form { justify-self: stretch; }
+.tv-box details { justify-self: stretch; }
+.tv-help .account-form { margin-top: 14px; }

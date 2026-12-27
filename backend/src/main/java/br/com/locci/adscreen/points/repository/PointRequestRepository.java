@@ -14,4 +14,6 @@ public interface PointRequestRepository extends JpaRepository<PointRequest, UUID
     long addedBy(UUID organizationId, UUID userId);
 
     List<PointRequest> findTop20ByOrderByCreatedAtDesc();
+
+    List<PointRequest> findTop12ByOrganization_IdAndPaidWithIsNotNullOrderByCreatedAtDesc(UUID organizationId);
 }

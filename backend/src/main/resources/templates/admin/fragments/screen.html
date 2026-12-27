@@ -10,7 +10,7 @@
          th:attr="d=${state == 'OFF' ? 'M3 5h18v12H3zM8 21h8M4 3l16 18' : 'M3 5h18v12H3zM8 21h8'}"/></svg>
     <span th:text="${p.problem ?: state == 'CLOSED' ? p.next : 'Entre um anúncio e outro'}"></span>
   </div>
-  <div class="tv-big" th:if="${state != 'OFF'}" th:classappend="${'tv-color-' + (e.screen.number - 1) % 6}">
+  <div class="tv-big" th:if="${state != 'OFF' and state != 'WAITING' and state != 'DRAFT'}" th:classappend="${'tv-color-' + (e.screen.number - 1) % 6}">
     <strong th:text="${e.screen.number}"></strong><span th:text="${e.screen.name}"></span>
   </div>
 </div>
@@ -23,9 +23,42 @@
   <span th:text="${s.place == null ? s.city : s.city == null ? s.place : s.place + ', ' + s.city}"></span>
 </span>
 
+<!--/* O cadastro, igual na TV nova e na edição. r: Screen ou ScreenRegistration */-->
+<th:block th:fragment="fields(r)">
+  <div class="tv-fields">
+    <div class="form-group">
+      <label for="name">Nome</label>
+      <input id="name" name="name" maxlength="60" required th:value="${r.name}"/>
+    </div>
+    <div class="form-group">
+      <label for="place">Onde ela fica</label>
+      <input id="place" name="place" maxlength="60" placeholder="Atrás do balcão" th:value="${r.place}"/>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="city">Cidade</label>
+    <input id="city" name="city" list="cities" autocomplete="off" maxlength="80" placeholder="Campinas, SP"
+           th:data-search="@{/admin/cities}" th:value="${r.city}"/>
+    <datalist id="cities"></datalist>
+    <span class="text-muted field-tip">Digite e escolha na lista. Ela dá a hora e o tempo certos.</span>
+  </div>
+  <div class="tv-fields">
+    <div class="form-group">
+      <label for="opensAt">Começa a passar anúncios às</label>
+      <input id="opensAt" name="opensAt" type="time" th:value="${#temporals.format(r.opensAt, 'HH:mm')}"/>
+    </div>
+    <div class="form-group">
+      <label for="closesAt">Para às</label>
+      <input id="closesAt" name="closesAt" type="time" th:value="${#temporals.format(r.closesAt, 'HH:mm')}"/>
+    </div>
+  </div>
+  <p class="text-muted">Fora desse horário a tela fica preta e volta sozinha. A TV continua ligada.
+    Para passar o tempo todo, deixe os dois em branco.</p>
+</th:block>
+
 <!--/* Excluir com confirmação. O conteúdo do botão vem de quem chama. */-->
 <form th:fragment="delete(s, content, look)" method="post" th:action="@{/admin/screens/{id}/delete(id=${s.id})}"
-      th:data-confirm="${'Excluir a TV ' + s.name + '? A programação dela vai junto e o ponto fica livre. '
+      th:data-confirm="${'Excluir a TV ' + s.name + (s.draft ? '? ' : '? A programação dela vai junto. ')
         + (s.wall == null ? '' : 'O painel ' + s.wall.name + ' também se desfaz. ') + 'Não tem volta.'}"
       onsubmit="return confirm(this.dataset.confirm)">
   <button th:class="${look}" th:title="${'Excluir ' + s.name}" th:aria-label="${'Excluir ' + s.name}"><th:block th:replace="${content}"/></button>

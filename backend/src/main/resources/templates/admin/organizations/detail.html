@@ -13,7 +13,7 @@
   <main class="admin-main">
     <div class="admin-header">
       <h1 th:text="${organization.name}"></h1>
-      <p th:text="${#lists.size(screens) + ' de ' + organization.screenLimit + ' TVs ativadas'}"></p>
+      <p th:text="${#lists.size(screens.?[!draft]) + ' de ' + organization.screenLimit + ' TVs ativadas'}"></p>
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
@@ -98,7 +98,7 @@
     <p class="text-muted" th:if="${#lists.isEmpty(screens)}">Nenhuma ativada ainda. Quem ativa é o dono, lendo o QR code da TV.</p>
     <ul class="places">
       <li th:each="s : ${screens}">
-        <a th:href="@{/admin/screens/{id}(id=${s.id})}" th:text="${s.name}"></a>
+        <a th:href="@{/admin/screens/{id}(id=${s.id})}" th:text="${s.name + (s.draft ? ' (não ativada)' : '')}"></a>
         <form method="post" th:action="@{/admin/screens/{id}/release(id=${s.id})}"
               onsubmit="return confirm('Desativar esta TV? A programação dela é apagada.')">
           <button class="btn btn-sm btn-secondary">Desativar</button>
