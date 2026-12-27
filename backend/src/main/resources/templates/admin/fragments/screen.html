@@ -56,6 +56,15 @@
     Para passar o tempo todo, deixe os dois em branco.</p>
 </th:block>
 
+<!--/* Os passos de uma TV nova. now: 1 a 3 */-->
+<ol class="flow" aria-label="Passos" th:fragment="flow(now)">
+  <li th:each="step,i : ${ {'Cadastrar', 'Pagar', 'Ativar com o QR code'} }" th:classappend="${i.count < now ? 'is-done' : ''}"
+      th:attr="aria-current=${i.count == now ? 'step' : null}">
+    <span th:text="${i.count < now ? '✓' : i.count}" aria-hidden="true"></span>
+    <strong th:text="${step}"></strong><span class="sr-only" th:if="${i.count < now}">, feito</span>
+  </li>
+</ol>
+
 <!--/* Excluir com confirmação. O conteúdo do botão vem de quem chama. */-->
 <form th:fragment="delete(s, content, look)" method="post" th:action="@{/admin/screens/{id}/delete(id=${s.id})}"
       th:data-confirm="${'Excluir a TV ' + s.name + (s.draft ? '? ' : '? A programação dela vai junto. ')

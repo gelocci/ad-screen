@@ -17,6 +17,7 @@
       <h1>Cadastrar TV</h1>
       <p th:text="${currentOrg.name}"></p>
     </div>
+    <ol th:replace="~{admin/fragments/screen :: flow(1)}"></ol>
     <th:block th:if="${error != null or success != null}">
       <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
     </th:block>
@@ -27,11 +28,12 @@
           <form method="post" th:action="@{/admin/screens/new}">
             <fieldset>
               <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+              <input type="hidden" name="screens" th:each="s : ${together}" th:value="${s.id}"/>
               <th:block th:replace="~{admin/fragments/screen :: fields(${typed})}"/>
               <div class="dash-actions">
-                <button class="btn btn-primary" name="then" value="activate">Salvar e ativar</button>
+                <button class="btn btn-primary" name="then" value="pay">Continuar para o pagamento</button>
                 <button class="btn btn-secondary" name="then" value="another">Salvar e cadastrar outra</button>
-                <button class="btn btn-secondary" name="then" value="list">Só salvar</button>
+                <button class="btn btn-secondary" name="then" value="list">Salvar e sair</button>
               </div>
             </fieldset>
           </form>
@@ -39,13 +41,12 @@
       </div>
       <div>
         <section class="tv-box">
-          <h2>Cadastradas, por ativar</h2>
-          <p>Cadastrar é de graça. Você só paga quando ativar.</p>
-          <ul class="tv-names" th:unless="${#lists.isEmpty(drafts)}">
-            <li th:each="s : ${drafts}"><span th:replace="~{admin/fragments/screen :: number(${s.number})}"></span> <strong th:text="${s.name}"></strong></li>
+          <h2 th:text="${#lists.isEmpty(together) ? 'Você só paga no próximo passo' : 'Vão juntas para o pagamento'}"></h2>
+          <ul class="tv-names" th:unless="${#lists.isEmpty(together)}">
+            <li th:each="s : ${together}"><span th:replace="~{admin/fragments/screen :: number(${s.number})}"></span> <strong th:text="${s.name}"></strong></li>
           </ul>
-          <a class="btn btn-secondary" th:unless="${#lists.isEmpty(drafts)}" th:href="@{/admin/screens/activate}"
-             th:text="${#lists.size(drafts) == 1 ? 'Ativar esta TV' : 'Ativar as ' + #lists.size(drafts)}"></a>
+          <p>Cadastrar é de graça. Se sair antes de pagar, a TV fica na lista como inativa e você continua de onde parou.</p>
+          <a class="btn btn-secondary" th:unless="${#lists.isEmpty(together)}" th:href="@{/admin/screens/activate(screens=${together.![id]})}">Ir para o pagamento</a>
         </section>
       </div>
     </div>
