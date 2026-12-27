@@ -44,7 +44,7 @@
       </a>
     </div>
 
-    <section id="dash-alerts" th:with="noScreens=${#lists.isEmpty(d.places) and #lists.isEmpty(d.drafts)},noAds=${d.ads == 0},
+    <section id="dash-alerts" th:with="noScreens=${#lists.isEmpty(d.places) and #lists.isEmpty(d.inactive)},noAds=${d.ads == 0},
              troubled=${d.places.?[problem != null and !(state.name() == 'EMPTY' and #root.dashboard.ads == 0)]}">
       <h2>Precisa de você</h2>
       <div class="dash-row" th:if="${noScreens}">
@@ -52,18 +52,19 @@
         <div><strong>Você ainda não tem TV</strong> Dê um nome a ela e diga onde fica. Cadastrar é de graça.</div>
         <a class="btn btn-secondary" th:if="${canActivate}" th:href="@{/admin/screens/new}">Cadastrar TV</a>
       </div>
-      <div class="dash-row" th:unless="${#lists.isEmpty(d.drafts)}" th:with="n=${#lists.size(d.drafts)}">
+      <div class="dash-row" th:unless="${#lists.isEmpty(d.inactive)}" th:with="n=${#lists.size(d.inactive)},ready=${#lists.size(d.drafts) == #lists.size(d.inactive)}">
         <span class="dash-dot dash-dot-new"></span>
-        <div><strong th:text="${n == 1 ? '1 TV cadastrada ainda não foi ativada' : n + ' TVs cadastradas ainda não foram ativadas'}"></strong>
-          <th:block th:text="${#strings.listJoin(d.drafts.![name], ', ') + '.'}"></th:block></div>
-        <a class="btn btn-secondary" th:if="${canActivate or canContract}" th:href="@{/admin/screens/activate}" th:text="${n == 1 ? 'Ativar' : 'Ativar as ' + n}"></a>
+        <div><strong th:text="${n == 1 ? '1 TV está inativa' : n + ' TVs estão inativas'}"></strong>
+          <th:block th:text="${#strings.listJoin(d.inactive.![name()], ', ') + '.'}"></th:block></div>
+        <a class="btn btn-secondary" th:if="${ready and (canActivate or canContract)}" th:href="@{/admin/screens/activate}" th:text="${n == 1 ? 'Ativar' : 'Ativar as ' + n}"></a>
+        <a class="btn btn-secondary" th:unless="${ready}" th:href="@{/admin/screens}">Ver as TVs</a>
       </div>
       <div class="dash-row" th:if="${noAds}">
         <span class="dash-dot"></span>
         <div><strong>Você ainda não tem anúncio</strong> Escolha um modelo pronto ou suba a sua imagem.</div>
         <a class="btn btn-secondary" th:if="${canEdit}" th:href="@{/admin/ads/new}">Criar anúncio</a>
       </div>
-      <th:block th:each="p : ${troubled}" th:with="state=${p.state.name()},what=${(p.wall ? 'O painel ' : 'A TV ') + p.name}">
+      <th:block th:each="p : ${troubled}" th:with="state=${p.state.name()},what=${(p.wall ? 'O painel ' : p.name.startsWith('TV ') ? 'A ' : 'A TV ') + p.name}">
         <div class="dash-row" th:if="${state == 'EMPTY'}">
           <span class="dash-dot"></span>
           <div><strong th:text="${what + ' está sem anúncio'}"></strong>
@@ -94,7 +95,7 @@
           </ol>
         </details>
       </th:block>
-      <p class="dash-row" th:if="${!noScreens and !noAds and #lists.isEmpty(troubled) and #lists.isEmpty(d.drafts)}">Tudo certo por aqui.</p>
+      <p class="dash-row" th:if="${!noScreens and !noAds and #lists.isEmpty(troubled) and #lists.isEmpty(d.inactive)}">Tudo certo por aqui.</p>
     </section>
 
     <section id="dash-now">
@@ -116,7 +117,22 @@
           <span class="text-muted" th:if="${p.ad == null}" th:text="${p.state.name() == 'OFF' ? 'Confira se está ligada e na internet'
             : p.state.name() == 'EMPTY' ? 'Coloque um anúncio nela' : p.state.name() == 'WAITING' ? 'Leia o QR code na TV' : p.state.name() == 'ASSEMBLING' ? 'Abra para montar' : p.state.name() == 'CLOSED' ? p.next : 'Já volta'}"></span>
         </a>
-        <div class="ad-card dash-tv" th:if="${#lists.isEmpty(d.places)}">
+        <article class="ad-card dash-tv tv-card" th:each="card : ${d.inactive}">
+          <div class="dash-screen">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8"/></svg>
+            <span>Inativa: falta ativar</span>
+          </div>
+          <span class="dash-tv-name">
+            <strong th:text="${card.name()}"></strong>
+            <span class="badge badge-inactive">Inativa</span>
+          </span>
+          <div class="tv-actions" th:with="s=${card.entry?.screen}">
+            <a class="btn btn-primary" th:if="${canActivate or (s != null and canContract)}" th:aria-label="${'Ativar a ' + card.name()}"
+               th:href="${s == null} ? @{/admin/screens/new} : @{/admin/screens/activate(screens=${s?.id})}">Ativar</a>
+          </div>
+        </article>
+        <div class="ad-card dash-tv" th:if="${#lists.isEmpty(d.places) and #lists.isEmpty(d.inactive)}">
           <div class="dash-screen">
             <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8"/></svg>
@@ -128,7 +144,7 @@
         <a class="dash-more" th:if="${canActivate}" th:href="@{/admin/screens/new}">
           <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
                stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <strong th:text="${#lists.isEmpty(d.places) ? 'Cadastrar uma TV' : 'Cadastrar mais uma TV'}"></strong>
+          <strong th:text="${#lists.isEmpty(d.places) and #lists.isEmpty(d.inactive) ? 'Cadastrar uma TV' : 'Cadastrar mais uma TV'}"></strong>
           <span>Você só paga quando ativar</span>
         </a>
       </div>

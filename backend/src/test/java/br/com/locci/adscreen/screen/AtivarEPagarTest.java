@@ -123,7 +123,7 @@ class AtivarEPagarTest {
         assertEquals(0, pontos());
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Fachada"),
                 containsString("Corredor"), containsString("Inativa"), containsString("Ativar as 3"))));
-        mvc.perform(get("/admin").with(dono)).andExpect(content().string(allOf(containsString("faltam ativar"),
+        mvc.perform(get("/admin").with(dono)).andExpect(content().string(allOf(containsString("inativas"),
                 containsString("Fachada, Corredor, Caixa"), not(containsString("Pontos")))));
         mvc.perform(get("/admin/screens/" + screenService.drafts(loja.getId()).getFirst().getId()).with(dono))
                 .andExpect(content().string(containsString("Ativar esta TV")));
@@ -218,6 +218,8 @@ class AtivarEPagarTest {
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("TV 2"), containsString("TV 3"),
                 not(containsString("TV 4")), containsString("Ativar a TV 2"), matchesPattern("(?s).*Inativas\\s*\\(<span>3</span>\\).*"))));
         mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("TV 2"), containsString("Ativar a TV 3"))));
+        mvc.perform(get("/admin").with(dono)).andExpect(content().string(allOf(containsString("Ativar a Um"), containsString("Ativar a TV 2"),
+                containsString("Ativar a TV 3"), containsString("inativas"))));
         mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
                 containsString("Hoje, com 3 TVs"), containsString("3 TVs contratadas e sem uso"),
                 containsString("Como você quer pagar?"))));
