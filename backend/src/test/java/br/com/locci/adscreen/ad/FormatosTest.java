@@ -154,7 +154,7 @@ class FormatosTest {
     }
 
     private void recusa(Map<String, String> campos, String motivo) throws Exception {
-        envia(post("/admin/ads"), campos).andExpect(redirectedUrl("/admin/ads/new"))
+        envia(post("/admin/ads"), campos).andExpect(redirectedUrl("/admin/ads/new#zero"))
                 .andExpect(flash().attribute("error", containsString(motivo)));
         assertTrue(adService.findByOrganization(loja.getId()).isEmpty());
     }

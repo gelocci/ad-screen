@@ -97,7 +97,7 @@ public class AdminAdController {
             return "redirect:/admin/ads/" + ad.getId();
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
-            return "redirect:/admin/ads/new";
+            return "redirect:/admin/ads/new#zero";
         }
     }
 
