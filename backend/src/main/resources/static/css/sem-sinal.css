@@ -1,0 +1,29 @@
+/* Página de erro: a tevezinha do AdScreen sem sinal. Igual em gelocci/ad-screen e gelocci/authenticator. */
+body.sem-sinal{margin:0;min-height:100vh;min-height:100svh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:32px 16px;
+  font-family:Arial,Helvetica,sans-serif;color:#fff;background:#101a5c url(../img/arches.svg) center/cover no-repeat fixed}
+.tv-velha{width:min(560px,100%,calc((100svh - 330px)*1.35));min-width:min(280px,100%)}
+.tv-velha .antena{display:block;width:44%;margin:0 auto -2px}
+.tv-velha .caixa{display:grid;grid-template-columns:1fr 15%;gap:4%;padding:4.5%;border-radius:34px;background:#12123a;box-shadow:0 24px 60px rgba(16,26,92,.45)}
+.tv-velha .tela{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:9%/12%;display:grid;place-items:center;
+  background:linear-gradient(90deg,#fff 14.3%,#ffd21a 0 28.6%,#0ab5e0 0 42.9%,#0fa050 0 57.2%,#6a1fe0 0 71.5%,#e3161d 0 85.8%,#0a4fe0 0)}
+/* o chuvisco: um quadradinho de ruído que pula de lugar */
+.tv-velha .tela::before{content:"";position:absolute;inset:-100px;opacity:.62;animation:chuvisco .5s steps(1) infinite;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='5 0 0 0 -2 5 0 0 0 -2 5 0 0 0 -2 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E")}
+/* linhas do tubo, a faixa que sobe e a sombra nos cantos */
+.tv-velha .tela::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 50px 8px rgba(0,0,0,.6);
+  background:linear-gradient(transparent,rgba(255,255,255,.28),transparent) 0 0/100% 26% no-repeat,repeating-linear-gradient(rgba(0,0,0,.2) 0 1px,transparent 1px 4px);animation:faixa 5s linear infinite}
+.tv-velha .aviso{position:relative;z-index:1;margin:0;padding:.35em .7em;background:#000;color:#fff;font:700 clamp(20px,5.4vw,34px)/1.1 "Courier New",Courier,monospace;letter-spacing:.06em;text-align:center}
+.tv-velha .aviso small{display:block;font-size:.5em;letter-spacing:.1em}
+.tv-velha .painel{display:flex;flex-direction:column;align-items:center;gap:12%;padding-top:14%}
+.tv-velha .botao{width:78%;aspect-ratio:1;border-radius:50%;background:linear-gradient(90deg,transparent 44%,#12123a 44% 56%,transparent 56%) center/100% 100%,#ffd21a}
+.tv-velha .botao+.botao{background-color:#ff8a00;transform:rotate(50deg)}
+.tv-velha .som{flex:1;width:78%;min-height:0;background:repeating-linear-gradient(#4a4a86 0 3px,transparent 3px 9px)}
+.sem-sinal .recado{box-sizing:border-box;width:min(460px,100%);padding:22px 24px;border-radius:16px;background:#fff;color:#1f2937;text-align:center;box-shadow:0 24px 60px rgba(16,26,92,.35)}
+.sem-sinal .recado h1{margin:0 0 8px;font-size:22px;line-height:1.25;color:#12123a}
+.sem-sinal .recado p{margin:0 0 18px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.sem-sinal .recado a{display:inline-block;padding:13px 24px;border-radius:10px;background:#0a4fe0;color:#fff;font-weight:700;text-decoration:none}
+.sem-sinal .recado a:hover{background:#083db0}
+.sem-sinal .recado a:focus-visible{outline:3px solid #ffd21a;outline-offset:2px}
+@keyframes chuvisco{0%{transform:translate(0,0)}20%{transform:translate(-61px,37px)}40%{transform:translate(43px,-72px)}60%{transform:translate(-28px,-55px)}80%{transform:translate(74px,64px)}}
+@keyframes faixa{from{background-position:0 -40%,0 0}to{background-position:0 140%,0 0}}
+@media (prefers-reduced-motion:reduce){.tv-velha .tela::before,.tv-velha .tela::after{animation:none}}

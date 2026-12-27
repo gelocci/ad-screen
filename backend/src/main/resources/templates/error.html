@@ -3,28 +3,22 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Erro — AdScreen</title>
+  <title>Sem sinal — AdScreen</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
-  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/sem-sinal.css}"/>
 </head>
-<body>
-<div class="activate-layout">
-  <div class="card" style="max-width: 420px; text-align: center;">
-
-    <span class="brand-label">AdScreen</span>
-
-    <div style="font-size: 64px; font-weight: 700; color: #e5e7eb; margin: 16px 0 8px;">
-      <span th:text="${code}">erro</span>
+<body class="sem-sinal">
+  <div class="tv-velha" aria-hidden="true">
+    <svg class="antena" viewBox="0 0 200 70"><path d="M20 8l80 60L180 8" fill="none" stroke="#12123a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="caixa">
+      <div class="tela"><p class="aviso">SEM SINAL<small th:if="${code}">CANAL <span th:text="${code}">404</span></small></p></div>
+      <div class="painel"><span class="botao"></span><span class="botao"></span><span class="som"></span></div>
     </div>
-
-    <h1 class="mt-2" th:text="${title}">Algo deu errado</h1>
-    <p class="text-muted mt-2" th:text="${message}">Ocorreu um erro inesperado.</p>
-
-    <hr class="divider"/>
-
-    <a th:href="@{/}" class="btn btn-primary w-full">Voltar ao início</a>
-
   </div>
-</div>
+  <main class="recado">
+    <h1 th:text="${title}">Algo deu errado</h1>
+    <p th:text="${message}">Ocorreu um erro inesperado.</p>
+    <a th:href="@{/}">Voltar ao início</a>
+  </main>
 </body>
 </html>
