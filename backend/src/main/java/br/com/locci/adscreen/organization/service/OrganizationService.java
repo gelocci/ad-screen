@@ -7,10 +7,18 @@ import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class OrganizationService {
+
+    /** O slug vira endereço, e cada parte de um endereço tem até 63 letras. Sobra lugar para o sufixo. */
+    private static final int MAX_SLUG = 54;
+    /** Endereços que podem ser nossos, ou que passariam por nossos. Os mesmos da migração V27. */
+    private static final Set<String> RESERVED = Set.of("www", "admin", "platform", "adscreen", "gelocci", "login",
+            "auth", "conta", "account", "register", "activate", "tv", "api", "app", "mail", "email", "smtp", "ftp",
+            "static", "cdn", "status", "suporte", "support", "ajuda", "help", "pagamento", "billing");
 
     private final OrganizationRepository organizationRepository;
 
@@ -39,8 +47,8 @@ public class OrganizationService {
         if (slug.isEmpty()) {
             slug = "local";
         }
-        slug = slug.substring(0, Math.min(slug.length(), 90));
-        if (organizationRepository.existsBySlug(slug)) {
+        slug = slug.substring(0, Math.min(slug.length(), MAX_SLUG)).replaceAll("-$", "");
+        if (RESERVED.contains(slug) || organizationRepository.existsBySlug(slug)) {
             slug += "-" + UUID.randomUUID().toString().substring(0, 8);
         }
         return organizationRepository.save(Organization.create(name.strip(), slug));

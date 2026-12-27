@@ -2,6 +2,7 @@ package br.com.locci.adscreen.login;
 
 import br.com.locci.adscreen.auth.service.AuthCookies;
 import br.com.locci.adscreen.auth.service.RefreshTokenService;
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
@@ -10,7 +11,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Controller
@@ -19,16 +19,21 @@ public class LoginController {
     private final CentralLogin centralLogin;
     private final RefreshTokenService refreshTokenService;
     private final AuthCookies cookies;
+    private final OrganizationAddress address;
 
-    public LoginController(CentralLogin centralLogin, RefreshTokenService refreshTokenService, AuthCookies cookies) {
+    public LoginController(CentralLogin centralLogin, RefreshTokenService refreshTokenService, AuthCookies cookies,
+                           OrganizationAddress address) {
+        this.address = address;
         this.centralLogin = centralLogin;
         this.refreshTokenService = refreshTokenService;
         this.cookies = cookies;
     }
 
     @GetMapping("/login")
-    public String page(@RequestParam(required = false) String redirect, Authentication person) {
-        return person == null ? "login" : "redirect:" + localOr(redirect, "/admin");
+    public String page(@RequestParam(required = false) String redirect, Authentication person, Model model) {
+        String target = address.safeTarget(redirect, "/admin");
+        model.addAttribute("target", target);
+        return person == null ? "login" : "redirect:" + target;
     }
 
     /** Entrada de quem administra o AdScreen. Quem está com conta de cliente pode trocar de conta aqui. */
@@ -36,9 +41,10 @@ public class LoginController {
     public String platform(@RequestParam(required = false) String redirect, Authentication person, Model model) {
         boolean alreadyIn = person != null && person.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_SUPERADMIN".equals(a.getAuthority()));
-        if (alreadyIn) return "redirect:" + localOr(redirect, "/platform");
+        if (alreadyIn) return "redirect:" + address.safeTarget(redirect, "/platform");
         if (centralLogin.enabled()) return "redirect:/login/start?redirect=/platform";
         model.addAttribute("platform", true);
+        model.addAttribute("target", address.safeTarget(redirect, "/platform"));
         return "login";
     }
 
@@ -51,7 +57,7 @@ public class LoginController {
         if (!centralLogin.enabled()) {
             return "redirect:/login";
         }
-        request.getSession().setAttribute(CentralLoginHandler.TARGET, localOr(redirect, "/admin"));
+        request.getSession().setAttribute(CentralLoginHandler.TARGET, address.safeTarget(redirect, "/admin"));
         var start = UriComponentsBuilder.fromPath("/oauth2/authorization/" + CentralLoginConfig.REGISTRATION);
         if (createAccount != null) start.queryParam("new", "1");
         if (email == null) return "redirect:" + start.toUriString();
@@ -66,14 +72,7 @@ public class LoginController {
             refreshTokenService.revoke(session);
         }
         cookies.clear(request, response);
-        String home = ServletUriComponentsBuilder.fromCurrentContextPath().path("/").toUriString();
-        return "redirect:" + (centralLogin.enabled() ? centralLogin.logoutUrl(home, idToken) : "/");
-    }
-
-    /** Só páginas deste site: "//outro.com" e "/\outro.com" o navegador trata como endereço externo. */
-    private static String localOr(String path, String otherwise) {
-        boolean local = path != null && path.startsWith("/") && !path.startsWith("//")
-                && path.chars().noneMatch(c -> c == '\\' || c < ' ');
-        return local ? path : otherwise;
+        String home = address.main() + "/";
+        return "redirect:" + (centralLogin.enabled() ? centralLogin.logoutUrl(home, idToken) : address.enabled() ? home : "/");
     }
 }

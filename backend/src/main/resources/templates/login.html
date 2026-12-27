@@ -65,12 +65,9 @@
   </div>
 </div>
 
-<script th:unless="${centralLogin}" th:data-home="${platform} ? '/platform' : '/admin'">
-  const home = document.currentScript.dataset.home;
-  const params = new URLSearchParams(window.location.search);
-  // só volta para páginas deste site
-  const target = new URL(params.get('redirect') || home, window.location.origin);
-  const redirect = target.origin === window.location.origin ? target.href : home;
+<script th:unless="${centralLogin}" th:data-target="${target}">
+  // conferido no servidor: só páginas deste site ou de uma organização
+  const redirect = document.currentScript.dataset.target;
 
   const invalid = document.getElementById('error-msg').textContent;
 

@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.auth.service;
 
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -8,7 +9,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 
-/** Cookies da sessão. Em https saem com Secure, para nunca viajarem sem criptografia. */
+/**
+ * Cookies da sessão. Em https saem com Secure, para nunca viajarem sem criptografia.
+ * Com endereço por organização eles valem no domínio inteiro, para a pessoa entrar uma vez só.
+ */
 @Component
 public class AuthCookies {
 
@@ -19,11 +23,14 @@ public class AuthCookies {
 
     private final int accessMaxAge;
     private final int refreshMaxAge;
+    private final OrganizationAddress address;
 
     public AuthCookies(
             @Value("${app.jwt.access-token-expiration}") int accessMaxAge,
-            @Value("${app.jwt.refresh-token-expiration}") int refreshMaxAge
+            @Value("${app.jwt.refresh-token-expiration}") int refreshMaxAge,
+            OrganizationAddress address
     ) {
+        this.address = address;
         this.accessMaxAge = accessMaxAge;
         this.refreshMaxAge = refreshMaxAge;
     }
@@ -55,12 +62,23 @@ public class AuthCookies {
                 .orElse(null);
     }
 
-    private static void add(HttpServletRequest request, HttpServletResponse response, String name, String value, int maxAge) {
+    private void add(HttpServletRequest request, HttpServletResponse response, String name, String value, int maxAge) {
+        String domain = address.cookieDomain(request);
+        if (domain != null) {
+            // tira o de antes dos endereços por organização, que valia só no principal e ficaria no lugar deste
+            write(request, response, name, "", 0, null);
+        }
+        write(request, response, name, value, maxAge, domain);
+    }
+
+    private static void write(HttpServletRequest request, HttpServletResponse response, String name, String value,
+                              int maxAge, String domain) {
         Cookie cookie = new Cookie(name, value);
         cookie.setHttpOnly(true);
         cookie.setSecure(request.isSecure());
         cookie.setAttribute("SameSite", "Lax");
         cookie.setPath("/");
+        if (domain != null) cookie.setDomain(domain);
         cookie.setMaxAge(maxAge);
         response.addCookie(cookie);
     }

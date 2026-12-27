@@ -1,5 +1,6 @@
 # Copiado para ~/authenticator/sites/adscreen.caddy pelo deploy/primeira-vez.sh
-adscreen.gelocci.com.br {
+# *.adscreen é o endereço de cada organização. O certificado curinga sai pelo DNS da Cloudflare, como os outros.
+adscreen.gelocci.com.br, *.adscreen.gelocci.com.br {
 	encode zstd gzip
 	header -Server
 

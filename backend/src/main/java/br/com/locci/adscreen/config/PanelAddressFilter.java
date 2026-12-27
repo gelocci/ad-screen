@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.config;
 
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,11 +11,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.function.UnaryOperator;
 
 /**
  * Dois endereços para o painel: /platform de quem administra o AdScreen e /admin dos estabelecimentos.
  * As telas em comum escrevem os links com /admin; servidas em /platform, os links e redirecionamentos
- * saem com /platform. Quem pode entrar em cada um é o SecurityConfig que decide.
+ * saem com /platform. No endereço de uma organização o painel é a raiz, e o /admin some deles. Quem pode entrar em cada um é o SecurityConfig que decide.
  */
 class PanelAddressFilter extends OncePerRequestFilter {
 
@@ -30,7 +32,9 @@ class PanelAddressFilter extends OncePerRequestFilter {
             response.sendRedirect(toPlatform(path) + (query == null ? "" : "?" + query));
             return;
         }
-        chain.doFilter(request, isUnder(PLATFORM, path) ? new PlatformLinks(response) : response);
+        HttpServletResponse links = isUnder(PLATFORM, path) ? new Links(response, PanelAddressFilter::toPlatform)
+                : OrganizationAddress.currentId().isPresent() ? new Links(response, PanelAddressFilter::toRoot) : response;
+        chain.doFilter(request, links);
     }
 
     private static boolean isUnder(String base, String url) {
@@ -41,25 +45,34 @@ class PanelAddressFilter extends OncePerRequestFilter {
         return isUnder(CUSTOMER, url) ? PLATFORM + url.substring(CUSTOMER.length()) : url;
     }
 
+    private static String toRoot(String url) {
+        if (!isUnder(CUSTOMER, url)) return url;
+        String rest = url.substring(CUSTOMER.length());
+        return rest.startsWith("/") ? rest : "/" + rest;
+    }
+
     private static boolean isSuperAdmin() {
         Authentication person = SecurityContextHolder.getContext().getAuthentication();
         return person != null && person.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_SUPERADMIN".equals(a.getAuthority()));
     }
 
-    private static class PlatformLinks extends HttpServletResponseWrapper {
-        PlatformLinks(HttpServletResponse response) {
+    private static class Links extends HttpServletResponseWrapper {
+        private final UnaryOperator<String> address;
+
+        Links(HttpServletResponse response, UnaryOperator<String> address) {
             super(response);
+            this.address = address;
         }
 
         @Override
         public String encodeURL(String url) {
-            return super.encodeURL(toPlatform(url));
+            return super.encodeURL(address.apply(url));
         }
 
         @Override
         public String encodeRedirectURL(String url) {
-            return super.encodeRedirectURL(toPlatform(url));
+            return super.encodeRedirectURL(address.apply(url));
         }
     }
 }

@@ -4,6 +4,7 @@ import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.admin.service.DashboardService;
 import br.com.locci.adscreen.admin.service.DashboardService.Entry;
 import br.com.locci.adscreen.admin.service.DashboardService.ScreenList;
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.service.ScreenRegistration;
@@ -18,7 +19,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
 import java.time.LocalTime;
@@ -34,9 +34,11 @@ public class AdminScreenController {
     private final ScreenService screenService;
     private final AdminContextService context;
     private final DashboardService dashboardService;
+    private final OrganizationAddress address;
 
     public AdminScreenController(ScreenService screenService, AdminContextService context,
-                                 DashboardService dashboardService) {
+                                 DashboardService dashboardService, OrganizationAddress address) {
+        this.address = address;
         this.dashboardService = dashboardService;
         this.screenService = screenService;
         this.context = context;
@@ -181,7 +183,7 @@ public class AdminScreenController {
         model.addAttribute("venueManager", context.isVenueManager(auth, organizationId));
     }
 
-    private static String activateUrl() {
-        return ServletUriComponentsBuilder.fromCurrentContextPath().path("/activate").toUriString();
+    private String activateUrl() {
+        return address.main() + "/activate";
     }
 }

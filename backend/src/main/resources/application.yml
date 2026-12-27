@@ -57,6 +57,8 @@ info:
   versao: ${APP_VERSAO:}
 
 app:
+  # adscreen.gelocci.com.br em produção: cada organização em <slug>.adscreen.gelocci.com.br. Vazio: painel em /admin
+  organization-domain: ${ORGANIZATION_DOMAIN:}
   login:
     # true em produção: quem confere a senha é o Gelocci Auth. false: senha no próprio AdScreen
     central: ${LOGIN_CENTRAL:false}

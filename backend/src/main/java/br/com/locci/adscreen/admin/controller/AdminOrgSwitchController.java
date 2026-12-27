@@ -2,6 +2,7 @@ package br.com.locci.adscreen.admin.controller;
 
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
@@ -18,8 +19,10 @@ import java.util.UUID;
 public class AdminOrgSwitchController {
 
     private final AdminContextService adminContextService;
+    private final OrganizationAddress address;
 
-    public AdminOrgSwitchController(AdminContextService adminContextService) {
+    public AdminOrgSwitchController(AdminContextService adminContextService, OrganizationAddress address) {
+        this.address = address;
         this.adminContextService = adminContextService;
     }
 
@@ -30,10 +33,13 @@ public class AdminOrgSwitchController {
             HttpServletRequest request,
             HttpServletResponse response
     ) {
-        List<Organization> orgs = adminContextService.getUserOrganizations(authentication);
+        List<Organization> orgs = adminContextService.getAllUserOrganizations(authentication);
 
-        boolean valid = orgs.stream().anyMatch(o -> o.getId().equals(orgId));
-        if (valid) {
+        Organization chosen = orgs.stream().filter(o -> o.getId().equals(orgId)).findFirst().orElse(null);
+        if (chosen != null) {
+            if (address.enabled()) {
+                return "redirect:" + address.of(chosen) + "/";
+            }
             adminContextService.setCurrentOrgId(response, orgId);
         }
 
