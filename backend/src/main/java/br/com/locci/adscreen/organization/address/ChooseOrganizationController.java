@@ -34,9 +34,10 @@ class ChooseOrganizationController {
     @GetMapping("/choose")
     String choose(@RequestParam(defaultValue = "/") String page, Authentication person, Model model) {
         List<Organization> organizations = context.getAllUserOrganizations(person);
-        if (!address.enabled() || context.isSuperAdmin(person) || organizations.size() < 2) {
-            return "redirect:/admin";
-        }
+        boolean platform = context.isSuperAdmin(person);
+        if (platform && (!address.enabled() || organizations.isEmpty())) return "redirect:/platform";
+        if (!platform && (!address.enabled() || organizations.size() < 2)) return "redirect:/admin";
+        model.addAttribute("platform", platform);
         // o endereço vem sempre antes, então a barra no começo garante que a pessoa não sai do site
         return page(person, page.startsWith("/") ? page : "/", null, model);
     }

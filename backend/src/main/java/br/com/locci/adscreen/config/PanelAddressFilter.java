@@ -23,11 +23,22 @@ class PanelAddressFilter extends OncePerRequestFilter {
     private static final String CUSTOMER = "/admin";
     private static final String PLATFORM = "/platform";
 
+    private final OrganizationAddress address;
+
+    PanelAddressFilter(OrganizationAddress address) {
+        this.address = address;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String path = request.getRequestURI();
         if (isUnder(CUSTOMER, path) && "GET".equals(request.getMethod()) && isSuperAdmin()) {
+            // a mesma conta pode administrar o AdScreen e ter organizações: na entrada ela escolhe
+            if (address.enabled() && CUSTOMER.equals(path)) {
+                response.sendRedirect("/choose");
+                return;
+            }
             String query = request.getQueryString();
             response.sendRedirect(toPlatform(path) + (query == null ? "" : "?" + query));
             return;

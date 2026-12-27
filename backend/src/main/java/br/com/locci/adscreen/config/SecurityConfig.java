@@ -91,7 +91,7 @@ public class SecurityConfig {
                 .authenticationEntryPoint(authenticationEntryPoint())
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(new PanelAddressFilter(), AuthorizationFilter.class)
+            .addFilterBefore(new PanelAddressFilter(address), AuthorizationFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable);
 

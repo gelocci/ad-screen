@@ -3,6 +3,7 @@ package br.com.locci.adscreen.auth.filter;
 import br.com.locci.adscreen.auth.service.AuthCookies;
 import br.com.locci.adscreen.auth.service.JwtService;
 import br.com.locci.adscreen.auth.service.RefreshTokenService;
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.user.service.DatabaseUserDetailsService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -10,6 +11,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -18,6 +21,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Collection;
+import java.util.List;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -62,7 +67,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                             new UsernamePasswordAuthenticationToken(
                                     userDetails,
                                     null,
-                                    userDetails.getAuthorities()
+                                    authoritiesHere(userDetails)
                             );
 
                     auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -79,6 +84,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /** No endereço de uma organização, quem administra o AdScreen é uma pessoa dela como as outras. */
+    private static Collection<? extends GrantedAuthority> authoritiesHere(UserDetails person) {
+        return OrganizationAddress.currentId().isPresent()
+                ? List.of(new SimpleGrantedAuthority("ROLE_USER")) : person.getAuthorities();
     }
 
     /** O acesso vence em minutos; enquanto a sessão valer, ele é renovado sem a pessoa perceber. */
