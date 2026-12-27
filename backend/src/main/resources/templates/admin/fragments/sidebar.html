@@ -9,17 +9,12 @@
        th:classappend="${active == 'organizations'} ? 'active'">Estabelecimentos</a>
     <a th:href="@{/admin/point-requests}" th:if="${superAdmin}"
        th:classappend="${active == 'points'} ? 'active'">Pontos e preço</a>
-    <a th:href="@{/admin/support}" th:if="${superAdmin}"
-       th:with="waiting=${@supportService.countWaiting()}"
-       th:classappend="${active == 'support'} ? 'active'">Atendimento
-      <span class="count" th:if="${waiting > 0}" th:text="${waiting}" th:attr="aria-label=${waiting + ' esperando'}"></span></a>
     <a th:href="@{/admin/points}" th:unless="${superAdmin}"
        th:classappend="${active == 'points'} ? 'active'">Meus pontos</a>
     <a th:href="@{/admin/ads}" th:classappend="${active == 'ads'} ? 'active'">Anúncios</a>
     <a th:href="@{/admin/approvals}" th:classappend="${active == 'approvals'} ? 'active'">Aprovações</a>
     <a th:href="@{/admin/screens}" th:classappend="${active == 'screens'} ? 'active'">TVs</a>
     <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">Usuários</a>
-    <a th:href="@{/contato}" th:unless="${superAdmin}">Ajuda</a>
   </nav>
   <div class="sidebar-footer">
     <a href="#" onclick="logout()">Sair</a>

@@ -28,8 +28,6 @@ spring:
     enabled: true
 
 server:
-  # atrás do proxy, usa o endereço e o https de quem visita; só confia em proxy da rede interna
-  forward-headers-strategy: native
   tomcat:
     # deixa o Tomcat ler o envio grande demais até o fim, para mostrar o aviso em vez de cortar a conexão
     max-swallow-size: 30MB
@@ -47,10 +45,3 @@ app:
     secret: ${JWT_SECRET}
     access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}
     refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
-  agents:
-    # plataforma Agents; sem endereço ou chave, os recursos de IA não aparecem
-    url: ${AGENTS_URL:}
-    api-key: ${AGENTS_API_KEY:}
-    timeout: ${AGENTS_TIMEOUT:90s}
-    # nome (id) do agente que responde o fale conosco; vazio, toda conversa vai direto para uma pessoa
-    support-agent: ${AGENTS_SUPPORT_AGENT:}

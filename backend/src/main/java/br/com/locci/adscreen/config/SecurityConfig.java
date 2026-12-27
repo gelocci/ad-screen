@@ -53,10 +53,9 @@ public class SecurityConfig {
                     "/actuator/health",
                     "/actuator/info",
                     "/register",
-                    "/convite",
-                    "/contato/**"
+                    "/convite"
                 ).permitAll()
-                .requestMatchers("/admin/organizations/**", "/admin/point-requests/**", "/admin/support/**").hasRole("SUPERADMIN")
+                .requestMatchers("/admin/organizations/**", "/admin/point-requests/**").hasRole("SUPERADMIN")
                 .requestMatchers("/admin/**").authenticated()
                 // API usada só pela administração da plataforma; as telas dos clientes não passam por aqui
                 .requestMatchers(
