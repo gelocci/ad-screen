@@ -107,9 +107,13 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 footer a { color: #fff; }
 
 @media (max-width: 860px) {
-  nav a:not(.botao) { display: none; }
+  nav a:not(.botao, .entrar) { display: none; }
   .sequencia { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
   .anuncio .arte { top: auto; bottom: 425px; width: 100%; height: 215px; }
+}
+/* no celular o botão já aparece logo abaixo, na abertura */
+@media (max-width: 480px) {
+  nav .botao { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -136,6 +140,7 @@ footer a { color: #fff; }
     <a href="#como">Como funciona</a>
     <a href="#tela">Na sua tela</a>
     <a href="#plano">Plano</a>
+    <a class="entrar" href="https://adscreen.gelocci.com.br/login">Entrar</a>
     <a class="botao" href="https://adscreen.gelocci.com.br/register">Ligar minha TV</a>
   </nav>
 </header>
