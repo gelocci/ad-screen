@@ -3,7 +3,6 @@ package br.com.locci.adscreen.admin.controller;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
-import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
 import br.com.locci.adscreen.user.repository.AppUserRepository;
@@ -26,20 +25,17 @@ public class AdminDashboardController {
     private final AppUserRepository appUserRepository;
     private final ScreenRepository screenRepository;
     private final AdminContextService adminContextService;
-    private final PointService pointService;
 
     public AdminDashboardController(
             OrganizationRepository organizationRepository,
             AppUserRepository appUserRepository,
             ScreenRepository screenRepository,
-            AdminContextService adminContextService,
-            PointService pointService
+            AdminContextService adminContextService
     ) {
         this.organizationRepository = organizationRepository;
         this.appUserRepository = appUserRepository;
         this.screenRepository = screenRepository;
         this.adminContextService = adminContextService;
-        this.pointService = pointService;
     }
 
     @GetMapping
@@ -54,7 +50,6 @@ public class AdminDashboardController {
 
         if (superAdmin) {
             model.addAttribute("totalOrganizations", organizationRepository.countBy());
-            model.addAttribute("pendingPoints", pointService.countPending());
             model.addAttribute("totalUsers", appUserRepository.countBy());
             model.addAttribute("totalScreens", screenRepository.countBy());
             model.addAttribute("activeScreens", screenRepository.countByStatus(ScreenStatus.ACTIVE));

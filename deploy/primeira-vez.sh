@@ -7,7 +7,7 @@ AUTH="${AUTH_DIR:-$HOME/authenticator}"
 COMPOSE=(docker compose -f docker-compose.prod.yml --env-file .env)
 [ -d "$AUTH/sites" ] || { echo "não achei $AUTH/sites: o Caddy do servidor mora no gelocci/authenticator" >&2; exit 1; }
 
-if [ -z "$("${COMPOSE[@]}" ps -q app 2>/dev/null || true)" ] && curl -s -o /dev/null -m 3 http://127.0.0.1:3300; then
+if [ -z "$(docker ps -aq --filter name=adscreen-app-1)" ] && curl -s -o /dev/null -m 3 http://127.0.0.1:3300; then
   echo "a porta 3300 já está em uso por outro app; troque em docker-compose.prod.yml, caddy/adscreen.caddy e adscreen-deploy/" >&2
   exit 1
 fi
@@ -20,6 +20,8 @@ if ! grep -q '^KEYCLOAK_CLIENT_SECRET=.' .env; then
   # se a senha do admin do Keycloak mudou no painel, este script pergunta
   "$AUTH/criar-client.sh" gelocci-adscreen "AdScreen" adscreen.gelocci.com.br "$(pwd)/.env"
 fi
+sed -i '/^LOGIN_CENTRAL=/d' .env
+echo 'LOGIN_CENTRAL=true' >> .env
 
 echo "==> app e banco (a primeira vez leva alguns minutos)"
 APP_VERSAO="$(git rev-parse --short HEAD) de $(date -d @"$(git log -1 --format=%ct)" '+%d/%m %H:%M')"

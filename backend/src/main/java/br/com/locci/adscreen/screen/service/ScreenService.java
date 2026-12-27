@@ -82,9 +82,9 @@ public class ScreenService {
                 && screen.getOrganization().getId().equals(organizationId);
         if (!alreadyThere && screenRepository.countByOrganization_Id(organizationId) >= organization.getScreenLimit()) {
             throw new IllegalArgumentException(organization.getScreenLimit() == 0
-                    ? "Nenhuma TV foi habilitada para " + organization.getName() + ". Fale com o AdScreen."
-                    : "As TVs habilitadas para " + organization.getName() + " já estão em uso ("
-                        + organization.getScreenLimit() + "). Desative uma ou peça mais ao AdScreen.");
+                    ? organization.getName() + " ainda não tem pontos. Contrate o primeiro e leia o QR code de novo."
+                    : "Os pontos de " + organization.getName() + " já estão em uso ("
+                        + organization.getScreenLimit() + "). Contrate mais ou desative uma TV.");
         }
 
         screen.assignOrganization(organization);

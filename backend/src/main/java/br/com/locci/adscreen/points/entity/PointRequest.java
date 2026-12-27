@@ -12,6 +12,7 @@ public class PointRequest extends BaseAuditableEntity {
 
     public static final int MAX_QUANTITY = 100;
 
+    /** Hoje tudo entra como APPROVED. PENDING fica para quando houver pagamento a confirmar. */
     public enum Status { PENDING, APPROVED, DECLINED }
 
     @Id
@@ -37,22 +38,15 @@ public class PointRequest extends BaseAuditableEntity {
 
     public static PointRequest create(Organization organization, int quantity, Long quotedCents) {
         if (quantity < 1 || quantity > MAX_QUANTITY) {
-            throw new IllegalArgumentException("Peça de 1 a " + MAX_QUANTITY + " pontos por vez.");
+            throw new IllegalArgumentException("Contrate de 1 a " + MAX_QUANTITY + " pontos por vez.");
         }
         PointRequest request = new PointRequest();
         request.id = UUID.randomUUID();
         request.organization = organization;
         request.quantity = quantity;
         request.quotedCents = quotedCents;
-        request.status = Status.PENDING;
+        request.status = Status.APPROVED;
         return request;
-    }
-
-    public void decide(Status decision) {
-        if (status != Status.PENDING) {
-            throw new IllegalArgumentException("Este pedido já foi respondido ou cancelado.");
-        }
-        status = decision;
     }
 
     public UUID getId() { return id; }

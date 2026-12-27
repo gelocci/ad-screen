@@ -19,7 +19,7 @@
 
     <div class="summary-grid">
       <div class="summary-card">
-        <div class="label">Pontos liberados</div>
+        <div class="label">Seus pontos</div>
         <div class="value" th:text="${currentOrg.screenLimit}"></div>
       </div>
       <div class="summary-card" th:if="${pricing.monthlyCents != null and currentOrg.screenLimit > 0}">
@@ -28,23 +28,11 @@
       </div>
     </div>
 
-    <div class="admin-form mb-2" th:if="${latest != null and latest.status.name() == 'PENDING'}">
-      <h2 th:text="${latest.quantity == 1 ? 'Pedido de 1 ponto' : 'Pedido de ' + latest.quantity + ' pontos'}"></h2>
-      <p><span class="badge badge-pending">Esperando o AdScreen liberar</span></p>
-      <p class="text-muted" th:text="${'Mensalidade depois de liberar: ' + latestQuote}"></p>
-      <form method="post" th:action="@{/admin/points/cancel}" th:if="${canRequest}">
-        <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
-        <button class="btn btn-sm btn-secondary">Cancelar pedido</button>
-      </form>
-    </div>
-    <p class="alert alert-danger mb-2" th:if="${latest != null and latest.status.name() == 'DECLINED'}">
-      O último pedido não foi liberado. Fale com o AdScreen ou peça de novo.
-    </p>
-
     <form class="admin-form" method="post" th:action="@{/admin/points}"
-          th:if="${canRequest and (latest == null or latest.status.name() != 'PENDING')}">
+          th:if="${canContract}">
       <h2 th:text="${currentOrg.screenLimit == 0 ? 'Contrate seu primeiro ponto' : 'Contrate mais pontos'}"></h2>
       <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+      <input type="hidden" name="current" th:value="${currentOrg.screenLimit}"/>
       <p class="text-muted">
         <span th:if="${pricing.monthlyCents != null}" th:text="${pointPrice + ' por mês cada.'}"></span>
         <span th:if="${pricing.monthlyCents != null and pricing.discountPercent > 0}"
@@ -59,7 +47,7 @@
                th:data-current="${currentOrg.screenLimit}"/>
       </div>
       <p id="points-total" class="points-total" aria-live="polite"></p>
-      <button class="btn btn-primary">Pedir pontos</button>
+      <button class="btn btn-primary">Contratar</button>
     </form>
   </main>
 </div>

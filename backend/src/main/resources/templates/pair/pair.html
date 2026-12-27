@@ -12,6 +12,7 @@
     <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
     <h1>Ativar TV</h1>
     <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
+    <a th:if="${error}" th:href="@{/admin/points}" class="btn btn-secondary w-full mb-2">Ver meus pontos</a>
     <div th:if="${success}" class="alert alert-success mb-2" role="status" th:text="${success}"></div>
 
     <form method="post" th:action="@{/pair/confirm}" th:if="${status == 'PENDING'}">

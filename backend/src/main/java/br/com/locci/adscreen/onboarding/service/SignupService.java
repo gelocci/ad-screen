@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
-/** A empresa se cadastra sozinha e já deixa o pedido dos pontos. Ou tudo entra, ou nada. */
+/** A empresa se cadastra sozinha e já sai com os pontos que escolheu. Ou tudo entra, ou nada. */
 @Service
 @Transactional
 public class SignupService {
@@ -57,7 +57,7 @@ public class SignupService {
         Organization organization = organizationService.createNamed(name);
         organizationUserService.linkUserToOrganization(organization.getId(), owner.getId(), OrganizationUserRole.OWNER);
         if (points > 0) {
-            pointService.request(organization.getId(), points);
+            pointService.contract(organization.getId(), organization.getScreenLimit(), points);
         }
     }
 }
