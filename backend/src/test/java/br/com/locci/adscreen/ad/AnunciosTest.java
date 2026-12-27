@@ -224,6 +224,21 @@ class AnunciosTest {
     }
 
     @Test
+    void aprovacoesSoNoMenuDeQuemUsa() throws Exception {
+        String link = "href=\"/admin/approvals\"";
+        mvc.perform(get("/admin").with(como(donoDoLocal))).andExpect(content().string(not(containsString(link))));
+        pedido();
+        mvc.perform(get("/admin").with(como(donoDoLocal))).andExpect(content().string(containsString(link)));
+        mvc.perform(get("/admin").with(como(donoAnunciante))).andExpect(content().string(not(containsString(link))));
+
+        // fechou a TV para os de fora, mas ainda tem pedido esperando
+        screenService.configure(tv.getId(), "Balcão", false, Transition.FADE);
+        mvc.perform(get("/admin").with(como(donoDoLocal))).andExpect(content().string(containsString(link)));
+        mvc.perform(get("/platform").with(user("admin@locci.com.br").roles("SUPERADMIN")))
+                .andExpect(content().string(not(containsString("/platform/approvals"))));
+    }
+
+    @Test
     void todasAsPaginasAbrem() throws Exception {
         AdPlacement pedido = pedido();
         for (String url : new String[]{"/admin", "/admin/ads", "/admin/ads/new", "/admin/approvals", "/admin/screens",
