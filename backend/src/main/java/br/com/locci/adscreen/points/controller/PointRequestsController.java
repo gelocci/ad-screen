@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.points.controller;
 
+import br.com.locci.adscreen.points.entity.PeriodDiscounts;
 import br.com.locci.adscreen.points.entity.PointRequest;
 import br.com.locci.adscreen.points.service.Money;
 import br.com.locci.adscreen.points.service.PointService;
@@ -40,14 +41,15 @@ public class PointRequestsController {
         model.addAttribute("requests", rows);
         model.addAttribute("pricing", pricing);
         model.addAttribute("price", Money.toInput(pricing.getMonthlyCents()));
+        model.addAttribute("examples", PriceExample.of(pricing));
         return "admin/points/requests";
     }
 
     @PostMapping("/pricing")
     public String pricing(@RequestParam String price, @RequestParam int discountEvery,
-                          @RequestParam int discountPercent, RedirectAttributes flash) {
+                          @RequestParam int discountPercent, @ModelAttribute PeriodDiscounts periods, RedirectAttributes flash) {
         try {
-            pointService.changePricing(Money.parse(price), discountEvery, discountPercent);
+            pointService.changePricing(Money.parse(price), discountEvery, discountPercent, periods);
             flash.addFlashAttribute("success", "Preço padrão salvo. Já aparece no site.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

@@ -55,28 +55,8 @@
     <form class="admin-form mb-2" method="post" th:action="@{/platform/organizations/{id}/pricing(id=${organization.id})}">
       <h2>Preço deste estabelecimento</h2>
       <p class="text-muted">O que ficar em branco segue o <a th:href="@{/platform/points}">preço padrão</a>.</p>
-      <div class="form-group">
-        <label for="price">Preço por ponto, por mês (R$)</label>
-        <input id="price" name="price" inputmode="decimal" autocomplete="off" aria-describedby="price-help" th:value="${ownPrice}"/>
-        <span id="price-help" class="text-muted" th:text="${'Padrão: ' + standardPrice}"></span>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="discountEvery">Desconto a cada (pontos)</label>
-          <input id="discountEvery" name="discountEvery" type="number" min="2" max="100" aria-describedby="every-help"
-                 th:value="${own.discountEvery}"/>
-          <span id="every-help" class="text-muted" th:text="${'Padrão: ' + standard.discountEvery}"></span>
-        </div>
-        <div class="form-group">
-          <label for="discountPercent">Desconto (%)</label>
-          <input id="discountPercent" name="discountPercent" type="number" min="0" max="100" aria-describedby="percent-help"
-                 th:value="${own.discountPercent}"/>
-          <span id="percent-help" class="text-muted" th:text="${'Padrão: ' + standard.discountPercent + '%'}"></span>
-        </div>
-      </div>
-      <p th:if="${organization.screenLimit > 0}"><span
-          th:text="${'Mensalidade com ' + organization.screenLimit + (organization.screenLimit == 1 ? ' ponto' : ' pontos') + ': '}"></span><strong
-          th:text="${monthly}"></strong></p>
+      <th:block th:replace="~{admin/points/fragments :: tariff(${ownPrice}, ${own}, ${standard}, ${standardPrice})}"></th:block>
+      <table th:replace="~{admin/points/fragments :: examples(${examples}, ${every})}"></table>
       <div class="actions"><button class="btn btn-primary">Salvar preço</button></div>
     </form>
 

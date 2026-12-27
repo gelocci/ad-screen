@@ -31,11 +31,7 @@
               <input type="hidden" name="slot" th:if="${slot != null}" th:value="${slot}"/>
               <input type="hidden" name="screens" th:each="s : ${together}" th:value="${s.id}"/>
               <th:block th:replace="~{admin/fragments/screen :: fields(${typed})}"/>
-              <div class="dash-actions">
-                <button class="btn btn-primary" name="then" value="pay" th:text="${slot == null ? 'Continuar para o pagamento' : 'Continuar para o QR code'}"></button>
-                <button class="btn btn-secondary" name="then" value="another" th:if="${slot == null}">Salvar e cadastrar outra</button>
-                <button class="btn btn-secondary" name="then" value="list">Salvar e sair</button>
-              </div>
+              <button class="btn btn-primary">Continuar</button>
             </fieldset>
           </form>
         </section>

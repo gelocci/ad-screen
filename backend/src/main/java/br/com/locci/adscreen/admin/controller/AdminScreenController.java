@@ -7,7 +7,6 @@ import br.com.locci.adscreen.admin.service.DashboardService.Entry;
 import br.com.locci.adscreen.admin.service.DashboardService.ScreenList;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
-import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.service.ScreenRegistration;
 import br.com.locci.adscreen.screen.service.ScreenService;
@@ -37,12 +36,10 @@ public class AdminScreenController {
     private final AdminContextService context;
     private final DashboardService dashboardService;
     private final OrganizationAddress address;
-    private final PointService pointService;
 
     public AdminScreenController(ScreenService screenService, AdminContextService context,
-                                 DashboardService dashboardService, OrganizationAddress address, PointService pointService) {
+                                 DashboardService dashboardService, OrganizationAddress address) {
         this.address = address;
-        this.pointService = pointService;
         this.dashboardService = dashboardService;
         this.screenService = screenService;
         this.context = context;
@@ -58,7 +55,6 @@ public class AdminScreenController {
         }
         fillPermissions(model, auth, org.getId());
         model.addAttribute("list", dashboardService.screensOf(org));
-        model.addAttribute("monthly", pointService.monthly(org));
         model.addAttribute("activateUrl", activateUrl());
         return "admin/screens/list";
     }

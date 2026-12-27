@@ -8,8 +8,10 @@ import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.ScreenSignal;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.screen.entity.ScreenTerm;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
 import br.com.locci.adscreen.screen.repository.ScreenSignalRepository;
+import br.com.locci.adscreen.screen.repository.ScreenTermRepository;
 import br.com.locci.adscreen.user.repository.OrganizationUserRepository;
 import br.com.locci.adscreen.weather.Cities;
 import br.com.locci.adscreen.weather.City;
@@ -35,14 +37,17 @@ public class DashboardService {
     private final OrganizationUserRepository userRepository;
     private final AdService adService;
     private final Cities cities;
+    private final ScreenTermRepository termRepository;
 
     public DashboardService(ScreenRepository screenRepository, ScreenSignalRepository signalRepository,
-                            OrganizationUserRepository userRepository, AdService adService, Cities cities) {
+                            OrganizationUserRepository userRepository, AdService adService, Cities cities,
+                            ScreenTermRepository termRepository) {
         this.screenRepository = screenRepository;
         this.signalRepository = signalRepository;
         this.userRepository = userRepository;
         this.adService = adService;
         this.cities = cities;
+        this.termRepository = termRepository;
     }
 
     /** inactive são as TVs por ativar: as que faltam pagar e as pagas sem aparelho ou sem cadastro. */
@@ -130,16 +135,23 @@ public class DashboardService {
     }
 
     /** O menu TVs: uma por uma, mesmo as de um painel. */
-    public record ScreenList(List<Entry> entries, int freePoints) {
+    public record ScreenList(List<Entry> entries, int freePoints, List<ScreenTerm> terms) {
 
         /** Na ordem dos números. A contratada que ninguém cadastrou aparece no número que vai receber. */
         public List<Card> cards() {
             SortedMap<Integer, Card> cards = new TreeMap<>();
-            entries.forEach(e -> cards.put(e.screen().getNumber(), new Card(e.screen().getNumber(), e)));
+            entries.forEach(e -> cards.put(e.screen().getNumber(), new Card(e.screen().getNumber(), e, null)));
             for (int number = 1, missing = freePoints; missing > 0; number++) {
-                if (cards.putIfAbsent(number, new Card(number, null)) == null) missing--;
+                if (cards.putIfAbsent(number, new Card(number, null, null)) == null) missing--;
             }
-            return List.copyOf(cards.values());
+            // as vagas pagas ficam com o tempo que está livre, na mesma ordem em que ele é entregue ao cadastrar
+            Iterator<ScreenTerm> free = terms.stream().filter(t -> t.getScreenId() == null).iterator();
+            return cards.values().stream().map(card -> card.paidUntil(
+                    card.entry() == null ? (free.hasNext() ? free.next().getPaidUntil() : null) : paidUntil(card.entry().screen()))).toList();
+        }
+
+        private LocalDate paidUntil(Screen screen) {
+            return terms.stream().filter(t -> screen.getId().equals(t.getScreenId())).map(ScreenTerm::getPaidUntil).findFirst().orElse(null);
         }
 
         public long inactive() {
@@ -164,8 +176,18 @@ public class DashboardService {
         }
     }
 
-    /** entry é nulo quando a vaga está paga e falta cadastrar a TV. */
-    public record Card(int number, Entry entry) {
+    /** entry é nulo quando a vaga está paga e falta cadastrar a TV. paidUntil é nulo quando ela não tem prazo ou não foi paga. */
+    public record Card(int number, Entry entry, LocalDate paidUntil) {
+
+        Card paidUntil(LocalDate day) {
+            return new Card(number, entry, day);
+        }
+
+        /** "Vence em 27/01/2027". */
+        public String due() {
+            return paidUntil == null ? null : (paidUntil.isBefore(LocalDate.now(BRASILIA)) ? "Venceu em " : "Vence em ")
+                    + paidUntil.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        }
 
         public boolean inactive() {
             return entry == null || entry.screen().isAwaitingDevice();
@@ -203,7 +225,8 @@ public class DashboardService {
                         screenRepository.findByOrganization_IdAndStatus(organization.getId(), ScreenStatus.ACTIVE).stream())
                 .sorted(Comparator.comparing(Screen::getNumber)).toList();
         int active = (int) screens.stream().filter(s -> !s.isDraft()).count();
-        return new ScreenList(screens.stream().map(this::entry).toList(), Math.max(0, organization.getScreenLimit() - active));
+        return new ScreenList(screens.stream().map(this::entry).toList(), Math.max(0, organization.getScreenLimit() - active),
+                termRepository.findByOrganizationIdOrderByPaidUntilDesc(organization.getId()));
     }
 
     public Entry entry(Screen screen) {

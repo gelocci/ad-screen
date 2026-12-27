@@ -37,7 +37,7 @@ public class PointRequest extends BaseAuditableEntity {
     @Column(name = "requested_by")
     private UUID requestedBy;
 
-    /** Quanto a mensalidade subiu; nulo se o preço era "a combinar". */
+    /** O total pago, à vista; nulo se o preço era "a combinar". */
     @Column(name = "added_cents")
     private Long addedCents;
 
@@ -45,25 +45,30 @@ public class PointRequest extends BaseAuditableEntity {
     @Column(name = "paid_with", length = 40)
     private String paidWith;
 
+    /** Nulo quando o preço era "a combinar" e nas contratações de antes dos períodos. */
+    @Column(name = "months")
+    private Integer months;
+
     protected PointRequest() {
     }
 
-    public static PointRequest create(Organization organization, int quantity, Long quotedCents) {
+    public static PointRequest create(Organization organization, int quantity, Long quotedCents, Integer months) {
         if (quantity < 1 || quantity > MAX_QUANTITY) {
-            throw new IllegalArgumentException("Contrate de 1 a " + MAX_QUANTITY + " pontos por vez.");
+            throw new IllegalArgumentException("Contrate de 1 a " + MAX_QUANTITY + " TVs por vez.");
         }
         PointRequest request = new PointRequest();
         request.id = UUID.randomUUID();
         request.organization = organization;
         request.quantity = quantity;
         request.quotedCents = quotedCents;
+        request.addedCents = quotedCents;
+        request.months = months;
         request.status = Status.APPROVED;
         return request;
     }
 
-    public void requestedBy(UUID userId, Long addedCents) {
+    public void requestedBy(UUID userId) {
         this.requestedBy = userId;
-        this.addedCents = addedCents;
     }
 
     public void paid(String paidWith) {
@@ -75,6 +80,7 @@ public class PointRequest extends BaseAuditableEntity {
     public int getQuantity() { return quantity; }
     public Long getQuotedCents() { return quotedCents; }
     public String getPaidWith() { return paidWith; }
+    public Integer getMonths() { return months; }
     public Long getAddedCents() { return addedCents; }
     public Status getStatus() { return status; }
 }

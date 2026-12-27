@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<body>
+<!-- standard é nulo na página do preço padrão; na de uma organização, o campo em branco segue o padrão -->
+<th:block th:fragment="tariff(price, pricing, standard, standardPrice)" th:with="own=${standard != null}">
+  <div class="form-group">
+    <label for="price">Preço por TV, por mês (R$)</label>
+    <input id="price" name="price" inputmode="decimal" autocomplete="off" aria-describedby="price-help" th:value="${price}" th:placeholder="${own ? '' : '39,90'}"/>
+    <span id="price-help" class="text-muted" th:text="${own ? 'Padrão: ' + standardPrice : 'Em branco, fica &quot;a combinar&quot;'}"></span>
+  </div>
+  <h3>Desconto por número de TVs</h3>
+  <div class="form-row">
+    <div class="form-group">
+      <label for="discountEvery">A cada quantas TVs</label>
+      <input id="discountEvery" name="discountEvery" type="number" min="2" max="100" th:required="${!own}" th:value="${pricing.discountEvery}"/>
+      <span class="text-muted" th:if="${own}" th:text="${'Padrão: ' + standard.discountEvery}"></span>
+    </div>
+    <div class="form-group">
+      <label for="discountPercent">Desconto (%)</label>
+      <input id="discountPercent" name="discountPercent" type="number" min="0" max="100" th:required="${!own}" th:value="${pricing.discountPercent}"/>
+      <span class="text-muted" th:if="${own}" th:text="${'Padrão: ' + standard.discountPercent + '%'}"></span>
+    </div>
+  </div>
+  <h3>Desconto por tempo, à vista (%)</h3>
+  <div class="tariff-periods">
+    <div class="form-group" th:each="m : ${ {1, 3, 6, 12} }" th:with="field=${m == 1 ? 'month1' : 'months' + m}">
+      <label th:for="${field}" th:text="${m == 1 ? '1 mês' : m + ' meses'}"></label>
+      <input th:id="${field}" th:name="${field}" type="number" min="0" max="100" th:required="${!own}" th:value="${pricing.periods.percent(m)}"/>
+      <span class="text-muted" th:if="${own}" th:text="${'Padrão: ' + standard.periods.percent(m) + '%'}"></span>
+    </div>
+  </div>
+</th:block>
+
+<table class="tariff-table" th:fragment="examples(examples, every)" th:unless="${#lists.isEmpty(examples)}">
+  <caption>Quanto fica, à vista</caption>
+  <thead><tr><th scope="col">Tempo</th><th scope="col">1 TV</th><th scope="col" th:text="${every + ' TVs'}"></th></tr></thead>
+  <tbody>
+    <tr th:each="e : ${examples}"><th scope="row" th:text="${e.period}"></th><td th:text="${e.one}"></td><td th:text="${e.group}"></td></tr>
+  </tbody>
+</table>
+</body>
+</html>

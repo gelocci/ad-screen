@@ -16,8 +16,7 @@
       <div>
         <h1>TVs</h1>
         <p th:text="${currentOrg.name + (list.active == 0 ? '' : '. ' + (list.active == 1 ? '1 TV ativa' : list.active + ' TVs ativas')
-          + (list.paid == list.active ? '' : ' de ' + list.paid + (list.paid == 1 ? ' contratada' : ' contratadas'))
-          + (monthly == null or !canContract ? '' : ', ' + monthly + ' por mês'))}"></p>
+          + (list.paid == list.active ? '' : ' de ' + list.paid + (list.paid == 1 ? ' contratada' : ' contratadas')))}"></p>
       </div>
       <div class="dash-actions">
         <form method="post" th:if="${(canEdit or venueManager) and list.active > 0}" th:action="@{/admin/screens/identify}">
@@ -61,6 +60,7 @@
             <h2 th:text="${'TV ' + card.number}"></h2>
             <span class="badge badge-inactive">Inativa</span>
           </div>
+          <strong class="tv-due" th:if="${card.due != null}" th:text="${card.due}"></strong>
           <div class="tv-actions" th:if="${venueManager}">
             <a class="btn btn-primary" th:href="@{${card.link}}" th:aria-label="${'Ativar a TV ' + card.number}">Ativar</a>
           </div>
@@ -75,6 +75,7 @@
             <span class="badge" th:classappend="${p.state.cssClass}" th:text="${p.state.label}"></span>
           </div>
           <span th:replace="~{admin/fragments/screen :: place(${s})}"></span>
+          <strong class="tv-due" th:if="${card.due != null}" th:text="${card.due}"></strong>
           <span class="text-muted" th:if="${s.wall != null}" th:text="${'Está no painel ' + s.wall.name}"></span>
           <span class="text-muted" th:if="${s.opensAt != null}"
                 th:text="${'Passa anúncios das ' + #temporals.format(s.opensAt, 'HH:mm') + ' às ' + #temporals.format(s.closesAt, 'HH:mm')}"></span>

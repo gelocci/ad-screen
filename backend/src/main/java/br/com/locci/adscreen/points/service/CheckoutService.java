@@ -4,6 +4,7 @@ import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.points.entity.PaymentCard;
 import br.com.locci.adscreen.points.entity.PaymentCard.Sample;
+import br.com.locci.adscreen.points.entity.PeriodDiscounts;
 import br.com.locci.adscreen.points.entity.PointPricing;
 import br.com.locci.adscreen.points.entity.PointRequest;
 import br.com.locci.adscreen.points.repository.PaymentCardRepository;
@@ -12,11 +13,14 @@ import br.com.locci.adscreen.screen.service.ScreenService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /** Paga e ativa as TVs cadastradas. O pagamento é de demonstração: a pessoa escolhe como pagar, e nada é cobrado. */
@@ -27,6 +31,8 @@ public class CheckoutService {
     public static final String PIX = "PIX";
     public static final String NEW_CARD = "NEW_CARD";
     public static final String COMPANY_CARD = "COMPANY_CARD";
+
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final PaymentCardRepository cardRepository;
     private final PointRequestRepository requestRepository;
@@ -43,12 +49,27 @@ public class CheckoutService {
         this.screenService = screenService;
     }
 
-    /** O que muda ao pagar certo número de TVs. screens são as contratadas, com ou sem TV no ar. Os valores são nulos quando o preço é a combinar. */
-    public record Step(int screens, String monthly, String now) {
+    /** Um tempo que dá para contratar. */
+    public record Period(int months, String label, String hint, String until) {
+    }
+
+    /** Os descontos são nulos quando não há. */
+    public record Bill(String full, String byScreens, String byTime, String total) {
+        static Bill of(PointPricing.Price price) {
+            return new Bill(Money.format(price.full()), discount(price.byScreens()), discount(price.byTime()), Money.format(price.total()));
+        }
+
+        private static String discount(long cents) {
+            return cents == 0 ? null : Money.format(cents);
+        }
+    }
+
+    /** Um valor para cada número de meses. Fica vazio quando o preço é a combinar. */
+    public record Step(Map<Integer, Bill> bills) {
     }
 
     /** steps.get(n) é o resultado de pagar n TVs. */
-    public record Quote(int points, boolean priced, List<Step> steps) {
+    public record Quote(int points, boolean priced, List<Period> periods, List<Step> steps) {
     }
 
     @Transactional(readOnly = true)
@@ -56,13 +77,14 @@ public class CheckoutService {
         int points = organizationRepository.findById(organizationId).orElseThrow().getScreenLimit();
         PointPricing pricing = pointService.pricingFor(organizationId);
         boolean priced = pricing.getMonthlyCents() != null;
-        return new Quote(points, priced, IntStream.rangeClosed(0, drafts).mapToObj(n -> new Step(points + n,
-                priced ? Money.format(pricing.monthlyFor(points + n)) : null,
-                priced ? Money.format(difference(pricing, points, n)) : null)).toList());
-    }
-
-    private static long difference(PointPricing pricing, int points, int buying) {
-        return pricing.monthlyFor(points + buying) - pricing.monthlyFor(points);
+        List<Integer> options = priced ? PeriodDiscounts.PERIODS : List.of();
+        return new Quote(points, priced, options.stream().map(months -> {
+            int percent = pricing.getPeriods().percent(months);
+            return new Period(months, PeriodDiscounts.label(months),
+                    percent == 0 ? Money.format(pricing.priceFor(1, months).full()) + " por TV" : percent + "% de desconto",
+                    PointService.paidUntil(months).format(DATE));
+        }).toList(), IntStream.rangeClosed(0, drafts).mapToObj(n -> new Step(options.stream()
+                .collect(Collectors.toMap(m -> m, m -> Bill.of(pricing.priceFor(n, m)))))).toList());
     }
 
     /**
@@ -70,7 +92,7 @@ public class CheckoutService {
      * assim ela nunca paga um valor diferente do que viu, nem duas vezes. Quem não é administrador paga com o
      * que já está cadastrado, sem mudar a forma de pagamento da organização.
      */
-    public void activate(UUID organizationId, String buyerEmail, boolean administrator, int seenPoints, Set<UUID> screenIds, String payment, Sample sample) {
+    public void activate(UUID organizationId, String buyerEmail, boolean administrator, int seenPoints, Set<UUID> screenIds, Integer months, String payment, Sample sample) {
         Organization organization = organizationRepository.findForUpdate(organizationId).orElseThrow();
         if (screenIds.isEmpty()) {
             throw new IllegalArgumentException("Escolha pelo menos uma TV.");
@@ -79,14 +101,14 @@ public class CheckoutService {
             throw new IllegalArgumentException("Suas TVs mudaram enquanto esta página estava aberta. Confira o valor e confirme de novo.");
         }
         PointPricing pricing = pointService.pricingFor(organizationId);
-        PointRequest request = pointService.contract(organizationId, buyerEmail, seenPoints, screenIds.size());
+        PointRequest request = pointService.contract(organizationId, buyerEmail, seenPoints, screenIds.size(), months);
         if (pricing.getMonthlyCents() != null) {
             request.paid(administrator ? choose(organization, payment, sample) : companyPayment(organizationId, payment));
         }
-        screenService.activate(organizationId, screenIds);
+        screenService.activate(organizationId, screenIds, request.getMonths() == null ? null : PointService.paidUntil(months));
     }
 
-    /** Troca a forma de pagamento da mensalidade. */
+    /** Troca a forma de pagamento. */
     public void changePayment(UUID organizationId, String payment, Sample sample) {
         choose(organizationRepository.findForUpdate(organizationId).orElseThrow(), payment, sample);
     }

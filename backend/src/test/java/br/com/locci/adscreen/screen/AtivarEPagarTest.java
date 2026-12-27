@@ -7,6 +7,7 @@ import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.points.entity.PaymentCard;
+import br.com.locci.adscreen.points.entity.PeriodDiscounts;
 import br.com.locci.adscreen.points.entity.PointPricing;
 import br.com.locci.adscreen.points.service.CheckoutService;
 import br.com.locci.adscreen.points.service.PointService;
@@ -59,6 +60,8 @@ class AtivarEPagarTest {
     @Autowired CheckoutService checkoutService;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired JdbcTemplate jdbc;
+    @Autowired br.com.locci.adscreen.screen.repository.ScreenTermRepository termRepository;
+    @Autowired br.com.locci.adscreen.organization.service.EstablishmentService establishmentService;
 
     MockMvc mvc;
     Organization loja;
@@ -70,7 +73,7 @@ class AtivarEPagarTest {
     void loja() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         precoAntes = pointService.pricing();
-        pointService.changePricing(3990, 3, 10);
+        pointService.changePricing(3990, 3, 10, new PeriodDiscounts(0, 5, 10, 15));
         loja = novaLoja(0);
         email = pessoa(loja, OrganizationUserRole.OWNER, "");
         dono = user(email).roles("USER");
@@ -78,7 +81,7 @@ class AtivarEPagarTest {
 
     @AfterEach
     void devolvePreco() {
-        pointService.changePricing(precoAntes.getMonthlyCents(), precoAntes.getDiscountEvery(), precoAntes.getDiscountPercent());
+        pointService.changePricing(precoAntes.getMonthlyCents(), precoAntes.getDiscountEvery(), precoAntes.getDiscountPercent(), precoAntes.getPeriods());
     }
 
     private Organization novaLoja(int pontos) {
@@ -99,14 +102,18 @@ class AtivarEPagarTest {
         return screenService.enroll(loja.getId(), new ScreenRegistration(nome, null, "Campinas, SP", null, null));
     }
 
-    private ResultActions salva(RequestPostProcessor quem, String nome, String depois) throws Exception {
+    private ResultActions salva(RequestPostProcessor quem, String nome) throws Exception {
         return mvc.perform(post("/admin/screens/new").with(quem).param("organizationId", loja.getId().toString())
-                .param("name", nome).param("place", "Porta").param("city", "Campinas, SP").param("then", depois));
+                .param("name", nome).param("place", "Porta").param("city", "Campinas, SP"));
     }
 
     private ResultActions ativa(RequestPostProcessor quem, int pontos, String pagamento, Screen... tvs) throws Exception {
+        return ativa(quem, pontos, "1", pagamento, tvs);
+    }
+
+    private ResultActions ativa(RequestPostProcessor quem, int pontos, String meses, String pagamento, Screen... tvs) throws Exception {
         var pedido = post("/admin/screens/activate").with(quem).param("organizationId", loja.getId().toString())
-                .param("points", "" + pontos).param("payment", pagamento).param("sample", "VISA");
+                .param("points", "" + pontos).param("payment", pagamento).param("sample", "VISA").param("months", meses);
         for (Screen tv : tvs) pedido.param("screens", tv.getId().toString());
         return mvc.perform(pedido);
     }
@@ -116,10 +123,11 @@ class AtivarEPagarTest {
 
     @Test
     void cadastraVariasSemPagarEElasAparecemNaLista() throws Exception {
-        salva(dono, "Fachada", "another").andExpect(redirectedUrlPattern("/admin/screens/new?screens=*"))
-                .andExpect(flash().attribute("success", containsString("Fachada foi salva")));
-        salva(dono, "Corredor", "list").andExpect(redirectedUrl("/admin/screens"));
-        salva(dono, "Caixa", "pay").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
+        salva(dono, "Fachada").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
+        mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(containsString("Cadastrar outra TV"),
+                containsString("/admin/screens/new?screens=" + screenService.drafts(loja.getId()).getFirst().getId()))));
+        salva(dono, "Corredor");
+        salva(dono, "Caixa").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
         assertEquals(0, pontos());
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Fachada"),
                 containsString("Corredor"), containsString("Inativa"), containsString("Ativar as 3"))));
@@ -148,10 +156,10 @@ class AtivarEPagarTest {
         assertEquals(List.of("Visa final 4242"), cartoes.stream().map(PaymentCard::getLabel).toList());
         assertTrue(cartoes.getFirst().isInUse());
         mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
-                containsString("Visa final 4242"), containsString("Outro cartão"), containsString("R$ 107,73"))));
+                containsString("Visa final 4242"), containsString("Outro cartão"), containsString("Por quanto tempo?"))));
         // 3 x 39,90 menos 10%
         mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("R$ 107,73"),
-                containsString("R$ 11,97"), containsString("Mais 3 TVs, Visa final 4242"), containsString("Inativa"))));
+                containsString("3 TVs, 1 mês, Visa final 4242"), containsString("Inativa"))));
 
         ativa(dono, 3, "PIX", d).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
         assertFalse(checkoutService.cards(loja.getId()).getFirst().isInUse());
@@ -159,6 +167,64 @@ class AtivarEPagarTest {
         mvc.perform(get("/admin/screens/activate").with(dono)) // vem marcado o que está em uso
                 .andExpect(content().string(containsString("value=\"PIX\" required checked=\"checked\"")));
         assertEquals(3990, checkoutService.payments(loja.getId()).getFirst().getAddedCents());
+    }
+
+    @Test
+    void pagaAVistaPeloTempoEscolhidoEATvMostraQuandoVence() throws Exception {
+        Screen a = cadastra("A"), b = cadastra("B"), c = cadastra("C");
+        ativa(dono, 0, "", "PIX", a).andExpect(flash().attribute("error", containsString("quanto tempo")));
+        ativa(dono, 0, "2", "PIX", a).andExpect(flash().attribute("error", containsString("quanto tempo")));
+        assertEquals(0, pontos());
+        ativa(dono, 0, "12", "PIX", a, b, c).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
+        // 3 x 12 x 39,90, menos 10% por número de TVs e 15% por tempo
+        assertEquals(107730, checkoutService.payments(loja.getId()).getFirst().getAddedCents());
+        String umAno = "Vence em " + dia(12);
+        assertEquals(3, vezes("/admin/screens", umAno));
+        assertEquals(3, vezes("/admin/account", umAno));
+
+        // excluir a TV não perde o tempo pago: a vaga continua na lista, e a TV nova não fica com ele
+        mvc.perform(post("/admin/screens/{id}/delete", a.getId()).with(dono));
+        assertEquals(3, vezes("/admin/screens", umAno));
+        Screen d = cadastra("D");
+        assertEquals(3, vezes("/admin/screens", "Vence em")); // a D ainda não foi paga
+        ativa(dono, 3, "1", "PIX", d);
+        assertEquals(1, vezes("/admin/screens", "Vence em " + dia(1)));
+        assertEquals(java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusMonths(1), termRepository.findByScreenId(d.getId()).orElseThrow().getPaidUntil());
+        ocupa(dono, 1, "E").andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
+        Screen e = screenService.findByOrganizationId(loja.getId()).stream().filter(tv -> tv.getNumber() == 1).findFirst().orElseThrow();
+        assertEquals(3, vezes("/admin/screens", umAno));
+
+        // com duas vagas de prazos diferentes, cada TV fica com o que a lista mostrava
+        mvc.perform(post("/admin/screens/{id}/delete", d.getId()).with(dono));
+        mvc.perform(post("/admin/screens/{id}/delete", c.getId()).with(dono));
+        ocupa(dono, 4, "Quatro");
+        Screen quatro = screenService.findByOrganizationId(loja.getId()).stream().filter(tv -> tv.getNumber() == 4).findFirst().orElseThrow();
+        assertEquals(PointService.paidUntil(1), termRepository.findByScreenId(quatro.getId()).orElseThrow().getPaidUntil());
+
+        // o aparelho que assume a TV, e o que a substitui, ficam com o prazo dela
+        Screen aparelho = screenService.createPending("Tela", null), outro = screenService.createPending("Tela", null);
+        screenService.replaceDevice(e.getId(), aparelho.getId());
+        screenService.replaceDevice(aparelho.getId(), outro.getId());
+        assertEquals(outro.getId(), termRepository.findByScreenId(outro.getId()).orElseThrow().getScreenId());
+        assertEquals(3, vezes("/admin/screens", umAno));
+
+        // desativar libera o tempo, e diminuir as TVs habilitadas tira o que sobrou
+        screenService.release(outro.getId());
+        assertEquals(2, termRepository.findFree(loja.getId()).size());
+        establishmentService.update(loja.getId(), loja.getName(), 3);
+        assertEquals(3, termRepository.countByOrganizationId(loja.getId()));
+        assertEquals(1, termRepository.findFree(loja.getId()).size());
+
+        jdbc.update("update screen_term set paid_until = date '2020-02-01' where screen_id = ?", b.getId());
+        assertEquals(1, vezes("/admin/screens", "Venceu em 01/02/2020"));
+    }
+
+    private static String dia(int meses) {
+        return PointService.paidUntil(meses).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
+
+    private int vezes(String pagina, String texto) throws Exception {
+        return mvc.perform(get(pagina).with(dono)).andReturn().getResponse().getContentAsString().split(texto, -1).length - 1;
     }
 
     @Test
@@ -199,13 +265,13 @@ class AtivarEPagarTest {
         ativa(dono, 1, "PIX", b).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
         assertEquals(2, pontos());
 
-        pointService.changePricing(null, 3, 10);
+        pointService.changePricing(null, 3, 10, new PeriodDiscounts(0, 5, 10, 15));
         Screen c = cadastra("C");
         mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
                 containsString("a combinar"), not(containsString("Como você quer pagar?")))));
         ativa(dono, 2, "", c).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
         assertEquals(3, pontos());
-        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(containsString("a combinar")));
+        assertEquals(2, vezes("/admin/screens", "Vence em")); // a vaga da A e a B; a C não tem prazo
     }
 
     /** Os cinco estados: por pagar, paga sem aparelho, no ar, paga e excluída, e a vaga nova quando já há pagas. */
@@ -217,7 +283,7 @@ class AtivarEPagarTest {
                     containsString("/admin/screens/new?slot=2"), not(containsString("Ativar a TV 3")))));
         }
         mvc.perform(get("/admin/screens/new?slot=2").with(dono)).andExpect(content().string(allOf(
-                containsString("Continuar para o QR code"), not(containsString("Continuar para o pagamento")))));
+                containsString("name=\"slot\" value=\"2\""), not(containsString("Você só paga no próximo passo")))));
         ocupa(dono, 2, "Balcão").andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
         Screen balcao = screenService.findByOrganizationId(loja.getId()).getFirst();
         assertEquals(2, balcao.getNumber());
@@ -232,7 +298,7 @@ class AtivarEPagarTest {
         mvc.perform(get("/admin/screens/connect").param("screens", balcao.getId().toString()).with(dono)).andExpect(content().string(containsString("Balcão")));
 
         // a TV nova não toma a vaga paga nem o número dela, e passa pelo pagamento
-        salva(dono, "Nova", "pay").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
+        salva(dono, "Nova").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
         Screen nova = screenService.drafts(loja.getId()).getFirst();
         assertEquals(3, nova.getNumber());
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Ativar a TV 1"),
@@ -257,7 +323,7 @@ class AtivarEPagarTest {
 
     private ResultActions ocupa(RequestPostProcessor quem, int vaga, String nome) throws Exception {
         return mvc.perform(post("/admin/screens/new").with(quem).param("organizationId", loja.getId().toString())
-                .param("name", nome).param("slot", "" + vaga).param("then", "pay"));
+                .param("name", nome).param("slot", "" + vaga));
     }
 
     @Test
@@ -266,7 +332,7 @@ class AtivarEPagarTest {
         mvc.perform(get("/admin/screens/new").param("screens", a.getId().toString()).with(dono)).andExpect(content().string(allOf(
                 containsString("Vão juntas para o pagamento"), containsString("value=\"" + a.getId()), not(containsString("Antiga")))));
         String destino = mvc.perform(post("/admin/screens/new").with(dono).param("organizationId", loja.getId().toString())
-                .param("name", "B").param("then", "pay").param("screens", a.getId().toString())).andReturn().getResponse().getRedirectedUrl();
+                .param("name", "B").param("screens", a.getId().toString())).andReturn().getResponse().getRedirectedUrl();
         assertTrue(destino.contains(a.getId().toString()));
         String pagina = mvc.perform(get(java.net.URI.create(destino)).with(dono)).andReturn().getResponse().getContentAsString();
         assertEquals(2, pagina.split("name=\"screens\"[^>]*checked", -1).length - 1);
@@ -303,8 +369,8 @@ class AtivarEPagarTest {
         RequestPostProcessor anuncios = user(pessoa(loja, OrganizationUserRole.EDITOR, "ADS")).roles("USER");
         RequestPostProcessor deFora = user(pessoa(novaLoja(1), OrganizationUserRole.OWNER, "")).roles("USER");
 
-        for (RequestPostProcessor quem : List.of(anuncios, contrata, deFora)) salva(quem, "X", "list").andExpect(status().isForbidden());
-        salva(tvs, "C", "list").andExpect(redirectedUrl("/admin/screens"));
+        for (RequestPostProcessor quem : List.of(anuncios, contrata, deFora)) salva(quem, "X").andExpect(status().isForbidden());
+        salva(tvs, "C").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
         for (RequestPostProcessor quem : List.of(tvs, anuncios, deFora)) ativa(quem, 0, "PIX", a).andExpect(status().isForbidden());
         assertEquals(0, pontos());
 
@@ -314,9 +380,9 @@ class AtivarEPagarTest {
         ativa(contrata, 0, "NEW_CARD", a).andExpect(flash().attribute("error", containsString("como pagar")));
         ativa(contrata, 0, "COMPANY_CARD", a).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
         mvc.perform(get("/admin/account").with(contrata)).andExpect(content().string(allOf(
-                containsString("Você paga por mês"), not(containsString("7117")), not(containsString("Formas de pagamento")))));
+                containsString("Suas TVs"), containsString("Vence em"), not(containsString("7117")), not(containsString("Formas de pagamento")))));
         mvc.perform(get("/admin/account").with(anuncios)).andExpect(content().string(allOf(
-                containsString("Seus dados"), not(containsString("Você paga por mês")), not(containsString("R$")))));
+                containsString("Seus dados"), not(containsString("Suas TVs")), not(containsString("R$")))));
         for (RequestPostProcessor quem : List.of(tvs, contrata, anuncios, deFora)) {
             mvc.perform(post("/admin/account/payment").with(quem).param("organizationId", loja.getId().toString())
                     .param("payment", "PIX")).andExpect(status().isForbidden());

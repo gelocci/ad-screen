@@ -4,6 +4,7 @@ import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.ad.repository.AdRepository;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
+import br.com.locci.adscreen.screen.repository.ScreenTermRepository;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.user.entity.AppUser;
 import br.com.locci.adscreen.user.entity.OrganizationUserRole;
@@ -39,6 +40,7 @@ public class EstablishmentService {
     private final InviteService inviteService;
     private final OrganizationUserRepository organizationUserRepository;
     private final AdRepository adRepository;
+    private final ScreenTermRepository termRepository;
 
     public EstablishmentService(
             OrganizationService organizationService,
@@ -48,7 +50,8 @@ public class EstablishmentService {
             ScreenRepository screenRepository,
             InviteService inviteService,
             OrganizationUserRepository organizationUserRepository,
-            AdRepository adRepository
+            AdRepository adRepository,
+            ScreenTermRepository termRepository
     ) {
         this.organizationService = organizationService;
         this.organizationRepository = organizationRepository;
@@ -58,6 +61,7 @@ public class EstablishmentService {
         this.inviteService = inviteService;
         this.organizationUserRepository = organizationUserRepository;
         this.adRepository = adRepository;
+        this.termRepository = termRepository;
     }
 
     public Registration register(String name, int screenLimit, String ownerName, String ownerEmail) {
@@ -113,5 +117,11 @@ public class EstablishmentService {
         }
         organization.rename(name);
         organization.changeScreenLimit(screenLimit);
+        // o tempo pago que ficou sem TV sai junto, a começar pelo que vence antes
+        var free = termRepository.findFree(id);
+        long extra = termRepository.countByOrganizationId(id) - screenLimit;
+        if (extra > 0) {
+            termRepository.deleteAll(free.subList((int) Math.max(0, free.size() - extra), free.size()));
+        }
     }
 }

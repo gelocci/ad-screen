@@ -35,6 +35,16 @@
               <span><strong th:text="${s.name}"></strong><span th:if="${s.place != null}" th:text="${s.place}"></span></span>
             </label>
           </div>
+          <a class="btn btn-secondary" th:if="${canRegister}" th:href="@{/admin/screens/new(screens=${marked})}">Cadastrar outra TV</a>
+        </fieldset>
+        <fieldset class="tv-box" id="period" th:if="${quote.priced}">
+          <legend>Por quanto tempo?</legend>
+          <div class="pay-options pay-periods">
+            <label th:each="p, i : ${quote.periods}">
+              <input type="radio" name="months" th:value="${p.months}" th:data-label="${p.label}" th:data-until="${p.until}" th:checked="${i.first}" required/>
+              <span><strong th:text="${p.label}"></strong><span th:text="${p.hint}"></span></span>
+            </label>
+          </div>
         </fieldset>
         <fieldset class="tv-box" id="payment" th:if="${quote.priced and canContract}">
           <legend>Como você quer pagar?</legend>
@@ -74,15 +84,16 @@
           <h2>Resumo</h2>
           <th:block th:if="${quote.priced}">
             <dl>
-              <div th:if="${quote.points > 0}"><dt th:text="${'Hoje, com ' + quote.points + (quote.points == 1 ? ' TV' : ' TVs')}"></dt><dd th:text="${quote.steps[0].monthly + ' por mês'}"></dd></div>
-              <div><dt id="after"></dt><dd><strong id="monthly"></strong></dd></div>
+              <div data-row><dt id="what"></dt><dd id="full"></dd></div>
+              <div data-row><dt>Desconto por número de TVs</dt><dd id="by-screens"></dd></div>
+              <div data-row><dt>Desconto por tempo</dt><dd id="by-time"></dd></div>
             </dl>
-            <p>Você paga agora <strong class="tv-price" id="now"></strong></p>
+            <p>Total à vista <strong class="tv-price" id="now"></strong></p>
+            <p data-row>Vence em <strong id="until"></strong></p>
           </th:block>
           <p th:unless="${quote.priced}">O preço é a combinar com a gente. Você não paga nada agora.</p>
           <p id="ask" hidden>Para contratar mais TVs, peça a um administrador da organização.</p>
           <button class="btn btn-primary" id="confirm">Continuar</button>
-          <a class="btn btn-secondary" th:href="@{/admin/screens}">Pagar depois</a>
         </section>
       </div>
     </form>
