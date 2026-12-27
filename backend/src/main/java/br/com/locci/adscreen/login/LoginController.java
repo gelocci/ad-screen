@@ -2,6 +2,7 @@ package br.com.locci.adscreen.login;
 
 import br.com.locci.adscreen.auth.service.AuthCookies;
 import br.com.locci.adscreen.auth.service.RefreshTokenService;
+import br.com.locci.adscreen.auth.service.SessionStarter;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,9 +21,11 @@ public class LoginController {
     private final RefreshTokenService refreshTokenService;
     private final AuthCookies cookies;
     private final OrganizationAddress address;
+    private final SessionStarter session;
 
     public LoginController(CentralLogin centralLogin, RefreshTokenService refreshTokenService, AuthCookies cookies,
-                           OrganizationAddress address) {
+                           OrganizationAddress address, SessionStarter session) {
+        this.session = session;
         this.address = address;
         this.centralLogin = centralLogin;
         this.refreshTokenService = refreshTokenService;
@@ -30,10 +33,13 @@ public class LoginController {
     }
 
     @GetMapping("/login")
-    public String page(@RequestParam(required = false) String redirect, Authentication person, Model model) {
+    public String page(@RequestParam(required = false) String redirect, Authentication person, Model model,
+                       HttpServletRequest request, HttpServletResponse response) {
         String target = address.safeTarget(redirect, "/admin");
         model.addAttribute("target", target);
-        return person == null ? "login" : "redirect:" + target;
+        if (person == null) return "login";
+        if (address.enabled()) session.share(person.getName(), request, response);
+        return "redirect:" + target;
     }
 
     /** Entrada de quem administra o AdScreen. Quem está com conta de cliente pode trocar de conta aqui. */

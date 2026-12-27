@@ -44,6 +44,8 @@ class EnderecoDaOrganizacaoTest {
     @Autowired AppUserService appUserService;
     @Autowired OrganizationUserService organizationUserService;
     @Autowired PasswordEncoder passwordEncoder;
+    @Autowired br.com.locci.adscreen.auth.service.JwtService jwtService;
+    @Autowired br.com.locci.adscreen.auth.service.RefreshTokenService refreshTokenService;
 
     MockMvc mvc;
     Organization padaria;
@@ -162,6 +164,20 @@ class EnderecoDaOrganizacaoTest {
         assertTrue(cookies.stream().anyMatch(c -> c.startsWith("access_token=ey") && c.contains("Domain=adscreen.test")
                 && c.contains("HttpOnly") && c.contains("Secure")), cookies.toString());
         mvc.perform(post("/logout").with(em(padaria)).with(como(bia))).andExpect(redirectedUrl("https://adscreen.test/"));
+    }
+
+    /** Quem já estava dentro quando os endereços foram ligados tem o cookie só do principal. */
+    @Test
+    void sessaoAntigaPassaAValerNosEnderecosSemLaco() throws Exception {
+        var antigos = new jakarta.servlet.http.Cookie[]{
+                new jakarta.servlet.http.Cookie("access_token", jwtService.generateAccessToken(bia.getEmail())),
+                new jakarta.servlet.http.Cookie("refresh_token", refreshTokenService.create(bia).getToken())};
+        String volta = "https://" + padaria.getSlug() + ".adscreen.test/";
+        var cookies = mvc.perform(get("/login").param("redirect", volta).with(principal()).cookie(antigos))
+                .andExpect(redirectedUrl(volta)).andReturn().getResponse().getHeaders("Set-Cookie");
+        for (String nome : List.of("access_token=ey", "refresh_token=" + antigos[1].getValue())) {
+            assertTrue(cookies.stream().anyMatch(c -> c.startsWith(nome) && c.contains("Domain=adscreen.test")), cookies.toString());
+        }
     }
 
     @Test
