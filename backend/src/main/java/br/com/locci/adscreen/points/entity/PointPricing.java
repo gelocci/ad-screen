@@ -51,7 +51,7 @@ public class PointPricing {
 
     /**
      * Mensalidade em centavos, ou null sem preço definido. O desconto vale para cada grupo completo:
-     * a cada 3, com 7 pontos, 6 têm desconto e 1 sai pelo preço cheio. A mesma conta está em points.js.
+     * a cada 3, com 7 pontos, 6 têm desconto e 1 sai pelo preço cheio.
      */
     public Long monthlyFor(int points) {
         if (monthlyCents == null) {

@@ -1,15 +1,12 @@
 package br.com.locci.adscreen.team;
 
 import br.com.locci.adscreen.admin.service.AdminContextService;
-import br.com.locci.adscreen.auth.service.AuthCookies;
-import br.com.locci.adscreen.auth.service.JwtService;
-import br.com.locci.adscreen.auth.service.RefreshTokenService;
+import br.com.locci.adscreen.auth.service.SessionStarter;
 import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.user.entity.Access;
 import br.com.locci.adscreen.user.entity.Permission;
-import br.com.locci.adscreen.user.service.AppUserService;
 import br.com.locci.adscreen.user.service.InviteService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -33,25 +30,18 @@ import java.util.stream.Stream;
 public class JoinController {
 
     private final TeamService teamService;
-    private final AppUserService appUserService;
     private final AdminContextService context;
     private final OrganizationAddress address;
     private final CentralLogin centralLogin;
-    private final JwtService jwtService;
-    private final RefreshTokenService refreshTokenService;
-    private final AuthCookies cookies;
+    private final SessionStarter session;
 
-    public JoinController(TeamService teamService, AppUserService appUserService, AdminContextService context,
-                          OrganizationAddress address, CentralLogin centralLogin, JwtService jwtService,
-                          RefreshTokenService refreshTokenService, AuthCookies cookies) {
+    public JoinController(TeamService teamService, AdminContextService context, OrganizationAddress address,
+                          CentralLogin centralLogin, SessionStarter session) {
         this.teamService = teamService;
-        this.appUserService = appUserService;
         this.context = context;
         this.address = address;
         this.centralLogin = centralLogin;
-        this.jwtService = jwtService;
-        this.refreshTokenService = refreshTokenService;
-        this.cookies = cookies;
+        this.session = session;
     }
 
     @GetMapping
@@ -97,9 +87,7 @@ public class JoinController {
             } else {
                 if (centralLogin.enabled()) return page(token, auth, response, model);
                 invite = teamService.acceptAsNew(token, name, password);
-                cookies.addAccess(request, response, jwtService.generateAccessToken(invite.getEmail()));
-                cookies.addRefresh(request, response,
-                        refreshTokenService.create(appUserService.findByEmail(invite.getEmail())).getToken());
+                session.start(invite.getEmail(), request, response);
             }
             Organization organization = invite.getOrganization();
             if (address.enabled()) return "redirect:" + address.of(organization) + "/";

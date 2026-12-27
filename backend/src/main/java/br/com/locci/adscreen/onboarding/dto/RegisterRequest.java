@@ -19,9 +19,7 @@ public record RegisterRequest(
         @Size(min = 8, max = 72, message = "A senha precisa ter de 8 a 72 caracteres.")
         String password,
 
-        /** Zero para quem só quer anunciar nas TVs dos outros. */
-        @Min(value = 0, message = "Escolha de 0 a 100 pontos.")
-        @Max(value = 100, message = "Escolha de 0 a 100 pontos.")
-        int points
+        /** O nome antes do domínio. Vazio quando ainda não há um endereço por organização: aí sai do nome. */
+        String address
 ) {
 }

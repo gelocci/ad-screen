@@ -35,6 +35,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         LOGIN(20, Duration.ofMinutes(5)),
         TEAM(60, Duration.ofHours(1)),
         INVITE(20, Duration.ofMinutes(5)),
+        ADDRESS(300, Duration.ofMinutes(10)),
         REGISTER(10, Duration.ofHours(1)),
         CONTACT(10, Duration.ofHours(1)),
         NEW_SCREEN(60, Duration.ofHours(1));
@@ -97,6 +98,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 default -> null;
             };
         }
+        if ("/register/address".equals(path)) return Door.ADDRESS;
         // cada visita sem o cookie da TV grava uma tela nova no banco
         return "/activate".equals(path) && !hasScreenCookie(request) ? Door.NEW_SCREEN : null;
     }
