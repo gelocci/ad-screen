@@ -74,13 +74,13 @@
           <h2>Resumo</h2>
           <th:block th:if="${quote.priced}">
             <dl>
-              <div th:if="${quote.points > 0}"><dt th:text="${'Hoje, com ' + quote.steps[0].screens + (quote.steps[0].screens == 1 ? ' TV' : ' TVs')}"></dt><dd th:text="${quote.steps[0].monthly + ' por mês'}"></dd></div>
+              <div th:if="${quote.points > 0}"><dt th:text="${'Hoje, com ' + quote.points + (quote.points == 1 ? ' TV' : ' TVs')}"></dt><dd th:text="${quote.steps[0].monthly + ' por mês'}"></dd></div>
               <div><dt id="after"></dt><dd><strong id="monthly"></strong></dd></div>
             </dl>
             <p>Você paga agora <strong class="tv-price" id="now"></strong></p>
           </th:block>
           <p th:unless="${quote.priced}">O preço é a combinar com a gente. Você não paga nada agora.</p>
-          <p th:if="${quote.freePoints > 0}" th:text="${quote.freePoints == 1 ? 'Você já tem 1 vaga contratada e livre.' : 'Você já tem ' + quote.freePoints + ' vagas contratadas e livres.'}"></p>
+          <p th:if="${quote.freePoints > 0}" th:text="${quote.freePoints == 1 ? 'Você já tem 1 TV paga e livre.' : 'Você já tem ' + quote.freePoints + ' TVs pagas e livres.'}"></p>
           <p id="ask" hidden>Para contratar mais TVs, peça a um administrador da organização.</p>
           <button class="btn btn-primary" id="confirm">Ativar</button>
         </section>

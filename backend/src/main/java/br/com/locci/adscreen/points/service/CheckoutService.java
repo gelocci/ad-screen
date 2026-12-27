@@ -43,7 +43,7 @@ public class CheckoutService {
         this.screenService = screenService;
     }
 
-    /** O que muda ao ativar certo número de TVs. Os valores são nulos quando o preço é a combinar. */
+    /** O que muda ao ativar certo número de TVs. screens são as contratadas, com ou sem TV no ar. Os valores são nulos quando o preço é a combinar. */
     public record Step(int screens, String monthly, String now, boolean buys) {
     }
 
@@ -59,7 +59,7 @@ public class CheckoutService {
         boolean priced = pricing.getMonthlyCents() != null;
         return new Quote(points, free, priced, IntStream.rangeClosed(0, drafts).mapToObj(n -> {
             int buying = Math.max(0, n - free);
-            return new Step(points - free + n, priced ? Money.format(pricing.monthlyFor(points + buying)) : null,
+            return new Step(points + buying, priced ? Money.format(pricing.monthlyFor(points + buying)) : null,
                     priced ? Money.format(difference(pricing, points, buying)) : null, buying > 0);
         }).toList());
     }
