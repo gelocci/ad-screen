@@ -3,6 +3,7 @@ package br.com.locci.adscreen.config;
 import br.com.locci.adscreen.auth.filter.JwtAuthFilter;
 import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.login.CentralLoginHandler;
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.user.service.DatabaseUserDetailsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,13 +26,16 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final CentralLogin centralLogin;
     private final CentralLoginHandler centralLoginHandler;
+    private final OrganizationAddress address;
 
     public SecurityConfig(
             DatabaseUserDetailsService databaseUserDetailsService,
             JwtAuthFilter jwtAuthFilter,
             CentralLogin centralLogin,
-            CentralLoginHandler centralLoginHandler
+            CentralLoginHandler centralLoginHandler,
+            OrganizationAddress address
     ) {
+        this.address = address;
         this.databaseUserDetailsService = databaseUserDetailsService;
         this.jwtAuthFilter = jwtAuthFilter;
         this.centralLogin = centralLogin;
@@ -104,14 +108,15 @@ public class SecurityConfig {
     public AuthenticationEntryPoint authenticationEntryPoint() {
         return (HttpServletRequest request, HttpServletResponse response,
                 org.springframework.security.core.AuthenticationException authException) -> {
-            String redirectUrl = request.getRequestURI();
+            boolean ownAddress = OrganizationAddress.currentId().isPresent();
+            String redirectUrl = ownAddress ? request.getRequestURL().toString() : request.getRequestURI();
             String query = request.getQueryString();
             if (query != null) {
                 redirectUrl += "?" + query;
             }
             String login = centralLogin.enabled() ? "/login/start"
                     : request.getRequestURI().startsWith("/platform") ? "/platform/login" : "/login";
-            response.sendRedirect(login + "?redirect=" + java.net.URLEncoder.encode(redirectUrl, "UTF-8"));
+            response.sendRedirect((ownAddress ? address.main() : "") + login + "?redirect=" + java.net.URLEncoder.encode(redirectUrl, "UTF-8"));
         };
     }
 

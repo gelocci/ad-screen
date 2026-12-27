@@ -141,4 +141,17 @@ class PermissoesTest {
         assertFalse(passwordEncoder.matches("admin" + "123", hash));
         assertEquals("!", hash);
     }
+
+    @Test
+    void trocarOEstabelecimentoNaoMostraDadosAlheios() throws Exception {
+        AppUser vizinho = novoUsuario(alheia, OrganizationUserRole.OWNER);
+        for (String url : new String[]{"/admin", "/admin/users", "/admin/screens", "/admin/ads", "/admin/birthdays", "/admin/points"}) {
+            String html = mvc.perform(get(url).with(como(dono)).param("organizationId", alheia.getId().toString())
+                            .cookie(new jakarta.servlet.http.Cookie("currentOrgId", alheia.getId().toString())))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertFalse(html.contains(vizinho.getEmail()), url);
+            assertFalse(html.contains(alheia.getName()), url);
+            assertTrue(html.contains(dono.getEmail()), url);
+        }
+    }
 }

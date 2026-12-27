@@ -1,6 +1,7 @@
 package br.com.locci.adscreen.admin.service;
 
 import br.com.locci.adscreen.login.NoCompanyException;
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import org.springframework.ui.Model;
 import org.springframework.security.access.AccessDeniedException;
 import br.com.locci.adscreen.user.entity.OrganizationUserRole;
@@ -44,8 +45,23 @@ public class AdminContextService {
         return appUserService.findByEmail(authentication.getName());
     }
 
-    public List<Organization> getUserOrganizations(Authentication authentication) {
+    /** Todas as da pessoa, para o seletor. */
+    public List<Organization> getAllUserOrganizations(Authentication authentication) {
         return organizationAccessService.findOrganizationsByUserEmail(authentication.getName());
+    }
+
+    /** As da pessoa que valem aqui: no endereço de uma organização, só ela. */
+    public List<Organization> getUserOrganizations(Authentication authentication) {
+        return getAllUserOrganizations(authentication).stream().filter(o -> isHere(o.getId())).toList();
+    }
+
+    private static boolean isHere(UUID organizationId) {
+        return OrganizationAddress.currentId().map(organizationId::equals).orElse(true);
+    }
+
+    private Optional<OrganizationUserRole> roleIn(Authentication authentication, UUID organizationId) {
+        return isHere(organizationId)
+                ? organizationAccessService.findRole(authentication.getName(), organizationId) : Optional.empty();
     }
 
     /**
@@ -54,7 +70,7 @@ public class AdminContextService {
      */
     public boolean canGrantRole(Authentication authentication, UUID organizationId, OrganizationUserRole role) {
         if (isSuperAdmin(authentication)) return true;
-        return organizationAccessService.findRole(authentication.getName(), organizationId)
+        return roleIn(authentication, organizationId)
                 .map(own -> own == OrganizationUserRole.OWNER
                         || (own == OrganizationUserRole.ADMIN && role != OrganizationUserRole.OWNER))
                 .orElse(false);
@@ -93,7 +109,7 @@ public class AdminContextService {
     }
 
     private boolean hasRole(Authentication authentication, UUID organizationId, OrganizationUserRole... roles) {
-        return organizationAccessService.findRole(authentication.getName(), organizationId)
+        return roleIn(authentication, organizationId)
                 .filter(List.of(roles)::contains)
                 .isPresent();
     }
@@ -110,7 +126,7 @@ public class AdminContextService {
         if (superAdmin) return null;
         Organization current = resolveCurrentOrg(authentication, request, response);
         model.addAttribute("currentOrg", current);
-        model.addAttribute("userOrgs", getUserOrganizations(authentication));
+        model.addAttribute("userOrgs", getAllUserOrganizations(authentication));
         return current;
     }
 
@@ -140,8 +156,12 @@ public class AdminContextService {
             HttpServletRequest request,
             HttpServletResponse response
     ) {
-        List<Organization> orgs = getUserOrganizations(authentication);
+        List<Organization> orgs = getAllUserOrganizations(authentication);
 
+        if (OrganizationAddress.currentId().isPresent()) {
+            return orgs.stream().filter(o -> isHere(o.getId())).findFirst()
+                    .orElseThrow(() -> new AccessDeniedException("Esta conta não é desta organização."));
+        }
         if (orgs.isEmpty()) {
             throw new NoCompanyException();
         }

@@ -7,6 +7,7 @@ O AdScreen roda em Docker, ao lado da Carteira e da Metas, atrás do mesmo Caddy
 docker-compose.prod.yml   app (127.0.0.1:3300) + Postgres próprio
 primeira-vez.sh           faz a instalação inteira
 ligar-clima.sh            põe a chave do OpenWeather no .env, para a temperatura no rodapé das TVs
+ligar-enderecos.sh        cada organização no próprio endereço (<nome>.adscreen.gelocci.com.br)
 gerar-env.sh              cria deploy/.env com segredos aleatórios e o e-mail de quem administra
 caddy/adscreen.caddy      bloco do Caddy para adscreen.gelocci.com.br
 adscreen-deploy/          deploy automático a partir do branch "producao"
@@ -36,6 +37,14 @@ mesmo `up -d` acima.
 A temperatura no rodapé das TVs usa a mesma conta do OpenWeather do Digest: rode
 `bash ~/ad-screen/deploy/ligar-clima.sh` uma vez. Sem a chave, o rodapé mostra só hora e dia.
 
+## Um endereço por organização
+
+Uma vez só: na Cloudflare, registro `*.adscreen` com o mesmo IP do `adscreen` e o **proxy desligado** (o certificado
+grátis da Cloudflare não cobre esse segundo nível; quem tira o certificado é o Caddy). Depois, no servidor:
+`bash ~/ad-screen/deploy/ligar-enderecos.sh`. Organização nova já nasce com o endereço funcionando.
+
+Para desligar: apague `ORGANIZATION_DOMAIN` de `deploy/.env` e rode o `up -d` acima; o painel volta para `/admin`.
+
 ## Endereços
 
 | | |
@@ -47,7 +56,8 @@ A temperatura no rodapé das TVs usa a mesma conta do OpenWeather do Digest: rod
 | `/tv` | a TV passando os anúncios |
 | `/contact` | fale conosco; as mensagens chegam em `/platform/messages` |
 | `/invite` | link em que o dono cria a senha, só quando o login central está desligado |
-| `/admin` | painel dos estabelecimentos |
+| `<organização>.adscreen.gelocci.com.br` | painel de cada organização, com `/users`, `/screens`, `/ads`... |
+| `/admin` | leva ao endereço da organização; é o próprio painel enquanto `ORGANIZATION_DOMAIN` está vazio |
 | `/platform`, `/platform/login` | painel de quem administra o AdScreen |
 
 ## Dia a dia

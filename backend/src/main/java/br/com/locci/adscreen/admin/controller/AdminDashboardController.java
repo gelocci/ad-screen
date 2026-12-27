@@ -3,6 +3,7 @@ package br.com.locci.adscreen.admin.controller;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.admin.service.DashboardService;
 import br.com.locci.adscreen.contact.repository.ContactMessageRepository;
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
@@ -15,7 +16,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Controller
 @RequestMapping({"/admin", "/platform"})
@@ -27,6 +27,7 @@ public class AdminDashboardController {
     private final AdminContextService adminContextService;
     private final ContactMessageRepository contactMessageRepository;
     private final DashboardService dashboardService;
+    private final OrganizationAddress address;
 
     public AdminDashboardController(
             OrganizationRepository organizationRepository,
@@ -34,8 +35,10 @@ public class AdminDashboardController {
             ScreenRepository screenRepository,
             AdminContextService adminContextService,
             ContactMessageRepository contactMessageRepository,
-            DashboardService dashboardService
+            DashboardService dashboardService,
+            OrganizationAddress address
     ) {
+        this.address = address;
         this.organizationRepository = organizationRepository;
         this.appUserRepository = appUserRepository;
         this.screenRepository = screenRepository;
@@ -65,7 +68,7 @@ public class AdminDashboardController {
             model.addAttribute("canEdit", adminContextService.canEdit(authentication, currentOrg.getId()));
             model.addAttribute("canActivate", adminContextService.isVenueManager(authentication, currentOrg.getId()));
             model.addAttribute("activateUrl",
-                    ServletUriComponentsBuilder.fromCurrentContextPath().path("/activate").toUriString());
+                    address.main() + "/activate");
             model.addAttribute("dashboard", dashboardService.of(currentOrg));
             return "admin/home";
         }

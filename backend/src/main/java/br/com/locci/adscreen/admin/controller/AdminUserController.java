@@ -65,7 +65,7 @@ public class AdminUserController {
             Organization currentOrg = adminContextService.resolveCurrentOrg(
                     authentication, request, response);
             model.addAttribute("currentOrg", currentOrg);
-            model.addAttribute("userOrgs", adminContextService.getUserOrganizations(authentication));
+            model.addAttribute("userOrgs", adminContextService.getAllUserOrganizations(authentication));
             model.addAttribute("users", organizationUserService
                     .findByOrganizationIdFetchUser(currentOrg.getId()).stream()
                     .map(ou -> ou.getUser())
@@ -92,7 +92,7 @@ public class AdminUserController {
             Organization currentOrg = adminContextService.resolveCurrentOrg(
                     authentication, request, response);
             model.addAttribute("currentOrg", currentOrg);
-            model.addAttribute("userOrgs", adminContextService.getUserOrganizations(authentication));
+            model.addAttribute("userOrgs", adminContextService.getAllUserOrganizations(authentication));
             model.addAttribute("organizations", List.of(currentOrg));
         }
 

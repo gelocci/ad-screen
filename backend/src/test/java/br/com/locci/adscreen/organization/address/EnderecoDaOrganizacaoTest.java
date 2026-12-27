@@ -1,0 +1,176 @@
+package br.com.locci.adscreen.organization.address;
+
+import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.user.entity.AppUser;
+import br.com.locci.adscreen.user.entity.OrganizationUserRole;
+import br.com.locci.adscreen.user.service.AppUserService;
+import br.com.locci.adscreen.user.service.OrganizationUserService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties = "app.organization-domain=adscreen.test")
+class EnderecoDaOrganizacaoTest {
+
+    static final String SENHA = "senha-de-teste";
+
+    @Autowired WebApplicationContext context;
+    @Autowired OrganizationAddressFilter filtro;
+    @Autowired OrganizationAddress address;
+    @Autowired OrganizationService organizationService;
+    @Autowired AppUserService appUserService;
+    @Autowired OrganizationUserService organizationUserService;
+    @Autowired PasswordEncoder passwordEncoder;
+
+    MockMvc mvc;
+    Organization padaria;
+    Organization farmacia;
+    AppUser bia;
+    AppUser vizinho;
+
+    @BeforeEach
+    void preparo() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(filtro).apply(springSecurity()).build();
+        padaria = organizationService.createNamed("Padaria " + UUID.randomUUID());
+        farmacia = organizationService.createNamed("Farmácia " + UUID.randomUUID());
+        bia = pessoa(padaria);
+        vizinho = pessoa(farmacia);
+    }
+
+    private AppUser pessoa(Organization... orgs) {
+        AppUser u = appUserService.create(AppUser.create("Teste", UUID.randomUUID() + "@teste.example",
+                passwordEncoder.encode(SENHA)));
+        for (Organization o : orgs) organizationUserService.linkUserToOrganization(o.getId(), u.getId(), OrganizationUserRole.OWNER);
+        return u;
+    }
+
+    private static RequestPostProcessor em(String host) {
+        return r -> { r.setScheme("https"); r.setServerPort(443); r.setSecure(true); r.setServerName(host); return r; };
+    }
+
+    private static RequestPostProcessor em(Organization o) { return em(o.getSlug() + ".adscreen.test"); }
+    private static RequestPostProcessor principal() { return em("adscreen.test"); }
+    private static RequestPostProcessor como(AppUser u) { return user(u.getEmail()).roles("USER"); }
+    private static String url(Organization o, String path) { return "https://" + o.getSlug() + ".adscreen.test" + path; }
+
+    @Test
+    void oPainelFicaNaRaizComLinksCurtos() throws Exception {
+        for (String pagina : List.of("/", "/users", "/screens", "/ads", "/birthdays", "/points")) {
+            mvc.perform(get(pagina).with(em(padaria)).with(como(bia))).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("href=\"/users\"")))
+                    .andExpect(content().string(not(containsString("=\"/admin"))));
+        }
+    }
+
+    @Test
+    void enderecoDeOutraOrganizacaoNaoAbre() throws Exception {
+        for (String pagina : List.of("/", "/users", "/screens", "/ads", "/birthdays", "/points", "/admin/users")) {
+            mvc.perform(get(pagina).with(em(padaria)).with(como(vizinho))).andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/birthdays").with(em(padaria)).with(como(vizinho))
+                .param("organizationId", padaria.getId().toString()).param("people", "Ana 01/01")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void quemEstaNasDuasSoMexeNaDoEndereco() throws Exception {
+        AppUser dasDuas = pessoa(padaria, farmacia);
+        mvc.perform(get("/users").with(em(padaria)).with(como(dasDuas))).andExpect(status().isOk())
+                .andExpect(content().string(containsString(bia.getEmail())))
+                .andExpect(content().string(not(containsString(vizinho.getEmail()))));
+        mvc.perform(post("/birthdays").with(em(padaria)).with(como(dasDuas))
+                .param("organizationId", farmacia.getId().toString()).param("people", "Ana 01/01")).andExpect(status().isForbidden());
+        mvc.perform(get("/org/switch").param("orgId", farmacia.getId().toString()).with(em(padaria)).with(como(dasDuas)))
+                .andExpect(redirectedUrl(url(farmacia, "/")));
+        mvc.perform(get("/org/switch").param("orgId", farmacia.getId().toString()).with(em(padaria)).with(como(bia)))
+                .andExpect(redirectedUrl("/"));
+    }
+
+    @Test
+    void salvarVoltaParaOEnderecoCurto() throws Exception {
+        mvc.perform(post("/birthdays").with(em(padaria)).with(como(bia))
+                        .param("organizationId", padaria.getId().toString()).param("people", "Ana 01/01"))
+                .andExpect(redirectedUrl("/birthdays?organizationId=" + padaria.getId()));
+    }
+
+    @Test
+    void oEnderecoPrincipalLevaParaAOrganizacao() throws Exception {
+        mvc.perform(get("/admin").with(principal()).with(como(bia))).andExpect(redirectedUrl(url(padaria, "/")));
+        mvc.perform(get("/admin/users").with(principal()).with(como(bia))).andExpect(redirectedUrl(url(padaria, "/users")));
+        mvc.perform(get("/admin").with(principal()).with(como(pessoa()))).andExpect(redirectedUrl("/register"));
+        mvc.perform(get("/admin/users").with(principal()).with(user("admin@locci.com.br").roles("SUPERADMIN")))
+                .andExpect(redirectedUrl("/platform/users"));
+    }
+
+    @Test
+    void paginasDoPrincipalNaoSaoDaOrganizacao() throws Exception {
+        mvc.perform(get("/activate").with(em(padaria))).andExpect(redirectedUrl("https://adscreen.test/activate"));
+        mvc.perform(get("/platform/users").with(em(padaria)).with(como(bia)))
+                .andExpect(redirectedUrl("https://adscreen.test/platform/users"));
+        mvc.perform(post("/auth/login").with(em(padaria)).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/").with(em("nao-existe.adscreen.test")).with(como(bia))).andExpect(status().isNotFound());
+        mvc.perform(get("/screens/new").with(em(padaria)).with(como(bia)))
+                .andExpect(content().string(not(containsString(padaria.getSlug() + ".adscreen.test"))));
+    }
+
+    @Test
+    void semLoginVaiAoPrincipalEVolta() throws Exception {
+        String volta = url(padaria, "/ads");
+        mvc.perform(get("/ads").with(em(padaria)))
+                .andExpect(redirectedUrl("https://adscreen.test/login?redirect=" + URLEncoder.encode(volta, StandardCharsets.UTF_8)));
+        mvc.perform(get("/login").param("redirect", volta).with(principal()))
+                .andExpect(content().string(containsString("data-target=\"" + volta + "\"")));
+        mvc.perform(get("/login").param("redirect", volta).with(principal()).with(como(bia))).andExpect(redirectedUrl(volta));
+    }
+
+    @Test
+    void soVoltaParaEnderecosNossos() throws Exception {
+        for (String fora : List.of("https://mau.example/x", "//mau.example", "/\\mau.example", "javascript:alert(1)",
+                "https://mauadscreen.test/", "https://a.adscreen.test@mau.example/", "https://mau.example/.adscreen.test")) {
+            mvc.perform(get("/login").param("redirect", fora).with(principal()).with(como(bia))).andExpect(redirectedUrl("/admin"));
+        }
+    }
+
+    @Test
+    void oLoginValeEmTodosOsEnderecos() throws Exception {
+        var cookies = mvc.perform(post("/auth/login").with(principal()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + bia.getEmail() + "\",\"password\":\"" + SENHA + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getHeaders("Set-Cookie");
+        assertTrue(cookies.stream().anyMatch(c -> c.startsWith("access_token=ey") && c.contains("Domain=adscreen.test")
+                && c.contains("HttpOnly") && c.contains("Secure")), cookies.toString());
+        mvc.perform(post("/logout").with(em(padaria)).with(como(bia))).andExpect(redirectedUrl("https://adscreen.test/"));
+    }
+
+    @Test
+    void oNomeDaOrganizacaoSempreServeDeEndereco() {
+        assertNotEquals("admin", organizationService.createNamed("Admin").getSlug());
+        String longo = organizationService.createNamed("Restaurante ".repeat(8)).getSlug();
+        String repetido = organizationService.createNamed("Restaurante ".repeat(8)).getSlug();
+        for (String slug : List.of(longo, repetido)) {
+            assertTrue(slug.matches("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?"), slug);
+        }
+    }
+}
