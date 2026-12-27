@@ -21,8 +21,6 @@ public interface AdPlacementRepository extends JpaRepository<AdPlacement, UUID> 
 
     boolean existsByAd_IdAndScreen_Id(UUID adId, UUID screenId);
 
-    boolean existsByScreen_Organization_IdAndStatus(UUID organizationId, PlacementStatus status);
-
     @Query("select coalesce(max(p.position), 0) from AdPlacement p where p.screen.id = :screenId")
     int lastPosition(UUID screenId);
 }

@@ -280,18 +280,15 @@ class AnunciosTest {
     }
 
     @Test
-    void aprovacoesSoNoMenuDeQuemUsa() throws Exception {
-        String link = "href=\"/admin/approvals\"";
-        mvc.perform(get("/admin").with(como(donoDoLocal))).andExpect(content().string(not(containsString(link))));
+    void anunciosDeForaNaoAparecemEmLugarNenhum() throws Exception {
         pedido();
-        mvc.perform(get("/admin").with(como(donoDoLocal))).andExpect(content().string(containsString(link)));
-        mvc.perform(get("/admin").with(como(donoAnunciante))).andExpect(content().string(not(containsString(link))));
-
-        // fechou a TV para os de fora, mas ainda tem pedido esperando
-        screenService.configure(tv.getId(), "Balcão", false, Transition.FADE);
-        mvc.perform(get("/admin").with(como(donoDoLocal))).andExpect(content().string(containsString(link)));
-        mvc.perform(get("/platform").with(user("admin@locci.com.br").roles("SUPERADMIN")))
-                .andExpect(content().string(not(containsString("/platform/approvals"))));
+        for (String url : new String[]{"/admin", "/admin/screens/" + tv.getId()}) {
+            mvc.perform(get(url).with(como(donoDoLocal))).andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("/admin/approvals"))))
+                    .andExpect(content().string(not(containsString("anunciantes de fora"))));
+        }
+        Ad outro = novoAnuncio(anunciante);
+        assertTrue(adService.screensAvailableFor(outro).isEmpty());
     }
 
     @Test

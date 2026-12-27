@@ -27,6 +27,22 @@
   var turns = {}; // quantas notícias ou páginas cada anúncio já mostrou
   var clockShown = false; // o anúncio na tela já mostra a hora, então a coluna e o rodapé não repetem
   var teaser = null; // o que o rodapé mostra em "A seguir"
+  var onScreen = ''; // o anúncio que o painel de controle vê em "Passando agora"
+
+  // Avisa que a TV está ligada e o que tem na tela. Se falhar, o próximo aviso sai em instantes.
+  function signal() {
+    var request = new XMLHttpRequest();
+    request.open('POST', '/tv/signal' + (onScreen ? '?ad=' + onScreen : ''));
+    request.timeout = 10000;
+    request.send();
+  }
+
+  function nowShowing(ad) {
+    var id = ad ? ad.id : '';
+    if (id === onScreen) return;
+    onScreen = id;
+    signal();
+  }
 
   function fit() {
     stage.style.fontSize = side.style.fontSize = bar.style.fontSize =
@@ -101,6 +117,7 @@
       stage.innerHTML = '';
       idle.style.display = '';
       showFixed();
+      nowShowing(null);
       return;
     }
     current = index;
@@ -196,6 +213,7 @@
     var entering = drawn.tile !== key;
     drawn.tile = key;
     drawn.photos = missing;
+    nowShowing(ad);
     idle.style.display = 'none';
     var old = stage.lastChild;
     // quantas trocas já houve desde sempre: o mesmo número, e a mesma transição, em todas as TVs do painel
@@ -208,6 +226,7 @@
 
   function rest() {
     drawn.tile = null;
+    nowShowing(null);
     stage.innerHTML = '';
     idle.style.display = '';
   }
@@ -264,6 +283,7 @@
   }
 
   function put(ads, seconds) {
+    nowShowing(ads[0]);
     idle.style.display = 'none';
     teaser = following();
     if (teaser) teaser.seconds = seconds;
@@ -439,6 +459,8 @@
   fit();
   refresh();
   setInterval(refresh, REFRESH_MS);
+  signal();
+  setInterval(signal, REFRESH_MS);
   setInterval(function () {
     if (wall && !wall.number && drawn.tile) showTile(); // o tempo da cidade pode ter mudado
     showFixed();

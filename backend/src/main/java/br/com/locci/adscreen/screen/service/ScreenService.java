@@ -107,6 +107,7 @@ public class ScreenService {
     public void release(UUID screenId) {
         leaveWall(screenId);
         screenRepository.deletePlacements(screenId);
+        screenRepository.deleteSignal(screenId);
         findById(screenId).release();
     }
 
