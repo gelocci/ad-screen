@@ -20,7 +20,6 @@
     <hr class="divider"/>
 
     <div th:if="${param.password}" class="alert alert-success mb-2" role="status">Senha criada. Agora é só entrar.</div>
-    <div th:if="${param.success}" class="alert alert-success mb-2" role="status">Empresa cadastrada. Agora é só entrar.</div>
     <div th:if="${param.error}" class="alert alert-danger mb-2" role="alert" th:switch="${#strings.toString(param.error)}">
       <span th:case="'email'">Confirme o seu e-mail pelo link que mandamos e entre de novo.</span>
       <span th:case="'account'">Esta conta não tem acesso ao AdScreen. Fale com quem convidou você.</span>

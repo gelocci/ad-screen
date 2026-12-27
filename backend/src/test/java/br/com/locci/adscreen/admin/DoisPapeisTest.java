@@ -237,7 +237,7 @@ class DoisPapeisTest {
     void cadastroAbertoSemPontosNaoAtivaTv() throws Exception {
         String novo = UUID.randomUUID() + "@teste.example";
         mvc.perform(post("/register").param("organizationName", "Loja Nova").param("name", "Bia")
-                .param("email", novo).param("password", "senha-da-bia").param("points", "0")).andExpect(status().isFound());
+                .param("email", novo).param("password", "senha-da-bia")).andExpect(status().isFound());
         ativa(user(novo).roles("USER"), "ainda não tem pontos");
     }
 }

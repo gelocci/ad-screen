@@ -56,6 +56,11 @@ public class OrganizationAddress {
                 ? Optional.ofNullable((UUID) attributes.getRequest().getAttribute(CURRENT)) : Optional.empty();
     }
 
+    /** O que vem depois do nome da organização e do ponto. */
+    public String domain() {
+        return domain;
+    }
+
     /** O começo do endereço principal, sem barra no fim: landing, login, cadastro e ativação da TV ficam nele. */
     public String main() {
         var here = ServletUriComponentsBuilder.fromCurrentContextPath();

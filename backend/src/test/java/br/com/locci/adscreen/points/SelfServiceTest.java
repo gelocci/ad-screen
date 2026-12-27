@@ -48,6 +48,7 @@ class SelfServiceTest {
     @Autowired WebApplicationContext context;
     @Autowired PointService pointService;
     @Autowired OrganizationService organizationService;
+    @Autowired br.com.locci.adscreen.user.repository.AppUserRepository appUserRepository;
     @Autowired OrganizationAccessService organizationAccessService;
     @Autowired ScreenService screenService;
     @Autowired AdService adService;
@@ -74,9 +75,12 @@ class SelfServiceTest {
 
     private Organization cadastra(int pontos) throws Exception {
         mvc.perform(post("/register").param("organizationName", "Pet Shop").param("name", "Bia").param("email", email)
-                        .param("password", "senha-da-bia").param("points", String.valueOf(pontos)))
-                .andExpect(redirectedUrl("/login?success=true"));
-        return organizationAccessService.findOrganizationsByUserEmail(email).get(0);
+                        .param("password", "senha-da-bia"))
+                .andExpect(redirectedUrl("/admin"));
+        Organization org = organizationAccessService.findOrganizationsByUserEmail(email).get(0);
+        assertEquals(0, liberados(org));
+        if (pontos > 0) contrata(dono(), org, 0, pontos);
+        return org;
     }
 
     private int liberados(Organization org) {
@@ -194,13 +198,12 @@ class SelfServiceTest {
         cadastra(0);
         int antes = organizationService.findAll().size();
         mvc.perform(post("/register").param("organizationName", "Repetida").param("name", "Bia").param("email", email)
-                        .param("password", "senha-da-bia").param("points", "1"))
+                        .param("password", "senha-da-bia"))
                 .andExpect(content().string(containsString("já tem conta")));
-        for (String pontos : new String[]{"101", "-1", "muitos"}) {
-            mvc.perform(post("/register").param("organizationName", "Errada").param("name", "Bia")
-                            .param("email", "x" + email).param("password", "senha-da-bia").param("points", pontos))
-                    .andExpect(status().isOk()).andExpect(content().string(containsString("0 a 100")));
-        }
+        mvc.perform(post("/register").param("organizationName", "Errada").param("name", "Bia")
+                        .param("email", "x" + email).param("password", "senha-da-bia").param("address", "admin"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("não pode ser usado")));
+        assertFalse(appUserRepository.existsByEmail("x" + email));
         assertEquals(antes, organizationService.findAll().size());
     }
 

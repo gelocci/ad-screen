@@ -71,6 +71,7 @@ public class SecurityConfig {
                     "/actuator/health",
                     "/actuator/info",
                     "/register",
+                    "/register/address",
                     "/invite",
                     "/invite/*",
                     "/contact"

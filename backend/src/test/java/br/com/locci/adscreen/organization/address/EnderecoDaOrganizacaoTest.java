@@ -188,4 +188,33 @@ class EnderecoDaOrganizacaoTest {
                 .andExpect(redirectedUrl(url(padaria, "/")));
         mvc.perform(get("/users").with(em(padaria)).with(user(email).roles("USER"))).andExpect(status().isOk());
     }
+
+    @Test
+    void aPessoaEscolheOEnderecoNoCadastro() throws Exception {
+        String livre = "loja-" + UUID.randomUUID().toString().substring(0, 8), email = UUID.randomUUID() + "@teste.example";
+        mvc.perform(get("/register").with(principal())).andExpect(content().string(containsString(".adscreen.test")));
+        confere(padaria.getSlug().toUpperCase()).andExpect(jsonPath("$.state").value("TAKEN"))
+                .andExpect(jsonPath("$.ideas[0]").value(padaria.getSlug() + "-2"));
+        confere("Admin").andExpect(jsonPath("$.state").value("REFUSED"));
+        confere(" !! ").andExpect(jsonPath("$.state").value("EMPTY"));
+        confere("São João & Cia").andExpect(jsonPath("$.slug").value("sao-joao-cia"));
+        for (String ruim : List.of(padaria.getSlug(), "admin", "a.b", "a b")) {
+            cadastra(email, ruim).andExpect(status().isOk()).andExpect(content().string(containsString("role=\"alert\"")));
+        }
+        var pronto = cadastra(email, livre).andExpect(redirectedUrl("/register/done")).andReturn();
+        assertTrue(pronto.getResponse().getHeaders("Set-Cookie").stream().anyMatch(c -> c.startsWith("access_token=ey")));
+        mvc.perform(get("/register/done").with(principal()).with(user(email).roles("USER")).flashAttrs(pronto.getFlashMap()))
+                .andExpect(content().string(containsString("href=\"https://" + livre + ".adscreen.test/\"")));
+        mvc.perform(get("/register/done").with(principal()).with(user(email).roles("USER"))).andExpect(redirectedUrl("/admin"));
+        mvc.perform(get("/").with(em(livre + ".adscreen.test")).with(user(email).roles("USER"))).andExpect(status().isOk());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions confere(String texto) throws Exception {
+        return mvc.perform(get("/register/address").param("text", texto).with(principal())).andExpect(status().isOk());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions cadastra(String email, String endereco) throws Exception {
+        return mvc.perform(post("/register").with(principal()).param("organizationName", "Loja").param("name", "Bia")
+                .param("email", email).param("password", SENHA).param("address", endereco));
+    }
 }

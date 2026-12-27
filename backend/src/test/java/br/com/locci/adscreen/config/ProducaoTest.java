@@ -43,7 +43,7 @@ class ProducaoTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         email = UUID.randomUUID() + "@teste.example";
         mvc.perform(post("/register").param("organizationName", "Padaria").param("name", "Bia").param("email", email)
-                .param("password", "senha-da-bia").param("points", "0")).andExpect(redirectedUrl("/login?success=true"));
+                .param("password", "senha-da-bia")).andExpect(redirectedUrl("/admin"));
     }
 
     private MockHttpServletRequestBuilder login() {

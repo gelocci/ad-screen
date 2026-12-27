@@ -12,7 +12,7 @@
   <div class="card card-login">
     <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
     <h1>Coloque sua TV para vender</h1>
-    <p class="text-muted">Cadastre a empresa, escolha os pontos e suba suas imagens.</p>
+    <p class="text-muted">Cadastre a empresa de graça. Você só paga quando ativar uma TV.</p>
     <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
 
     <form method="post" th:action="${centralLogin} ? @{/register/company} : @{/register}">
@@ -21,20 +21,17 @@
         <input id="organizationName" name="organizationName" maxlength="100" autocomplete="organization" required
                th:value="${request.organizationName()}"/>
       </div>
-      <div class="form-group">
-        <label for="points">Quantos pontos</label>
-        <input id="points" name="points" type="number" min="0" max="100" required th:value="${request.points()}"
-               data-points="1" th:data-price="${pricing.monthlyCents}"
-               th:data-every="${pricing.discountEvery}" th:data-percent="${pricing.discountPercent}" aria-describedby="points-help"/>
-        <span id="points-help" class="text-muted">
-        Cada ponto é uma TV. <span th:if="${pricing.monthlyCents != null}" th:text="${pointPrice + ' por mês cada.'}"></span>
-        <span th:if="${pricing.monthlyCents != null and pricing.discountPercent > 0}"
-              th:text="${'A cada ' + pricing.discountEvery + ' pontos, ' + pricing.discountPercent + '% de desconto neles.'}"></span>
-        <span th:if="${pricing.monthlyCents == null}">Preço a combinar.</span>
-        Se você só quer anunciar nas TVs dos outros, deixe 0.
-        </span>
+      <div class="address-box" id="address-box" th:unless="${#strings.isEmpty(domain)}">
+        <label for="address">Endereço do seu painel</label>
+        <div class="address-field">
+          <input id="address" name="address" maxlength="54" placeholder="nome-da-empresa" autocomplete="off"
+                 autocapitalize="none" spellcheck="false" aria-describedby="address-state" th:value="${request.address()}"/>
+          <span th:text="${'.' + domain}"></span>
+        </div>
+        <p id="address-state" role="status">Ele aparece aqui quando você escreve o nome da empresa.</p>
+        <div class="address-ideas" id="address-ideas" hidden></div>
+        <p>Escolha com calma: depois do cadastro ele não muda.</p>
       </div>
-      <p id="points-total" class="points-total" aria-live="polite"></p>
       <th:block th:unless="${centralLogin}">
       <div class="form-group">
         <label for="name">Seu nome</label>
@@ -52,11 +49,11 @@
         <span id="password-help" class="text-muted">Pelo menos 8 caracteres.</span>
       </div>
       </th:block>
-      <button class="btn btn-primary w-full">Cadastrar empresa</button>
+      <button id="register" class="btn btn-primary w-full">Cadastrar empresa</button>
     </form>
     <p class="text-center" th:unless="${centralLogin}"><a th:href="@{/login}">Já tenho conta</a></p>
   </div>
 </div>
-<script th:src="@{/js/points.js}"></script>
+<script th:src="@{/js/register.js}"></script>
 </body>
 </html>
