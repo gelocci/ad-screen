@@ -70,6 +70,10 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "event_date")
     private LocalDate eventDate;
 
+    /** Assuntos das notícias, separados por vírgula. Nulo passa todos. */
+    @Column(name = "topics", length = 600)
+    private String topics;
+
     /** Sobe a cada alteração. Garante que updated_at mude também quando só um produto mudou. */
     @Column(name = "revision", nullable = false)
     private int revision;
@@ -111,6 +115,7 @@ public class Ad extends BaseAuditableEntity {
         this.endsAt = null;
         this.link = null;
         this.eventDate = null;
+        this.topics = null;
         this.revision++;
     }
 
@@ -135,6 +140,14 @@ public class Ad extends BaseAuditableEntity {
 
     public void updateEventDate(LocalDate eventDate) {
         this.eventDate = eventDate;
+    }
+
+    public void updateTopics(Collection<String> chosen) {
+        String joined = String.join(",", chosen);
+        if (joined.length() > 600 || !chosen.stream().allMatch(id -> id.matches("[a-z0-9-]+"))) {
+            throw new IllegalArgumentException("Escolha os assuntos da lista.");
+        }
+        this.topics = joined.isEmpty() ? null : joined;
     }
 
     public boolean hasEnded(LocalDateTime now) {
@@ -214,6 +227,7 @@ public class Ad extends BaseAuditableEntity {
     public Integer getOldPriceCents() { return oldPriceCents; }
     public LocalDateTime getEndsAt() { return endsAt; }
     public String getLink() { return link; }
+    public List<String> getTopics() { return topics == null ? List.of() : List.of(topics.split(",")); }
     public LocalDate getEventDate() { return eventDate; }
     public List<AdItem> getItems() { return items; }
     public UUID getId() { return id; }

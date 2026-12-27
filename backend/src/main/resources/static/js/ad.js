@@ -54,6 +54,8 @@ var Ad = (function () {
       drawNotice(el, ad);
     } else if (ad.format === 'CLOCK') {
       drawClock(el, ad, live, half);
+    } else if (ad.format === 'NEWS') {
+      drawNews(el, ad.news);
     } else {
       drawText(el, ad);
     }
@@ -224,6 +226,24 @@ var Ad = (function () {
     part(box, 'ad-clock-time ad-live-time', time(live.clock));
     part(box, 'ad-clock-date', day(live.clock) + ', ' + date(live.clock));
     if (days) forecast(part(el, 'ad-clock-days'), live.forecast, half ? 2 : 4);
+  }
+
+  // news: { topic, title, source, qr }. Nulo na prévia, enquanto as notícias não chegam.
+  function drawNews(el, news) {
+    var qr = news && news.qr;
+    el.className += ' ad-news' + (qr ? '' : ' ad-news-plain');
+    var main = part(el, 'ad-news-main');
+    part(main, 'ad-arches');
+    var text = part(main, 'ad-text');
+    if (news) color(part(text, 'ad-badge', news.topic), el.style.color, el.style.backgroundColor);
+    var title = news ? news.title : 'As notícias do dia aparecem aqui';
+    var size = title.length > 110 ? 4 : title.length > 75 ? 4.5 : title.length > 45 ? 5.4 : 6.4;
+    part(text, 'ad-news-title', title).style.fontSize = size + 'em';
+    if (news) part(text, 'ad-news-source', news.source);
+    if (!qr) return;
+    var more = part(el, 'ad-news-more');
+    qrCode(more, 'ad-news-qr', qr);
+    part(more, 'ad-news-call', 'Leia no celular');
   }
 
   function forecast(parent, days, max) {
@@ -455,6 +475,7 @@ var Ad = (function () {
       return { title: ad.items[0].name, price: ad.items[0].price, image: ad.items[0].image };
     }
     if (ad.format === 'IMAGE' || ad.format === 'CLOCK') return null;
+    if (ad.format === 'NEWS') return { title: 'Notícias do dia' };
     return { title: ad.title, price: ad.price, image: ad.image };
   }
 
