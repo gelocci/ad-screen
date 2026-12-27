@@ -53,6 +53,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -367,6 +368,23 @@ class FormatosTest {
         envia(post("/admin/ads/" + unico().getId()), Map.of("format", "CLOCK", "title", "Relógio"));
         naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].format").value("CLOCK"))
                 .andExpect(jsonPath("$.slides[0].day").isEmpty());
+    }
+
+    @Test
+    void previaDeHoraSoMostraOTempoQueATvVaiMostrar() throws Exception {
+        String falta = "Falta a cidade para a temperatura aparecer";
+        mvc.perform(get("/admin/ads/new").with(dono)).andExpect(content().string(containsString(falta)))
+                .andExpect(content().string(not(containsString("data-city"))));
+        envia(post("/admin/ads"), Map.of("format", "CLOCK", "title", "Relógio"));
+        adService.place(unico().getId(), tv.getId(), 10);
+        mvc.perform(get("/admin/ads/{id}", unico().getId()).with(dono))
+                .andExpect(content().string(containsString("/admin/screens/" + tv.getId() + "#city")));
+
+        configura(Map.of("city", "Rio de Janeiro, RJ"));
+        for (String url : new String[]{"/admin/ads/new", "/admin/ads/" + unico().getId(), "/admin/screens/" + tv.getId()}) {
+            mvc.perform(get(url).with(dono)).andExpect(content().string(not(containsString(falta))))
+                    .andExpect(content().string(containsString("data-city=\"Rio de Janeiro, RJ\"")));
+        }
     }
 
     @Test

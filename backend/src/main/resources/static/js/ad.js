@@ -378,12 +378,13 @@ var Ad = (function () {
     return el;
   }
 
-  // Hora, tempo e o QR code, nas partes que existirem.
+  // Hora, tempo e o QR code, nas partes que existirem. content.bare: sem a hora e o tempo, que já estão no anúncio.
   function column(live, content, hasFooter) {
     var el = document.createElement('div');
-    el.className = 'ad-column-side' + (hasFooter ? ' ad-column-side-short' : '');
+    el.className = 'ad-column-side' + (hasFooter ? ' ad-column-side-short' : '') + (content.bare ? ' ad-column-side-bare' : '');
     var extra = content.text || content.qr;
-    var total = 3 + (hasWeather(live) ? 2.5 : 0) + (extra ? 4 : 0);
+    var weathered = hasWeather(live) && !content.bare;
+    var total = (content.bare ? 0 : 3) + (weathered ? 2.5 : 0) + (extra ? 4 : 0);
     var top = 0;
     function block(className, weight) {
       var box = part(el, 'ad-side ' + className);
@@ -392,11 +393,13 @@ var Ad = (function () {
       top += weight / total * 100;
       return part(box, 'ad-side-content');
     }
-    var now = block('ad-side-now', 3);
-    part(now, 'ad-side-time ad-live-time', time(live.clock));
-    part(now, 'ad-side-text', day(live.clock));
-    part(now, 'ad-side-text', date(live.clock));
-    if (hasWeather(live)) {
+    if (!content.bare) {
+      var now = block('ad-side-now', 3);
+      part(now, 'ad-side-time ad-live-time', time(live.clock));
+      part(now, 'ad-side-text', day(live.clock));
+      part(now, 'ad-side-text', date(live.clock));
+    }
+    if (weathered) {
       var weather = block('ad-side-weather', 2.5);
       icon(weather, 'ad-side-icon', live.icon);
       part(weather, 'ad-side-temperature', live.temperature + '°');
@@ -512,9 +515,10 @@ var Ad = (function () {
     if (!ticking) ticking = setInterval(function () { tick(document, localClock()); }, 1000);
   }
 
-  function preview(box, ad) {
+  // city: a da TV onde ele passa, como "Campinas, SP". Sem ela, a TV não mostra o tempo, e a prévia também não.
+  function preview(box, ad, city) {
     box.innerHTML = '';
-    var el = draw(ad, sample());
+    var el = draw(ad, city ? sample(city.replace(/,[^,]*$/, '')) : { clock: localClock() });
     el.style.fontSize = box.clientWidth / 100 + 'px';
     box.appendChild(el);
     tickPreviews();
@@ -522,7 +526,7 @@ var Ad = (function () {
 
   function previews() {
     var boxes = document.querySelectorAll('.ad-preview[data-ad]');
-    for (var i = 0; i < boxes.length; i++) preview(boxes[i], JSON.parse(boxes[i].getAttribute('data-ad')));
+    for (var i = 0; i < boxes.length; i++) preview(boxes[i], JSON.parse(boxes[i].getAttribute('data-ad')), boxes[i].getAttribute('data-city'));
   }
 
   previews();
