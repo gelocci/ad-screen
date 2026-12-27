@@ -21,7 +21,7 @@
     <div class="ad-grid">
       <article class="ad-card" th:each="p : ${pending}">
         <div class="ad-preview"
-             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=${p.ad.imageVersion != null ? '/admin/ads/' + p.ad.id + '/image?v=' + p.ad.imageVersion : null}"></div>
+             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-full=${p.ad.fullScreen},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=${p.ad.imageVersion != null ? '/admin/ads/' + p.ad.id + '/image?v=' + p.ad.imageVersion : null}"></div>
         <strong th:text="${p.ad.title}"></strong>
         <span class="text-muted"
               th:text="${p.ad.organization.name + ' quer passar em ' + p.screen.name + ', ' + p.durationSeconds + ' segundos por vez'}"></span>

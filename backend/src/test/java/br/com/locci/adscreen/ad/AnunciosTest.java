@@ -5,6 +5,7 @@ import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.user.entity.AppUser;
 import br.com.locci.adscreen.user.entity.OrganizationUserRole;
@@ -63,7 +64,9 @@ class AnunciosTest {
 
     private Organization novaOrganizacao() {
         String slug = "org-" + UUID.randomUUID();
-        return organizationService.create(Organization.create(slug, slug));
+        Organization org = Organization.create(slug, slug);
+        org.changeScreenLimit(5);
+        return organizationService.create(org);
     }
 
     private AppUser novoUsuario(Organization org, OrganizationUserRole role) {
@@ -81,11 +84,11 @@ class AnunciosTest {
     }
 
     private Ad novoAnuncio(Organization org) {
-        return adService.create(org, "Pastel de feira", null, null, AdColor.YELLOW, null);
+        return adService.create(org, "Pastel de feira", null, null, AdColor.YELLOW, false, null);
     }
 
     private void aceitaDeFora() {
-        screenService.configure(tv.getId(), "Balcão", true);
+        screenService.configure(tv.getId(), "Balcão", true, Transition.FADE);
     }
 
     private AdPlacement pedido() {
@@ -104,7 +107,7 @@ class AnunciosTest {
 
     private void esperaNaTv(int quantos) throws Exception {
         mvc.perform(get("/tv/playlist").cookie(new Cookie("screenId", tv.getId().toString())))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(quantos));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.slides.length()").value(quantos));
     }
 
     @Test
@@ -139,7 +142,7 @@ class AnunciosTest {
         String visto = versao(pedido);
         decide(donoDoLocal, pedido, visto, 302);
         esperaNaTv(1);
-        adService.update(pedido.getAd().getId(), "Outra coisa", null, null, AdColor.RED, null, false);
+        adService.update(pedido.getAd().getId(), "Outra coisa", null, null, AdColor.RED, false, null, false);
         esperaNaTv(0);
         // a página aberta antes da mudança não aprova o conteúdo novo
         decide(donoDoLocal, pedido, visto, 302);
@@ -166,7 +169,7 @@ class AnunciosTest {
                 .param("title", "x").param("color", "RED")).andExpect(status().isForbidden());
         mvc.perform(get("/admin/screens/{id}", tv.getId()).with(como(donoAnunciante))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/screens/{id}", tv.getId()).with(como(donoAnunciante))
-                .param("name", "x").param("acceptsThirdParty", "true")).andExpect(status().isForbidden());
+                .param("name", "x").param("transition", "FADE").param("acceptsThirdParty", "true")).andExpect(status().isForbidden());
         // exibição de uma TV alheia pelo endereço da própria TV
         mvc.perform(post("/admin/screens/{s}/placements/{p}", novaTv(anunciante).getId(), daCasa.getId())
                 .with(como(donoAnunciante)).param("action", "remove")).andExpect(status().isForbidden());
@@ -200,7 +203,7 @@ class AnunciosTest {
 
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(20, 10, BufferedImage.TYPE_INT_RGB), "png", png);
-        Ad ad = adService.create(local, "Com foto", null, null, AdColor.BLUE, png.toByteArray());
+        Ad ad = adService.create(local, "Com foto", null, null, AdColor.BLUE, false, png.toByteArray());
         adService.place(ad.getId(), tv.getId(), 10);
         mvc.perform(get("/tv/ads/{id}/image", ad.getId()).cookie(new Cookie("screenId", tv.getId().toString())))
                 .andExpect(status().isOk()).andExpect(content().contentType("image/png"))

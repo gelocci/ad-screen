@@ -4,7 +4,8 @@
   var stage = document.getElementById('stage');
   var idle = document.getElementById('idle');
   var playlist = [];
-  var signature = '[]';
+  var signature = '';
+  var transition = '';
   var index = -1;
   var turn = 0; // cada troca invalida os temporizadores da anterior
   var timer;
@@ -28,7 +29,8 @@
     function show(withPhoto) {
       if (shown || mine !== turn) return;
       shown = true;
-      put(withPhoto ? ad : withoutPhoto(ad));
+      // imagem em tela cheia que não carregou: mantém o que está passando e segue adiante
+      if (withPhoto || !ad.fullScreen) put(withPhoto ? ad : withoutPhoto(ad));
       timer = setTimeout(next, ad.seconds * 1000);
     }
     if (!ad.image) return show(false);
@@ -48,7 +50,7 @@
     idle.style.display = 'none';
     var old = stage.lastChild;
     var el = Ad.draw(ad);
-    el.className += ' ad-enter';
+    el.className += ' ' + transition;
     stage.appendChild(el);
     document.body.style.backgroundColor = ad.background;
     setTimeout(function () { if (old && old.parentNode) old.parentNode.removeChild(old); }, 900);
@@ -65,7 +67,9 @@
       }
       if (request.status === 200 && request.responseText !== signature) {
         try {
-          playlist = JSON.parse(request.responseText);
+          var data = JSON.parse(request.responseText);
+          playlist = data.slides;
+          transition = data.transition;
         } catch (e) {
           return;
         }

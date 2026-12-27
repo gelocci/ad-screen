@@ -14,6 +14,7 @@
     <h1>Aponte a câmera e ligue esta TV</h1>
     <img class="qr" th:src="${qrCodeBase64}" alt="QR Code de ativação"/>
     <p>Abra a câmera do celular, leia o código e confirme. A TV começa sozinha.</p>
+    <p>Código desta TV: <strong th:text="${#strings.toUpperCase(#strings.substring(activationCode, 0, 6))}"></strong></p>
     <p><a th:href="${pairUrl}" target="_blank" rel="noopener noreferrer">Ativar por este aparelho</a></p>
   </div>
 </div>

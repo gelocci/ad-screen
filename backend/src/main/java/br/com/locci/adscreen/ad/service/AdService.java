@@ -38,25 +38,28 @@ public class AdService {
         this.screenRepository = screenRepository;
     }
 
-    public Ad create(Organization organization, String title, String subtitle, String badge, AdColor color, byte[] image) {
-        Ad ad = adRepository.save(Ad.create(organization, title, subtitle, badge, color));
+    public Ad create(Organization organization, String title, String subtitle, String badge, AdColor color,
+                     boolean fullScreen, byte[] image) {
+        Ad ad = adRepository.save(Ad.create(organization, title, subtitle, badge, color, fullScreen));
         if (image != null) {
             saveImage(ad, image);
         }
+        ad.requireImageIfFullScreen();
         return ad;
     }
 
     /** Alterar o anúncio devolve para aprovação os que estão em TVs de outras organizações. */
     public void update(UUID id, String title, String subtitle, String badge, AdColor color,
-                       byte[] image, boolean removeImage) {
+                       boolean fullScreen, byte[] image, boolean removeImage) {
         Ad ad = findAd(id);
-        ad.update(title, subtitle, badge, color);
+        ad.update(title, subtitle, badge, color, fullScreen);
         if (image != null) {
             saveImage(ad, image);
         } else if (removeImage && ad.getImageVersion() != null) {
             imageRepository.deleteById(id);
             ad.removeImage();
         }
+        ad.requireImageIfFullScreen();
         placementRepository.findByAd_IdOrderByCreatedAt(id).forEach(AdPlacement::contentChanged);
     }
 

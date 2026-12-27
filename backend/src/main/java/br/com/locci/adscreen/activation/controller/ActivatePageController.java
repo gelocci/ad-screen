@@ -58,6 +58,7 @@ public class ActivatePageController {
         model.addAttribute("status", session.getStatus().name());
         model.addAttribute("screenName", screen.getName());
         model.addAttribute("activationToken", session.getToken());
+        model.addAttribute("activationCode", session.getActivationCode());
         model.addAttribute("pairUrl", pairUrl);
         model.addAttribute("qrCodeBase64", qrCodeBase64);
 

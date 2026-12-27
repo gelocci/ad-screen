@@ -1,86 +1,147 @@
 package br.com.locci.adscreen.admin.controller;
 
-import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.organization.service.EstablishmentService;
 import br.com.locci.adscreen.organization.service.OrganizationService;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.security.core.Authentication;
+import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.service.ScreenService;
+import br.com.locci.adscreen.user.entity.OrganizationUserRole;
+import br.com.locci.adscreen.user.service.InviteService;
+import br.com.locci.adscreen.user.service.OrganizationUserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
+/** Estabelecimentos, vistos pelo dono do AdScreen. O SecurityConfig só deixa entrar o superadmin. */
 @Controller
 @RequestMapping("/admin/organizations")
 public class AdminOrganizationController {
 
     private final OrganizationService organizationService;
-    private final AdminContextService adminContextService;
+    private final EstablishmentService establishmentService;
+    private final OrganizationUserService organizationUserService;
+    private final InviteService inviteService;
+    private final ScreenService screenService;
 
     public AdminOrganizationController(
             OrganizationService organizationService,
-            AdminContextService adminContextService
+            EstablishmentService establishmentService,
+            OrganizationUserService organizationUserService,
+            InviteService inviteService,
+            ScreenService screenService
     ) {
         this.organizationService = organizationService;
-        this.adminContextService = adminContextService;
+        this.establishmentService = establishmentService;
+        this.organizationUserService = organizationUserService;
+        this.inviteService = inviteService;
+        this.screenService = screenService;
+    }
+
+    @ModelAttribute("superAdmin")
+    public boolean superAdmin() {
+        return true;
     }
 
     @GetMapping
-    public String list(
-            Authentication authentication,
-            HttpServletRequest request,
-            HttpServletResponse response,
-            Model model
-    ) {
-        boolean superAdmin = adminContextService.isSuperAdmin(authentication);
-        model.addAttribute("superAdmin", superAdmin);
-
-        List<Organization> organizations;
-        if (superAdmin) {
-            organizations = organizationService.findAll();
-        } else {
-            organizations = adminContextService.getUserOrganizations(authentication);
-            Organization currentOrg = adminContextService.resolveCurrentOrg(
-                    authentication, request, response);
-            model.addAttribute("currentOrg", currentOrg);
-            model.addAttribute("userOrgs", adminContextService.getUserOrganizations(authentication));
-        }
-
-        model.addAttribute("organizations", organizations);
+    public String list(Model model) {
+        Map<UUID, Long> used = screenService.findAll().stream()
+                .map(Screen::getOrganization)
+                .filter(o -> o != null)
+                .collect(Collectors.groupingBy(Organization::getId, Collectors.counting()));
+        model.addAttribute("organizations", organizationService.findAll());
+        model.addAttribute("used", used);
         return "admin/organizations/list";
     }
 
     @GetMapping("/new")
-    public String newForm(Authentication authentication, Model model) {
-        model.addAttribute("superAdmin", adminContextService.isSuperAdmin(authentication));
+    public String newForm() {
         return "admin/organizations/form";
     }
 
     @PostMapping
     public String create(
             @RequestParam String name,
-            Authentication authentication,
-            RedirectAttributes redirectAttributes
+            @RequestParam int screenLimit,
+            @RequestParam String ownerName,
+            @RequestParam String ownerEmail,
+            Model model,
+            RedirectAttributes flash
     ) {
         try {
-            if (name == null || name.isBlank()) {
-                redirectAttributes.addFlashAttribute("error", "Nome é obrigatório.");
-                return "redirect:/admin/organizations/new";
-            }
-
-            String slug = name.toLowerCase()
-                    .replaceAll("[^a-z0-9]+", "-")
-                    .replaceAll("^-|-$", "");
-
-            organizationService.create(Organization.create(name, slug));
-            redirectAttributes.addFlashAttribute("success", "Organização criada com sucesso.");
+            var registration = establishmentService.register(name, screenLimit, ownerName, ownerEmail);
+            registration.inviteToken().ifPresentOrElse(
+                    token -> flash.addFlashAttribute("inviteLink", inviteLink(token)),
+                    () -> flash.addFlashAttribute("success",
+                            "Estabelecimento cadastrado. O dono já tem conta e entra com a senha que usa hoje."));
+            return "redirect:/admin/organizations/" + registration.organization().getId();
         } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-            return "redirect:/admin/organizations/new";
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("name", name);
+            model.addAttribute("screenLimit", screenLimit);
+            model.addAttribute("ownerName", ownerName);
+            model.addAttribute("ownerEmail", ownerEmail);
+            return "admin/organizations/form";
         }
-        return "redirect:/admin/organizations";
+    }
+
+    @GetMapping("/{id}")
+    public String detail(@PathVariable UUID id, Model model) {
+        model.addAttribute("organization", find(id));
+        model.addAttribute("owners", organizationUserService.findByOrganizationIdFetchUser(id).stream()
+                .filter(link -> link.getRole() == OrganizationUserRole.OWNER)
+                .map(link -> link.getUser())
+                .toList());
+        model.addAttribute("screens", screenService.findByOrganizationId(id));
+        return "admin/organizations/detail";
+    }
+
+    @PostMapping("/{id}")
+    public String update(@PathVariable UUID id, @RequestParam String name, @RequestParam int screenLimit,
+                         RedirectAttributes flash) {
+        find(id);
+        try {
+            establishmentService.update(id, name, screenLimit);
+            flash.addFlashAttribute("success", "Estabelecimento atualizado.");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/organizations/" + id;
+    }
+
+    @PostMapping("/{id}/owners/{userId}/invite")
+    public String invite(@PathVariable UUID id, @PathVariable UUID userId, RedirectAttributes flash) {
+        boolean owner = organizationUserService.findByOrganizationId(id).stream()
+                .anyMatch(link -> link.getId().getUserId().equals(userId)
+                        && link.getRole() == OrganizationUserRole.OWNER);
+        if (!owner) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        try {
+            flash.addFlashAttribute("inviteLink", inviteLink(inviteService.createFor(userId)));
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/organizations/" + id;
+    }
+
+    private Organization find(UUID id) {
+        try {
+            return organizationService.findById(id);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    private static String inviteLink(String token) {
+        return ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/convite").queryParam("token", token).toUriString();
     }
 }

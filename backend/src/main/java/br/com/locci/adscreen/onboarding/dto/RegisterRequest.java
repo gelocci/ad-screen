@@ -1,23 +1,27 @@
 package br.com.locci.adscreen.onboarding.dto;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 
 public record RegisterRequest(
 
-        @NotBlank(message = "Nome da organização é obrigatório.")
+        @NotBlank(message = "Escreva o nome da empresa.")
         String organizationName,
 
-        @NotBlank(message = "Seu nome é obrigatório.")
+        @NotBlank(message = "Escreva o seu nome.")
+        @Size(max = 255, message = "O nome é longo demais.")
         String name,
 
-        @NotBlank(message = "E-mail é obrigatório.")
-        @Email(message = "E-mail inválido.")
+        @NotBlank(message = "Escreva o seu e-mail.")
+        @Email(message = "Confira o e-mail.")
         String email,
 
-        @NotBlank(message = "Senha é obrigatória.")
-        @Size(min = 6, message = "Senha deve ter no mínimo 6 caracteres.")
-        String password
+        @NotBlank(message = "Crie uma senha.")
+        @Size(min = 8, max = 72, message = "A senha precisa ter de 8 a 72 caracteres.")
+        String password,
+
+        /** Zero para quem só quer anunciar nas TVs dos outros. */
+        @Min(value = 0, message = "Escolha de 0 a 100 pontos.")
+        @Max(value = 100, message = "Escolha de 0 a 100 pontos.")
+        int points
 ) {
 }

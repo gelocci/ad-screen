@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.user.entity;
 
+import java.time.Instant;
 import br.com.locci.adscreen.common.entity.BaseAuditableEntity;
 import jakarta.persistence.*;
 
@@ -28,6 +29,12 @@ public class AppUser extends BaseAuditableEntity {
 
     @Column(name = "active", nullable = false)
     private Boolean active;
+
+    @Column(name = "invite_hash", length = 64, unique = true)
+    private String inviteHash;
+
+    @Column(name = "invite_expires_at")
+    private Instant inviteExpiresAt;
 
     protected AppUser() {
     }
@@ -62,6 +69,20 @@ public class AppUser extends BaseAuditableEntity {
 
     public void changePassword(final String newPasswordHash) {
         this.passwordHash = newPasswordHash;
+    }
+
+    public void invite(final String inviteHash, final Instant expiresAt) {
+        this.inviteHash = inviteHash;
+        this.inviteExpiresAt = expiresAt;
+    }
+
+    public boolean isInviteValid(final Instant now) {
+        return active && inviteExpiresAt != null && now.isBefore(inviteExpiresAt);
+    }
+
+    public void acceptInvite(final String newPasswordHash) {
+        changePassword(newPasswordHash);
+        invite(null, null);
     }
 
     public boolean isSuperAdmin() {

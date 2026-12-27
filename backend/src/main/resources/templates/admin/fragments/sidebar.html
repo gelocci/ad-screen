@@ -5,11 +5,15 @@
   <div class="brand"><img th:src="@{/img/logo-claro.svg}" alt="" width="34" height="32"/> AdScreen</div>
   <nav>
     <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">Dashboard</a>
+    <a th:href="@{/admin/organizations}" th:if="${superAdmin}"
+       th:classappend="${active == 'organizations'} ? 'active'">Estabelecimentos</a>
+    <a th:href="@{/admin/point-requests}" th:if="${superAdmin}"
+       th:classappend="${active == 'points'} ? 'active'">Pontos e preço</a>
+    <a th:href="@{/admin/points}" th:unless="${superAdmin}"
+       th:classappend="${active == 'points'} ? 'active'">Meus pontos</a>
     <a th:href="@{/admin/ads}" th:classappend="${active == 'ads'} ? 'active'">Anúncios</a>
     <a th:href="@{/admin/approvals}" th:classappend="${active == 'approvals'} ? 'active'">Aprovações</a>
     <a th:href="@{/admin/screens}" th:classappend="${active == 'screens'} ? 'active'">TVs</a>
-    <a th:href="@{/admin/organizations}" th:if="${superAdmin}"
-       th:classappend="${active == 'organizations'} ? 'active'">Organizações</a>
     <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">Usuários</a>
   </nav>
   <div class="sidebar-footer">
@@ -26,7 +30,7 @@
 <div th:fragment="orgSwitch" style="margin-bottom: 24px;"
      th:if="${!superAdmin and userOrgs != null and #lists.size(userOrgs) > 1}">
   <form method="get" th:action="@{/admin/org/switch}">
-    <label for="orgId" class="text-muted">Organização:</label>
+    <label for="orgId" class="text-muted">Estabelecimento:</label>
     <select id="orgId" name="orgId" onchange="this.form.submit()">
       <option th:each="org : ${userOrgs}" th:value="${org.id}" th:text="${org.name}"
               th:selected="${currentOrg != null and org.id == currentOrg.id}"></option>

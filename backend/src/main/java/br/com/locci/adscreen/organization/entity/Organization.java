@@ -22,6 +22,10 @@ public class Organization extends BaseAuditableEntity {
     @Column(name = "active", nullable = false)
     private Boolean active;
 
+    /** Quantas TVs o dono do AdScreen habilitou para este estabelecimento. */
+    @Column(name = "screen_limit", nullable = false)
+    private int screenLimit;
+
     protected Organization() {
     }
 
@@ -39,6 +43,24 @@ public class Organization extends BaseAuditableEntity {
         organization.slug = slug;
         organization.active = Boolean.TRUE;
         return organization;
+    }
+
+    public void rename(final String name) {
+        if (name == null || name.isBlank() || name.strip().length() > 100) {
+            throw new IllegalArgumentException("Dê um nome de até 100 caracteres.");
+        }
+        this.name = name.strip();
+    }
+
+    public void changeScreenLimit(final int screenLimit) {
+        if (screenLimit < 0 || screenLimit > 500) {
+            throw new IllegalArgumentException("A quantidade de TVs vai de 0 a 500.");
+        }
+        this.screenLimit = screenLimit;
+    }
+
+    public int getScreenLimit() {
+        return screenLimit;
     }
 
     public UUID getId() {

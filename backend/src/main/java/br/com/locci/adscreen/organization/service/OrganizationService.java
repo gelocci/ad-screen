@@ -1,5 +1,7 @@
 package br.com.locci.adscreen.organization.service;
 
+import java.util.Locale;
+import java.text.Normalizer;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,26 @@ public class OrganizationService {
         return organizationRepository.save(organization);
     }
 
+    /** Cria a partir do nome. Dois lugares podem ter o mesmo nome, então o identificador ganha um sufixo. */
+    public Organization createNamed(final String name) {
+        if (name == null || name.isBlank() || name.strip().length() > 100) {
+            throw new IllegalArgumentException("Dê um nome de até 100 caracteres.");
+        }
+        String slug = Normalizer.normalize(name.strip(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-|-$", "");
+        if (slug.isEmpty()) {
+            slug = "local";
+        }
+        slug = slug.substring(0, Math.min(slug.length(), 90));
+        if (organizationRepository.existsBySlug(slug)) {
+            slug += "-" + UUID.randomUUID().toString().substring(0, 8);
+        }
+        return organizationRepository.save(Organization.create(name.strip(), slug));
+    }
+
     public Organization findById(final UUID id) {
         return organizationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Organization not found."));
@@ -35,6 +57,6 @@ public class OrganizationService {
     }
 
     public List<Organization> findAll() {
-        return organizationRepository.findAll();
+        return organizationRepository.findAllByOrderByName();
     }
 }

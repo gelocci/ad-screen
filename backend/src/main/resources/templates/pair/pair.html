@@ -3,60 +3,35 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title th:text="${pageTitle}">Parear tela</title>
+  <title>Ativar TV — AdScreen</title>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
-<div class="activate-layout">
-  <div class="card">
-    <div class="text-center mb-2">
-      <span class="brand-label">ad-screen</span>
-      <h1 class="mt-2">Parear tela</h1>
-      <p class="text-muted">Confirme a ativação deste dispositivo.</p>
-    </div>
+<div class="activate-layout entry">
+  <div class="card card-login">
+    <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
+    <h1>Ativar TV</h1>
+    <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success mb-2" role="status" th:text="${success}"></div>
 
-    <hr class="divider"/>
-
-    <div th:if="${error}" class="alert alert-danger mb-2" th:text="${error}"></div>
-    <div th:if="${success}" class="alert alert-success mb-2" th:text="${success}"></div>
-
-    <div class="form-group" th:if="${activationCode}">
-      <label>Código de ativação</label>
-      <input type="text" th:value="${activationCode}" readonly/>
-    </div>
-
-    <div class="form-group" th:if="${status}">
-      <label>Status</label>
-      <input type="text" th:value="${status}" readonly/>
-    </div>
-
-    <div class="form-group" th:if="${expiresAt}">
-      <label>Expira em</label>
-      <input type="text" th:value="${expiresAt}" readonly/>
-    </div>
-
-    <form method="post" th:action="@{/pair/confirm}" th:if="${activationToken}">
+    <form method="post" th:action="@{/pair/confirm}" th:if="${status == 'PENDING'}">
+      <p class="text-muted">Confira se o código da TV é <strong th:text="${#strings.toUpperCase(#strings.substring(activationCode, 0, 6))}"></strong>.</p>
       <input type="hidden" name="token" th:value="${activationToken}"/>
-
-      <div class="form-group" th:if="${organizations != null and #lists.size(organizations) > 1}">
-        <label for="organizationId">Organização</label>
+      <div class="form-group" th:if="${#lists.size(organizations) > 1}">
+        <label for="organizationId">Estabelecimento</label>
         <select id="organizationId" name="organizationId" required>
           <option value="">Selecione...</option>
-          <option th:each="org : ${organizations}"
-                  th:value="${org.id}"
-                  th:text="${org.name}">
-          </option>
+          <option th:each="org : ${organizations}" th:value="${org.id}" th:text="${org.name}"></option>
         </select>
       </div>
-
-      <div class="actions">
-        <button type="submit"
-                class="btn btn-primary w-full"
-                th:disabled="${confirmed} or ${status == 'EXPIRED'}">
-          Confirmar ativação
-        </button>
+      <p th:if="${#lists.size(organizations) == 1}">Ela vai ficar em <strong th:text="${organizations[0].name}"></strong>.</p>
+      <div class="form-group">
+        <label for="screenName">Nome da TV</label>
+        <input id="screenName" name="screenName" maxlength="60" placeholder="TV do balcão"/>
       </div>
+      <button class="btn btn-primary w-full">Ativar esta TV</button>
     </form>
+    <a th:unless="${status == 'PENDING'}" th:href="@{/admin}" class="btn btn-secondary w-full">Ir para o painel</a>
   </div>
 </div>
 </body>

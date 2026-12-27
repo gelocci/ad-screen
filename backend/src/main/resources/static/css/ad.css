@@ -34,6 +34,17 @@
   background-size: cover;
 }
 
+.ad-full {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
 .ad-text {
   position: absolute;
   top: 50%;
@@ -73,3 +84,35 @@
   background: #101a5c;
 }
 .ad-preview .ad { position: absolute; top: 0; left: 0; }
+
+/* Transições: o anúncio novo entra por cima do anterior. Sem suporte a clip-path, a troca é direta. */
+.ad-enter-fade, .ad-enter-slide, .ad-enter-zoom, .ad-enter-curtain, .ad-enter-arches {
+  -webkit-animation-duration: .8s;
+  animation-duration: .8s;
+  -webkit-animation-timing-function: ease-out;
+  animation-timing-function: ease-out;
+}
+.ad-enter-fade { -webkit-animation-name: ad-fade; animation-name: ad-fade; }
+.ad-enter-slide { -webkit-animation-name: ad-slide; animation-name: ad-slide; }
+.ad-enter-zoom { -webkit-animation-name: ad-zoom; animation-name: ad-zoom; }
+.ad-enter-curtain { -webkit-animation-name: ad-curtain; animation-name: ad-curtain; }
+.ad-enter-arches { -webkit-animation-name: ad-arches; animation-name: ad-arches; }
+@-webkit-keyframes ad-fade { from { opacity: 0; } }
+@keyframes ad-fade { from { opacity: 0; } }
+@-webkit-keyframes ad-slide { from { -webkit-transform: translateX(100%); } }
+@keyframes ad-slide { from { transform: translateX(100%); } }
+@-webkit-keyframes ad-zoom { from { opacity: 0; -webkit-transform: scale(.7); } }
+@keyframes ad-zoom { from { opacity: 0; transform: scale(.7); } }
+@-webkit-keyframes ad-curtain { from { -webkit-clip-path: inset(0 50%); } to { -webkit-clip-path: inset(0 0); } }
+@keyframes ad-curtain { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
+@-webkit-keyframes ad-arches {
+  from { -webkit-clip-path: polygon(50% 100%, 200% 400%, -100% 400%); }
+  to { -webkit-clip-path: polygon(50% -100%, 200% 200%, -100% 200%); }
+}
+@keyframes ad-arches {
+  from { clip-path: polygon(50% 100%, 200% 400%, -100% 400%); }
+  to { clip-path: polygon(50% -100%, 200% 200%, -100% 200%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-preview .ad { -webkit-animation: none; animation: none; }
+}
