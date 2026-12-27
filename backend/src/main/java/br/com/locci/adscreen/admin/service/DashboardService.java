@@ -50,9 +50,9 @@ public class DashboardService {
         this.termRepository = termRepository;
     }
 
-    /** inactive são as TVs por ativar: as que faltam pagar e as pagas sem aparelho ou sem cadastro. */
-    public record Dashboard(List<Count> counts, List<Place> places, List<Ending> ending, int ads, List<Screen> drafts,
-                            List<Card> inactive) {
+    /** inactive são as TVs por ativar: as que faltam pagar, as vencidas e as pagas sem aparelho ou sem cadastro. expiring vencem em poucos dias. */
+    public record Dashboard(List<Count> counts, List<Place> places, List<Ending> ending, int ads, List<Card> inactive,
+                            List<Card> expiring) {
     }
 
     public record Count(String kind, String label, long value, String detail, String link) {
@@ -71,6 +71,7 @@ public class DashboardService {
         CLOSED("Fora do horário", "badge-inactive"),
         DRAFT("Inativa", "badge-inactive"),
         WAITING("Inativa", "badge-inactive"),
+        EXPIRED("Inativa", "badge-inactive"),
         OFF("Fora do ar", "badge-expired");
 
         private final String label;
@@ -90,7 +91,7 @@ public class DashboardService {
 
     public Dashboard of(Organization organization) {
         List<Screen> screens = screenRepository.findByOrganization_IdAndStatus(organization.getId(), ScreenStatus.ACTIVE)
-                .stream().filter(s -> !s.isAwaitingDevice()).toList();
+                .stream().filter(s -> !s.isAwaitingDevice() && !isExpired(s)).toList();
         Map<UUID, ScreenSignal> signals = signalRepository.findAllById(screens.stream().map(Screen::getId).toList())
                 .stream().collect(Collectors.toMap(ScreenSignal::getScreenId, s -> s));
         List<Ad> ads = adService.findByOrganization(organization.getId());
@@ -100,22 +101,24 @@ public class DashboardService {
         int working = 0;
         int resting = 0;
         for (List<Screen> together : byPlace(screens)) {
-            Place place = place(together.getFirst(), together, signals);
+            Place place = place(leadOf(together.getFirst()), together, signals);
             places.add(place);
             if (place.state() == State.CLOSED) resting += together.size();
             if (place.state() == State.ON || place.state() == State.PARTLY) {
                 working += (int) together.stream().filter(s -> isLive(signals.get(s.getId()))).count();
             }
         }
-        List<Screen> drafts = drafts(organization);
-        List<Card> inactive = screensOf(organization).cards().stream().filter(Card::inactive).toList();
+        List<Card> cards = screensOf(organization).cards();
+        List<Card> inactive = cards.stream().filter(Card::inactive).toList();
+        LocalDate soon = ScreenTerm.today().plusDays(SOON_DAYS);
+        List<Card> expiring = cards.stream().filter(c -> c.renewable() && !c.term().getPaidUntil().isAfter(soon)).toList();
         int total = screens.size() + inactive.size();
         long users = userRepository.countByIdOrganizationId(organization.getId());
         return new Dashboard(List.of(
                 new Count("screens", "TVs", total, screensDetail(total, working, resting, inactive.size()), "/admin/screens"),
                 new Count("ads", "Anúncios", ads.size(), adsDetail(ads.size(), ending.size()), "/admin/ads"),
                 new Count("users", "Usuários", users, users == 1 ? "só você" : "com acesso ao painel", "/admin/users")
-        ), places, ending, ads.size(), drafts, inactive);
+        ), places, ending, ads.size(), inactive, expiring);
     }
 
     private List<Screen> drafts(Organization organization) {
@@ -146,12 +149,12 @@ public class DashboardService {
             }
             // as vagas pagas ficam com o tempo que está livre, na mesma ordem em que ele é entregue ao cadastrar
             Iterator<ScreenTerm> free = terms.stream().filter(t -> t.getScreenId() == null).iterator();
-            return cards.values().stream().map(card -> card.paidUntil(
-                    card.entry() == null ? (free.hasNext() ? free.next().getPaidUntil() : null) : paidUntil(card.entry().screen()))).toList();
+            return cards.values().stream().map(card -> new Card(card.number(), card.entry(),
+                    card.entry() == null ? (free.hasNext() ? free.next() : null) : term(card.entry().screen()))).toList();
         }
 
-        private LocalDate paidUntil(Screen screen) {
-            return terms.stream().filter(t -> screen.getId().equals(t.getScreenId())).map(ScreenTerm::getPaidUntil).findFirst().orElse(null);
+        private ScreenTerm term(Screen screen) {
+            return terms.stream().filter(t -> screen.getId().equals(t.getScreenId())).findFirst().orElse(null);
         }
 
         public long inactive() {
@@ -159,12 +162,16 @@ public class DashboardService {
         }
 
         public long active() {
-            return entries.stream().filter(e -> !e.screen().isAwaitingDevice()).count();
+            return entries.stream().filter(e -> !e.screen().isAwaitingDevice() && !e.expired()).count();
         }
 
-        /** As cadastradas que faltam pagar. */
+        /** As cadastradas que faltam pagar e as vencidas. */
         public long unpaid() {
-            return entries.stream().filter(e -> e.screen().isDraft()).count();
+            return entries.stream().filter(e -> e.screen().isDraft() || e.expired()).count();
+        }
+
+        public long expired() {
+            return entries.stream().filter(Entry::expired).count();
         }
 
         public long paid() {
@@ -176,28 +183,37 @@ public class DashboardService {
         }
     }
 
-    /** entry é nulo quando a vaga está paga e falta cadastrar a TV. paidUntil é nulo quando ela não tem prazo ou não foi paga. */
-    public record Card(int number, Entry entry, LocalDate paidUntil) {
-
-        Card paidUntil(LocalDate day) {
-            return new Card(number, entry, day);
-        }
+    /** entry é nulo quando a vaga está paga e falta cadastrar a TV. term é nulo quando ela não tem prazo ou não foi paga. */
+    public record Card(int number, Entry entry, ScreenTerm term) {
 
         /** "Vence em 27/01/2027". */
         public String due() {
-            return paidUntil == null ? null : (paidUntil.isBefore(LocalDate.now(BRASILIA)) ? "Venceu em " : "Vence em ")
-                    + paidUntil.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            return term == null ? null : (term.isExpired() ? "Venceu em " : term.isAutomatic() ? "Renova em " : "Vence em ")
+                    + term.getPaidUntil().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         }
 
         public boolean inactive() {
-            return entry == null || entry.screen().isAwaitingDevice();
+            return entry == null || entry.screen().isAwaitingDevice() || entry.expired();
         }
 
         public boolean paid() {
-            return entry == null || !entry.screen().isDraft();
+            return entry == null || !entry.screen().isDraft() && !entry.expired();
         }
 
-        /** Onde ela é ativada. A paga nunca passa pelo pagamento. */
+        public boolean expired() {
+            return entry != null && entry.expired();
+        }
+
+        /** A que renova sozinha não precisa de ninguém. */
+        public boolean renewable() {
+            return entry != null && term != null && !term.isExpired() && !term.isAutomatic();
+        }
+
+        public String action() {
+            return expired() ? "Pagar" : "Ativar";
+        }
+
+        /** Onde ela é ativada. A paga nunca passa pelo pagamento, só a vencida. */
         public String link() {
             return entry == null ? "/admin/screens/new?slot=" + number
                     : "/admin/screens/" + (paid() ? "connect" : "activate") + "?screens=" + entry.screen().getId();
@@ -210,10 +226,14 @@ public class DashboardService {
 
     public record Entry(Screen screen, Place now) {
 
+        public boolean expired() {
+            return now.state() == State.EXPIRED;
+        }
+
         /** O filtro da lista em que ela aparece. */
         public String group() {
             return switch (now.state()) {
-                case DRAFT, WAITING -> "draft";
+                case DRAFT, WAITING, EXPIRED -> "draft";
                 case CLOSED -> "closed";
                 default -> now.problem() == null ? "live" : "trouble";
             };
@@ -230,11 +250,22 @@ public class DashboardService {
     }
 
     public Entry entry(Screen screen) {
-        Screen lead = screen.isFollower()
-                ? screenRepository.findById(screen.getWall().getLeadScreenId()).orElse(screen) : screen;
+        if (isExpired(screen)) {
+            return new Entry(screen, new Place(screen.getPlaceName(), "/admin/screens/" + screen.getId() + "/ads", screen.getWall() != null,
+                    State.EXPIRED, "Inativa: falta pagar", null, screen.getCity(), null));
+        }
+        Screen lead = leadOf(screen);
         Map<UUID, ScreenSignal> signals = signalRepository.findById(screen.getId())
                 .map(s -> Map.of(s.getScreenId(), s)).orElse(Map.of());
         return new Entry(screen, place(lead, List.of(screen), signals));
+    }
+
+    private Screen leadOf(Screen screen) {
+        return screen.isFollower() ? screenRepository.findById(screen.getWall().getLeadScreenId()).orElse(screen) : screen;
+    }
+
+    private boolean isExpired(Screen screen) {
+        return termRepository.findByScreenId(screen.getId()).filter(ScreenTerm::isExpired).isPresent();
     }
 
     private static String adsDetail(int total, int ending) {

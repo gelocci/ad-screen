@@ -23,9 +23,11 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 @Service
@@ -151,8 +153,49 @@ public class ScreenService {
         return termRepository.findFree(organizationId).stream().skip(before).findFirst();
     }
 
+    /** A vaga continua paga, sem a TV. A vencida não vale mais nada e sai junto. */
     private void freeTerm(UUID screenId) {
-        termRepository.findByScreenId(screenId).ifPresent(term -> term.assignTo(null));
+        termRepository.findByScreenId(screenId).ifPresent(term -> {
+            term.vacate();
+            if (term.isExpired()) {
+                Organization organization = lock(findById(screenId).getOrganization().getId());
+                organization.changeScreenLimit(Math.max(0, organization.getScreenLimit() - 1));
+                termRepository.delete(term);
+            }
+        });
+    }
+
+    /** O tempo pago acabou: a TV fica inativa e com a tela preta. */
+    @Transactional(readOnly = true)
+    public boolean isExpired(UUID screenId) {
+        return termRepository.findByScreenId(screenId).filter(ScreenTerm::isExpired).isPresent();
+    }
+
+    /** Nulo quando a TV não tem prazo. */
+    @Transactional(readOnly = true)
+    public LocalDate paidUntil(UUID screenId) {
+        return termRepository.findByScreenId(screenId).map(ScreenTerm::getPaidUntil).orElse(null);
+    }
+
+    /** As que dá para pagar agora: as por pagar, as vencidas e, quando a pessoa pediu para renovar uma, as outras com prazo. */
+    @Transactional(readOnly = true)
+    public List<Payable> payable(UUID organizationId, Collection<UUID> chosen) {
+        Map<UUID, ScreenTerm> terms = termRepository.findByOrganizationIdOrderByPaidUntilDesc(organizationId).stream()
+                .filter(t -> t.getScreenId() != null).collect(Collectors.toMap(ScreenTerm::getScreenId, t -> t));
+        boolean renewing = chosen.stream().map(terms::get).anyMatch(t -> t != null && !t.isExpired());
+        return screenRepository.findByOrganization_Id(organizationId).stream()
+                .map(s -> new Payable(s, terms.get(s.getId())))
+                .filter(p -> p.screen().isDraft() || p.term() != null && (renewing || p.term().isExpired()))
+                .sorted(Comparator.comparing(p -> p.screen().getNumber())).toList();
+    }
+
+    /** term é nulo na que nunca foi paga. */
+    public record Payable(Screen screen, ScreenTerm term) {
+
+        /** Paga e no prazo: só entra no pagamento se a pessoa marcar. */
+        public boolean isCurrent() {
+            return term != null && !term.isExpired();
+        }
     }
 
     /** As cadastradas que faltam pagar. */
@@ -229,6 +272,7 @@ public class ScreenService {
 
     /** Apaga a TV e a programação dela. Se o aparelho ainda estiver ligado, ele volta como uma TV nova, com QR code. */
     public void delete(UUID screenId) {
+        freeTerm(screenId);
         leaveWall(screenId);
         screenRepository.deleteWithEverything(findById(screenId).getId());
     }

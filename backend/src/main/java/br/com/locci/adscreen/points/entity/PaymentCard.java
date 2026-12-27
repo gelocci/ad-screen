@@ -4,6 +4,8 @@ import br.com.locci.adscreen.common.entity.BaseAuditableEntity;
 import br.com.locci.adscreen.organization.entity.Organization;
 import jakarta.persistence.*;
 
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 /** Cartão salvo do estabelecimento. Por enquanto só existem os de teste, e nada é cobrado. */
@@ -61,6 +63,11 @@ public class PaymentCard extends BaseAuditableEntity {
         card.lastDigits = sample.lastDigits;
         card.expires = sample.expires;
         return card;
+    }
+
+    /** O cartão vale até o fim do mês impresso nele. */
+    public boolean isExpired(YearMonth month) {
+        return YearMonth.parse(expires, DateTimeFormatter.ofPattern("MM/yy")).isBefore(month);
     }
 
     public void use(boolean inUse) { this.inUse = inUse; }

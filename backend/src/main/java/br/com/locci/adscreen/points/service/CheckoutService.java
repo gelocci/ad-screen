@@ -9,12 +9,15 @@ import br.com.locci.adscreen.points.entity.PointPricing;
 import br.com.locci.adscreen.points.entity.PointRequest;
 import br.com.locci.adscreen.points.repository.PaymentCardRepository;
 import br.com.locci.adscreen.points.repository.PointRequestRepository;
+import br.com.locci.adscreen.screen.entity.ScreenTerm;
+import br.com.locci.adscreen.screen.repository.ScreenTermRepository;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,9 +42,12 @@ public class CheckoutService {
     private final OrganizationRepository organizationRepository;
     private final PointService pointService;
     private final ScreenService screenService;
+    private final ScreenTermRepository termRepository;
 
     public CheckoutService(PaymentCardRepository cardRepository, PointRequestRepository requestRepository,
-                           OrganizationRepository organizationRepository, PointService pointService, ScreenService screenService) {
+                           OrganizationRepository organizationRepository, PointService pointService, ScreenService screenService,
+                           ScreenTermRepository termRepository) {
+        this.termRepository = termRepository;
         this.cardRepository = cardRepository;
         this.requestRepository = requestRepository;
         this.organizationRepository = organizationRepository;
@@ -87,30 +93,67 @@ public class CheckoutService {
                 .collect(Collectors.toMap(m -> m, m -> Bill.of(pricing.priceFor(n, m)))))).toList());
     }
 
-    /**
-     * Paga e ativa, tudo ou nada. Recebe os pontos que a pessoa via na página:
-     * assim ela nunca paga um valor diferente do que viu, nem duas vezes. Quem não é administrador paga com o
-     * que já está cadastrado, sem mudar a forma de pagamento da organização.
-     */
-    public void activate(UUID organizationId, String buyerEmail, boolean administrator, int seenPoints, Set<UUID> screenIds, Integer months, String payment, Sample sample) {
-        Organization organization = organizationRepository.findForUpdate(organizationId).orElseThrow();
-        if (screenIds.isEmpty()) {
-            throw new IllegalArgumentException("Escolha pelo menos uma TV.");
-        }
-        if (organization.getScreenLimit() != seenPoints) {
-            throw new IllegalArgumentException("Suas TVs mudaram enquanto esta página estava aberta. Confira o valor e confirme de novo.");
-        }
-        PointPricing pricing = pointService.pricingFor(organizationId);
-        PointRequest request = pointService.contract(organizationId, buyerEmail, seenPoints, screenIds.size(), months);
-        if (pricing.getMonthlyCents() != null) {
-            request.paid(administrator ? choose(organization, payment, sample) : companyPayment(organizationId, payment));
-        }
-        screenService.activate(organizationId, screenIds, request.getMonths() == null ? null : PointService.paidUntil(months));
+    /** O que a pessoa mandou da página de pagamento. seen é o version() daquele momento. */
+    public record Order(int points, String seen, Set<UUID> screens, Integer months, String payment, Sample sample, boolean automatic) {
     }
 
-    /** Troca a forma de pagamento. */
+    /** Muda a cada renovação: um clique repetido não paga duas vezes. */
+    @Transactional(readOnly = true)
+    public String version(UUID organizationId) {
+        return Integer.toHexString(termRepository.findByOrganizationIdOrderByPaidUntilDesc(organizationId).stream()
+                .map(t -> t.getScreenId() + " " + t.getPaidUntil()).sorted().toList().hashCode());
+    }
+
+    /**
+     * Paga, ativa as novas e renova as outras, tudo ou nada. Recebe os pontos que a pessoa via na página:
+     * assim ela nunca paga um valor diferente do que viu, nem duas vezes. Quem não é administrador paga com o
+     * que já está cadastrado, sem mudar a forma de pagamento da organização nem ligar a renovação automática.
+     */
+    public void activate(UUID organizationId, String buyerEmail, boolean administrator, Order order) {
+        Organization organization = organizationRepository.findForUpdate(organizationId).orElseThrow();
+        if (order.screens().isEmpty()) {
+            throw new IllegalArgumentException("Escolha pelo menos uma TV.");
+        }
+        List<ScreenTerm> renewed = termRepository.findByOrganizationIdAndScreenIdIn(organizationId, order.screens());
+        if (organization.getScreenLimit() != order.points() || !renewed.isEmpty() && !version(organizationId).equals(order.seen())) {
+            throw new IllegalArgumentException("Suas TVs mudaram enquanto esta página estava aberta. Confira o valor e confirme de novo.");
+        }
+        Set<UUID> fresh = new HashSet<>(order.screens());
+        renewed.forEach(term -> fresh.remove(term.getScreenId()));
+        Integer months = order.months();
+        PointPricing pricing = pointService.pricingFor(organizationId);
+        PointRequest request = pointService.contract(organizationId, buyerEmail, order.points(), fresh.size(), months, renewed);
+        if (pricing.getMonthlyCents() != null) {
+            request.paid(administrator ? choose(organization, order.payment(), order.sample()) : companyPayment(organizationId, order.payment()));
+        }
+        if (!fresh.isEmpty()) {
+            screenService.activate(organizationId, fresh, request.getMonths() == null ? null : PointService.paidUntil(months));
+        }
+        if (administrator && request.getMonths() != null) {
+            UUID card = order.automatic() ? cardInUse(organizationId).map(PaymentCard::getId).orElse(null) : null;
+            termRepository.findByOrganizationIdAndScreenIdIn(organizationId, order.screens()).forEach(term -> term.renewWith(card));
+        }
+    }
+
+    /** Troca a forma de pagamento. A renovação automática passa para o cartão novo; com o Pix, continua no que estava. */
     public void changePayment(UUID organizationId, String payment, Sample sample) {
         choose(organizationRepository.findForUpdate(organizationId).orElseThrow(), payment, sample);
+        cardInUse(organizationId).ifPresent(card -> termRepository.findByOrganizationIdOrderByPaidUntilDesc(organizationId).stream()
+                .filter(ScreenTerm::isAutomatic).forEach(term -> term.renewWith(card.getId())));
+    }
+
+    /** Liga ou desliga a renovação automática de uma TV paga. */
+    public void renewAutomatically(UUID organizationId, UUID screenId, boolean automatic) {
+        organizationRepository.findForUpdate(organizationId).orElseThrow();
+        ScreenTerm term = termRepository.findByOrganizationIdAndScreenIdIn(organizationId, Set.of(screenId)).stream()
+                .filter(t -> !t.isExpired()).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Essa TV já venceu. Pague para ela voltar."));
+        term.renewWith(!automatic ? null : companyCard(organizationId).map(PaymentCard::getId)
+                .orElseThrow(() -> new IllegalArgumentException("Cadastre um cartão para a renovação automática.")));
+    }
+
+    private Optional<PaymentCard> cardInUse(UUID organizationId) {
+        return cards(organizationId).stream().filter(PaymentCard::isInUse).findFirst();
     }
 
     @Transactional(readOnly = true)

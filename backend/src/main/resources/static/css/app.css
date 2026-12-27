@@ -658,6 +658,7 @@ p.dash-row { padding: 18px; }
 .tv-title .badge { flex: none; padding: 5px 10px; }
 .tv-place { display: flex; gap: 6px; align-items: center; color: #5b6472; }
 .tv-due { font-size: 14px; }
+.tv-due-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; min-height: 44px; }
 .tv-place svg { flex: none; }
 .tv-actions { display: flex; gap: 8px; align-items: center; margin-top: auto; }
 .tv-actions .btn { flex: 1; min-height: 44px; box-sizing: border-box; text-align: center; }
@@ -797,6 +798,9 @@ a.dash-more { text-decoration: none; text-align: center; }
 .pay-options > label:has(:checked) { border-color: #0a4fe0; }
 .pay-options input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #0a4fe0; }
 .pay-options label span span { display: block; color: #5b6472; font-size: 14px; }
+.pay-auto { display: flex; gap: 10px; align-items: center; min-height: 44px; color: #1f2937; font-size: 14px; cursor: pointer; }
+.pay-auto[hidden] { display: none; }
+.pay-auto input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #0a4fe0; }
 .pay-periods { grid-template-columns: 1fr 1fr; }
 @media (max-width: 480px) { .pay-periods { grid-template-columns: 1fr; } }
 .pay-options #new-card { display: none; margin: 0; }

@@ -30,7 +30,7 @@
     <ul class="places">
       <li th:each="r : ${requests}">
         <a th:href="@{/platform/organizations/{id}(id=${r.organizationId})}"><strong th:text="${r.organization}"></strong></a>
-        <span class="text-muted" th:text="${'Mais ' + r.quantity + (r.quantity == 1 ? ' ponto' : ' pontos') + ' em ' + #temporals.format(r.when, 'dd/MM/yyyy') + '. Tem ' + r.current + ' hoje.' + (r.paidWith == null ? '' : ' Demonstração: ' + r.paidWith + '.')}"></span>
+        <span class="text-muted" th:text="${r.what + ' em ' + #temporals.format(r.when, 'dd/MM/yyyy') + '. Tem ' + r.current + ' hoje.' + (r.paidWith == null ? '' : ' Demonstração: ' + r.paidWith + '.')}"></span>
       </li>
     </ul>
   </main>

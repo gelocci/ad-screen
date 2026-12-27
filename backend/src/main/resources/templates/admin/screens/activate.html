@@ -17,22 +17,25 @@
       <h1>Pagar</h1>
       <p th:text="${currentOrg.name}"></p>
     </div>
-    <ol th:replace="~{admin/fragments/screen :: flow(2, false)}"></ol>
+    <th:block th:unless="${#lists.isEmpty(payable.?[screen().awaitingDevice])}">
+      <ol th:replace="~{admin/fragments/screen :: flow(2, false)}"></ol>
+    </th:block>
     <th:block th:if="${error != null or success != null}">
       <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
     </th:block>
     <form class="tv-edit" id="activate" method="post" th:action="@{/admin/screens/activate}" th:data-may-buy="${canContract}">
       <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
       <input type="hidden" name="points" th:value="${quote.points}"/>
+      <input type="hidden" name="seen" th:value="${seen}"/>
       <div>
         <fieldset class="tv-box">
           <legend>Quais TVs você vai pagar?</legend>
-          <p>As que ficarem de fora continuam na lista, inativas.</p>
           <div class="pay-options">
-            <label th:each="s : ${drafts}">
+            <label th:each="p : ${payable}" th:with="s=${p.screen},t=${p.term}">
               <input type="checkbox" name="screens" th:value="${s.id}" th:checked="${marked.contains(s.id)}"/>
               <span th:replace="~{admin/fragments/screen :: number(${s.number})}"></span>
-              <span><strong th:text="${s.name}"></strong><span th:if="${s.place != null}" th:text="${s.place}"></span></span>
+              <span><strong th:text="${s.name}"></strong><span th:if="${s.place != null}" th:text="${s.place}"></span>
+                <span th:if="${t != null}" th:text="${(t.expired ? 'Venceu em ' : t.automatic ? 'Renova em ' : 'Vence em ') + #temporals.format(t.paidUntil, 'dd/MM/yyyy')}"></span></span>
             </label>
           </div>
           <a class="btn btn-secondary" th:if="${canRegister}" th:href="@{/admin/screens/new(screens=${marked})}">Cadastrar outra TV</a>
@@ -77,6 +80,7 @@
               </th:block>
             </th:block>
           </div>
+          <label class="pay-auto" id="automatic" th:if="${administrator}" hidden><input type="checkbox" name="automatic" value="true"/> Renovar automaticamente</label>
         </fieldset>
       </div>
       <div>
@@ -99,7 +103,7 @@
     </form>
   </main>
 </div>
-<script th:inline="javascript">window.STEPS = /*[[${quote.steps}]]*/ [];</script>
+<script th:inline="javascript">window.STEPS = /*[[${quote.steps}]]*/ []; window.UNTILS = /*[[${untils}]]*/ {};</script>
 <script th:src="@{/js/activate-screens.js}"></script>
 </body>
 </html>

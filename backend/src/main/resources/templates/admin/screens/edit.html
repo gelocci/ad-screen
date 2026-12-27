@@ -52,7 +52,11 @@
           <p>O cadastro está pronto e não custa nada. A TV só passa anúncios depois de ativada.</p>
           <a class="btn btn-primary" th:href="@{/admin/screens/activate(screens=${s.id})}">Ativar esta TV</a>
         </section>
-        <section class="tv-box" id="trocar" th:if="${venueManager and state != 'WAITING' and state != 'DRAFT'}">
+        <section class="tv-box" th:if="${(venueManager or canContract) and state == 'EXPIRED'}">
+          <h2>Falta pagar</h2>
+          <a class="btn btn-primary" th:href="@{/admin/screens/activate(screens=${s.id})}">Pagar</a>
+        </section>
+        <section class="tv-box" id="trocar" th:if="${venueManager and state != 'WAITING' and state != 'DRAFT' and !s.awaitingDevice}">
           <h2>Trocar o aparelho</h2>
           <p>Comprou outra TV, ou o QR code apareceu de novo? O cadastro e os anúncios continuam os mesmos.</p>
           <ol class="steps">
@@ -63,7 +67,7 @@
         </section>
         <section class="tv-box" th:if="${venueManager}">
           <h2>Excluir</h2>
-          <p th:text="${state == 'DRAFT' ? 'O cadastro é apagado.' : 'A TV sai do ar e a programação dela é apagada. Você pode ativar outra no lugar sem pagar de novo. Se o aparelho estiver ligado, ele volta a mostrar o QR code.'}"></p>
+          <p th:text="${state == 'DRAFT' ? 'O cadastro é apagado.' : state == 'EXPIRED' ? 'O cadastro e a programação dela são apagados.' : 'A TV sai do ar e a programação dela é apagada. Você pode ativar outra no lugar sem pagar de novo. Se o aparelho estiver ligado, ele volta a mostrar o QR code.'}"></p>
           <form th:replace="~{admin/fragments/screen :: delete(${s}, ~{::#delete-label}, 'btn btn-danger')}"><span id="delete-label">Excluir esta TV</span></form>
         </section>
       </div>
@@ -73,7 +77,7 @@
           <div th:replace="~{admin/fragments/screen :: now(${entry})}"></div>
           <a class="btn btn-secondary" th:unless="${state == 'DRAFT'}" th:href="@{/admin/screens/{id}/ads(id=${s.id})}">Ver anúncios desta TV</a>
         </section>
-        <section class="tv-box" th:if="${(canEdit or venueManager) and !superAdmin and state != 'WAITING' and state != 'DRAFT'}">
+        <section class="tv-box" th:if="${(canEdit or venueManager) and !superAdmin and state != 'WAITING' and state != 'DRAFT' and state != 'EXPIRED'}">
           <h2>Qual é esta TV?</h2>
           <p th:text="${'O número ' + s.number + ' aparece bem grande nela, com o nome e o lugar.'}"></p>
           <form method="post" th:action="@{/admin/screens/{id}/identify(id=${s.id})}">

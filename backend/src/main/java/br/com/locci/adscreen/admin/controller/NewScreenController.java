@@ -5,10 +5,14 @@ import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.points.entity.PaymentCard.Sample;
 import br.com.locci.adscreen.points.service.CheckoutService;
+import br.com.locci.adscreen.points.service.CheckoutService.Order;
+import br.com.locci.adscreen.points.service.CheckoutService.Period;
+import br.com.locci.adscreen.points.service.CheckoutService.Quote;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.service.ScreenRegistration;
 import br.com.locci.adscreen.screen.service.ScreenService;
+import br.com.locci.adscreen.screen.service.ScreenService.Payable;
 import br.com.locci.adscreen.user.entity.Permission;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,7 +24,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /** O caminho de uma TV nova: cadastrar, pagar e ativar pelo QR code. A que já está paga pula o pagamento. Quem sai no meio continua pela lista de TVs. */
 @Controller
@@ -28,6 +34,7 @@ import java.util.*;
 public class NewScreenController {
 
     private static final String PLATFORM = "redirect:/platform/screens";
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final AdminContextService context;
     private final ScreenService screenService;
@@ -105,17 +112,22 @@ public class NewScreenController {
         if (org == null) {
             return PLATFORM;
         }
-        List<Screen> drafts = screenService.drafts(org.getId());
-        if (drafts.isEmpty()) {
+        List<Payable> payable = screenService.payable(org.getId(), chosen == null ? Set.of() : chosen);
+        if (payable.isEmpty()) {
             return "redirect:/admin/screens";
         }
-        Set<UUID> marked = new HashSet<>(drafts.stream().map(Screen::getId).toList());
+        Set<UUID> marked = payable.stream().map(p -> p.screen().getId()).collect(Collectors.toCollection(HashSet::new));
         if (chosen != null && !Collections.disjoint(marked, chosen)) {
             marked.retainAll(chosen);
         }
-        model.addAttribute("drafts", drafts);
+        Quote quote = checkoutService.quote(org.getId(), payable.size());
+        model.addAttribute("payable", payable);
         model.addAttribute("marked", marked);
-        model.addAttribute("quote", checkoutService.quote(org.getId(), drafts.size()));
+        model.addAttribute("quote", quote);
+        model.addAttribute("seen", checkoutService.version(org.getId()));
+        // a que já tem prazo soma o tempo novo ao que falta
+        model.addAttribute("untils", payable.stream().filter(p -> p.term() != null).collect(Collectors.toMap(p -> p.screen().getId(),
+                p -> quote.periods().stream().collect(Collectors.toMap(Period::months, m -> p.term().renewedUntil(m.months()).format(DATE))))));
         boolean administrator = context.isAdministrator(auth, org.getId());
         model.addAttribute("administrator", administrator);
         model.addAttribute("canRegister", context.can(auth, org.getId(), Permission.SCREENS));
@@ -134,17 +146,22 @@ public class NewScreenController {
                            @RequestParam(name = "screens", required = false) Set<UUID> chosen,
                            @RequestParam(required = false) Integer months,
                            @RequestParam(required = false) String payment, @RequestParam(required = false) Sample sample,
+                           @RequestParam(required = false) String seen, @RequestParam(defaultValue = "false") boolean automatic,
                            Authentication auth, RedirectAttributes flash) {
         context.requireAny(auth, organizationId, Permission.SCREENS, Permission.POINTS);
         Set<UUID> screens = chosen == null ? Set.of() : chosen;
         try {
-            checkoutService.activate(organizationId, auth.getName(), context.isAdministrator(auth, organizationId), points, screens, months, payment, sample);
+            checkoutService.activate(organizationId, auth.getName(), context.isAdministrator(auth, organizationId),
+                    new Order(points, seen, screens, months, payment, sample, automatic));
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
             flash.addAttribute("screens", screens.toArray());
             return "redirect:/admin/screens/activate";
         }
-        flash.addFlashAttribute("activated", screens.size());
+        if (screens.stream().noneMatch(id -> screenService.findById(id).isAwaitingDevice())) {
+            flash.addFlashAttribute("success", screens.size() == 1 ? "TV paga." : "TVs pagas.");
+            return "redirect:/admin/screens"; // os aparelhos já estão ligados
+        }
         flash.addAttribute("screens", screens.toArray());
         return "redirect:/admin/screens/connect";
     }
@@ -157,7 +174,7 @@ public class NewScreenController {
             return PLATFORM;
         }
         List<Screen> waiting = screenService.findByOrganizationIdAndStatus(org.getId(), ScreenStatus.ACTIVE).stream()
-                .filter(Screen::isAwaitingDevice).sorted(Comparator.comparing(Screen::getNumber)).toList();
+                .filter(s -> s.isAwaitingDevice() && !screenService.isExpired(s.getId())).sorted(Comparator.comparing(Screen::getNumber)).toList();
         if (waiting.isEmpty()) {
             return "redirect:/admin/screens";
         }

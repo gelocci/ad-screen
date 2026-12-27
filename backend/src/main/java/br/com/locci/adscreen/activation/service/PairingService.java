@@ -92,6 +92,7 @@ public class PairingService {
     @Transactional(readOnly = true)
     public List<Screen> replaceable(List<Organization> orgs) {
         return orgs.stream().flatMap(o -> screenService.findByOrganizationIdAndStatus(o.getId(), ScreenStatus.ACTIVE).stream()
+                .filter(s -> !s.isAwaitingDevice() || !screenService.isExpired(s.getId()))
                 .sorted(Comparator.comparing(Screen::isAwaitingDevice).reversed().thenComparing(Screen::getNumber))).toList();
     }
 
