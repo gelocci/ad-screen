@@ -8,7 +8,7 @@ docker-compose.prod.yml   app (127.0.0.1:3300) + Postgres próprio
 primeira-vez.sh           faz a instalação inteira
 ligar-clima.sh            põe a chave do OpenWeather no .env, para a temperatura no rodapé das TVs
 ligar-login.sh            login pelo Keycloak, em um realm só do AdScreen, e os e-mails
-ligar-email.sh            só os e-mails, com a conta do Resend do Digest
+ligar-email.sh            só os e-mails, com a conta que o Keycloak já usa
 ligar-enderecos.sh        cada organização no próprio endereço (<nome>.adscreen.gelocci.com.br)
 gerar-env.sh              cria deploy/.env com segredos aleatórios e o e-mail de quem administra
 caddy/adscreen.caddy      bloco do Caddy para adscreen.gelocci.com.br
@@ -52,8 +52,8 @@ Para desligar: apague `ORGANIZATION_DOMAIN` de `deploy/.env` e rode o `up -d` ac
 ## Convite de usuário por e-mail
 
 Sem configurar nada, o painel mostra o link do convite para copiar ou mandar pelo WhatsApp. Para o AdScreen mandar
-sozinho, com a mesma conta do Resend que o Digest usa, rode uma vez `bash ~/ad-screen/deploy/ligar-email.sh`. O convite
-sai de `adscreen@` no domínio do remetente do Digest.
+sozinho, com a conta de e-mail que o Keycloak já usa no realm `gelocci`, rode uma vez `bash ~/ad-screen/deploy/ligar-email.sh`. O convite
+sai de `adscreen@` no mesmo domínio (se a conta não for do Resend, do remetente que está lá).
 
 Com outro serviço, preencha em `deploy/.env` os dados dele (SMTP com STARTTLS) e rode o `up -d` acima: `MAIL_HOST`,
 `MAIL_PORT` (587 se faltar), `MAIL_USER`, `MAIL_PASSWORD` e `MAIL_FROM` (o endereço que aparece como remetente). Para
