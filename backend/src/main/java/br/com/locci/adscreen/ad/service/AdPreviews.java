@@ -1,6 +1,9 @@
 package br.com.locci.adscreen.ad.service;
 
 import br.com.locci.adscreen.ad.entity.Ad;
+import br.com.locci.adscreen.ad.entity.AdFormat;
+import br.com.locci.adscreen.news.Edition;
+import br.com.locci.adscreen.news.NewsService;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import org.springframework.stereotype.Component;
@@ -11,8 +14,10 @@ import tools.jackson.databind.json.JsonMapper;
 public class AdPreviews {
 
     private final JsonMapper mapper;
+    private final NewsService newsService;
 
-    public AdPreviews(JsonMapper mapper) {
+    public AdPreviews(JsonMapper mapper, NewsService newsService) {
+        this.newsService = newsService;
         this.mapper = mapper;
     }
 
@@ -27,6 +32,16 @@ public class AdPreviews {
     }
 
     public String json(Ad ad) {
-        return ad == null ? null : mapper.writeValueAsString(AdView.of(ad, "/admin/ads"));
+        if (ad == null) {
+            return null;
+        }
+        AdView view = AdView.of(ad, "/admin/ads");
+        return mapper.writeValueAsString(ad.getFormat() == AdFormat.NEWS
+                ? view.withNews(newsService.first(ad.getTopics()).orElse(null)) : view);
+    }
+
+    /** A primeira notícia do assunto, para a prévia do formulário. */
+    public String news(Edition.Topic topic) {
+        return mapper.writeValueAsString(NewsService.first(topic));
     }
 }

@@ -6,6 +6,8 @@ import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.admin.service.AdminContextService;
+import br.com.locci.adscreen.news.Edition;
+import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,12 +31,15 @@ public class AdminAdController {
     private final AdService adService;
     private final AdminContextService context;
     private final OrganizationService organizationService;
+    private final NewsService newsService;
 
     public AdminAdController(
             AdService adService,
             AdminContextService context,
-            OrganizationService organizationService
+            OrganizationService organizationService,
+            NewsService newsService
     ) {
+        this.newsService = newsService;
         this.adService = adService;
         this.context = context;
         this.organizationService = organizationService;
@@ -56,7 +61,7 @@ public class AdminAdController {
         // o superadmin cria anúncios em nome de qualquer cliente
         model.addAttribute("canEdit", org == null || context.canEdit(auth, org.getId()));
         model.addAttribute("organizations", org == null ? organizationService.findAll() : List.of(org));
-        fillChoices(model);
+        fillChoices(model, List.of());
         return "admin/ads/form";
     }
 
@@ -86,7 +91,7 @@ public class AdminAdController {
         context.fillContext(auth, request, response, model);
         model.addAttribute("ad", ad);
         model.addAttribute("canEdit", context.canEdit(auth, ad.getOrganization().getId()));
-        fillChoices(model);
+        fillChoices(model, ad.getTopics());
         model.addAttribute("placements", adService.placementsOf(id));
         model.addAttribute("availableScreens", adService.screensAvailableFor(ad));
         return "admin/ads/form";
@@ -173,7 +178,12 @@ public class AdminAdController {
         context.requireEditor(auth, adService.findAd(adId).getOrganization().getId());
     }
 
-    private static void fillChoices(Model model) {
+    private void fillChoices(Model model, List<String> chosenTopics) {
+        List<Edition.Topic> topics = newsService.latest().map(Edition::topics).orElse(List.of());
+        model.addAttribute("topics", topics);
+        // assunto escolhido que não saiu hoje continua na lista, para não se perder ao salvar
+        model.addAttribute("missingTopics", chosenTopics.stream()
+                .filter(id -> topics.stream().noneMatch(t -> t.id().equals(id))).toList());
         model.addAttribute("formats", AdFormat.values());
         model.addAttribute("colors", AdColor.values());
     }

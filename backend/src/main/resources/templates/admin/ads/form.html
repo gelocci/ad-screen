@@ -83,6 +83,22 @@
             Mostra a hora, o dia e o tempo dos próximos dias. A cidade é a que você escolher em cada TV.
             Aqui o tempo é um exemplo.
           </p>
+          <div class="form-group" data-formats="NEWS" role="group" aria-labelledby="topics-label">
+            <label id="topics-label">Assuntos</label>
+            <label class="check" th:each="t : ${topics}">
+              <input type="checkbox" name="topics" th:value="${t.id}" th:data-news="${@adPreviews.news(t)}"
+                     th:checked="${ad != null and #lists.contains(ad.topics, t.id)}"/>
+              <span th:text="${t.name}"></span>
+            </label>
+            <label class="check" th:each="id : ${missingTopics}">
+              <input type="checkbox" name="topics" th:value="${id}" checked/>
+              <span th:text="${#strings.replace(id, '-', ' ')} + ' (sem notícias hoje)'"></span>
+            </label>
+            <span class="text-muted" th:unless="${#lists.isEmpty(topics)}">Sem marcar nenhum, passam todos.</span>
+            <span class="text-muted" th:if="${#lists.isEmpty(topics)}">As notícias de hoje ainda não chegaram.
+              Você já pode criar: elas entram sozinhas.</span>
+            <span class="text-muted">Cada vez que o anúncio aparece, a TV mostra uma notícia diferente, com a fonte.</span>
+          </div>
           <div class="form-group" data-formats="TABLE SHOWCASE" role="group" aria-labelledby="items-label">
             <label id="items-label">Produtos</label>
             <div class="ad-item" th:each="n : ${#numbers.sequence(0, 5)}" data-item

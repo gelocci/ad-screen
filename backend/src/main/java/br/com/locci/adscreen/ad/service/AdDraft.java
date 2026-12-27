@@ -12,10 +12,11 @@ import java.util.UUID;
 public record AdDraft(AdFormat format, String title, String subtitle, String badge, AdColor color, String price,
                       List<Item> items, byte[] image, boolean removeImage, Details details) {
 
-    /** O que só um dos formatos usa: oferta relâmpago, QR code e aviso. */
-    public record Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate) {
+    /** O que só um dos formatos usa: oferta relâmpago, QR code, aviso e notícias. */
+    public record Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate,
+                          List<String> topics) {
 
-        public static final Details NONE = new Details(null, null, null, null);
+        public static final Details NONE = new Details(null, null, null, null, List.of());
     }
 
     /** Os campos vêm como foram digitados. O id identifica um produto que já existia, para ele manter a foto. */

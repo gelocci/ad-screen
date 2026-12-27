@@ -14,6 +14,8 @@ public enum AdFormat {
     NOTICE("Aviso da loja", 0),
     /** Hora, dia e tempo da cidade da TV. O título só identifica o anúncio no painel. */
     CLOCK("Hora e tempo", 0),
+    /** Uma notícia por vez, do Digest. O título só identifica o anúncio no painel. */
+    NEWS("Notícias do dia", 0),
     /** A imagem do cliente ocupa a tela toda, e o título só identifica o anúncio no painel. */
     IMAGE("Minha imagem", 0);
 

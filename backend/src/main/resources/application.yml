@@ -76,6 +76,9 @@ app:
     url: ${OPENWEATHER_URL:https://api.openweathermap.org/data/2.5}
     # em branco, as TVs mostram só hora e dia
     api-key: ${OPENWEATHER_API_KEY:}
+  news:
+    # de onde vêm as notícias do dia. Em branco, nenhuma TV mostra notícias
+    url: ${DIGEST_URL:https://digest.gelocci.com.br}
   jwt:
     secret: ${JWT_SECRET}
     access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}
