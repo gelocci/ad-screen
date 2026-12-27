@@ -32,7 +32,7 @@ Para trocar ou somar administradores: `PLATFORM_ADMINS` em `deploy/.env` (e-mail
 vírgula) e `docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d`.
 
 O login liga com `bash ~/ad-screen/deploy/ligar-login.sh`, que também liga os e-mails. As contas ficam no Keycloak do
-gelocci/authenticator, em um realm só do AdScreen (`adscreen`): as do Metas e da Carteira não valem aqui, nem o contrário.
+gelocci/authenticator, em um realm só do AdScreen (`adscreen`, client `gelocci-adscreen`): as do Metas e da Carteira não valem aqui, nem o contrário.
 Quem já tinha conta cria a de lá com o mesmo e-mail e continua com as suas organizações. A mesma conta pode administrar
 o AdScreen e ter organizações: ao entrar, ela escolhe. Para voltar ao login por senha, `LOGIN_CENTRAL=false` no `.env` e o `up -d` acima.
 Com ele desligado, quem administra entra com `admin@gelocci.com.br` (ou o `ADMIN_EMAIL` do `.env`) e a senha de `ADMIN_PASSWORD` do `.env` (de 8 a 72 caracteres, entre aspas simples se tiver `$` ou `#`). Mudou a senha, rode o

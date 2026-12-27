@@ -85,7 +85,7 @@ app:
     issuer: ${KEYCLOAK_ISSUER:https://auth.gelocci.com.br/realms/adscreen}
     # opcional: como o servidor alcança o Keycloak por dentro do Docker (http://keycloak:8080)
     internal-url: ${KEYCLOAK_INTERNAL_URL:}
-    client-id: ${KEYCLOAK_CLIENT_ID:adscreen}
+    client-id: ${KEYCLOAK_CLIENT_ID:gelocci-adscreen}
     client-secret: ${KEYCLOAK_CLIENT_SECRET:}
     # e-mails, separados por vírgula, de quem administra o AdScreen inteiro
     platform-admins: ${PLATFORM_ADMINS:}

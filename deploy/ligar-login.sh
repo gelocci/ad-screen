@@ -31,7 +31,7 @@ echo "==> contas do AdScreen (o Keycloak reinicia: os outros apps ficam cerca de
 esperar http://127.0.0.1:8081/realms/adscreen '"realm":"adscreen"' \
   || { echo "o Keycloak não respondeu com o realm adscreen. Veja: cd $AUTH && docker compose logs keycloak. O login do AdScreen não mudou." >&2; exit 1; }
 "$AUTH/email-do-realm.sh" adscreen "AdScreen" .env
-REALM=adscreen "$AUTH/criar-client.sh" adscreen "AdScreen" adscreen.gelocci.com.br "$(pwd)/.env"
+REALM=adscreen "$AUTH/criar-client.sh" gelocci-adscreen "AdScreen" adscreen.gelocci.com.br "$(pwd)/.env"
 sed -i '/^LOGIN_CENTRAL=/d' .env
 echo 'LOGIN_CENTRAL=true' >> .env
 
