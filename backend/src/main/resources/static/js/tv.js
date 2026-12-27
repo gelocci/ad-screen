@@ -25,6 +25,7 @@
   var drawn = {}; // o que o rodapé e a coluna mostram agora, para só redesenhar quando muda
   var edition = null; // as notícias: { version, until, topics }
   var newsTurn = {}; // quantas notícias cada anúncio já mostrou
+  var clockShown = false; // o anúncio na tela já mostra a hora, então a coluna e o rodapé não repetem
   var teaser = null; // o que o rodapé mostra em "A seguir"
 
   function fit() {
@@ -259,9 +260,19 @@
     teaser = following();
     if (teaser) teaser.seconds = seconds;
     if (info && info.footer && info.footer.kind === 'NEXT') drawn.bar = null;
+    var hasClock = false;
+    for (var i = 0; i < ads.length; i++) if (ads[i].format === 'CLOCK') hasClock = true;
+    var mine = turn;
+    // o que sai espera o anúncio novo cobrir a tela
+    if (hasClock && !clockShown && stage.lastChild) setTimeout(function () {
+      if (mine !== turn) return;
+      clockShown = true;
+      showFixed();
+    }, 800);
+    else clockShown = hasClock;
     showFixed();
     var old = stage.lastChild;
-    var el = Ad.slide(ads, live(), !!(info && info.column), !!(info && info.footer));
+    var el = Ad.slide(ads, live(), !!columnBeside(hasClock), !!footerBelow(hasClock));
     entrance = ads[0].transition || another();
     el.className += ' ' + entrance;
     stage.appendChild(el);
@@ -274,16 +285,35 @@
     return Ad.varied(entered++);
   }
 
+  // Ao lado do anúncio de hora, a coluna fica só com o QR code e o recado. Sem nenhum dos dois, ela sai.
+  function columnBeside(hasClock) {
+    var column = info && info.column;
+    if (!column || !hasClock) return column;
+    return column.text || column.qr ? { text: column.text, qr: column.qr, bare: true } : null;
+  }
+
+  // Embaixo do anúncio de hora, sai o rodapé que mostraria a hora de novo.
+  function footerBelow(hasClock) {
+    var footer = info && info.footer;
+    if (!footer || !hasClock) return footer;
+    var forecast = live().forecast;
+    var repeats = footer.kind === 'INFO' || footer.kind === 'NEXT' && !teaser ||
+      footer.kind === 'FORECAST' && !(forecast && forecast.length);
+    return repeats ? null : footer;
+  }
+
   // Coluna e rodapé, que não saem na troca de anúncio.
   function showFixed() {
     var on = info && !wall && idle.style.display === 'none';
     var now = live();
     var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
-    redraw(side, on && info.column && [info.column, !!info.footer, weather], function () {
-      return Ad.column(now, info.column, !!info.footer);
+    var column = columnBeside(clockShown);
+    var footer = footerBelow(clockShown);
+    redraw(side, on && column && [column, !!footer, weather], function () {
+      return Ad.column(now, column, !!footer);
     });
-    redraw(bar, on && info.footer && [info.footer, weather], function () {
-      return Ad.footer(now, info.footer, teaser);
+    redraw(bar, on && footer && [footer, weather], function () {
+      return Ad.footer(now, footer, teaser);
     });
   }
 
@@ -301,7 +331,7 @@
     return playlist.length > columns && ads.length ? Ad.teaser(ads[0]) : null;
   }
 
-  var lastShape = 'false false';
+  var lastShape = 'false false false';
 
   // then roda com ou sem resposta
   function refreshInfo(then) {
@@ -328,7 +358,7 @@
     infoAt = ticks();
     if (!wall) clockAhead = info.clock - infoAt;
     // ligar ou desligar o rodapé ou a coluna muda o tamanho do anúncio
-    var shape = !!info.footer + ' ' + !!info.column;
+    var shape = !!info.footer + ' ' + !!info.column + ' ' + !!(info.column && (info.column.text || info.column.qr));
     var changed = shape !== lastShape;
     lastShape = shape;
     if (changed && playlist.length && !wall) {

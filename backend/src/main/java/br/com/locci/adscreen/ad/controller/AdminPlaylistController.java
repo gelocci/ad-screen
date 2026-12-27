@@ -9,6 +9,7 @@ import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.screen.service.ScreenSettings;
+import br.com.locci.adscreen.weather.WeatherService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -30,8 +31,11 @@ public class AdminPlaylistController {
     private final AdService adService;
     private final ScreenService screenService;
     private final AdminContextService context;
+    private final WeatherService weatherService;
 
-    public AdminPlaylistController(AdService adService, ScreenService screenService, AdminContextService context) {
+    public AdminPlaylistController(AdService adService, ScreenService screenService, AdminContextService context,
+                                   WeatherService weatherService) {
+        this.weatherService = weatherService;
         this.adService = adService;
         this.screenService = screenService;
         this.context = context;
@@ -44,6 +48,7 @@ public class AdminPlaylistController {
         context.requireMember(auth, organizationId);
         context.fillContext(auth, request, response, model);
         model.addAttribute("screen", screenService.findById(screenId));
+        model.addAttribute("weatherOn", weatherService.isOn());
         model.addAttribute("canEdit", context.canEdit(auth, organizationId));
         model.addAttribute("venueManager", context.isVenueManager(auth, organizationId));
         model.addAttribute("layouts", ScreenLayout.values());

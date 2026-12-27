@@ -10,7 +10,11 @@ import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.Transition;
+import br.com.locci.adscreen.screen.service.ScreenService;
+import br.com.locci.adscreen.weather.WeatherService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +27,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Controller
@@ -33,13 +38,19 @@ public class AdminAdController {
     private final AdminContextService context;
     private final OrganizationService organizationService;
     private final NewsService newsService;
+    private final ScreenService screenService;
+    private final WeatherService weatherService;
 
     public AdminAdController(
             AdService adService,
             AdminContextService context,
             OrganizationService organizationService,
-            NewsService newsService
+            NewsService newsService,
+            ScreenService screenService,
+            WeatherService weatherService
     ) {
+        this.screenService = screenService;
+        this.weatherService = weatherService;
         this.newsService = newsService;
         this.adService = adService;
         this.context = context;
@@ -65,6 +76,7 @@ public class AdminAdController {
         model.addAttribute("organizations", organizations);
         model.addAttribute("ownScreens", adService.screensOf(organizations));
         fillChoices(model, List.of());
+        fillWeather(model, org == null ? List.of() : screenService.findByOrganizationIdAndStatus(org.getId(), ScreenStatus.ACTIVE));
         return "admin/ads/form";
     }
 
@@ -98,7 +110,10 @@ public class AdminAdController {
         model.addAttribute("ad", ad);
         model.addAttribute("canEdit", context.canEdit(auth, ad.getOrganization().getId()));
         fillChoices(model, ad.getTopics());
-        model.addAttribute("placements", adService.placementsOf(id));
+        List<AdPlacement> placements = adService.placementsOf(id);
+        model.addAttribute("placements", placements);
+        // a cidade das TVs de outros locais quem escolhe é o local
+        fillWeather(model, placements.stream().filter(p -> !p.isThirdParty()).map(AdPlacement::getScreen).toList());
         model.addAttribute("availableScreens", adService.screensAvailableFor(ad));
         return "admin/ads/form";
     }
@@ -182,6 +197,15 @@ public class AdminAdController {
 
     private void requireAdEditor(Authentication auth, UUID adId) {
         context.requireEditor(auth, adService.findAd(adId).getOrganization().getId());
+    }
+
+    /** Para a prévia de hora e tempo só mostrar a temperatura quando alguma dessas TVs for mostrar também. */
+    private void fillWeather(Model model, List<Screen> screens) {
+        List<Screen> own = screens.stream().filter(s -> !s.isFollower()).toList();
+        model.addAttribute("weatherOn", weatherService.isOn());
+        model.addAttribute("weatherCity", !weatherService.isOn() ? null
+                : own.stream().map(Screen::getCity).filter(Objects::nonNull).findFirst().orElse(null));
+        model.addAttribute("screensWithoutCity", own.stream().filter(s -> s.getCity() == null).toList());
     }
 
     private void fillChoices(Model model, List<String> chosenTopics) {

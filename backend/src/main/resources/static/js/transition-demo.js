@@ -13,7 +13,7 @@
   const live = () => {
     const place = field('city').value.replace(/,[^,]*$/, '').trim();
     const example = Ad.sample(place);
-    return place ? example : { clock: example.clock };
+    return place && box.dataset.weather === 'true' ? example : { clock: example.clock };
   };
   const scale = el => { el.style.fontSize = box.clientWidth / 100 + 'px'; return el; };
   const hasColumn = () => field('layout').value === 'COLUMN';
