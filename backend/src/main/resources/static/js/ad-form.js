@@ -44,6 +44,12 @@
     return Number(whole.replace(/\./g, '')).toLocaleString('pt-BR') + ',' + (cents || '').padEnd(2, '0');
   }
 
+  // refresh já redesenhou a prévia, no evento input
+  form.transition.addEventListener('change', () => {
+    const css = form.transition.selectedOptions[0].dataset.css;
+    if (css) live.firstElementChild.classList.add(css);
+  });
+
   // O QR code vem do servidor, um pouco depois de a pessoa parar de digitar.
   let qr = null;
   let qrLink = null;
@@ -181,12 +187,6 @@
     client.addEventListener('change', showScreens);
     showScreens();
   }
-
-  // refresh já redesenhou a prévia, no evento input
-  form.transition.addEventListener('change', () => {
-    const css = form.transition.selectedOptions[0].dataset.css;
-    if (css) live.firstElementChild.classList.add(css);
-  });
 
   form.addEventListener('input', refresh);
   window.addEventListener('resize', refresh);
