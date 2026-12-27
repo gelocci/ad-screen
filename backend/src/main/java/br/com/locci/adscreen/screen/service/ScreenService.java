@@ -57,6 +57,10 @@ public class ScreenService {
         return screenRepository.findByOrganization_IdAndStatus(organizationId, status);
     }
 
+    public void configure(UUID screenId, String name, boolean acceptsThirdParty) {
+        findById(screenId).configure(name, acceptsThirdParty);
+    }
+
     public Screen assignOrganization(UUID screenId, UUID organizationId) {
         Screen screen = findById(screenId);
 

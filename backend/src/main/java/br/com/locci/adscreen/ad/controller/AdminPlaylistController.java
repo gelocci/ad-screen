@@ -1,0 +1,101 @@
+package br.com.locci.adscreen.ad.controller;
+
+import br.com.locci.adscreen.ad.entity.AdPlacement;
+import br.com.locci.adscreen.ad.service.AdService;
+import br.com.locci.adscreen.admin.service.AdminContextService;
+import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.service.ScreenService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.io.IOException;
+import java.util.UUID;
+
+/** Programação de uma TV. */
+@Controller
+@RequestMapping("/admin/screens/{screenId}")
+public class AdminPlaylistController {
+
+    private final AdService adService;
+    private final ScreenService screenService;
+    private final AdminContextService context;
+
+    public AdminPlaylistController(AdService adService, ScreenService screenService, AdminContextService context) {
+        this.adService = adService;
+        this.screenService = screenService;
+        this.context = context;
+    }
+
+    @GetMapping
+    public String playlist(@PathVariable UUID screenId, Authentication auth, HttpServletRequest request,
+                           HttpServletResponse response, Model model) {
+        UUID organizationId = organizationOf(screenId);
+        context.requireMember(auth, organizationId);
+        context.fillContext(auth, request, response, model);
+        model.addAttribute("screen", screenService.findById(screenId));
+        model.addAttribute("canEdit", context.canEdit(auth, organizationId));
+        model.addAttribute("venueManager", context.isVenueManager(auth, organizationId));
+        model.addAttribute("playlist", adService.playlistForManagement(screenId));
+        return "admin/screens/playlist";
+    }
+
+    @PostMapping
+    public String configure(@PathVariable UUID screenId, @RequestParam String name,
+                            @RequestParam(defaultValue = "false") boolean acceptsThirdParty,
+                            Authentication auth, RedirectAttributes flash) {
+        context.requireVenueManager(auth, organizationOf(screenId));
+        try {
+            screenService.configure(screenId, name, acceptsThirdParty);
+            flash.addFlashAttribute("success", "TV atualizada.");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/screens/" + screenId;
+    }
+
+    @PostMapping("/placements/{placementId}")
+    public String change(@PathVariable UUID screenId, @PathVariable UUID placementId, @RequestParam String action,
+                         @RequestParam(defaultValue = "0") int seconds, Authentication auth, RedirectAttributes flash) {
+        context.requireEditor(auth, organizationOf(screenId));
+        AdPlacement placement = adService.findPlacement(placementId);
+        if (!placement.getScreen().getId().equals(screenId)) {
+            throw new AccessDeniedException("Esta exibição é de outra TV.");
+        }
+        try {
+            switch (action) {
+                case "up" -> adService.moveUp(placementId);
+                case "toggle" -> adService.toggle(placementId);
+                case "duration" -> adService.changeDuration(placementId, seconds);
+                // anúncio de fora fica como recusado, para o anunciante saber
+                case "remove" -> {
+                    if (placement.isThirdParty()) adService.reject(placementId);
+                    else adService.removePlacement(placementId);
+                }
+                default -> throw new IllegalArgumentException("Ação desconhecida.");
+            }
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/screens/" + screenId;
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public void unknownScreen(HttpServletResponse response) throws IOException {
+        response.sendError(HttpStatus.NOT_FOUND.value());
+    }
+
+    private UUID organizationOf(UUID screenId) {
+        Screen screen = screenService.findById(screenId);
+        if (screen.getOrganization() == null) {
+            throw new AccessDeniedException("Esta TV ainda não foi ativada.");
+        }
+        return screen.getOrganization().getId();
+    }
+}

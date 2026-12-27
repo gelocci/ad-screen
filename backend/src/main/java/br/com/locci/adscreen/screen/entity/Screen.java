@@ -28,6 +28,10 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "status", nullable = false, length = 50)
     private ScreenStatus status;
 
+    /** A TV aparece para anunciantes de outras organizações, que dependem de aprovação. */
+    @Column(name = "accepts_third_party", nullable = false)
+    private boolean acceptsThirdParty;
+
     protected Screen() {}
 
     public static Screen create(final String name, final String description) {
@@ -49,6 +53,22 @@ public class Screen extends BaseAuditableEntity {
         if (this.status == ScreenStatus.PENDING) {
             this.status = ScreenStatus.ACTIVE;
         }
+    }
+
+    public void configure(final String name, final boolean acceptsThirdParty) {
+        if (name == null || name.isBlank() || name.strip().length() > 60) {
+            throw new IllegalArgumentException("Dê um nome de até 60 caracteres para a TV.");
+        }
+        this.name = name.strip();
+        this.acceptsThirdParty = acceptsThirdParty;
+    }
+
+    public boolean isAcceptsThirdParty() {
+        return acceptsThirdParty;
+    }
+
+    public boolean isOpenToThirdParty() {
+        return acceptsThirdParty && organization != null && status == ScreenStatus.ACTIVE;
     }
 
     public UUID getId() {

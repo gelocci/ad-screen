@@ -1,5 +1,7 @@
 package br.com.locci.adscreen.admin.service;
 
+import org.springframework.ui.Model;
+import org.springframework.security.access.AccessDeniedException;
 import br.com.locci.adscreen.user.entity.OrganizationUserRole;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.user.entity.AppUser;
@@ -55,6 +57,60 @@ public class AdminContextService {
                 .map(own -> own == OrganizationUserRole.OWNER
                         || (own == OrganizationUserRole.ADMIN && role != OrganizationUserRole.OWNER))
                 .orElse(false);
+    }
+
+    /** Editar anúncios e a programação das TVs da organização. */
+    public boolean canEdit(Authentication authentication, UUID organizationId) {
+        return isSuperAdmin(authentication) || hasRole(authentication, organizationId,
+                OrganizationUserRole.OWNER, OrganizationUserRole.ADMIN, OrganizationUserRole.EDITOR);
+    }
+
+    public void requireEditor(Authentication authentication, UUID organizationId) {
+        if (!canEdit(authentication, organizationId)) {
+            throw new AccessDeniedException("Sem permissão nesta organização.");
+        }
+    }
+
+    /**
+     * Quem responde pelo local: aprova anúncios de fora e abre a TV para eles.
+     * O superadmin não entra aqui de propósito, porque a decisão é do dono do local.
+     */
+    public boolean isVenueManager(Authentication authentication, UUID organizationId) {
+        return hasRole(authentication, organizationId, OrganizationUserRole.OWNER, OrganizationUserRole.ADMIN);
+    }
+
+    public void requireVenueManager(Authentication authentication, UUID organizationId) {
+        if (!isVenueManager(authentication, organizationId)) {
+            throw new AccessDeniedException("Só quem responde pelo local pode fazer isso.");
+        }
+    }
+
+    public void requireMember(Authentication authentication, UUID organizationId) {
+        if (!isSuperAdmin(authentication) && !hasRole(authentication, organizationId, OrganizationUserRole.values())) {
+            throw new AccessDeniedException("Sem permissão nesta organização.");
+        }
+    }
+
+    private boolean hasRole(Authentication authentication, UUID organizationId, OrganizationUserRole... roles) {
+        return organizationAccessService.findRole(authentication.getName(), organizationId)
+                .filter(List.of(roles)::contains)
+                .isPresent();
+    }
+
+    /** Dados que o menu e o seletor de organização usam. Devolve null para superadmin, que vê tudo. */
+    public Organization fillContext(
+            Authentication authentication,
+            HttpServletRequest request,
+            HttpServletResponse response,
+            Model model
+    ) {
+        boolean superAdmin = isSuperAdmin(authentication);
+        model.addAttribute("superAdmin", superAdmin);
+        if (superAdmin) return null;
+        Organization current = resolveCurrentOrg(authentication, request, response);
+        model.addAttribute("currentOrg", current);
+        model.addAttribute("userOrgs", getUserOrganizations(authentication));
+        return current;
     }
 
     public Optional<UUID> getCurrentOrgId(HttpServletRequest request) {

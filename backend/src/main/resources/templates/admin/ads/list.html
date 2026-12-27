@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Anúncios — ad-screen</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('ads')}"></aside>
+  <main class="admin-main">
+    <div th:replace="~{admin/fragments/sidebar :: orgSwitch}"></div>
+    <div class="admin-header header-with-action">
+      <div>
+        <h1>Anúncios</h1>
+        <p th:text="${superAdmin} ? 'Anúncios de todos os clientes.' : 'Anúncios de ' + ${currentOrg?.name}"></p>
+      </div>
+      <a th:if="${canEdit}" class="btn btn-primary" th:href="@{/admin/ads/new}">Novo anúncio</a>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <p th:if="${#lists.isEmpty(ads)}" class="empty">Nenhum anúncio ainda.</p>
+    <div class="ad-grid">
+      <a class="ad-card" th:each="ad : ${ads}" th:href="@{/admin/ads/{id}(id=${ad.id})}">
+        <div class="ad-preview"
+             th:attr="data-title=${ad.title},data-subtitle=${ad.subtitle},data-badge=${ad.badge},data-background=${ad.color.background},data-ink=${ad.color.ink},data-image=${ad.imageVersion != null ? '/admin/ads/' + ad.id + '/image?v=' + ad.imageVersion : null}"></div>
+        <strong th:text="${ad.title}"></strong>
+        <span class="text-muted" th:if="${superAdmin}" th:text="${ad.organization.name}"></span>
+        <span th:with="places=${placements.get(ad.id)}">
+          <span class="text-muted" th:if="${#lists.isEmpty(places)}">Em nenhuma TV</span>
+          <span class="badge" th:each="p : ${places}" th:classappend="${p.status.cssClass}"
+                th:text="${p.screen.name + ': ' + p.status.label}"></span>
+        </span>
+      </a>
+    </div>
+  </main>
+</div>
+<script th:src="@{/js/ad.js}"></script>
+</body>
+</html>

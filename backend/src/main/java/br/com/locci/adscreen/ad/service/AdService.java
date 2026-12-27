@@ -1,0 +1,197 @@
+package br.com.locci.adscreen.ad.service;
+
+import br.com.locci.adscreen.ad.entity.*;
+import br.com.locci.adscreen.ad.repository.*;
+import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.repository.ScreenRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.*;
+
+/** Regras dos anúncios. Quem pode fazer o quê é conferido nos controllers. */
+@Service
+@Transactional
+public class AdService {
+
+    private static final long MAX_PIXELS = 40_000_000;
+
+    private final AdRepository adRepository;
+    private final AdImageRepository imageRepository;
+    private final AdPlacementRepository placementRepository;
+    private final ScreenRepository screenRepository;
+
+    public AdService(
+            AdRepository adRepository,
+            AdImageRepository imageRepository,
+            AdPlacementRepository placementRepository,
+            ScreenRepository screenRepository
+    ) {
+        this.adRepository = adRepository;
+        this.imageRepository = imageRepository;
+        this.placementRepository = placementRepository;
+        this.screenRepository = screenRepository;
+    }
+
+    public Ad create(Organization organization, String title, String subtitle, String badge, AdColor color, byte[] image) {
+        Ad ad = adRepository.save(Ad.create(organization, title, subtitle, badge, color));
+        if (image != null) {
+            saveImage(ad, image);
+        }
+        return ad;
+    }
+
+    /** Alterar o anúncio devolve para aprovação os que estão em TVs de outras organizações. */
+    public void update(UUID id, String title, String subtitle, String badge, AdColor color,
+                       byte[] image, boolean removeImage) {
+        Ad ad = findAd(id);
+        ad.update(title, subtitle, badge, color);
+        if (image != null) {
+            saveImage(ad, image);
+        } else if (removeImage && ad.getImageVersion() != null) {
+            imageRepository.deleteById(id);
+            ad.removeImage();
+        }
+        placementRepository.findByAd_IdOrderByCreatedAt(id).forEach(AdPlacement::contentChanged);
+    }
+
+    public void delete(UUID id) {
+        placementRepository.deleteAll(placementRepository.findByAd_IdOrderByCreatedAt(id));
+        if (imageRepository.existsById(id)) {
+            imageRepository.deleteById(id);
+        }
+        adRepository.deleteById(id);
+    }
+
+    private void saveImage(Ad ad, byte[] data) {
+        imageRepository.save(new AdImage(ad.getId(), detectType(data), data));
+        ad.changeImage();
+    }
+
+    /** Confere o conteúdo do arquivo, sem confiar no nome nem no tipo informado pelo navegador. */
+    private static String detectType(byte[] data) {
+        try (var input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (readers.hasNext()) {
+                ImageReader reader = readers.next();
+                try {
+                    reader.setInput(input);
+                    String format = reader.getFormatName().toLowerCase(Locale.ROOT);
+                    long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+                    if ((format.equals("jpeg") || format.equals("png")) && pixels <= MAX_PIXELS) {
+                        return "image/" + format;
+                    }
+                } finally {
+                    reader.dispose();
+                }
+            }
+        } catch (IOException e) {
+            // cai no erro abaixo
+        }
+        throw new IllegalArgumentException("Envie uma foto em JPG ou PNG.");
+    }
+
+    public AdPlacement place(UUID adId, UUID screenId, int seconds) {
+        Ad ad = findAd(adId);
+        Screen screen = screenRepository.findById(screenId)
+                .orElseThrow(() -> new NoSuchElementException("TV não encontrada."));
+        if (placementRepository.existsByAd_IdAndScreen_Id(adId, screenId)) {
+            throw new IllegalArgumentException("Este anúncio já está nessa TV.");
+        }
+        AdPlacement placement = AdPlacement.create(ad, screen, seconds, placementRepository.lastPosition(screenId) + 1);
+        if (placement.isThirdParty() && !screen.isOpenToThirdParty()) {
+            throw new IllegalArgumentException("Essa TV não aceita anúncios de fora.");
+        }
+        return placementRepository.save(placement);
+    }
+
+    public void approve(UUID placementId) { findPlacement(placementId).approve(); }
+    public void reject(UUID placementId) { findPlacement(placementId).reject(); }
+    public void toggle(UUID placementId) { findPlacement(placementId).toggle(); }
+    public void changeDuration(UUID placementId, int seconds) { findPlacement(placementId).changeDuration(seconds); }
+    public void removePlacement(UUID placementId) { placementRepository.delete(findPlacement(placementId)); }
+
+    public void moveUp(UUID placementId) {
+        AdPlacement placement = findPlacement(placementId);
+        List<AdPlacement> playlist = playlistForManagement(placement.getScreen().getId());
+        int index = playlist.indexOf(placement);
+        if (index > 0) {
+            AdPlacement above = playlist.get(index - 1);
+            int position = above.getPosition();
+            above.moveTo(placement.getPosition());
+            placement.moveTo(position);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Ad findAd(UUID id) {
+        return adRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Anúncio não encontrado."));
+    }
+
+    @Transactional(readOnly = true)
+    public AdPlacement findPlacement(UUID id) {
+        return placementRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Anúncio não encontrado nessa TV."));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<AdImage> findImage(UUID adId) {
+        return imageRepository.findById(adId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Ad> findAll() {
+        return adRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Ad> findByOrganization(UUID organizationId) {
+        return adRepository.findByOrganization_IdOrderByCreatedAtDesc(organizationId);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<UUID, List<AdPlacement>> placementsByAd(List<Ad> ads) {
+        Map<UUID, List<AdPlacement>> result = new HashMap<>();
+        ads.forEach(ad -> result.put(ad.getId(), new ArrayList<>()));
+        placementRepository.findByAd_IdIn(result.keySet())
+                .forEach(p -> result.get(p.getAd().getId()).add(p));
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdPlacement> placementsOf(UUID adId) {
+        return placementRepository.findByAd_IdOrderByCreatedAt(adId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdPlacement> pendingFor(UUID organizationId) {
+        return placementRepository.findByScreen_Organization_IdAndStatusOrderByCreatedAt(
+                organizationId, PlacementStatus.PENDING);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdPlacement> playlistForManagement(UUID screenId) {
+        return placementRepository.findByScreen_IdAndStatusOrderByPosition(screenId, PlacementStatus.APPROVED);
+    }
+
+    /** O que a TV passa: aprovado e ligado. */
+    @Transactional(readOnly = true)
+    public List<AdPlacement> playlist(UUID screenId) {
+        return playlistForManagement(screenId).stream().filter(AdPlacement::isEnabled).toList();
+    }
+
+    /** TVs onde o anúncio ainda pode entrar: as da própria organização e as abertas a terceiros. */
+    @Transactional(readOnly = true)
+    public List<Screen> screensAvailableFor(Ad ad) {
+        Set<UUID> used = new HashSet<>();
+        placementsOf(ad.getId()).forEach(p -> used.add(p.getScreen().getId()));
+        return screenRepository.findAvailableFor(ad.getOrganization().getId()).stream()
+                .filter(s -> !used.contains(s.getId()))
+                .toList();
+    }
+}

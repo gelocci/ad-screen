@@ -1,0 +1,75 @@
+/* Um anúncio, igual na TV e na prévia do painel. A largura vale 100em: quem usa só define o font-size. */
+@font-face {
+  font-family: Lexend;
+  src: url(/fonts/lexend.woff2) format("woff2");
+  font-weight: 100 900;
+}
+
+.ad {
+  position: relative;
+  width: 100em;
+  height: 56.25em;
+  overflow: hidden;
+  font-family: Lexend, Arial, sans-serif;
+  line-height: 1.1;
+  text-align: left;
+}
+
+.ad-arches,
+.ad-photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.ad-arches {
+  left: 0;
+  background: url(/img/arches-overlay.svg) center / cover no-repeat;
+}
+
+.ad-photo {
+  width: 46em;
+  background-position: center;
+  background-size: cover;
+}
+
+.ad-text {
+  position: absolute;
+  top: 50%;
+  left: 6em;
+  width: 86em;
+  -webkit-transform: translateY(-50%);
+  transform: translateY(-50%);
+}
+
+.ad-with-photo .ad-text { width: 44em; }
+
+.ad-text > div { word-wrap: break-word; overflow-wrap: break-word; }
+.ad-badge {
+  display: inline-block;
+  max-width: 100%;
+  margin-bottom: .7em;
+  padding: .35em .7em;
+  border-radius: 9em;
+  font-size: 3.2em;
+  font-weight: 700;
+}
+.ad-title { font-size: 9em; font-weight: 800; line-height: 1; }
+.ad-title-medium { font-size: 7em; }
+.ad-title-long { font-size: 5.4em; }
+.ad-with-photo .ad-title { font-size: 7em; }
+.ad-with-photo .ad-title-medium { font-size: 5.6em; }
+.ad-with-photo .ad-title-long { font-size: 4.6em; }
+.ad-subtitle { margin-top: .8em; font-size: 3em; font-weight: 500; line-height: 1.25; }
+
+/* Prévia: ad.js ajusta o font-size pela largura disponível. */
+.ad-preview {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #101a5c;
+}
+.ad-preview .ad { position: absolute; top: 0; left: 0; }
