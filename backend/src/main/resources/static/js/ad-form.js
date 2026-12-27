@@ -23,7 +23,7 @@
     form.querySelectorAll('[data-formats], [data-item]').forEach(el => { el.hidden = hiddenByFormat(el); });
     form.querySelectorAll('[data-formats] input').forEach(el => { el.disabled = hiddenByFormat(el); });
 
-    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK'].includes(format);
+    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK', 'NEWS'].includes(format);
     document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : 'Título';
     document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
     image.required = (format === 'IMAGE' || format === 'PHOTO') && !image.dataset.saved;
@@ -61,6 +61,12 @@
     }, 250);
   }
 
+  // a primeira notícia dos assuntos marcados, ou de qualquer um
+  function news() {
+    const topic = form.querySelector('[name=topics]:checked') || form.querySelector('[name=topics]');
+    return topic && topic.dataset.news ? JSON.parse(topic.dataset.news) : null;
+  }
+
   function calendar(value) {
     if (!value) return {};
     const date = new Date(value + 'T12:00');
@@ -95,6 +101,7 @@
       oldPrice: form.oldPrice.value.trim() ? price(form.oldPrice.value) : null,
       endsAt: form.endsAt.value ? Date.parse(form.endsAt.value + 'Z') : null,
       qr,
+      news: news(),
       ...calendar(form.eventDate.value),
       items: filled.map((item, i) => {
         const own = colorOf(SHOWCASE[(SHOWCASE.indexOf(color.value) + i) % SHOWCASE.length]);

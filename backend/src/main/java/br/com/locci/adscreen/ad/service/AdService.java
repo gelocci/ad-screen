@@ -60,6 +60,7 @@ public class AdService {
             case FLASH -> target.updateFlash(Money.parse(draft.details().oldPrice()), draft.details().endsAt());
             case QR -> target.updateLink(draft.details().link());
             case NOTICE -> target.updateEventDate(draft.details().eventDate());
+            case NEWS -> target.updateTopics(draft.details().topics());
             default -> { }
         }
         List<AdDraft.Item> typedItems = fillItems(target, draft);

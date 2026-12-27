@@ -4,6 +4,8 @@ import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.ad.service.AdView;
 import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.news.Edition;
+import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
@@ -45,9 +47,11 @@ public class TvController {
     private final WeatherService weatherService;
     private final PlayerVersion version;
     private final WallService wallService;
+    private final NewsService newsService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
-                        PlayerVersion version, WallService wallService) {
+                        PlayerVersion version, WallService wallService, NewsService newsService) {
+        this.newsService = newsService;
         this.wallService = wallService;
         this.version = version;
         this.cities = cities;
@@ -67,10 +71,11 @@ public class TvController {
     /**
      * O que muda o tempo todo, fora da programação para ela não recomeçar.
      * version muda a cada versão do sistema, e a TV recarrega a página.
+     * news é a versão das notícias: quando muda, a TV busca /tv/news. Nulo quando ainda não há nenhuma.
      * clock é a hora do local em milissegundos, para a TV ler como UTC: o relógio dela pode estar errado.
      */
     public record Info(String version, long clock, String city, Integer temperature, String icon, List<Forecast> forecast,
-                       Column column, Footer footer) {
+                       Column column, Footer footer, String news) {
     }
 
     public record Forecast(String day, int high, int low, String icon) {
@@ -126,6 +131,14 @@ public class TvController {
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
     }
 
+    @GetMapping("/news")
+    @ResponseBody
+    public ResponseEntity<Edition> news(@CookieValue(name = "screenId", required = false) String screenId) {
+        return pairedScreen(screenId).flatMap(s -> newsService.latest())
+                .map(e -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(e))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     /** Só a hora, para as TVs do painel acertarem o compasso com mais precisão que o /info. */
     @GetMapping("/time")
     @ResponseBody
@@ -154,8 +167,9 @@ public class TvController {
         Weather weather = city == null ? null : weatherService.now(city).orElse(null);
         return new Info(version.get(), clock(now), city == null ? null : city.name(),
                 weather == null ? null : weather.temperature(), weather == null ? null : weather.icon(),
-                weather == null ? List.of() : forecast(weather, now.toLocalDate()), 
-                alone ? column(screen) : null, alone ? footer(screen) : null);
+                weather == null ? List.of() : forecast(weather, now.toLocalDate()),
+                alone ? column(screen) : null, alone ? footer(screen) : null,
+                newsService.latest().map(Edition::version).orElse(null));
     }
 
     private static List<Forecast> forecast(Weather weather, LocalDate today) {

@@ -17,7 +17,8 @@ import java.util.UUID;
 public record AdForm(AdFormat format, String title, String subtitle, String badge, AdColor color, String price,
                      List<Item> items, MultipartFile image, Boolean removeImage, String oldPrice,
                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endsAt, String link,
-                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDate) {
+                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDate,
+                     List<String> topics) {
 
     public record Item(UUID id, String name, String price, String detail, String code, MultipartFile image,
                        Boolean removeImage) {
@@ -35,7 +36,7 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
         }
         return new AdDraft(format == null ? AdFormat.TEXT : format, title, subtitle, badge, color, price, drafts,
                 bytes(image), Boolean.TRUE.equals(removeImage),
-                new AdDraft.Details(oldPrice, endsAt, link, eventDate));
+                new AdDraft.Details(oldPrice, endsAt, link, eventDate, topics == null ? List.of() : topics));
     }
 
     private static byte[] bytes(MultipartFile file) throws IOException {
