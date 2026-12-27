@@ -1,0 +1,11 @@
+[Unit]
+Description=Confere a cada 2 minutos se há versão nova do AdScreen
+
+[Timer]
+OnBootSec=3min
+OnActiveSec=1min
+OnUnitActiveSec=2min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

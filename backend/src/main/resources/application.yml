@@ -22,12 +22,14 @@ spring:
       max-request-size: 6MB
 
   thymeleaf:
-    cache: false
+    cache: ${THYMELEAF_CACHE:false}
 
   flyway:
     enabled: true
 
 server:
+  # atrás do Caddy: endereço e https reais vêm nos cabeçalhos X-Forwarded-*, aceitos só de rede interna
+  forward-headers-strategy: native
   tomcat:
     # deixa o Tomcat ler o envio grande demais até o fim, para mostrar o aviso em vez de cortar a conexão
     max-swallow-size: 30MB
@@ -37,8 +39,17 @@ management:
     web:
       exposure:
         include: health,info
+  info:
+    env:
+      enabled: true
+
+info:
+  # commit no ar, preenchido pelo deploy automático
+  versao: ${APP_VERSAO:}
 
 app:
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
   admin:
     password: ${ADMIN_PASSWORD:}
   jwt:

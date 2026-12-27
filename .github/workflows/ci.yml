@@ -1,0 +1,75 @@
+# Pipeline do AdScreen.
+# Em todo pull request e push na main: testes com Postgres (que aplicam as migrações num banco vazio),
+# scripts de deploy e a imagem Docker de produção.
+# Na main, se tudo passar, move o branch "producao" para o commit. O servidor gelocci-01 só olha
+# esse branch (deploy/adscreen-deploy), então nada sem teste vai para o ar.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Testes com banco
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: adscreen
+          POSTGRES_PASSWORD: adscreen
+          POSTGRES_DB: adscreen
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U adscreen" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: adscreen
+      DB_USER: adscreen
+      DB_PASS: adscreen
+      JWT_SECRET: segredo-usado-so-nos-testes-do-pipeline
+      JWT_ACCESS_TOKEN_EXPIRATION: 900
+      JWT_REFRESH_TOKEN_EXPIRATION: 604800
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Testes
+        run: mvn -B -ntp test
+        working-directory: backend
+
+  imagem:
+    name: Imagem Docker e scripts de deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts de deploy
+        run: shellcheck -S error deploy/*.sh deploy/adscreen-deploy/*.sh
+      - name: Build da imagem de produção
+        run: docker build -t adscreen-app:ci backend
+
+  liberar:
+    name: Liberar para produção
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [testes, imagem]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move o branch producao para este commit
+        run: git push --force origin "HEAD:refs/heads/producao"

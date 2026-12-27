@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -28,9 +29,8 @@ public class RefreshTokenService {
         this.refreshTokenExpiration = refreshTokenExpiration;
     }
 
+    /** Cada aparelho tem a sua sessão: entrar no celular não derruba o computador. */
     public RefreshToken create(AppUser user) {
-        revokeAll(user);
-
         String token = generateToken();
         Instant expiresAt = Instant.now().plusSeconds(refreshTokenExpiration);
 
@@ -38,10 +38,16 @@ public class RefreshTokenService {
         return refreshTokenRepository.save(refreshToken);
     }
 
+    /** E-mail de quem tem esta sessão, se ela ainda vale. */
     @Transactional(readOnly = true)
-    public RefreshToken findByToken(String token) {
+    public Optional<String> findValidEmail(String token) {
         return refreshTokenRepository.findByToken(token)
-                .orElseThrow(() -> new IllegalArgumentException("Refresh token não encontrado."));
+                .filter(RefreshToken::isValid)
+                .map(t -> t.getUser().getEmail());
+    }
+
+    public void revoke(String token) {
+        refreshTokenRepository.findByToken(token).ifPresent(RefreshToken::revoke);
     }
 
     public void revokeAll(AppUser user) {
