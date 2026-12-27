@@ -17,8 +17,13 @@ var Ad = (function () {
     part(parent, className).style.backgroundImage = 'url("' + url + '")';
   }
 
-  function titleSize(text) {
-    return text.length > 36 ? ' ad-title-long' : text.length > 18 ? ' ad-title-medium' : '';
+  // normal e medium: as letras da maior palavra que cabe em cada tamanho, para nenhuma quebrar no meio
+  function titleSize(text, normal, medium) {
+    var words = text.split(/[\s-]+/);
+    var longest = 0;
+    for (var i = 0; i < words.length; i++) longest = Math.max(longest, words[i].length);
+    return text.length > 36 || longest > (medium || 99) ? ' ad-title-long'
+      : text.length > 18 || longest > (normal || 99) ? ' ad-title-medium' : '';
   }
 
   // o maior tamanho, até max, com que o texto cabe em width
@@ -70,7 +75,7 @@ var Ad = (function () {
     if (ad.image) photo(el, 'ad-photo', ad.image);
     var text = part(el, 'ad-text');
     if (ad.badge) color(part(text, 'ad-badge', ad.badge), ad.ink, ad.background);
-    part(text, 'ad-title' + titleSize(ad.title), ad.title);
+    part(text, 'ad-title' + titleSize(ad.title, ad.image ? 10 : 15, ad.image ? 12 : 19), ad.title);
     if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
   }
 
@@ -96,7 +101,7 @@ var Ad = (function () {
     el.className += ' ad-table';
     var side = part(el, 'ad-table-side');
     var text = part(side, 'ad-text');
-    part(text, 'ad-title' + titleSize(ad.title), ad.title);
+    part(text, 'ad-title' + titleSize(ad.title, 6, 9), ad.title);
     if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
     var rows = part(part(el, 'ad-table-body'), 'ad-table-rows');
     // número par de linhas no painel, para a moldura do meio passar entre duas
@@ -192,7 +197,7 @@ var Ad = (function () {
     el.className += ' ad-qr';
     part(el, 'ad-arches');
     var text = part(el, 'ad-text');
-    part(text, 'ad-title' + titleSize(ad.title), ad.title);
+    part(text, 'ad-title' + titleSize(ad.title, 8, 10), ad.title);
     if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
     qrCode(el, 'ad-qr-card', ad.qr);
   }

@@ -470,6 +470,11 @@ tbody td {
 }
 
 a.ad-card:hover { border-color: #0a4fe0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
+.chips button { padding: 9px 16px; border: 1px solid #d1d5db; border-radius: 99px; background: #fff; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.chips button[aria-pressed=true] { border-color: #0a4fe0; background: #0a4fe0; color: #fff; }
+.ad-blank { display: grid; place-items: center; aspect-ratio: 16 / 9; border: 2px dashed #9ca3af; border-radius: 10px; color: #4b5563; font-size: 48px; }
+.template-note { margin: 0 0 20px; padding: 12px 14px; border-radius: 10px; background: #eaf1ff; font-size: 14px; }
 .decision { display: flex; gap: 8px; margin-top: auto; }
 .btn-danger { background: #b91c1c; color: #ffffff; }
 .btn-danger:hover { background: #991b1b; }

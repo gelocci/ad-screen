@@ -23,10 +23,25 @@
       <a href="#tvs" th:if="${canEdit and !#lists.isEmpty(availableScreens)}">Escolher a TV</a>
     </p>
 
-    <div class="ad-editor">
+    <section id="gallery" th:if="${ad == null and canEdit}" hidden>
+      <p class="text-muted">Escolha um modelo e troque o texto, o preço e a foto pelos seus. Os preços são exemplos.</p>
+      <div class="chips" role="group" aria-label="Tipo de negócio"></div>
+      <div class="ad-grid">
+        <a class="ad-card" href="#zero" id="from-scratch">
+          <div class="ad-blank" aria-hidden="true">+</div>
+          <strong>Começar do zero</strong>
+          <span class="text-muted">Você escolhe o formato e preenche tudo</span>
+        </a>
+      </div>
+    </section>
+
+    <div class="ad-editor" id="editor">
       <form id="ad-form" class="admin-form" method="post" enctype="multipart/form-data"
             th:action="${ad == null} ? @{/admin/ads} : @{/admin/ads/{id}(id=${ad?.id})}">
         <fieldset th:disabled="${!canEdit}">
+          <p class="template-note" id="template-note" hidden>
+            Este modelo já vem preenchido. Troque o que quiser. <a href="#">Ver os outros modelos</a>
+          </p>
           <div class="form-group" th:if="${ad == null and #lists.size(organizations) > 1}">
             <label for="organizationId">Cliente</label>
             <select id="organizationId" name="organizationId" required>
@@ -242,6 +257,7 @@
   </main>
 </div>
 <script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/templates.js}"></script>
 <script th:src="@{/js/ad-form.js}"></script>
 </body>
 </html>
