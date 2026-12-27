@@ -50,3 +50,8 @@ app:
     url: ${AGENTS_URL:}
     api-key: ${AGENTS_API_KEY:}
     timeout: ${AGENTS_TIMEOUT:90s}
+    content:
+      # identificador do agente que escreve os anúncios (docs/agente-criador-de-anuncios.md)
+      agent: ${AGENTS_CONTENT_AGENT:criador-de-anuncios}
+      # pedidos por dia de cada estabelecimento
+      daily-limit: ${AGENTS_CONTENT_DAILY_LIMIT:30}

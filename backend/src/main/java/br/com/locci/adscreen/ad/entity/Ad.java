@@ -10,6 +10,10 @@ import java.util.UUID;
 @Table(name = "ad")
 public class Ad extends BaseAuditableEntity {
 
+    public static final int TITLE_MAX = 60;
+    public static final int SUBTITLE_MAX = 90;
+    public static final int BADGE_MAX = 24;
+
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
@@ -18,13 +22,13 @@ public class Ad extends BaseAuditableEntity {
     @JoinColumn(name = "organization_id", nullable = false)
     private Organization organization;
 
-    @Column(name = "title", nullable = false, length = 60)
+    @Column(name = "title", nullable = false, length = TITLE_MAX)
     private String title;
 
-    @Column(name = "subtitle", length = 90)
+    @Column(name = "subtitle", length = SUBTITLE_MAX)
     private String subtitle;
 
-    @Column(name = "badge", length = 24)
+    @Column(name = "badge", length = BADGE_MAX)
     private String badge;
 
     @Enumerated(EnumType.STRING)
@@ -53,8 +57,8 @@ public class Ad extends BaseAuditableEntity {
 
     public void update(String title, String subtitle, String badge, AdColor color, boolean fullScreen) {
         this.title = required(title);
-        this.subtitle = optional(subtitle, 90, "O texto de apoio");
-        this.badge = optional(badge, 24, "O destaque");
+        this.subtitle = optional(subtitle, SUBTITLE_MAX, "O texto de apoio");
+        this.badge = optional(badge, BADGE_MAX, "O destaque");
         if (color == null) {
             throw new IllegalArgumentException("Escolha uma cor.");
         }
@@ -63,7 +67,7 @@ public class Ad extends BaseAuditableEntity {
     }
 
     private static String required(String title) {
-        String value = optional(title, 60, "O título");
+        String value = optional(title, TITLE_MAX, "O título");
         if (value == null) {
             throw new IllegalArgumentException("Escreva um título.");
         }

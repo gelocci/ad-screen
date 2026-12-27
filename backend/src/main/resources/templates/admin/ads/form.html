@@ -17,6 +17,19 @@
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
+    <section id="assistant" class="assistant" th:if="${assistant and canEdit}" aria-labelledby="assistant-title"
+             th:data-organization="${ad?.organization?.id}">
+      <h2 id="assistant-title">Criar com IA</h2>
+      <div class="form-group">
+        <label for="brief" th:text="${ad == null} ? 'O que você quer anunciar?' : 'O que você quer mudar?'"></label>
+        <textarea id="brief" rows="3" th:maxlength="${briefMax}"
+                  th:placeholder="${ad == null} ? 'Ex.: pão francês quentinho às 17h, R$ 14,90 o quilo, só esta semana' : 'Ex.: deixe mais curto e destaque o preço'"></textarea>
+      </div>
+      <button id="suggest" type="button" class="btn btn-primary">Criar opções</button>
+      <p id="assistant-status" class="text-muted" role="status"></p>
+      <div id="assistant-options" class="ad-grid"></div>
+    </section>
+
     <div class="ad-editor">
       <form id="ad-form" class="admin-form" method="post" enctype="multipart/form-data"
             th:action="${ad == null} ? @{/admin/ads} : @{/admin/ads/{id}(id=${ad?.id})}">
@@ -129,5 +142,6 @@
 </div>
 <script th:src="@{/js/ad.js}"></script>
 <script th:src="@{/js/ad-form.js}"></script>
+<script th:src="@{/js/ad-assistant.js}"></script>
 </body>
 </html>

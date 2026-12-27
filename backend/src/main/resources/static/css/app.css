@@ -537,3 +537,21 @@ a.ad-card:hover { border-color: #0a4fe0; }
 a.summary-card { text-decoration: none; }
 .transition-demo { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
 .transition-demo .ad-preview { width: 240px; padding-top: 135px; }
+
+/* ── Criar com IA ── */
+
+.assistant { margin-bottom: 24px; padding: 24px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; }
+.assistant textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #f9fafb;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+.assistant p:empty { display: none; }
+button.ad-card { font-family: inherit; text-align: left; cursor: pointer; }
+button.ad-card:hover, button.ad-card:focus-visible { border-color: #0a4fe0; }
+.assistant .ad-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
