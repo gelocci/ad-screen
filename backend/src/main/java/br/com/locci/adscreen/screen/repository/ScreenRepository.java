@@ -27,6 +27,8 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
     @Query("delete from AdPlacement p where p.screen.id = :screenId")
     void deletePlacements(UUID screenId);
 
+    boolean existsByOrganization_IdAndAcceptsThirdPartyTrue(UUID organizationId);
+
     long countBy();
 
     long countByStatus(ScreenStatus status);
