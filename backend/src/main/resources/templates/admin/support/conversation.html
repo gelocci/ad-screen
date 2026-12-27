@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Conversa — AdScreen</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('support')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1 th:text="${conversation.name ?: 'Visitante'}"></h1>
+      <p th:text="${conversation.contact == null ? 'Não deixou contato' : 'Contato: ' + conversation.contact}"></p>
+      <p th:if="${conversation.status.name() == 'WAITING' and conversation.escalationReason != null}"
+         th:text="${'Por que veio para você: ' + conversation.escalationReason}"></p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <div class="chat-log">
+      <div th:each="m : ${messages}" class="chat-line" th:classappend="${'chat-' + #strings.toLowerCase(m.author.name())}">
+        <strong th:switch="${m.author.name()}">
+          <span th:case="'VISITOR'">Visitante</span>
+          <span th:case="'AGENT'">Agente</span>
+          <span th:case="'HUMAN'">AdScreen</span>
+          <span th:case="'SYSTEM'">Aviso ao visitante</span>
+        </strong>
+        <small th:text="${#temporals.format(m.createdAt.atZone(zone), 'dd/MM HH:mm')}"></small>
+        <p th:text="${m.body}"></p>
+      </div>
+    </div>
+
+    <form class="admin-form" method="post" th:action="@{/admin/support/{id}(id=${conversation.id})}">
+      <div class="form-group">
+        <label for="text">Sua resposta</label>
+        <textarea id="text" name="text" rows="4" maxlength="4000" required></textarea>
+        <span class="text-muted">Depois que você responder, o agente não escreve mais nesta conversa.</span>
+      </div>
+      <div class="actions"><button class="btn btn-primary">Responder</button></div>
+    </form>
+    <div class="chat-options">
+      <form method="post" th:action="@{/admin/support/{id}/close(id=${conversation.id})}">
+        <button class="btn btn-sm btn-secondary">Encerrar conversa</button>
+      </form>
+      <form method="post" th:action="@{/admin/support/{id}/delete(id=${conversation.id})}"
+            onsubmit="return confirm('Apagar esta conversa e os dados do visitante? Não dá para desfazer.')">
+        <button class="btn btn-sm btn-secondary">Apagar conversa</button>
+      </form>
+    </div>
+  </main>
+</div>
+</body>
+</html>
