@@ -116,10 +116,10 @@ class AtivarEPagarTest {
 
     @Test
     void cadastraVariasSemPagarEElasAparecemNaLista() throws Exception {
-        salva(dono, "Fachada", "another").andExpect(redirectedUrl("/admin/screens/new"))
+        salva(dono, "Fachada", "another").andExpect(redirectedUrlPattern("/admin/screens/new?screens=*"))
                 .andExpect(flash().attribute("success", containsString("Fachada foi salva")));
         salva(dono, "Corredor", "list").andExpect(redirectedUrl("/admin/screens"));
-        salva(dono, "Caixa", "activate").andExpect(redirectedUrl("/admin/screens/activate"));
+        salva(dono, "Caixa", "pay").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
         assertEquals(0, pontos());
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Fachada"),
                 containsString("Corredor"), containsString("Inativa"), containsString("Ativar as 3"))));
@@ -210,12 +210,31 @@ class AtivarEPagarTest {
     @Test
     void comVagaSobrandoATvTambemNasceInativaEAAtivacaoMostraOQueJaEstaPago() throws Exception {
         jdbc.update("update organization set screen_limit = 3 where id = ?", loja.getId());
-        salva(dono, "Um", "activate").andExpect(redirectedUrl("/admin/screens/activate"));
+        salva(dono, "Um", "pay").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
         assertEquals(1, screenService.drafts(loja.getId()).size());
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Inativa: falta ativar"),
                 containsString("Você só paga quando ativar"), not(containsString("já contratadas")))));
         mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
-                containsString("Hoje, com 3 TVs"), containsString("3 TVs contratadas e sem uso"))));
+                containsString("Hoje, com 3 TVs"), containsString("3 TVs contratadas e sem uso"),
+                containsString("Como você quer pagar?"))));
+        // nada a pagar agora, mas a forma de pagamento escolhida vale para a mensalidade
+        ativa(dono, 3, 3, "NEW_CARD", screenService.drafts(loja.getId()).getFirst()).andExpect(redirectedUrl("/admin/screens/connect"));
+        assertTrue(checkoutService.cards(loja.getId()).getFirst().isInUse());
+        assertTrue(checkoutService.payments(loja.getId()).isEmpty());
+    }
+
+    @Test
+    void asTvsDoMesmoCadastroVaoJuntasParaOPagamento() throws Exception {
+        Screen antiga = cadastra("Antiga"), a = cadastra("A");
+        mvc.perform(get("/admin/screens/new").param("screens", a.getId().toString()).with(dono)).andExpect(content().string(allOf(
+                containsString("Vão juntas para o pagamento"), containsString("value=\"" + a.getId()), not(containsString("Antiga")))));
+        String destino = mvc.perform(post("/admin/screens/new").with(dono).param("organizationId", loja.getId().toString())
+                .param("name", "B").param("then", "pay").param("screens", a.getId().toString())).andReturn().getResponse().getRedirectedUrl();
+        assertTrue(destino.contains(a.getId().toString()));
+        String pagina = mvc.perform(get(java.net.URI.create(destino)).with(dono)).andReturn().getResponse().getContentAsString();
+        assertEquals(2, pagina.split("name=\"screens\"[^>]*checked", -1).length - 1);
+        assertTrue(pagina.contains("Antiga")); // dá para marcar, mas não vem marcada
+        assertTrue(atual(antiga).isDraft());
     }
 
     @Test

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Ligar os aparelhos — AdScreen</title>
+  <title>Ativar com o QR code — AdScreen</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
   <link rel="stylesheet" th:href="@{/css/ad.css}"/>
@@ -14,13 +14,15 @@
   <main class="admin-main dash">
     <div class="admin-header">
       <a class="back" th:href="@{/admin/screens}">Todas as TVs</a>
-      <h1 th:text="${#lists.size(waiting) == 1 ? 'Ligar o aparelho' : 'Ligar os aparelhos'}"></h1>
+      <h1>Ativar com o QR code</h1>
+      <p th:text="${currentOrg.name}"></p>
     </div>
+    <ol th:replace="~{admin/fragments/screen :: flow(3)}"></ol>
     <div class="alert alert-success" role="status" th:if="${activated != null}">
-      <strong th:text="${activated == 1 ? 'Pronto! A TV está ativa.' : 'Pronto! As ' + activated + ' TVs estão ativas.'}"></strong>
-      <th:block th:text="${activated == 1 ? 'Agora ligue o aparelho, hoje ou outro dia.' : 'Agora faça isto em cada uma, hoje ou outro dia.'}"></th:block>
+      <strong>Tudo certo com o pagamento.</strong>
+      <th:block th:text="${activated == 1 ? 'Agora abra o QR code na TV, hoje ou outro dia.' : 'Agora faça isto em cada uma, hoje ou outro dia.'}"></th:block>
     </div>
-    <section class="tv-box">
+    <section class="tv-box" id="waiting">
       <h2>Esperando o aparelho</h2>
       <ul class="tv-names">
         <li th:each="s : ${waiting}"><span th:replace="~{admin/fragments/screen :: number(${s.number})}"></span>
@@ -47,9 +49,10 @@
       </li>
     </ol>
     <div class="dash-actions">
-      <a class="btn btn-secondary" th:href="@{/admin/screens}">Ir para as TVs</a>
+      <a class="btn btn-secondary" th:href="@{/admin/screens}">Fazer isso depois</a>
     </div>
   </main>
 </div>
+<script th:src="@{/js/connect-screens.js}"></script>
 </body>
 </html>

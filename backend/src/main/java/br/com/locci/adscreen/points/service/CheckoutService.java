@@ -89,6 +89,8 @@ public class CheckoutService {
             if (pricing.getMonthlyCents() != null) {
                 request.paid(administrator ? choose(organization, payment, sample) : companyPayment(organizationId, payment));
             }
+        } else if (administrator && payment != null && !payment.isBlank()) {
+            choose(organization, payment, sample); // nada a pagar agora, mas a mensalidade segue por aqui
         }
         screenService.activate(organizationId, screenIds);
     }

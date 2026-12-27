@@ -22,7 +22,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalTime;
 import java.util.*;
 
-/** O caminho de uma TV nova: cadastrar quantas quiser, ativar e pagar as escolhidas, ligar os aparelhos. */
+/** O caminho de uma TV nova: cadastrar, pagar e ativar pelo QR code. Quem sai no meio continua pela lista de TVs. */
 @Controller
 @RequestMapping("/admin/screens")
 public class NewScreenController {
@@ -42,8 +42,9 @@ public class NewScreenController {
         this.address = address;
     }
 
+    /** together: as TVs deste mesmo cadastro, que vão juntas para o pagamento. */
     @GetMapping("/new")
-    public String form(Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
+    public String form(@RequestParam(name = "screens", required = false) Set<UUID> together, Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
         Organization org = fill(auth, request, response, model, Permission.SCREENS);
         if (org == null) {
             return PLATFORM;
@@ -54,32 +55,40 @@ public class NewScreenController {
                     .map(Screen::getCity).filter(Objects::nonNull).findFirst().orElse(null);
             model.addAttribute("typed", new ScreenRegistration(null, null, city, null, null));
         }
-        model.addAttribute("drafts", screenService.drafts(org.getId()));
+        model.addAttribute("together", screenService.drafts(org.getId()).stream()
+                .filter(s -> together != null && together.contains(s.getId())).toList());
         return "admin/screens/new";
     }
 
-    /** then: "activate", "another" ou "list". */
+    /** then: "pay", "another" ou "list". */
     @PostMapping("/new")
     public String register(@RequestParam UUID organizationId, @RequestParam String name,
                            @RequestParam(required = false) String place, @RequestParam(required = false) String city,
                            @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime opensAt,
                            @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime closesAt,
-                           @RequestParam(defaultValue = "activate") String then,
+                           @RequestParam(defaultValue = "pay") String then,
+                           @RequestParam(name = "screens", required = false) Set<UUID> earlier,
                            Authentication auth, RedirectAttributes flash) {
         context.requireAny(auth, organizationId, Permission.SCREENS);
+        Set<UUID> together = earlier == null ? new LinkedHashSet<>() : new LinkedHashSet<>(earlier);
         ScreenRegistration typed = new ScreenRegistration(name, place, city, opensAt, closesAt);
         try {
             Screen screen = screenService.enroll(organizationId, typed);
-            if (then.equals("activate")) {
+            if (then.equals("list")) {
+                flash.addFlashAttribute("success", screen.getName() + " foi salva. Pague quando quiser para ativar.");
+                return "redirect:/admin/screens";
+            }
+            together.add(screen.getId());
+            flash.addAttribute("screens", together.toArray());
+            if (!then.equals("another")) {
                 return "redirect:/admin/screens/activate";
             }
-            boolean another = then.equals("another");
-            flash.addFlashAttribute("success", screen.getName() + " foi salva. "
-                    + (another ? "Pode cadastrar a próxima." : "Ative quando quiser."));
-            return another ? "redirect:/admin/screens/new" : "redirect:/admin/screens";
+            flash.addFlashAttribute("success", screen.getName() + " foi salva. Pode cadastrar a próxima.");
+            return "redirect:/admin/screens/new";
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
             flash.addFlashAttribute("typed", typed);
+            flash.addAttribute("screens", together.toArray());
             return "redirect:/admin/screens/new";
         }
     }
