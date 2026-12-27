@@ -15,6 +15,7 @@ import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.service.ScreenService;
+import br.com.locci.adscreen.screen.service.WallService;
 import br.com.locci.adscreen.weather.WeatherService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -40,6 +41,7 @@ public class AdminAdController {
     private final OrganizationService organizationService;
     private final NewsService newsService;
     private final ScreenService screenService;
+    private final WallService wallService;
     private final WeatherService weatherService;
     private final AdPreviews adPreviews;
 
@@ -49,11 +51,13 @@ public class AdminAdController {
             OrganizationService organizationService,
             NewsService newsService,
             ScreenService screenService,
+            WallService wallService,
             WeatherService weatherService,
             AdPreviews adPreviews
     ) {
         this.adPreviews = adPreviews;
         this.screenService = screenService;
+        this.wallService = wallService;
         this.weatherService = weatherService;
         this.newsService = newsService;
         this.adService = adService;
@@ -68,6 +72,10 @@ public class AdminAdController {
         model.addAttribute("ads", ads);
         model.addAttribute("canEdit", org == null || context.canEdit(auth, org.getId()));
         model.addAttribute("placements", adService.placementsByAd(ads));
+        if (org != null) {
+            model.addAttribute("walls", wallService.findByOrganization(org.getId()));
+            model.addAttribute("venueManager", context.isVenueManager(auth, org.getId()));
+        }
         return "admin/ads/list";
     }
 

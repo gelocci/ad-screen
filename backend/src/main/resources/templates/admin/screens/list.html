@@ -6,102 +6,90 @@
   <title>TVs — AdScreen</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
 </head>
 <body>
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
-  <main class="admin-main">
-
-    <div th:if="${!superAdmin and userOrgs != null and #lists.size(userOrgs) > 1}"
-         style="margin-bottom: 24px;">
-      <form method="get" th:action="@{/admin/org/switch}">
-        <label style="font-size:13px; color:#6b7280; margin-right:8px;">Organização:</label>
-        <select name="orgId" onchange="this.form.submit()"
-                style="padding:6px 10px; border-radius:8px; border:1px solid #e5e7eb; font-size:14px;">
-          <option th:each="org : ${userOrgs}"
-                  th:value="${org.id}"
-                  th:text="${org.name}"
-                  th:selected="${currentOrg != null and org.id == currentOrg.id}">
-          </option>
-        </select>
-      </form>
-    </div>
-
-    <div class="admin-header">
-      <h1>TVs</h1>
-      <p th:text="${superAdmin} ? 'Todas as TVs do sistema.' : 'TVs de ' + ${currentOrg?.name}">
-      </p>
-    </div>
-
-    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
-
-    <section class="walls" th:if="${walls != null}">
-      <h2>Painéis de várias TVs</h2>
-      <ul class="places" th:unless="${#lists.isEmpty(walls)}">
-        <li th:each="w : ${walls}">
-          <span>
-            <strong th:text="${w.name}"></strong>
-            <span class="text-muted" th:text="${w.shape.label}"></span>
-          </span>
-          <span class="badge badge-pending" th:unless="${w.ready}">Falta montar</span>
-          <a class="btn btn-sm btn-secondary" th:if="${venueManager}" th:href="@{/admin/walls/{id}(id=${w.id})}">Abrir</a>
-        </li>
-      </ul>
-      <p class="text-muted" th:if="${#lists.isEmpty(walls)}">Junte 3, 4 ou 6 TVs para passarem um anúncio só.</p>
-      <a class="btn btn-secondary" th:if="${venueManager}" th:href="@{/admin/walls/new}">Montar painel</a>
-    </section>
-
-    <div class="table-wrapper">
-      <div class="table-toolbar">
-        <h2>Lista de TVs</h2>
-        <form method="post" th:if="${superAdmin}" th:action="@{/admin/screens/delete-abandoned}"
-              onsubmit="return confirm('Excluir as TVs que abriram o QR code e nunca foram ativadas? As que estão com o QR code na tela agora ficam. Não tem volta.')">
-          <button class="btn btn-sm btn-secondary">Limpar TVs antigas não ativadas</button>
-        </form>
+  <main class="admin-main dash">
+    <div th:replace="~{admin/fragments/sidebar :: orgSwitch}"></div>
+    <div class="admin-header header-with-action">
+      <div>
+        <h1>TVs</h1>
+        <p th:text="${currentOrg.name}"></p>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th th:if="${superAdmin}">Organização</th>
-            <th>Status</th>
-            <th>Criado em</th>
-            <th th:if="${superAdmin}"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="screen : ${screens}">
-            <td>
-              <a th:if="${screen.organization != null}" th:href="@{/admin/screens/{id}(id=${screen.id})}"
-                 th:text="${screen.name}"></a>
-              <span class="text-muted" th:if="${screen.wall != null}" th:text="${'no painel ' + screen.wall.name}"></span>
-              <span th:unless="${screen.organization != null}" th:text="${screen.name}"></span>
-            </td>
-            <td th:if="${superAdmin}"
-                th:text="${screen.organization != null} ? ${screen.organization.name} : '—'">
-            </td>
-            <td>
-              <span class="badge"
-                    th:classappend="'badge-' + ${screen.status.name().toLowerCase()}"
-                    th:text="${screen.status.name() == 'PENDING' ? 'Esperando ativação' : screen.status.name() == 'ACTIVE' ? 'Ativa' : screen.status}">
-              </span>
-            </td>
-            <td th:text="${#temporals.format(screen.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
-            <td th:if="${superAdmin}">
-              <form method="post" th:action="@{/admin/screens/{id}/delete(id=${screen.id})}"
-                    th:data-confirm="${'Excluir ' + screen.name + '? A programação dela vai junto. Não tem volta.'}"
-                    onsubmit="return confirm(this.dataset.confirm)">
-                <button class="btn btn-sm btn-danger" th:aria-label="${'Excluir ' + screen.name}">Excluir</button>
-              </form>
-            </td>
-          </tr>
-          <tr th:if="${#lists.isEmpty(screens)}">
-            <td colspan="5" class="text-center text-muted">Nenhuma TV registrada.</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="dash-actions">
+        <form method="post" th:if="${canEdit and !#lists.isEmpty(list.entries)}" th:action="@{/admin/screens/identify}">
+          <button class="btn btn-secondary">Identificar TVs</button>
+        </form>
+        <a class="btn btn-primary" th:if="${venueManager}" th:href="@{/admin/screens/new}">Ativar TV</a>
+      </div>
     </div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
+    <p class="tv-look" id="identifying" role="status" th:if="${identifying}">
+      <strong>Olhe para as suas TVs.</strong> Em alguns segundos, cada TV ligada mostra o número, o nome e o lugar dela.
+      As que estão sem sinal não aparecem.
+    </p>
+
+    <div class="chips" id="tv-filter" th:if="${#lists.size(list.entries) > 1}">
+      <button type="button" data-group="" aria-pressed="true">Todas (<span th:text="${#lists.size(list.entries)}"></span>)</button>
+      <button type="button" th:each="g : ${ {'live', 'trouble', 'closed'} }" th:if="${list.count(g) > 0}" th:data-group="${g}" aria-pressed="false">
+        <th:block th:text="${g == 'live' ? 'No ar' : g == 'trouble' ? 'Com problema' : 'Fora do horário'}"></th:block>
+        (<span th:text="${list.count(g)}"></span>)</button>
+    </div>
+
+    <section id="tv-list" aria-label="Lista de TVs" th:classappend="${identifying} ? 'is-identifying'">
+      <div class="ad-grid">
+        <article class="ad-card dash-tv tv-card" th:each="e : ${list.entries}" th:with="s=${e.screen},p=${e.now},state=${e.now.state.name()}"
+                 th:data-group="${e.group()}">
+          <div th:replace="~{admin/fragments/screen :: now(${e})}"></div>
+          <div class="tv-title">
+            <span th:replace="~{admin/fragments/screen :: number(${s.number})}"></span>
+            <h2 th:text="${s.name}"></h2>
+            <span class="badge" th:classappend="${p.state.cssClass}" th:text="${p.state.label}"></span>
+          </div>
+          <span th:replace="~{admin/fragments/screen :: place(${s})}"></span>
+          <span class="text-muted" th:if="${s.wall != null}" th:text="${'Está no painel ' + s.wall.name}"></span>
+          <span class="text-muted" th:if="${s.opensAt != null}"
+                th:text="${'Passa anúncios das ' + #temporals.format(s.opensAt, 'HH:mm') + ' às ' + #temporals.format(s.closesAt, 'HH:mm')}"></span>
+          <details class="tv-help" th:if="${state == 'OFF'}">
+            <summary>Ver o que fazer</summary>
+            <ol th:replace="~{admin/fragments/screen :: help(${s.name})}"></ol>
+          </details>
+          <div class="tv-actions">
+            <a class="btn btn-secondary" th:href="@{/admin/screens/{id}/ads(id=${s.id})}"
+               th:text="${state == 'EMPTY' and canEdit ? 'Colocar anúncio' : 'Ver anúncios'}"></a>
+            <th:block th:if="${venueManager}">
+              <a class="icon-button" th:href="@{/admin/screens/{id}(id=${s.id})}" th:title="${'Editar ' + s.name}" th:aria-label="${'Editar ' + s.name}">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg></a>
+              <form th:replace="~{admin/fragments/screen :: delete(${s}, ~{::#trash}, 'icon-button icon-danger')}">
+                <svg id="trash" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+              </form>
+            </th:block>
+          </div>
+        </article>
+        <a class="dash-more" th:if="${venueManager and list.freePoints > 0}" th:href="@{/admin/screens/new}">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <strong th:text="${#lists.isEmpty(list.entries) ? 'Ativar uma TV' : 'Ativar mais uma TV'}"></strong>
+          <span th:text="${list.freePoints == 1 ? 'Você tem 1 ponto livre' : 'Você tem ' + list.freePoints + ' pontos livres'}"></span>
+        </a>
+        <a class="dash-more" th:if="${venueManager and list.freePoints == 0}" th:href="@{/admin/points}">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <strong>Contratar mais um ponto</strong>
+          <span th:text="${list.points == 0 ? 'Cada ponto é uma TV' : 'Todos os seus pontos já estão em uso'}"></span>
+        </a>
+        <p class="empty" th:if="${#lists.isEmpty(list.entries) and !venueManager}">Nenhuma TV ativa ainda.</p>
+      </div>
+    </section>
   </main>
 </div>
+<script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/screens.js}"></script>
 </body>
 </html>

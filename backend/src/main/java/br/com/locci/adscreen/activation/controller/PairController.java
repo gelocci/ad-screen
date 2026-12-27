@@ -3,6 +3,8 @@ package br.com.locci.adscreen.activation.controller;
 import br.com.locci.adscreen.activation.entity.ActivationSession;
 import br.com.locci.adscreen.activation.entity.ActivationSessionStatus;
 import br.com.locci.adscreen.activation.service.PairingService;
+import br.com.locci.adscreen.activation.service.PairingService.Answer;
+import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.organization.dto.OrganizationOptionResponse;
 import br.com.locci.adscreen.organization.entity.Organization;
 import org.springframework.security.core.Authentication;
@@ -11,6 +13,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Controller
@@ -47,7 +50,10 @@ public class PairController {
     @PostMapping("/pair/confirm")
     public String confirm(@RequestParam String token,
                           @RequestParam(required = false) UUID organizationId,
+                          @RequestParam(required = false) UUID replaces,
                           @RequestParam(required = false) String screenName,
+                          @RequestParam(required = false) String place,
+                          @RequestParam(required = false) String city,
                           Authentication auth,
                           Model model) {
 
@@ -60,11 +66,16 @@ public class PairController {
 
             List<Organization> orgs = pairingService.getUserOrganizations(auth.getName());
 
-            UUID resolvedOrg = pairingService.resolveOrganization(organizationId, orgs);
-
-            session = pairingService.confirm(token, resolvedOrg, screenName);
-
-            model.addAttribute("success", "Pronto! A TV começa sozinha em alguns segundos.");
+            Answer answer = new Answer(organizationId, replaces, screenName, place, city);
+            model.addAttribute("answer", answer);
+            try {
+                session = pairingService.confirm(token, answer, orgs);
+                model.addAttribute("success", replaces == null ? "Pronto! A TV começa sozinha em alguns segundos."
+                        : "Pronto! Os anúncios continuam neste aparelho em alguns segundos.");
+            } catch (IllegalArgumentException e) {
+                // nada foi gravado: o formulário volta com o que a pessoa digitou
+                model.addAttribute("error", e.getMessage());
+            }
             return render(model, session, orgs);
 
         } catch (Exception e) {
@@ -88,6 +99,11 @@ public class PairController {
                 .toList();
 
         model.addAttribute("organizations", options);
+        List<Screen> replaceable = pairingService.replaceable(orgs);
+        model.addAttribute("replaceable", replaceable);
+        // as TVs de uma loja costumam ficar na mesma cidade
+        model.addAttribute("usualCity", orgs.size() > 1 ? null
+                : replaceable.stream().map(Screen::getCity).filter(Objects::nonNull).findFirst().orElse(null));
 
         if (session.getStatus() == ActivationSessionStatus.EXPIRED
                 && model.getAttribute("error") == null) {

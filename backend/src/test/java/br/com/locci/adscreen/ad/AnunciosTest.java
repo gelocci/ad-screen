@@ -188,13 +188,13 @@ class AnunciosTest {
         mvc.perform(post("/admin/ads").with(estranho).param("organizationId", anunciante.getId().toString())
                 .param("title", "x").param("color", "RED")).andExpect(status().isForbidden());
         mvc.perform(get("/admin/screens/{id}", tv.getId()).with(como(donoAnunciante))).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/screens/{id}", tv.getId()).with(como(donoAnunciante))
-                .param("name", "x").param("transition", "FADE").param("acceptsThirdParty", "true")).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/screens/{id}/ads", tv.getId()).with(como(donoAnunciante))
+                .param("transition", "FADE")).andExpect(status().isForbidden());
         // exibição de uma TV alheia pelo endereço da própria TV
         mvc.perform(post("/admin/screens/{s}/placements/{p}", novaTv(anunciante).getId(), daCasa.getId())
                 .with(como(donoAnunciante)).param("action", "remove")).andExpect(status().isForbidden());
         AppUser leitor = novoUsuario(local, OrganizationUserRole.VIEWER);
-        mvc.perform(get("/admin/screens/{id}", tv.getId()).with(como(leitor)))
+        mvc.perform(get("/admin/screens/{id}/ads", tv.getId()).with(como(leitor)))
                 .andExpect(status().isOk()).andExpect(content().string(not(containsString("Pausar"))));
         mvc.perform(post("/admin/screens/{s}/placements/{p}", tv.getId(), daCasa.getId())
                 .with(como(leitor)).param("action", "toggle")).andExpect(status().isForbidden());
@@ -253,7 +253,7 @@ class AnunciosTest {
 
         configuraTv("CURTAIN");
         esperaTransicao("ad-enter-curtain");
-        mvc.perform(get("/admin/screens/{id}", tv.getId()).with(como(donoDoLocal)))
+        mvc.perform(get("/admin/screens/{id}/ads", tv.getId()).with(como(donoDoLocal)))
                 .andExpect(content().string(containsString("data-css=\"ad-enter-curtain\" selected")));
 
         // a do anúncio vale mais que a da TV
@@ -270,8 +270,8 @@ class AnunciosTest {
     }
 
     private void configuraTv(String transicao) throws Exception {
-        mvc.perform(post("/admin/screens/{id}", tv.getId()).with(como(donoDoLocal))
-                .param("name", "Balcão").param("transition", transicao)).andExpect(flash().attributeExists("success"));
+        mvc.perform(post("/admin/screens/{id}/ads", tv.getId()).with(como(donoDoLocal))
+                .param("transition", transicao)).andExpect(flash().attributeExists("success"));
     }
 
     private void esperaTransicao(String css) throws Exception {
@@ -282,7 +282,7 @@ class AnunciosTest {
     @Test
     void anunciosDeForaNaoAparecemEmLugarNenhum() throws Exception {
         pedido();
-        for (String url : new String[]{"/admin", "/admin/screens/" + tv.getId()}) {
+        for (String url : new String[]{"/admin", "/admin/screens/" + tv.getId() + "/ads"}) {
             mvc.perform(get(url).with(como(donoDoLocal))).andExpect(status().isOk())
                     .andExpect(content().string(not(containsString("/admin/approvals"))))
                     .andExpect(content().string(not(containsString("anunciantes de fora"))));
@@ -295,7 +295,7 @@ class AnunciosTest {
     void todasAsPaginasAbrem() throws Exception {
         AdPlacement pedido = pedido();
         for (String url : new String[]{"/admin", "/admin/ads", "/admin/ads/new", "/admin/approvals", "/admin/screens",
-                "/admin/screens/" + tv.getId(), "/admin/users", "/admin/users/new"}) {
+                "/admin/screens/new", "/admin/screens/" + tv.getId(), "/admin/screens/" + tv.getId() + "/ads", "/admin/users", "/admin/users/new"}) {
             mvc.perform(get(url).with(como(donoDoLocal))).andExpect(status().isOk());
         }
         mvc.perform(get("/admin/ads/{id}", pedido.getAd().getId()).with(como(donoAnunciante))).andExpect(status().isOk());

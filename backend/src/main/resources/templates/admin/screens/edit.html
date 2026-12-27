@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title th:text="${entry.screen.name + ' — AdScreen'}">TV</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <main class="admin-main dash">
+    <th:block th:with="s=${entry.screen},p=${entry.now},state=${entry.now.state.name()}">
+    <div class="admin-header">
+      <a class="back" th:href="@{/admin/screens}">Todas as TVs</a>
+      <div class="tv-title">
+        <span th:replace="~{admin/fragments/screen :: number(${s.number})}"></span>
+        <h1 th:text="${s.name}"></h1>
+        <span class="badge" th:classappend="${p.state.cssClass}" th:text="${p.state.label}"></span>
+      </div>
+      <p th:if="${superAdmin}" th:text="${s.organization.name}"></p>
+    </div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
+    <p class="tv-look" id="identifying" role="status" th:if="${identifying}">
+      <strong>Olhe para a TV.</strong>
+      <th:block th:text="${state == 'OFF' ? 'Ela está sem sinal: o número só aparece se ela estiver ligada e na internet.'
+        : 'O número ' + s.number + ' aparece nela em alguns segundos.'}"></th:block>
+    </p>
+
+    <div class="tv-edit">
+      <div>
+        <section class="tv-box">
+          <h2>Cadastro</h2>
+          <form method="post" th:action="@{/admin/screens/{id}(id=${s.id})}">
+            <fieldset th:disabled="${!venueManager}">
+              <div class="tv-fields">
+                <div class="form-group">
+                  <label for="name">Nome</label>
+                  <input id="name" name="name" maxlength="60" required th:value="${s.name}"/>
+                </div>
+                <div class="form-group">
+                  <label for="place">Onde ela fica</label>
+                  <input id="place" name="place" maxlength="60" placeholder="Atrás do balcão" th:value="${s.place}"/>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="city">Cidade</label>
+                <input id="city" name="city" list="cities" autocomplete="off" maxlength="80" placeholder="Campinas, SP"
+                       th:data-search="@{/admin/cities}" th:value="${s.city}"/>
+                <datalist id="cities"></datalist>
+                <span class="text-muted field-tip">Digite e escolha na lista. Ela dá a hora e o tempo certos.</span>
+              </div>
+              <div class="tv-fields">
+                <div class="form-group">
+                  <label for="opensAt">Começa a passar anúncios às</label>
+                  <input id="opensAt" name="opensAt" type="time" th:value="${#temporals.format(s.opensAt, 'HH:mm')}"/>
+                </div>
+                <div class="form-group">
+                  <label for="closesAt">Para às</label>
+                  <input id="closesAt" name="closesAt" type="time" th:value="${#temporals.format(s.closesAt, 'HH:mm')}"/>
+                </div>
+              </div>
+              <p class="text-muted">Fora desse horário a tela fica preta e volta sozinha. A TV continua ligada.
+                Para passar o tempo todo, deixe os dois em branco.</p>
+              <button class="btn btn-primary" th:if="${venueManager}">Salvar</button>
+            </fieldset>
+          </form>
+        </section>
+        <section class="tv-box" id="trocar" th:if="${venueManager}">
+          <h2>Trocar o aparelho</h2>
+          <p>Comprou outra TV, ou o QR code apareceu de novo? O cadastro e os anúncios continuam os mesmos.</p>
+          <ol class="steps">
+            <li>No navegador da TV nova, abra <strong th:text="${activateUrl}"></strong></li>
+            <li>Leia com o celular o QR code que aparece.</li>
+            <li>Escolha <strong th:text="${'No lugar de ' + s.name}"></strong> e confirme.</li>
+          </ol>
+        </section>
+        <section class="tv-box" th:if="${venueManager}">
+          <h2>Excluir</h2>
+          <p>A TV sai do ar, a programação dela é apagada e o ponto fica livre. Se o aparelho estiver ligado, ele volta a mostrar o QR code.</p>
+          <form th:replace="~{admin/fragments/screen :: delete(${s}, ~{::#delete-label}, 'btn btn-danger')}"><span id="delete-label">Excluir esta TV</span></form>
+        </section>
+      </div>
+      <div>
+        <section class="tv-box" id="tv-now" th:classappend="${identifying} ? 'is-identifying'">
+          <h2>Passando agora</h2>
+          <div th:replace="~{admin/fragments/screen :: now(${entry})}"></div>
+          <a class="btn btn-secondary" th:href="@{/admin/screens/{id}/ads(id=${s.id})}">Ver anúncios desta TV</a>
+        </section>
+        <section class="tv-box" th:if="${canEdit and !superAdmin}">
+          <h2>Qual é esta TV?</h2>
+          <p th:text="${'O número ' + s.number + ' aparece bem grande nela, com o nome e o lugar.'}"></p>
+          <form method="post" th:action="@{/admin/screens/{id}/identify(id=${s.id})}">
+            <button class="btn btn-secondary">Identificar</button>
+          </form>
+        </section>
+        <section class="tv-box" th:if="${state == 'OFF'}">
+          <h2>Ela está sem sinal</h2>
+          <ol th:replace="~{admin/fragments/screen :: help(${s.name})}"></ol>
+        </section>
+      </div>
+    </div>
+    </th:block>
+  </main>
+</div>
+<script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/city-search.js}"></script>
+<script th:src="@{/js/screens.js}"></script>
+</body>
+</html>

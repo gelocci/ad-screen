@@ -89,7 +89,7 @@
           <ol class="steps">
             <li>Veja se a TV está ligada e se a internet dela funciona.</li>
             <li>No navegador da TV, abra <strong th:text="${activateUrl}"></strong>. Os anúncios voltam sozinhos.</li>
-            <li>Se aparecer um QR code, a TV perdeu a ativação. Desative esta aqui no painel, para liberar o ponto, e leia o código.</li>
+            <li>Se aparecer um QR code, leia com o celular e escolha “No lugar de” com o nome dela. Os anúncios continuam os mesmos.</li>
           </ol>
         </details>
       </th:block>
@@ -105,7 +105,7 @@
             <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path
                  th:attr="d=${p.state.name() == 'OFF' ? 'M3 5h18v12H3zM8 21h8M4 3l16 18' : 'M3 5h18v12H3zM8 21h8'}"/></svg>
-            <span th:text="${p.problem ?: 'Entre um anúncio e outro'}"></span>
+            <span th:text="${p.problem ?: p.state.name() == 'CLOSED' ? 'Fora do horário' : 'Entre um anúncio e outro'}"></span>
           </div>
           <span class="dash-tv-name">
             <strong th:text="${p.name}"></strong>
@@ -113,7 +113,7 @@
           </span>
           <span class="text-muted" th:if="${p.ad != null}" th:text="${p.state.name() == 'PARTLY' ? p.problem : p.next ?: 'Só este anúncio'}"></span>
           <span class="text-muted" th:if="${p.ad == null}" th:text="${p.state.name() == 'OFF' ? 'Confira se está ligada e na internet'
-            : p.state.name() == 'EMPTY' ? 'Coloque um anúncio nela' : p.state.name() == 'ASSEMBLING' ? 'Abra para montar' : 'Já volta'}"></span>
+            : p.state.name() == 'EMPTY' ? 'Coloque um anúncio nela' : p.state.name() == 'ASSEMBLING' ? 'Abra para montar' : p.state.name() == 'CLOSED' ? p.next : 'Já volta'}"></span>
         </a>
         <div class="ad-card dash-tv" th:if="${#lists.isEmpty(d.places)}">
           <div class="dash-screen">
@@ -149,7 +149,7 @@
     <ol class="steps" th:if="${d.freePoints > 0}">
       <li>No navegador da TV, abra <strong th:text="${activateUrl}"></strong></li>
       <li>Leia com o celular o QR code que aparece.</li>
-      <li>Dê um nome à TV e confirme. Ela começa sozinha.</li>
+      <li>Dê um nome à TV, diga onde ela fica e confirme. Ela começa sozinha.</li>
     </ol>
     <p th:unless="${d.freePoints > 0}"
        th:text="${d.points == 0 ? 'Você ainda não tem pontos. Cada ponto é uma TV.' : 'Todos os seus pontos já estão em uso.'}"></p>

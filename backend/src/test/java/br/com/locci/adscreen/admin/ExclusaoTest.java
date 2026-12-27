@@ -125,9 +125,9 @@ class ExclusaoTest {
     void tvExcluidaRecomecaComQrCode() throws Exception {
         Screen tv = tvEm(padaria);
         String url = "/screens/" + tv.getId() + "/delete";
-        for (String painel : new String[]{"/admin", "/platform"}) {
-            mvc.perform(post(painel + url).with(user(donoDosDois).roles("USER"))).andExpect(status().isForbidden());
-        }
+        AppUser editor = users.save(AppUser.create("Editor", UUID.randomUUID() + "@teste.example", "!"));
+        mvc.perform(post("/admin" + url).with(user(editor.getEmail()).roles("USER"))).andExpect(status().isForbidden());
+        assertTrue(existe("screen", tv.getId()));
         mvc.perform(post("/platform" + url).with(adscreen())).andExpect(redirectedUrl("/platform/screens"));
         assertFalse(existe("screen", tv.getId()));
         mvc.perform(post("/platform" + url).with(adscreen())).andExpect(flash().attributeExists("error"));

@@ -488,6 +488,20 @@ var Ad = (function () {
     return el;
   }
 
+  // O que a TV mostra quando a pessoa quer saber qual é qual.
+  function identity(tv) {
+    var el = number(tv.number);
+    el.className += ' ad-identity';
+    var box = document.createElement('div');
+    box.className = 'ad-identity-box';
+    box.appendChild(el.firstChild);
+    part(box, 'ad-identity-name', tv.name).style.fontSize = fitText(tv.name, 6, 92);
+    if (tv.place) part(box, 'ad-identity-place', tv.place).style.fontSize = fitText(tv.place, 7, 92);
+    if (tv.city) part(box, 'ad-identity-city', tv.city);
+    el.appendChild(box);
+    return el;
+  }
+
   // Hora, tempo e o QR code, nas partes que existirem. content.bare: sem a hora e o tempo, que já estão no anúncio.
   function column(live, content, hasFooter) {
     var el = document.createElement('div');
@@ -643,7 +657,7 @@ var Ad = (function () {
   previews();
   window.addEventListener('resize', previews);
   return {
-    slide: slide, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images,
+    slide: slide, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images,
     placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

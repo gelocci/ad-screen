@@ -5,6 +5,9 @@
   var idle = document.getElementById('idle');
   var side = document.getElementById('side');
   var bar = document.getElementById('bar');
+  var cover = document.getElementById('cover'); // por cima de tudo: o número desta TV ou a tela preta
+  var covered = '';
+  var identity = null; // o que mostrar enquanto a pessoa procura esta TV: { number, name, place, city, until }
   var info = null;
   var version = null;
   var clockAhead = 0; // quanto a hora certa está à frente do relógio da TV
@@ -32,7 +35,7 @@
   // Avisa que a TV está ligada e o que tem na tela. Se falhar, o próximo aviso sai em instantes.
   function signal() {
     var request = new XMLHttpRequest();
-    request.open('POST', '/tv/signal' + (onScreen ? '?ad=' + onScreen : ''));
+    request.open('POST', '/tv/signal' + (onScreen && !closed() ? '?ad=' + onScreen : ''));
     request.timeout = 10000;
     request.send();
   }
@@ -45,7 +48,7 @@
   }
 
   function fit() {
-    stage.style.fontSize = side.style.fontSize = bar.style.fontSize =
+    stage.style.fontSize = side.style.fontSize = bar.style.fontSize = cover.style.fontSize =
       Math.min(window.innerWidth / 100, window.innerHeight / 56.25) + 'px';
   }
 
@@ -61,6 +64,47 @@
     var fresh = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS;
     return fresh ? { clock: clock(), city: info.city, temperature: info.temperature, icon: info.icon, forecast: info.forecast }
       : { clock: clock() };
+  }
+
+  // Fora do horário da loja. A conta é da TV, para valer também sem internet.
+  function closed() {
+    var hours = info && info.hours;
+    if (!hours) return false;
+    var minute = Math.floor(clock() / 60000) % 1440;
+    var early = minute < hours.opens;
+    var late = minute >= hours.closes;
+    return hours.opens < hours.closes ? early || late : early && late;
+  }
+
+  // Durante a montagem do painel, os números do painel ficam à mostra.
+  function showCover() {
+    var assemblingNow = wall && wall.number;
+    if (identity && identity.until <= ticks()) identity = null;
+    var state = assemblingNow ? '' : identity ? JSON.stringify([identity.number, identity.name, identity.place, identity.city])
+      : closed() ? 'closed' : '';
+    if (state === covered) return;
+    covered = state;
+    cover.innerHTML = '';
+    cover.style.display = state ? 'block' : 'none';
+    if (state && identity) cover.appendChild(Ad.identity(identity));
+    signal();
+  }
+
+  function refreshIdentity() {
+    var request = new XMLHttpRequest();
+    request.open('GET', '/tv/identity');
+    request.timeout = 5000;
+    request.onload = function () {
+      if (request.status !== 200 && request.status !== 204) return;
+      try {
+        identity = request.status === 200 ? JSON.parse(request.responseText) : null;
+      } catch (e) {
+        return;
+      }
+      if (identity) identity.until = ticks() + identity.left;
+      showCover();
+    };
+    request.send();
   }
 
   // As notícias dos assuntos do anúncio, uma de cada assunto por vez.
@@ -385,6 +429,7 @@
     version = info.version;
     infoAt = ticks();
     if (!wall) clockAhead = info.clock - infoAt;
+    showCover();
     // ligar ou desligar o rodapé ou a coluna muda o tamanho do anúncio
     var shape = !!info.footer + ' ' + !!info.column + ' ' + !!(info.column && (info.column.text || info.column.qr));
     var changed = shape !== lastShape;
@@ -461,9 +506,12 @@
   setInterval(refresh, REFRESH_MS);
   signal();
   setInterval(signal, REFRESH_MS);
+  refreshIdentity();
+  setInterval(refreshIdentity, 4000);
   setInterval(function () {
     if (wall && !wall.number && drawn.tile) showTile(); // o tempo da cidade pode ter mudado
     showFixed();
+    showCover();
     Ad.tick(document, clock());
   }, 1000);
 })();

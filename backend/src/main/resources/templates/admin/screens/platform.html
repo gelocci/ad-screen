@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TVs — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <main class="admin-main">
+
+    <div class="admin-header">
+      <h1>TVs</h1>
+      <p>Todas as TVs do sistema.</p>
+    </div>
+
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <div class="table-wrapper">
+      <div class="table-toolbar">
+        <h2>Lista de TVs</h2>
+        <form method="post" th:action="@{/admin/screens/delete-abandoned}"
+              onsubmit="return confirm('Excluir as TVs que abriram o QR code e nunca foram ativadas? As que estão com o QR code na tela agora ficam. Não tem volta.')">
+          <button class="btn btn-sm btn-secondary">Limpar TVs antigas não ativadas</button>
+        </form>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Organização</th>
+            <th>Status</th>
+            <th>Criado em</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="screen : ${screens}">
+            <td>
+              <a th:if="${screen.organization != null}" th:href="@{/admin/screens/{id}(id=${screen.id})}"
+                 th:text="${screen.name}"></a>
+              <span class="text-muted" th:if="${screen.wall != null}" th:text="${'no painel ' + screen.wall.name}"></span>
+              <span th:unless="${screen.organization != null}" th:text="${screen.name}"></span>
+            </td>
+            <td
+                th:text="${screen.organization != null} ? ${screen.organization.name} : '—'">
+            </td>
+            <td>
+              <span class="badge"
+                    th:classappend="'badge-' + ${screen.status.name().toLowerCase()}"
+                    th:text="${screen.status.name() == 'PENDING' ? 'Esperando ativação' : screen.status.name() == 'ACTIVE' ? 'Ativa' : screen.status}">
+              </span>
+            </td>
+            <td th:text="${#temporals.format(screen.createdAt.atZone(zone), 'dd/MM/yyyy HH:mm')}"></td>
+            <td>
+              <form method="post" th:action="@{/admin/screens/{id}/delete(id=${screen.id})}"
+                    th:data-confirm="${'Excluir ' + screen.name + '? A programação dela vai junto. Não tem volta.'}"
+                    onsubmit="return confirm(this.dataset.confirm)">
+                <button class="btn btn-sm btn-danger" th:aria-label="${'Excluir ' + screen.name}">Excluir</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(screens)}">
+            <td colspan="5" class="text-center text-muted">Nenhuma TV registrada.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</body>
+</html>

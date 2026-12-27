@@ -308,11 +308,9 @@ class FormatosTest {
         mvc.perform(get("/admin/cities").param("q", "sao paulo").with(dono))
                 .andExpect(jsonPath("$[0]").value("São Paulo, SP"));
 
-        mvc.perform(post("/admin/screens/{id}", tv.getId()).with(dono).param("name", "Balcão")
-                        .param("transition", "FADE").param("footer", "INFO").param("city", "Atlântida"))
+        configura(Map.of("footer", "INFO", "city", "Atlântida"))
                 .andExpect(flash().attribute("error", containsString("Não achei essa cidade")));
-        mvc.perform(post("/admin/screens/{id}", tv.getId()).with(dono).param("name", "Balcão")
-                        .param("transition", "FADE").param("footer", "INFO").param("city", "rio de janeiro,rj"))
+        configura(Map.of("footer", "INFO", "city", "rio de janeiro,rj"))
                 .andExpect(flash().attributeExists("success"));
         assertEquals("Rio de Janeiro, RJ", screenService.findById(tv.getId()).getCity());
 
@@ -336,7 +334,12 @@ class FormatosTest {
     }
 
     private ResultActions configura(Map<String, String> campos) throws Exception {
-        var pedido = post("/admin/screens/{id}", tv.getId()).with(dono).param("name", "Balcão").param("transition", "FADE");
+        if (campos.containsKey("city")) { // a cidade é do cadastro da TV, e o resto, da aparência
+            ResultActions cadastro = mvc.perform(post("/admin/screens/{id}", tv.getId()).with(dono).param("name", "Balcão")
+                    .param("city", campos.get("city")));
+            if (campos.size() == 1 || cadastro.andReturn().getFlashMap().containsKey("error")) return cadastro;
+        }
+        var pedido = post("/admin/screens/{id}/ads", tv.getId()).with(dono).param("transition", "FADE");
         campos.forEach(pedido::param);
         return mvc.perform(pedido);
     }
@@ -426,7 +429,7 @@ class FormatosTest {
                 .andExpect(content().string(containsString("/admin/screens/" + tv.getId() + "#city")));
 
         configura(Map.of("city", "Rio de Janeiro, RJ"));
-        for (String url : new String[]{"/admin/ads/new", "/admin/ads/" + unico().getId(), "/admin/screens/" + tv.getId()}) {
+        for (String url : new String[]{"/admin/ads/new", "/admin/ads/" + unico().getId(), "/admin/screens/" + tv.getId() + "/ads"}) {
             mvc.perform(get(url).with(dono)).andExpect(content().string(not(containsString(falta))))
                     .andExpect(content().string(containsString("data-city=\"Rio de Janeiro, RJ\"")));
         }
@@ -455,7 +458,7 @@ class FormatosTest {
         configura(Map.of("footer", "STORE", "storeHours", "Até as 20h", "storeContact", "@loja"));
         naTv("/tv/info").andExpect(jsonPath("$.footer.store").value(loja.getName()))
                 .andExpect(jsonPath("$.footer.contact").value("@loja"));
-        mvc.perform(get("/admin/screens/" + tv.getId()).with(dono)).andExpect(status().isOk())
+        mvc.perform(get("/admin/screens/" + tv.getId() + "/ads").with(dono)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Até as 20h")));
     }
 

@@ -333,6 +333,9 @@
 .ad-standing .ad { font-size: .7875em; }
 .ad-number { text-align: center; font-family: Lexend, Arial, sans-serif; font-weight: 800; line-height: 1; }
 .ad-number > div { font-size: 45em; line-height: 1.25; }
+.ad-identity > .ad-identity-box { position: absolute; top: 50%; left: 0; width: 100%; font-size: 1em; line-height: 1.2; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-identity-box > div:first-child { font-size: 26em; line-height: 1.05; }
+.ad-identity-city { margin-top: .4em; font-size: 3em; font-weight: 400; }
 
 /* Duas fileiras: a moldura passa no meio da altura, então cada texto fica inteiro em uma delas. */
 .ad-wall .ad-text { top: 0; height: 100%; -webkit-transform: none; transform: none; }

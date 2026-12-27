@@ -10,7 +10,7 @@
 </head>
 <body>
 <div class="admin-layout">
-  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('ads')}"></aside>
   <main class="admin-main">
     <div class="admin-header">
       <h1 th:text="${wall.name}"></h1>
@@ -70,7 +70,7 @@
         </th:block>
         <div class="actions">
           <button class="btn btn-primary">Salvar</button>
-          <a class="btn btn-secondary" th:href="@{/admin/screens/{s}(s=${wall.leadScreenId})}">Programação do painel</a>
+          <a class="btn btn-secondary" th:href="@{/admin/screens/{s}/ads(s=${wall.leadScreenId})}">Programação do painel</a>
         </div>
       </form>
 

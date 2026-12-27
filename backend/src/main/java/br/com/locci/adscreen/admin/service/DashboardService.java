@@ -61,6 +61,7 @@ public class DashboardService {
         PARTLY("Falta TV", "badge-pending"),
         EMPTY("Sem anúncio", "badge-pending"),
         ASSEMBLING("Falta montar", "badge-pending"),
+        CLOSED("Fora do horário", "badge-inactive"),
         OFF("Fora do ar", "badge-expired");
 
         private final String label;
@@ -87,9 +88,11 @@ public class DashboardService {
 
         List<Place> places = new ArrayList<>();
         int working = 0;
+        int resting = 0;
         for (List<Screen> together : byPlace(screens)) {
-            Place place = place(together, signals);
+            Place place = place(together.getFirst(), together, signals);
             places.add(place);
+            if (place.state() == State.CLOSED) resting += together.size();
             if (place.state() == State.ON || place.state() == State.PARTLY) {
                 working += (int) together.stream().filter(s -> isLive(signals.get(s.getId()))).count();
             }
@@ -98,17 +101,51 @@ public class DashboardService {
         int free = Math.max(0, points - (int) screenRepository.countByOrganization_Id(organization.getId()));
         long users = userRepository.countByIdOrganizationId(organization.getId());
         return new Dashboard(List.of(
-                new Count("screens", "TVs", screens.size(), screensDetail(screens.size(), working), "/admin/screens"),
+                new Count("screens", "TVs", screens.size(), screensDetail(screens.size(), working, resting), "/admin/screens"),
                 new Count("points", "Pontos", points, pointsDetail(points, free), "/admin/points"),
                 new Count("ads", "Anúncios", ads.size(), adsDetail(ads.size(), ending.size()), "/admin/ads"),
                 new Count("users", "Usuários", users, users == 1 ? "só você" : "com acesso ao painel", "/admin/users")
         ), places, ending, points, free, ads.size());
     }
 
-    private static String screensDetail(int total, int working) {
+    private static String screensDetail(int total, int working, int resting) {
         if (total == 0) return "nenhuma ativa";
         if (working == total) return total == 1 ? "no ar" : "todas no ar";
-        return working + " no ar, " + (total - working) + " com problema";
+        if (resting == total) return "fora do horário";
+        int troubled = total - working - resting;
+        return working + " no ar" + (resting == 0 ? "" : ", " + resting + " fora do horário")
+                + (troubled == 0 ? "" : ", " + troubled + " com problema");
+    }
+
+    /** O menu TVs: uma por uma, mesmo as de um painel. */
+    public record ScreenList(List<Entry> entries, int points, int freePoints) {
+
+        public long count(String group) {
+            return entries.stream().filter(e -> e.group().equals(group)).count();
+        }
+    }
+
+    public record Entry(Screen screen, Place now) {
+
+        /** O filtro da lista em que ela aparece. */
+        public String group() {
+            return now.state() == State.CLOSED ? "closed" : now.problem() == null ? "live" : "trouble";
+        }
+    }
+
+    public ScreenList screensOf(Organization organization) {
+        List<Screen> screens = screenRepository.findByOrganization_IdAndStatus(organization.getId(), ScreenStatus.ACTIVE);
+        int points = organization.getScreenLimit();
+        return new ScreenList(screens.stream().sorted(Comparator.comparing(Screen::getNumber)).map(this::entry).toList(),
+                points, Math.max(0, points - (int) screenRepository.countByOrganization_Id(organization.getId())));
+    }
+
+    public Entry entry(Screen screen) {
+        Screen lead = screen.isFollower()
+                ? screenRepository.findById(screen.getWall().getLeadScreenId()).orElse(screen) : screen;
+        Map<UUID, ScreenSignal> signals = signalRepository.findById(screen.getId())
+                .map(s -> Map.of(s.getScreenId(), s)).orElse(Map.of());
+        return new Entry(screen, place(lead, List.of(screen), signals));
     }
 
     private static String adsDetail(int total, int ending) {
@@ -131,8 +168,8 @@ public class DashboardService {
                 .sorted(Comparator.comparing(list -> list.getFirst().getPlaceName(), String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
-    private Place place(List<Screen> screens, Map<UUID, ScreenSignal> signals) {
-        Screen lead = screens.getFirst();
+    /** lead é a TV que manda na programação, na cidade e no horário das outras. */
+    private Place place(Screen lead, List<Screen> screens, Map<UUID, ScreenSignal> signals) {
         boolean wall = lead.getWall() != null;
         ZonedDateTime now = ZonedDateTime.now(cities.find(lead.getCity()).map(City::zone).orElse(BRASILIA));
         List<Ad> playlist = adService.playlist(lead.getId()).stream().map(AdPlacement::getAd)
@@ -142,13 +179,16 @@ public class DashboardService {
 
         State state = State.ON;
         String problem = null;
-        if (live.isEmpty()) {
+        boolean assembling = wall && !lead.getWall().isReady();
+        if (!assembling && lead.isClosedAt(now.toLocalTime())) {
+            state = State.CLOSED; // muita loja desliga a TV da tomada ao fechar: sem sinal, aqui, não é problema
+        } else if (live.isEmpty()) {
             state = State.OFF;
             problem = screens.stream().map(s -> signals.get(s.getId())).filter(Objects::nonNull)
                     .map(ScreenSignal::getSeenAt).max(Comparator.naturalOrder())
                     .map(seen -> "Sem sinal desde " + since(seen.atZone(now.getZone()), now.toLocalDate()))
                     .orElse("Ainda sem sinal");
-        } else if (wall && !lead.getWall().isReady()) {
+        } else if (assembling) {
             state = State.ASSEMBLING;
             problem = "Falta dizer onde está cada TV";
         } else if (playlist.isEmpty()) {
@@ -163,8 +203,8 @@ public class DashboardService {
         int shown = state != State.ON && state != State.PARTLY ? -1 : live.stream()
                 .sorted(Comparator.comparing(ScreenSignal::getSeenAt).reversed())
                 .mapToInt(signal -> position(playlist, signal.getAdId())).filter(i -> i >= 0).findFirst().orElse(-1);
-        String link = wall ? "/admin/walls/" + lead.getWall().getId() : "/admin/screens/" + lead.getId();
-        String next = shown < 0 || playlist.size() < 2 ? null
+        String link = wall ? "/admin/walls/" + lead.getWall().getId() : "/admin/screens/" + lead.getId() + "/ads";
+        String next = state == State.CLOSED ? (lead.getOpensAt().getHour() < 2 ? "Volta à " : "Volta às ") + hour(lead.getOpensAt()) : shown < 0 || playlist.size() < 2 ? null
                 : (!wall && lead.getLayout() == ScreenLayout.DOUBLE ? "Ao lado: " : "A seguir: ")
                     + playlist.get((shown + 1) % playlist.size()).getTitle();
         return new Place(lead.getPlaceName(), link, wall, state, problem, shown < 0 ? null : playlist.get(shown),

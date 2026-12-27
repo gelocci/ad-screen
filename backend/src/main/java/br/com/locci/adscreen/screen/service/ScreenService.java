@@ -12,14 +12,19 @@ import br.com.locci.adscreen.weather.City;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class ScreenService {
+
+    private static final Duration IDENTIFY = Duration.ofSeconds(20);
 
     private final ScreenRepository screenRepository;
     private final OrganizationRepository organizationRepository;
@@ -77,11 +82,24 @@ public class ScreenService {
         findById(screenId).configure(name, acceptsThirdParty, transition);
     }
 
-    /** Tudo o que se escolhe na tela da TV, de uma vez: com um campo errado, nada muda. */
+    /** Com um campo errado, nada muda. */
+    public void register(UUID screenId, ScreenRegistration r) {
+        Screen screen = findById(screenId);
+        screen.rename(r.name());
+        screen.locate(r.place(), cityLabel(r.city()));
+        screen.changeHours(r.opensAt(), r.closesAt());
+    }
+
+    /** As TVs perguntam a cada 4 segundos, então todas mostram o número por pelo menos 15. */
+    public void identify(List<Screen> screens) {
+        Instant until = Instant.now().plus(IDENTIFY);
+        screens.forEach(s -> findById(s.getId()).identifyUntil(until));
+    }
+
+    /** A aparência inteira de uma vez: com um campo errado, nada muda. */
     public void configure(UUID screenId, ScreenSettings s) {
         Screen screen = findById(screenId);
-        screen.configure(s.name(), s.acceptsThirdParty(), s.transition());
-        screen.changeCity(cityLabel(s.city()));
+        screen.changeTransition(s.transition());
         screen.changeLayout(s.layout(), s.columnText(), s.columnLink());
         screen.changeFooter(s.footer(), s.ticker(), s.storeHours(), s.storeContact());
     }
@@ -139,8 +157,48 @@ public class ScreenService {
 
         if (!alreadyThere) {
             leaveWall(screenId);
+            screen.assignOrganization(organization, nextNumber(organizationId));
         }
-        screen.assignOrganization(organization);
         return screenRepository.save(screen);
+    }
+
+    /** O menor número livre. Quem chama já segura o estabelecimento, então duas TVs não pegam o mesmo. */
+    private int nextNumber(UUID organizationId) {
+        Set<Integer> taken = new HashSet<>(screenRepository.findNumbers(organizationId));
+        int number = 1;
+        while (taken.contains(number)) {
+            number++;
+        }
+        return number;
+    }
+
+    /** O aparelho novo fica no lugar do antigo, com o cadastro, a programação e o painel. O antigo volta ao QR code. */
+    public Screen replaceDevice(UUID oldId, UUID newId) {
+        Screen old = findById(oldId);
+        Screen fresh = findById(newId);
+        Organization organization = old.getOrganization();
+        if (organization == null || oldId.equals(newId)) {
+            throw new IllegalArgumentException("Essa TV não está mais ativa. Leia o QR code de novo.");
+        }
+        if (fresh.getOrganization() != null) {
+            throw new IllegalArgumentException("Este aparelho já é outra TV. Desative-a antes de usá-lo aqui.");
+        }
+        organizationRepository.findForUpdate(organization.getId());
+
+        int number = old.getNumber();
+        Wall wall = old.getWall();
+        Integer position = old.getWallPosition();
+        fresh.copySettingsFrom(old);
+        old.leaveWall();
+        old.release();
+        screenRepository.flush(); // o número fica livre antes de passar para a outra
+        fresh.assignOrganization(organization, number);
+        if (wall != null) {
+            fresh.joinWall(wall, position);
+        }
+        screenRepository.movePlacements(old, fresh);
+        screenRepository.moveWallLead(oldId, newId);
+        screenRepository.deleteSignal(oldId);
+        return findById(newId);
     }
 }

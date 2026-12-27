@@ -11,7 +11,7 @@
   let qr = null;
 
   const live = () => {
-    const place = field('city').value.replace(/,[^,]*$/, '').trim();
+    const place = (box.dataset.city || '').replace(/,[^,]*$/, '').trim();
     const example = Ad.sample(place);
     return place && box.dataset.weather === 'true' ? example : { clock: example.clock };
   };
@@ -56,7 +56,6 @@
       el.hidden = field(el.dataset.for).value !== el.dataset.when;
     });
     field('ticker').required = field('footer').value === 'TICKER';
-    field('city').required = field('footer').value === 'FORECAST';
   }
 
   let qrSearch;
@@ -70,16 +69,7 @@
     }, 250);
   }
 
-  let search;
-  field('city').addEventListener('input', () => {
-    clearTimeout(search);
-    search = setTimeout(async () => {
-      const answer = await fetch(field('city').dataset.search + '?q=' + encodeURIComponent(field('city').value));
-      if (!answer.ok) return;
-      field('cities').replaceChildren(...(await answer.json()).map(name => new Option('', name)));
-    }, 200);
-  });
-  ['city', 'columnText', 'ticker', 'storeHours', 'storeContact'].forEach(id => field(id).addEventListener('input', drawFixed));
+  ['columnText', 'ticker', 'storeHours', 'storeContact'].forEach(id => field(id).addEventListener('input', drawFixed));
   field('columnLink').addEventListener('input', loadQr);
   ['layout', 'footer'].forEach(id => field(id).addEventListener('change', () => { applyChoices(); play(); }));
   field('transition').addEventListener('change', play);

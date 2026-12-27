@@ -104,7 +104,7 @@ public class AdminWallController {
         requireManager(auth, id);
         wallService.dissolve(id);
         flash.addFlashAttribute("success", "Painel desfeito. Cada TV voltou à própria programação.");
-        return "redirect:/admin/screens";
+        return "redirect:/admin/ads";
     }
 
     private void requireManager(Authentication auth, UUID wallId) {

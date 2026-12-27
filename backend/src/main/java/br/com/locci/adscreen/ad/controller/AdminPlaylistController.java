@@ -23,7 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 import java.util.UUID;
 
-/** Programação de uma TV. */
+/** Programação e aparência de uma TV. */
 @Controller
 @RequestMapping({"/admin/screens/{screenId}", "/platform/screens/{screenId}"})
 public class AdminPlaylistController {
@@ -41,7 +41,7 @@ public class AdminPlaylistController {
         this.context = context;
     }
 
-    @GetMapping
+    @GetMapping("/ads")
     public String playlist(@PathVariable UUID screenId, Authentication auth, HttpServletRequest request,
                            HttpServletResponse response, Model model) {
         UUID organizationId = organizationOf(screenId);
@@ -58,12 +58,10 @@ public class AdminPlaylistController {
         return "admin/screens/playlist";
     }
 
-    @PostMapping
-    public String configure(@PathVariable UUID screenId, @RequestParam String name,
-                            @RequestParam(defaultValue = "false") boolean acceptsThirdParty,
+    @PostMapping("/ads")
+    public String configure(@PathVariable UUID screenId,
                             @RequestParam(required = false) Transition transition,
                             @RequestParam(defaultValue = "NONE") ScreenFooter footer,
-                            @RequestParam(required = false) String city,
                             @RequestParam(defaultValue = "SINGLE") ScreenLayout layout,
                             @RequestParam(required = false) String columnText,
                             @RequestParam(required = false) String columnLink,
@@ -73,25 +71,13 @@ public class AdminPlaylistController {
                             Authentication auth, RedirectAttributes flash) {
         context.requireVenueManager(auth, organizationOf(screenId));
         try {
-            screenService.configure(screenId, new ScreenSettings(name, acceptsThirdParty, transition, city, layout,
+            screenService.configure(screenId, new ScreenSettings(transition, layout,
                     columnText, columnLink, footer, ticker, storeHours, storeContact));
-            flash.addFlashAttribute("success", "TV atualizada.");
+            flash.addFlashAttribute("success", "Aparência salva.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/admin/screens/" + screenId;
-    }
-
-    /** O dono do local ou o AdScreen. */
-    @PostMapping("/release")
-    public String release(@PathVariable UUID screenId, Authentication auth, RedirectAttributes flash) {
-        UUID organizationId = organizationOf(screenId);
-        if (!context.isSuperAdmin(auth)) {
-            context.requireVenueManager(auth, organizationId);
-        }
-        screenService.release(screenId);
-        flash.addFlashAttribute("success", "TV desativada. Ela voltou a mostrar o QR code e a vaga está livre.");
-        return context.isSuperAdmin(auth) ? "redirect:/platform/organizations/" + organizationId : "redirect:/admin/screens";
+        return "redirect:/admin/screens/" + screenId + "/ads";
     }
 
     @PostMapping("/placements/{placementId}")
@@ -117,7 +103,7 @@ public class AdminPlaylistController {
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/admin/screens/" + screenId;
+        return "redirect:/admin/screens/" + screenId + "/ads";
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

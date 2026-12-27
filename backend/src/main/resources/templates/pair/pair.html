@@ -13,28 +13,65 @@
     <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
     <h1>Ativar TV</h1>
     <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
-    <a th:if="${error}" th:href="@{/admin/points}" class="btn btn-secondary w-full mb-2">Ver meus pontos</a>
+    <a th:if="${error != null and #strings.contains(error, 'pontos')}" th:href="@{/admin/points}" class="btn btn-secondary w-full mb-2">Ver meus pontos</a>
     <div th:if="${success}" class="alert alert-success mb-2" role="status" th:text="${success}"></div>
 
     <form method="post" th:action="@{/pair/confirm}" th:if="${status == 'PENDING'}">
       <p class="text-muted">Confira se o código da TV é <strong th:text="${#strings.toUpperCase(#strings.substring(activationCode, 0, 6))}"></strong>.</p>
       <input type="hidden" name="token" th:value="${activationToken}"/>
+      <div class="form-group" th:unless="${#lists.isEmpty(replaceable)}">
+        <label for="replaces">Esta TV é</label>
+        <select id="replaces" name="replaces">
+          <option value="">Uma TV nova</option>
+          <option th:each="s : ${replaceable}" th:value="${s.id}" th:selected="${answer != null and s.id == answer.replaces}"
+                  th:text="${'No lugar de ' + s.name + (#lists.size(organizations) > 1 ? ', em ' + s.organization.name : '')}"></option>
+        </select>
+        <span class="text-muted" id="replaces-note" hidden>O cadastro e os anúncios passam para este aparelho. O antigo sai do ar.</span>
+      </div>
+      <fieldset id="new-screen">
       <div class="form-group" th:if="${#lists.size(organizations) > 1}">
         <label for="organizationId">Estabelecimento</label>
         <select id="organizationId" name="organizationId" required>
           <option value="">Selecione...</option>
-          <option th:each="org : ${organizations}" th:value="${org.id}" th:text="${org.name}"></option>
+          <option th:each="org : ${organizations}" th:value="${org.id}" th:selected="${answer != null and org.id == answer.organizationId}" th:text="${org.name}"></option>
         </select>
       </div>
       <p th:if="${#lists.size(organizations) == 1}">Ela vai ficar em <strong th:text="${organizations[0].name}"></strong>.</p>
       <div class="form-group">
         <label for="screenName">Nome da TV</label>
-        <input id="screenName" name="screenName" maxlength="60" placeholder="TV do balcão"/>
+        <input id="screenName" name="screenName" maxlength="60" placeholder="TV do balcão" th:value="${answer?.name}"/>
       </div>
+      <div class="form-group">
+        <label for="place">Onde ela fica (opcional)</label>
+        <input id="place" name="place" maxlength="60" placeholder="Atrás do balcão" th:value="${answer?.place}"/>
+      </div>
+      <div class="form-group">
+        <label for="city">Cidade (opcional)</label>
+        <input id="city" name="city" list="cities" autocomplete="off" maxlength="80" placeholder="Campinas, SP"
+               th:data-search="@{/admin/cities}" th:value="${answer != null ? answer.city : usualCity}"/>
+        <datalist id="cities"></datalist>
+        <span class="text-muted field-tip">Digite e escolha na lista. Ela dá a hora e o tempo certos.</span>
+      </div>
+      </fieldset>
       <button class="btn btn-primary w-full">Ativar esta TV</button>
     </form>
     <a th:unless="${status == 'PENDING'}" th:href="@{/admin}" class="btn btn-secondary w-full">Ir para o painel</a>
   </div>
 </div>
+<script th:src="@{/js/city-search.js}"></script>
+<script>
+  // no lugar de outra TV, o cadastro já existe
+  (function () {
+    var choice = document.getElementById('replaces');
+    if (!choice) return;
+    function apply() {
+      var fresh = !choice.value;
+      document.getElementById('new-screen').disabled = document.getElementById('new-screen').hidden = !fresh;
+      document.getElementById('replaces-note').hidden = fresh;
+    }
+    choice.addEventListener('change', apply);
+    apply();
+  })();
+</script>
 </body>
 </html>

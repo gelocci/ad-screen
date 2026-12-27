@@ -126,7 +126,7 @@ class PainelTest {
         naTv(tvs.get(3), "/tv/time").andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.matchesPattern("\\d{13}")));
         mvc.perform(get("/admin/walls/{id}", wall.getId()).with(dono)).andExpect(content().string(containsString("Como fica na parede")));
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(containsString("no painel Entrada")));
-        mvc.perform(get("/admin/screens/{id}", tvs.get(2).getId()).with(dono))
+        mvc.perform(get("/admin/screens/{id}/ads", tvs.get(2).getId()).with(dono))
                 .andExpect(content().string(containsString("programação do painel")));
 
         // anúncio novo entra pelo painel, e não por uma TV dele
