@@ -100,6 +100,7 @@
 
   function start() {
     clearInterval(assembling);
+    document.body.className = wall ? '' : 'tv-fill'; // no painel, cada TV mostra um pedaço de medida exata
     if (!wall) return next();
     clearTimeout(timer);
     turn++;
