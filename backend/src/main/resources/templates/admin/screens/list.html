@@ -38,6 +38,10 @@
     <div class="table-wrapper">
       <div class="table-toolbar">
         <h2>Lista de TVs</h2>
+        <form method="post" th:if="${superAdmin}" th:action="@{/admin/screens/delete-abandoned}"
+              onsubmit="return confirm('Excluir as TVs que abriram o QR code e nunca foram ativadas? As que estão com o QR code na tela agora ficam. Não tem volta.')">
+          <button class="btn btn-sm btn-secondary">Limpar TVs antigas não ativadas</button>
+        </form>
       </div>
       <table>
         <thead>
@@ -46,6 +50,7 @@
             <th th:if="${superAdmin}">Organização</th>
             <th>Status</th>
             <th>Criado em</th>
+            <th th:if="${superAdmin}"></th>
           </tr>
         </thead>
         <tbody>
@@ -61,13 +66,20 @@
             <td>
               <span class="badge"
                     th:classappend="'badge-' + ${screen.status.name().toLowerCase()}"
-                    th:text="${screen.status}">
+                    th:text="${screen.status.name() == 'PENDING' ? 'Esperando ativação' : screen.status.name() == 'ACTIVE' ? 'Ativa' : screen.status}">
               </span>
             </td>
             <td th:text="${#temporals.format(screen.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+            <td th:if="${superAdmin}">
+              <form method="post" th:action="@{/admin/screens/{id}/delete(id=${screen.id})}"
+                    th:data-confirm="${'Excluir ' + screen.name + '? A programação dela vai junto. Não tem volta.'}"
+                    onsubmit="return confirm(this.dataset.confirm)">
+                <button class="btn btn-sm btn-danger" th:aria-label="${'Excluir ' + screen.name}">Excluir</button>
+              </form>
+            </td>
           </tr>
           <tr th:if="${#lists.isEmpty(screens)}">
-            <td colspan="4" class="text-center text-muted">Nenhuma TV registrada.</td>
+            <td colspan="5" class="text-center text-muted">Nenhuma TV registrada.</td>
           </tr>
         </tbody>
       </table>

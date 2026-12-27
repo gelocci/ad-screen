@@ -10,5 +10,7 @@ public interface AdRepository extends JpaRepository<Ad, UUID> {
 
     List<Ad> findByOrganization_IdOrderByCreatedAtDesc(UUID organizationId);
 
+    long countByOrganization_Id(UUID organizationId);
+
     List<Ad> findAllByOrderByCreatedAtDesc();
 }

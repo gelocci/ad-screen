@@ -457,6 +457,8 @@ tbody td {
 
 a.ad-card:hover { border-color: #0a4fe0; }
 .decision { display: flex; gap: 8px; margin-top: auto; }
+.btn-danger { background: #b91c1c; color: #ffffff; }
+.btn-danger:hover { background: #991b1b; }
 .btn-approve { background: #0b7a3c; color: #ffffff; }
 
 .ad-editor {

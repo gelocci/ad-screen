@@ -104,6 +104,7 @@ public class AdminOrganizationController {
                 .map(link -> link.getUser())
                 .toList());
         model.addAttribute("screens", screenService.findByOrganizationId(id));
+        model.addAttribute("belongings", establishmentService.belongingsOf(id));
         return "admin/organizations/detail";
     }
 
@@ -118,6 +119,19 @@ public class AdminOrganizationController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/platform/organizations/" + id;
+    }
+
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable UUID id, @RequestParam String typedName, RedirectAttributes flash) {
+        String name = find(id).getName();
+        try {
+            establishmentService.delete(id, typedName);
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/platform/organizations/" + id;
+        }
+        flash.addFlashAttribute("success", name + " foi excluído.");
+        return "redirect:/platform/organizations";
     }
 
     @PostMapping("/{id}/owners/{userId}/invite")
