@@ -4,6 +4,9 @@ import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.EstablishmentService;
 import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.points.entity.OrganizationPricing;
+import br.com.locci.adscreen.points.service.Money;
+import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.user.entity.OrganizationUserRole;
@@ -31,6 +34,7 @@ public class AdminOrganizationController {
     private final OrganizationUserService organizationUserService;
     private final InviteService inviteService;
     private final ScreenService screenService;
+    private final PointService pointService;
     private final CentralLogin centralLogin;
 
     public AdminOrganizationController(
@@ -39,6 +43,7 @@ public class AdminOrganizationController {
             OrganizationUserService organizationUserService,
             InviteService inviteService,
             ScreenService screenService,
+            PointService pointService,
             CentralLogin centralLogin
     ) {
         this.organizationService = organizationService;
@@ -46,6 +51,7 @@ public class AdminOrganizationController {
         this.organizationUserService = organizationUserService;
         this.inviteService = inviteService;
         this.screenService = screenService;
+        this.pointService = pointService;
         this.centralLogin = centralLogin;
     }
 
@@ -62,6 +68,10 @@ public class AdminOrganizationController {
                 .collect(Collectors.groupingBy(Organization::getId, Collectors.counting()));
         model.addAttribute("organizations", organizationService.findAll());
         model.addAttribute("used", used);
+        var standard = pointService.pricing();
+        model.addAttribute("standardPrice", Money.format(standard.getMonthlyCents()));
+        model.addAttribute("ownPrices", pointService.allOwnPricing().stream().collect(Collectors.toMap(
+                OrganizationPricing::getOrganizationId, own -> Money.format(standard.with(own).getMonthlyCents()))));
         return "admin/organizations/list";
     }
 
@@ -98,7 +108,15 @@ public class AdminOrganizationController {
 
     @GetMapping("/{id}")
     public String detail(@PathVariable UUID id, Model model) {
-        model.addAttribute("organization", find(id));
+        Organization organization = find(id);
+        model.addAttribute("organization", organization);
+        var standard = pointService.pricing();
+        var own = pointService.ownPricing(id).orElseGet(() -> new OrganizationPricing(id));
+        model.addAttribute("standard", standard);
+        model.addAttribute("standardPrice", Money.format(standard.getMonthlyCents()));
+        model.addAttribute("own", own);
+        model.addAttribute("ownPrice", Money.toInput(own.getMonthlyCents()));
+        model.addAttribute("monthly", Money.format(standard.with(own).monthlyFor(organization.getScreenLimit())));
         model.addAttribute("owners", organizationUserService.findByOrganizationIdFetchUser(id).stream()
                 .filter(link -> link.getRole() == OrganizationUserRole.OWNER)
                 .map(link -> link.getUser())
@@ -115,6 +133,20 @@ public class AdminOrganizationController {
         try {
             establishmentService.update(id, name, screenLimit);
             flash.addFlashAttribute("success", "Estabelecimento atualizado.");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/platform/organizations/" + id;
+    }
+
+    @PostMapping("/{id}/pricing")
+    public String pricing(@PathVariable UUID id, @RequestParam String price,
+                          @RequestParam(required = false) Integer discountEvery,
+                          @RequestParam(required = false) Integer discountPercent, RedirectAttributes flash) {
+        find(id);
+        try {
+            pointService.changeOwnPricing(id, Money.parse(price), discountEvery, discountPercent);
+            flash.addFlashAttribute("success", "Preço salvo. O dono já vê o novo valor.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }

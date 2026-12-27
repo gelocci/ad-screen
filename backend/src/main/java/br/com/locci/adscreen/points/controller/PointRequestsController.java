@@ -39,8 +39,7 @@ public class PointRequestsController {
         model.addAttribute("superAdmin", true);
         model.addAttribute("requests", rows);
         model.addAttribute("pricing", pricing);
-        model.addAttribute("price", pricing.getMonthlyCents() == null
-                ? "" : Money.format(pricing.getMonthlyCents()).replace("R$", "").strip());
+        model.addAttribute("price", Money.toInput(pricing.getMonthlyCents()));
         return "admin/points/requests";
     }
 
@@ -49,7 +48,7 @@ public class PointRequestsController {
                           @RequestParam int discountPercent, RedirectAttributes flash) {
         try {
             pointService.changePricing(Money.parse(price), discountEvery, discountPercent);
-            flash.addFlashAttribute("success", "Preço salvo. Já aparece no site.");
+            flash.addFlashAttribute("success", "Preço padrão salvo. Já aparece no site.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }

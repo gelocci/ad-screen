@@ -21,6 +21,11 @@ public final class Money {
                 .replace('\u00a0', ' ');
     }
 
+    /** Como o preço volta para o campo do formulário: "49,90", ou vazio. */
+    public static String toInput(Integer cents) {
+        return cents == null ? "" : format(cents).replace("R$", "").strip();
+    }
+
     /** Aceita "49,90", "49.90", "49" e "1.250,00". Em branco vira null. */
     public static Integer parse(String text) {
         if (text == null || text.isBlank()) {

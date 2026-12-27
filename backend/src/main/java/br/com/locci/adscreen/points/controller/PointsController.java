@@ -31,7 +31,7 @@ public class PointsController {
     @GetMapping
     public String page(Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
         Organization org = context.fillContext(auth, request, response, model);
-        var pricing = pointService.pricing();
+        var pricing = pointService.pricingFor(org.getId());
         model.addAttribute("pricing", pricing);
         model.addAttribute("pointPrice", Money.format(pricing.getMonthlyCents()));
         model.addAttribute("monthly", Money.format(pricing.monthlyFor(org.getScreenLimit())));
