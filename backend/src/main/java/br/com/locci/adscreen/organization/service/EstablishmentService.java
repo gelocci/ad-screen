@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.organization.service;
 
+import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.ad.repository.AdRepository;
 import br.com.locci.adscreen.organization.entity.Organization;
@@ -76,6 +77,7 @@ public class EstablishmentService {
         Organization organization = organizationService.createNamed(name);
         organization.changeScreenLimit(screenLimit);
         organizationRepository.save(organization);
+        termRepository.grant(organization.getId(), screenLimit, PointService.STANDARD_MONTHS);
 
         AppUser owner = appUserRepository.findByEmail(email).orElseGet(() ->
                 appUserRepository.save(AppUser.create(ownerName.strip(), email, AppUser.LOCKED_PASSWORD)));
@@ -116,6 +118,7 @@ public class EstablishmentService {
                     + ". Desative as que sobram antes de diminuir a quantidade.");
         }
         organization.rename(name);
+        termRepository.grant(id, Math.max(0, screenLimit - organization.getScreenLimit()), PointService.STANDARD_MONTHS);
         organization.changeScreenLimit(screenLimit);
         // o tempo pago que ficou sem TV sai junto, a começar pelo que vence antes
         var free = termRepository.findFree(id);

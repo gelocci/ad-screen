@@ -271,7 +271,7 @@ class AtivarEPagarTest {
                 containsString("a combinar"), not(containsString("Como você quer pagar?")))));
         ativa(dono, 2, "", c).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
         assertEquals(3, pontos());
-        assertEquals(2, vezes("/admin/screens", "Vence em")); // a vaga da A e a B; a C não tem prazo
+        assertEquals(3, vezes("/admin/screens", "Vence em " + dia(1))); // sem preço, também vale por um mês
     }
 
     /** Os cinco estados: por pagar, paga sem aparelho, no ar, paga e excluída, e a vaga nova quando já há pagas. */

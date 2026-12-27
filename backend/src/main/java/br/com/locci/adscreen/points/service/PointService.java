@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 /** Pontos: o estabelecimento contrata sozinho. As mudanças seguram a linha da organização. */
 @Service
@@ -32,6 +31,9 @@ import java.util.stream.Stream;
 public class PointService {
 
     private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
+
+    /** Quanto vale uma TV quando ninguém escolhe o tempo. */
+    public static final int STANDARD_MONTHS = 1;
 
     private final PointPricingRepository pricingRepository;
     private final OrganizationPricingRepository ownPricingRepository;
@@ -102,7 +104,7 @@ public class PointService {
     }
 
     /**
-     * Contrata mais TVs, pagas à vista por um tempo, que valem na hora. Sem preço definido, não há tempo nem vencimento.
+     * Contrata mais TVs, pagas à vista por um tempo, que valem na hora. Sem preço definido, elas valem por um mês.
      * Recebe quantas a pessoa via na página: assim um clique repetido não contrata em dobro.
      */
     public PointRequest contract(UUID organizationId, int seenPoints, int quantity, Integer months) {
@@ -119,18 +121,15 @@ public class PointService {
         PointPricing pricing = pricingFor(organizationId);
         boolean priced = pricing.getMonthlyCents() != null;
         int total = quantity + renewed.size();
-        PointRequest request = PointRequest.create(organization, total,
-                priced ? price(pricing, total, months) : null, priced ? months : null);
+        Long cost = priced ? price(pricing, total, months) : null;
+        int time = priced ? months : STANDARD_MONTHS;
+        PointRequest request = PointRequest.create(organization, total, cost, time);
         request.renewing(renewed.size());
         if (quantity > 0) {
             organization.changeScreenLimit(current + quantity);
         }
-        if (priced) {
-            termRepository.saveAll(Stream.generate(() -> new ScreenTerm(organizationId, months)).limit(quantity).toList());
-            renewed.forEach(term -> term.renew(months));
-        } else {
-            termRepository.deleteAll(renewed);
-        }
+        termRepository.grant(organizationId, quantity, time);
+        renewed.forEach(term -> term.renew(time));
         return requestRepository.save(request);
     }
 

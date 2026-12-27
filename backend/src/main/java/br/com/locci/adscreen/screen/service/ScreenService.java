@@ -131,7 +131,7 @@ public class ScreenService {
         return saved;
     }
 
-    /** Ativa TVs cadastradas que acabaram de ser pagas, até paidUntil. Nulo quando não há prazo. */
+    /** Ativa TVs cadastradas que acabaram de ser pagas, até paidUntil. */
     public void activate(UUID organizationId, Collection<UUID> screenIds, LocalDate paidUntil) {
         lock(organizationId);
         if (screenIds.size() > freePoints(organizationId)) {

@@ -45,7 +45,7 @@ public class PointRequest extends BaseAuditableEntity {
     @Column(name = "paid_with", length = 40)
     private String paidWith;
 
-    /** Nulo quando o preço era "a combinar" e nas contratações de antes dos períodos. */
+    /** Nulo nas contratações de antes dos períodos. */
     @Column(name = "months")
     private Integer months;
 

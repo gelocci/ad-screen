@@ -60,6 +60,7 @@ class VencimentoTest {
     @Autowired RenewalService renewalService;
     @Autowired RenewalJob job;
     @Autowired ScreenTermRepository terms;
+    @Autowired br.com.locci.adscreen.organization.service.EstablishmentService establishmentService;
     @Autowired JdbcTemplate jdbc;
     @MockitoBean JavaMailSender correio;
 
@@ -207,6 +208,31 @@ class VencimentoTest {
         assertEquals(3, pagamentos());
         assertTrue(screenService.isExpired(a.getId()));
         assertFalse(terms.findByScreenId(a.getId()).orElseThrow().isAutomatic());
+    }
+
+    @Test
+    void aHabilitadaNaPlataformaTambemValePorUmMes() throws Exception {
+        establishmentService.update(loja.getId(), loja.getName(), 2);
+        establishmentService.update(loja.getId(), loja.getName(), 2);
+        assertEquals(2, terms.findFree(loja.getId()).size());
+        abre("/admin/screens").andExpect(content().string(containsString("Vence em " + dia(hoje().plusMonths(1)))));
+        var nova = establishmentService.register("Loja " + UUID.randomUUID(), 3, "Ana", UUID.randomUUID() + "@teste.example").organization();
+        assertEquals(3, terms.findFree(nova.getId()).size());
+    }
+
+    /** O que a V33 fez uma vez: refaz o começo dela e roda o arquivo. */
+    @Test
+    void asContratadasAntesDasTarifasGanhamUmMes() throws Exception {
+        Screen semData = noAr("Antiga", "PIX", false), comData = noAr("Nova", "PIX", false), porPagar = cadastra("Por pagar");
+        venceEm(comData, hoje().plusDays(3));
+        jdbc.update("delete from screen_term where screen_id = ?", semData.getId());
+        jdbc.update("update organization set screen_limit = 4 where id = ?", loja.getId()); // e duas vagas sem TV
+        jdbc.execute(new String(getClass().getResourceAsStream("/db/migration/V33__every_paid_screen_expires.sql").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals(hoje().plusMonths(1), vence(semData));
+        assertEquals(hoje().plusDays(3), vence(comData));
+        assertNull(vence(porPagar));
+        assertEquals(2, terms.findFree(loja.getId()).size());
+        assertEquals(4, terms.countByOrganizationId(loja.getId()));
     }
 
     @Test
