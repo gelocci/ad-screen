@@ -49,6 +49,10 @@ public class PointRequest extends BaseAuditableEntity {
     @Column(name = "months")
     private Integer months;
 
+    /** Quantas dessas TVs já eram da organização. */
+    @Column(name = "renewed", nullable = false)
+    private int renewed;
+
     protected PointRequest() {
     }
 
@@ -71,6 +75,10 @@ public class PointRequest extends BaseAuditableEntity {
         this.requestedBy = userId;
     }
 
+    public void renewing(int renewed) {
+        this.renewed = renewed;
+    }
+
     public void paid(String paidWith) {
         this.paidWith = paidWith;
     }
@@ -78,6 +86,7 @@ public class PointRequest extends BaseAuditableEntity {
     public UUID getId() { return id; }
     public Organization getOrganization() { return organization; }
     public int getQuantity() { return quantity; }
+    public int getRenewed() { return renewed; }
     public Long getQuotedCents() { return quotedCents; }
     public String getPaidWith() { return paidWith; }
     public Integer getMonths() { return months; }

@@ -66,8 +66,9 @@
       : { clock: clock() };
   }
 
-  // Fora do horário da loja. A conta é da TV, para valer também sem internet.
+  // Fora do horário da loja, ou com o tempo pago vencido. A conta é da TV, para valer também sem internet.
   function closed() {
+    if (info && info.ends && clock() >= info.ends) return true;
     var hours = info && info.hours;
     if (!hours) return false;
     var minute = Math.floor(clock() / 60000) % 1440;

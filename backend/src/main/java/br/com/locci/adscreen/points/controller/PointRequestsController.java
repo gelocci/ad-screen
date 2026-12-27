@@ -19,12 +19,20 @@ import java.util.UUID;
 @RequestMapping("/platform/points")
 public class PointRequestsController {
 
-    public record Row(UUID organizationId, String organization, int current, int quantity, LocalDateTime when, String paidWith) {
+    public record Row(UUID organizationId, String organization, int current, String what, LocalDateTime when, String paidWith) {
         static Row of(PointRequest r) {
             return new Row(r.getOrganization().getId(), r.getOrganization().getName(),
-                    r.getOrganization().getScreenLimit(), r.getQuantity(),
+                    r.getOrganization().getScreenLimit(), describe(r),
                     LocalDateTime.ofInstant(r.getCreatedAt(), ZoneId.of("America/Sao_Paulo")), r.getPaidWith());
         }
+    }
+
+    /** "Mais 2 pontos, 1 renovado". */
+    private static String describe(PointRequest r) {
+        int added = r.getQuantity() - r.getRenewed();
+        String more = "Mais " + added + (added == 1 ? " ponto" : " pontos");
+        String renewed = r.getRenewed() + (r.getRenewed() == 1 ? " ponto renovado" : " pontos renovados");
+        return r.getRenewed() == 0 ? more : added == 0 ? renewed : more + " e " + renewed;
     }
 
     private final PointService pointService;

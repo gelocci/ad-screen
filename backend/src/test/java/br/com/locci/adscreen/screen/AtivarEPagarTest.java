@@ -113,7 +113,7 @@ class AtivarEPagarTest {
 
     private ResultActions ativa(RequestPostProcessor quem, int pontos, String meses, String pagamento, Screen... tvs) throws Exception {
         var pedido = post("/admin/screens/activate").with(quem).param("organizationId", loja.getId().toString())
-                .param("points", "" + pontos).param("payment", pagamento).param("sample", "VISA").param("months", meses);
+                .param("points", "" + pontos).param("seen", checkoutService.version(loja.getId())).param("payment", pagamento).param("sample", "VISA").param("months", meses);
         for (Screen tv : tvs) pedido.param("screens", tv.getId().toString());
         return mvc.perform(pedido);
     }
@@ -246,7 +246,7 @@ class AtivarEPagarTest {
     void cliqueDuploPagaUmaVez() throws Exception {
         Screen a = cadastra("A");
         var cliques = IntStream.range(0, 5).mapToObj(i -> (Callable<Integer>) () ->
-                ativa(dono, 0, "PIX", a).andReturn().getFlashMap().containsKey("activated") ? 1 : 0).toList();
+                ativa(dono, 0, "PIX", a).andReturn().getResponse().getRedirectedUrl().contains("/connect") ? 1 : 0).toList();
         int ok = 0;
         try (var pool = Executors.newFixedThreadPool(5)) {
             for (var f : pool.invokeAll(cliques)) ok += f.get();

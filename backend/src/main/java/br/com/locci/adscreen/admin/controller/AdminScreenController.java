@@ -122,8 +122,9 @@ public class AdminScreenController {
         if (!superAdmin) {
             context.requireAny(auth, organizationId, Permission.SCREENS);
         }
+        boolean expired = screenService.isExpired(screenId);
         screenService.release(screenId);
-        flash.addFlashAttribute("success", "TV desativada. Ela voltou a mostrar o QR code e a vaga está livre.");
+        flash.addFlashAttribute("success", "TV desativada. Ela voltou a mostrar o QR code" + (expired ? "." : " e a vaga está livre."));
         return superAdmin ? "redirect:/platform/organizations/" + organizationId : "redirect:/admin/screens";
     }
 
@@ -136,9 +137,10 @@ public class AdminScreenController {
         }
         try {
             Screen screen = screenService.findById(screenId);
+            boolean unpaid = screen.isDraft() || screenService.isExpired(screenId);
             screenService.delete(screenId);
             flash.addFlashAttribute("success", screen.getName() + " foi excluída."
-                    + (superAdmin || screen.isDraft() ? "" : " A vaga dela já está paga: dá para ativar outra no lugar."));
+                    + (superAdmin || unpaid ? "" : " A vaga dela já está paga: dá para ativar outra no lugar."));
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", "Esta TV já não existe.");
         }

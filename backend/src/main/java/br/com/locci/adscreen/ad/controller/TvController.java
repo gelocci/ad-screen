@@ -13,6 +13,7 @@ import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.screen.entity.ScreenTerm;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.entity.Wall;
 import br.com.locci.adscreen.screen.entity.WallShape;
@@ -85,9 +86,10 @@ public class TvController {
      * version muda a cada versão do sistema, e a TV recarrega a página.
      * news é a versão das notícias: quando muda, a TV busca /tv/news. Nulo quando ainda não há nenhuma.
      * clock é a hora do local em milissegundos, para a TV ler como UTC: o relógio dela pode estar errado.
+     * ends é quando o tempo pago acaba, na mesma conta do clock. Daí em diante a tela fica preta. Nulo quando não há prazo.
      */
     public record Info(String version, long clock, String city, Integer temperature, String icon, List<Forecast> forecast,
-                       Column column, Footer footer, String news, Hours hours) {
+                       Column column, Footer footer, String news, Hours hours, Long ends) {
     }
 
     /** Em minutos do dia, na hora do local. Fora deles a tela fica preta. */
@@ -168,7 +170,7 @@ public class TvController {
     @GetMapping("/identity")
     @ResponseBody
     public ResponseEntity<Identity> identity(@CookieValue(name = "screenId", required = false) String screenId) {
-        return pairedScreen(screenId).filter(s -> s.getIdentifyUntil() != null).map(s -> new Identity(s.getNumber(),
+        return pairedScreen(screenId).filter(s -> s.getIdentifyUntil() != null && !screenService.isExpired(s.getId())).map(s -> new Identity(s.getNumber(),
                         s.getName(), s.getPlace(), s.getCity(), Duration.between(Instant.now(), s.getIdentifyUntil()).toMillis()))
                 .filter(i -> i.left() > 0)
                 .map(i -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(i))
@@ -205,7 +207,13 @@ public class TvController {
                 weather == null ? null : weather.temperature(), weather == null ? null : weather.icon(),
                 weather == null ? List.of() : forecast(weather, now.toLocalDate()),
                 alone ? column(screen) : null, alone ? footer(screen) : null,
-                newsService.latest().map(Edition::version).orElse(null), Hours.of(screen));
+                newsService.latest().map(Edition::version).orElse(null), Hours.of(screen),
+                ends(own, now.getZone()));
+    }
+
+    private Long ends(Screen own, ZoneId zone) {
+        LocalDate until = screenService.paidUntil(own.getId());
+        return until == null ? null : clock(until.plusDays(1).atStartOfDay(ScreenTerm.BRASILIA).withZoneSameInstant(zone));
     }
 
     private static List<Forecast> forecast(Weather weather, LocalDate today) {

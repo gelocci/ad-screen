@@ -10,7 +10,7 @@
          th:attr="d=${state == 'OFF' ? 'M3 5h18v12H3zM8 21h8M4 3l16 18' : 'M3 5h18v12H3zM8 21h8'}"/></svg>
     <span th:text="${p.problem ?: state == 'CLOSED' ? p.next : 'Entre um anúncio e outro'}"></span>
   </div>
-  <div class="tv-big" th:if="${state != 'OFF' and state != 'WAITING' and state != 'DRAFT'}" th:classappend="${'tv-color-' + (e.screen.number - 1) % 6}">
+  <div class="tv-big" th:if="${state != 'OFF' and state != 'WAITING' and state != 'DRAFT' and state != 'EXPIRED'}" th:classappend="${'tv-color-' + (e.screen.number - 1) % 6}">
     <strong th:text="${e.screen.number}"></strong><span th:text="${e.screen.name}"></span>
   </div>
 </div>

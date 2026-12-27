@@ -27,11 +27,17 @@
             <li th:each="card : ${list.cards}" th:with="s=${card.entry?.screen}">
               <span th:replace="~{admin/fragments/screen :: number(${card.number})}"></span>
               <span><strong th:text="${s == null ? 'TV ' + card.number : s.name}"></strong><th:block th:text="${s?.place}"></th:block>
-                <strong class="tv-due" th:if="${card.due != null}" th:text="${card.due}"></strong></span>
+                <strong class="tv-due" th:if="${card.due != null}" th:text="${card.due}"></strong>
+                <form method="post" th:if="${administrator and s != null and card.term != null and !card.expired and !#lists.isEmpty(cards)}" th:action="@{/admin/account/renewal}">
+                  <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+                  <input type="hidden" name="screenId" th:value="${s.id}"/>
+                  <label class="pay-auto"><input type="checkbox" name="automatic" value="true" th:checked="${card.term.automatic}" onchange="this.form.submit()"/> Renovar automaticamente</label>
+                </form></span>
               <th:block th:if="${card.inactive}">
                 <span class="badge badge-inactive">Inativa</span>
-                <a class="btn btn-secondary" th:if="${venueManager or !card.paid}" th:href="@{${card.link}}" th:aria-label="${'Ativar a ' + card.name}">Ativar</a>
+                <a class="btn btn-secondary" th:if="${venueManager or !card.paid}" th:href="@{${card.link}}" th:aria-label="${card.action + ' a ' + card.name}" th:text="${card.action}"></a>
               </th:block>
+              <a class="btn btn-secondary" th:if="${card.renewable and !card.inactive}" th:href="@{/admin/screens/activate(screens=${s.id})}" th:aria-label="${'Renovar a ' + card.name}">Renovar</a>
             </li>
           </ul>
           <a class="btn btn-secondary" th:href="@{/admin/screens}">Ver as TVs</a>

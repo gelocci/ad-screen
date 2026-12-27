@@ -93,6 +93,16 @@ public class AccountController {
                 () -> checkoutService.changePayment(organizationId, payment, sample));
     }
 
+    @PostMapping("/renewal")
+    public String renewal(@RequestParam UUID organizationId, @RequestParam UUID screenId,
+                          @RequestParam(defaultValue = "false") boolean automatic, Authentication auth, RedirectAttributes flash) {
+        if (!context.isAdministrator(auth, organizationId)) {
+            throw new AccessDeniedException("Só um administrador muda a renovação automática.");
+        }
+        return attempt(flash, automatic ? "Renovação automática ligada." : "Renovação automática desligada.",
+                () -> checkoutService.renewAutomatically(organizationId, screenId, automatic));
+    }
+
     @PostMapping("/name")
     public String rename(@RequestParam String name, Authentication auth, RedirectAttributes flash) {
         return attempt(flash, "Nome salvo.", () -> ownAccount.rename(auth.getName(), name));

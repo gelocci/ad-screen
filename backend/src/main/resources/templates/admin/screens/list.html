@@ -35,8 +35,8 @@
 
     <div class="dash-row tv-drafts" th:if="${list.unpaid > 0 and (venueManager or canContract)}" th:with="n=${list.unpaid}">
       <div><strong th:text="${n == 1 ? '1 TV cadastrada está inativa.' : n + ' TVs cadastradas estão inativas.'}"></strong>
-        <th:block th:text="${n == 1 ? 'Ative para ela passar os seus anúncios.' : 'Dá para ativar todas de uma vez, com um pagamento só.'}"></th:block></div>
-      <a class="btn btn-primary" th:href="@{/admin/screens/activate}" th:text="${n == 1 ? 'Ativar' : 'Ativar as ' + n}"></a>
+        <th:block th:text="${list.expired > 0 ? '' : n == 1 ? 'Ative para ela passar os seus anúncios.' : 'Dá para ativar todas de uma vez, com um pagamento só.'}"></th:block></div>
+      <a class="btn btn-primary" th:href="@{/admin/screens/activate}" th:text="${(list.expired > 0 ? 'Pagar' : 'Ativar') + (n == 1 ? '' : ' as ' + n)}"></a>
     </div>
 
     <div class="chips" id="tv-filter" th:with="total=${#lists.size(list.cards)}" th:if="${#lists.size(list.cards) > 1}">
@@ -75,7 +75,11 @@
             <span class="badge" th:classappend="${p.state.cssClass}" th:text="${p.state.label}"></span>
           </div>
           <span th:replace="~{admin/fragments/screen :: place(${s})}"></span>
-          <strong class="tv-due" th:if="${card.due != null}" th:text="${card.due}"></strong>
+          <div class="tv-due-row" th:if="${card.due != null}">
+            <strong class="tv-due" th:text="${card.due}"></strong>
+            <a th:if="${(card.renewable or card.expired) and (canContract or (card.expired and venueManager))}" class="btn" th:classappend="${card.expired ? 'btn-primary' : 'btn-secondary'}" th:href="@{/admin/screens/activate(screens=${s.id})}"
+               th:with="what=${card.expired ? 'Pagar' : 'Renovar'}" th:aria-label="${what + ' a ' + s.name}" th:text="${what}"></a>
+          </div>
           <span class="text-muted" th:if="${s.wall != null}" th:text="${'Está no painel ' + s.wall.name}"></span>
           <span class="text-muted" th:if="${s.opensAt != null}"
                 th:text="${'Passa anúncios das ' + #temporals.format(s.opensAt, 'HH:mm') + ' às ' + #temporals.format(s.closesAt, 'HH:mm')}"></span>
@@ -84,7 +88,7 @@
             <ol th:replace="~{admin/fragments/screen :: help(${s.name})}"></ol>
           </details>
           <div class="tv-actions">
-            <a class="btn btn-primary" th:if="${card.inactive and (venueManager or (!card.paid and canContract))}" th:href="@{${card.link}}" th:aria-label="${'Ativar a ' + s.name}">Ativar</a>
+            <a class="btn btn-primary" th:if="${card.inactive and !card.expired and (venueManager or (!card.paid and canContract))}" th:href="@{${card.link}}" th:aria-label="${'Ativar a ' + s.name}">Ativar</a>
             <a class="btn btn-secondary" th:unless="${state == 'DRAFT' or (state == 'WAITING' and venueManager)}" th:href="@{/admin/screens/{id}/ads(id=${s.id})}"
                th:text="${state == 'EMPTY' and canEdit ? 'Colocar anúncio' : 'Ver anúncios'}"></a>
             <th:block th:if="${venueManager}">

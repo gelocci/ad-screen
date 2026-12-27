@@ -91,6 +91,9 @@ app:
     platform-admins: ${PLATFORM_ADMINS:}
   mail:
     from: ${MAIL_FROM:}
+  renewals:
+    # de hora em hora: cobra as renovações automáticas do dia e avisa quem vai vencer. "-" desliga
+    cron: "0 5 * * * *"
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
   admin:
