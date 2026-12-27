@@ -29,6 +29,7 @@
         <span class="playlist-name">
           <strong th:text="${p.ad.title}"></strong>
           <span class="text-muted" th:if="${p.thirdParty}" th:text="'Anúncio de ' + ${p.ad.organization.name}"></span>
+          <span class="text-muted" th:if="${@adPreviews.ended(p.ad)}">Oferta encerrada, fora do ar</span>
           <span class="text-muted" th:unless="${canEdit}" th:text="${p.durationSeconds} + ' segundos'"></span>
         </span>
         <form method="post" th:action="${url}" th:if="${canEdit}" class="playlist-actions">
@@ -59,22 +60,58 @@
         </select>
       </div>
       <div class="form-group">
+        <label for="city">Cidade da loja</label>
+        <input id="city" name="city" list="cities" autocomplete="off" maxlength="80" placeholder="Campinas, SP"
+               th:data-search="@{/admin/cities}" th:value="${screen.city}"/>
+        <datalist id="cities"></datalist>
+        <span class="text-muted">Digite e escolha na lista. Sem a cidade, a TV mostra hora e dia, mas não o tempo.</span>
+      </div>
+      <div class="form-group">
+        <label for="layout">Como a tela se divide</label>
+        <select id="layout" name="layout">
+          <option th:each="l : ${layouts}" th:value="${l}" th:text="${l.label}"
+                  th:selected="${l == screen.layout}"></option>
+        </select>
+      </div>
+      <div data-for="layout" data-when="COLUMN">
+        <div class="form-group">
+          <label for="columnLink">QR code da coluna (opcional)</label>
+          <input id="columnLink" name="columnLink" inputmode="url" maxlength="300" placeholder="www.sualoja.com.br"
+                 th:data-qr="@{/admin/qr}" th:value="${screen.columnLink}"/>
+        </div>
+        <div class="form-group">
+          <label for="columnText">Texto da coluna (opcional)</label>
+          <input id="columnText" name="columnText" maxlength="40" placeholder="Veja o cardápio no celular"
+                 th:value="${screen.columnText}"/>
+        </div>
+      </div>
+      <div class="form-group">
         <label for="footer">Rodapé, fixo embaixo dos anúncios</label>
         <select id="footer" name="footer">
           <option th:each="f : ${footers}" th:value="${f}" th:text="${f.label}"
                   th:selected="${f == screen.footer}"></option>
         </select>
       </div>
-      <div class="form-group" id="city-group">
-        <label for="city">Cidade da loja</label>
-        <input id="city" name="city" list="cities" autocomplete="off" maxlength="80" placeholder="Campinas, SP"
-               th:data-search="@{/admin/cities}" th:value="${screen.city}"/>
-        <datalist id="cities"></datalist>
-        <span class="text-muted">Digite e escolha na lista. Sem a cidade, aparecem só hora e dia.
-          A temperatura abaixo é um exemplo.</span>
+      <div class="form-group" data-for="footer" data-when="TICKER">
+        <label for="ticker">Frases, uma por linha</label>
+        <textarea id="ticker" name="ticker" rows="4" maxlength="400"
+                  placeholder="Pão quentinho às 7h e às 16h" th:text="${screen.ticker}"></textarea>
       </div>
+      <div data-for="footer" data-when="STORE">
+        <div class="form-group">
+          <label for="storeHours">Horário (opcional)</label>
+          <input id="storeHours" name="storeHours" maxlength="40" placeholder="Aberto até as 20h"
+                 th:value="${screen.storeHours}"/>
+        </div>
+        <div class="form-group">
+          <label for="storeContact">Contato (opcional)</label>
+          <input id="storeContact" name="storeContact" maxlength="30" placeholder="@sualoja"
+                 th:value="${screen.storeContact}"/>
+        </div>
+      </div>
+      <span class="text-muted">Abaixo, os anúncios e o tempo são exemplos.</span>
       <div class="transition-demo">
-        <div id="transition-demo" class="ad-preview"></div>
+        <div id="transition-demo" class="ad-preview" th:data-store="${screen.organization.name}"></div>
         <button type="button" id="transition-play" class="btn btn-sm btn-secondary">Ver de novo</button>
       </div>
       <label class="check">

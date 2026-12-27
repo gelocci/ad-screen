@@ -1,18 +1,27 @@
 package br.com.locci.adscreen.ad.service;
 
+import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdColor;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdItem;
 import br.com.locci.adscreen.points.service.Money;
 
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.TextStyle;
+import java.util.Locale;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
-/** O anúncio como o ad.js desenha, igual na TV e nas prévias do painel. Preços já vêm como texto. */
+/**
+ * O anúncio como o ad.js desenha, igual na TV e nas prévias do painel. Preços já vêm como texto.
+ * endsAt é a hora da loja em milissegundos, para ler como UTC, igual ao relógio de /tv/info.
+ */
 public record AdView(UUID id, AdFormat format, boolean fullScreen, String title, String subtitle, String badge,
-                     String background, String ink, String image, String price, List<Item> items) {
+                     String background, String ink, String image, String price, String oldPrice,
+                     Long endsAt, QrCode qr, String day, String month, List<Item> items) {
 
     public record Item(UUID id, String name, String price, String detail, String code,
                        String background, String ink, String image) {
@@ -25,6 +34,9 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, String title,
                 ad.getTitle(), ad.getSubtitle(), ad.getBadge(),
                 ad.getColor().getBackground(), ad.getColor().getInk(),
                 image(base, ad.getImageVersion()), price(ad.getPriceCents()),
+                price(ad.getOldPriceCents()),
+                ad.getEndsAt() == null ? null : ad.getEndsAt().toInstant(ZoneOffset.UTC).toEpochMilli(),
+                ad.getLink() == null ? null : QrCode.of(ad.getLink()), day(ad.getEventDate()), month(ad.getEventDate()),
                 IntStream.range(0, ad.getItems().size())
                         .mapToObj(i -> item(ad.getItems().get(i), ad.getColor().inShowcase(i), base)).toList());
     }
@@ -36,6 +48,14 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, String title,
 
     private static String image(String base, UUID version) {
         return version == null ? null : base + "/image?v=" + version;
+    }
+
+    private static String day(LocalDate date) {
+        return date == null ? null : date.getDayOfMonth() == 1 ? "1º" : String.valueOf(date.getDayOfMonth());
+    }
+
+    private static String month(LocalDate date) {
+        return date == null ? null : date.getMonth().getDisplayName(TextStyle.FULL, Locale.of("pt", "BR"));
     }
 
     static String price(Integer cents) {

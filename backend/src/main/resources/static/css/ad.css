@@ -155,14 +155,157 @@
   transform: translateY(-50%);
 }
 
+/* Foto com legenda */
+.ad-caption-photo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-position: center; background-size: cover; }
+.ad-caption-strip { position: absolute; right: 0; bottom: 0; left: 0; padding: 3em 5em 3.2em; }
+.ad-caption-strip .ad-title { font-size: 6em; }
+.ad-caption-strip .ad-title-medium { font-size: 5em; }
+.ad-caption-strip .ad-title-long { font-size: 3.8em; }
+.ad-caption-strip .ad-subtitle { margin-top: .5em; }
+
+/* Oferta relâmpago */
+.ad-flash-bolt { position: absolute; top: 0; right: 4em; bottom: 0; width: 30em; }
+.ad-flash-bolt svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.ad-flash .ad-photo { width: 38em; }
+.ad-flash-head { position: absolute; top: 4em; left: 5em; width: 60em; }
+.ad-flash.ad-with-photo .ad-flash-head { width: 52em; }
+.ad-flash-head .ad-title { font-size: 6em; }
+.ad-flash-head .ad-title-medium { font-size: 5em; }
+.ad-flash-head .ad-title-long { font-size: 4em; }
+.ad-flash-head .ad-subtitle { margin-top: .4em; font-size: 2.6em; }
+.ad-flash-box { position: absolute; bottom: 3.6em; left: 5em; }
+.ad-flash-label { font-size: 3em; font-weight: 500; }
+.ad-flash-left { font-weight: 800; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+.ad-flash-price { margin-top: .3em; font-size: 3.2em; font-weight: 700; white-space: nowrap; }
+
+/* QR code */
+.ad-qr .ad-text { width: 46em; }
+.ad-qr-card { position: absolute; top: 50%; right: 6em; box-sizing: border-box; width: 38em; height: 38em; margin-top: -19em; padding: 3em; border-radius: 3em; background: #fff; }
+.ad-qr-card svg, .ad-side-qr svg { display: block; width: 100%; height: 100%; }
+
+/* Aviso */
+.ad-notice .ad-text { text-align: center; left: 7em; }
+.ad-notice .ad-subtitle { font-size: 3.6em; }
+.ad-notice-dated .ad-text { left: 45em; width: 49em; text-align: left; }
+.ad-notice-dated .ad-title { font-size: 7em; }
+.ad-notice-dated .ad-title-medium { font-size: 6em; }
+.ad-notice-dated .ad-title-long { font-size: 4.6em; }
+.ad-calendar { position: absolute; top: 50%; left: 5.6em; width: 34em; height: 38em; margin-top: -19em; border-radius: 3em; overflow: hidden; background: #12123a; color: #fff; text-align: center; }
+.ad-calendar-month { height: 1.9em; font-size: 4.2em; font-weight: 700; line-height: 1.9; }
+.ad-calendar-day { font-size: 21em; font-weight: 800; line-height: 1.38; letter-spacing: -.05em; }
+
+/* Hora e tempo */
+.ad-clock-box { position: absolute; top: 7%; left: 5em; }
+.ad-clock-time { margin-left: -.04em; font-size: 20em; font-weight: 800; line-height: 1; letter-spacing: -.05em; }
+.ad-clock-date { font-size: 3.8em; font-weight: 500; }
+.ad-clock-weather { position: absolute; top: -8em; right: -10em; box-sizing: border-box; width: 45em; height: 45em; padding: 15em 0 0 7em; border-radius: 50%; }
+.ad-clock-temperature { font-size: 12em; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.ad-clock-city { font-weight: 600; white-space: nowrap; }
+.ad-clock-credit { font-size: 1.5em; opacity: .8; }
+.ad-clock-days { position: absolute; right: 0; bottom: 0; left: 0; height: 15.5em; padding: 0 4em; background: #12123a; color: #fff; }
+.ad-clock-today .ad-clock-box { top: 27%; }
+.ad-clock-plain .ad-clock-box { top: 50%; right: 0; left: 0; text-align: center; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-clock-plain .ad-clock-time { font-size: 28em; }
+.ad-clock-plain .ad-clock-date { font-size: 5em; }
+.ad-day { position: relative; float: left; height: 100%; }
+.ad-day > div { position: absolute; }
+.ad-day-icon { top: 50%; left: 0; width: 8em; height: 8em; margin-top: -4em; }
+.ad-day-icon svg { display: block; width: 100%; height: 100%; }
+.ad-day-name { top: 50%; left: 3.5em; margin-top: -1.25em; font-size: 2.7em; font-weight: 500; }
+.ad-day-high { top: 50%; left: 3.05em; font-size: 3.1em; font-weight: 800; }
+.ad-day-low { top: 50%; left: 5.9em; margin-top: .1em; font-size: 2.8em; font-weight: 400; }
+
+/* Meia tela: o anúncio fica em pé, com a foto em cima. A largura vale 71em. */
+.ad-half .ad-photo { bottom: auto; left: 0; width: auto; height: 42%; }
+.ad-half .ad-text { width: 61em; left: 5em; }
+.ad-half .ad-title { font-size: 7.6em; }
+.ad-half .ad-title-medium { font-size: 6.2em; }
+.ad-half .ad-title-long { font-size: 4.6em; }
+.ad-half.ad-with-photo .ad-text { top: 71%; }
+.ad-half .ad-price-head, .ad-half .ad-flash-head, .ad-half.ad-with-photo .ad-flash-head { width: 61em; }
+.ad-half.ad-with-photo .ad-price-head, .ad-half.ad-with-photo .ad-flash-head { top: 45%; }
+.ad-half.ad-with-photo .ad-price-head .ad-title, .ad-half.ad-with-photo .ad-flash-head .ad-title { font-size: 4.6em; }
+.ad-half .ad-table-side { right: 0; bottom: auto; width: auto; height: 25%; }
+.ad-half .ad-table-side .ad-text { left: 4em; width: 63em; }
+.ad-half .ad-table-side .ad-title { font-size: 5.6em; }
+.ad-half .ad-table-side .ad-title-long { font-size: 4em; }
+.ad-half .ad-table-side .ad-subtitle { margin-top: .4em; }
+.ad-half .ad-table-body { top: 25%; left: 0; }
+.ad-half .ad-column { bottom: auto; width: 100%; }
+.ad-half .ad-column-photo { right: auto; width: 45%; height: 100%; }
+.ad-half .ad-column-text, .ad-half.ad-showcase-1 .ad-column-text { top: 50%; right: 3em; bottom: auto; left: 48%; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-half .ad-column-name { font-size: 3.5em; }
+.ad-half .ad-column-price { font-size: 6em; }
+.ad-half .ad-column-price-long { font-size: 4.6em; }
+.ad-half .ad-column .ad-badge { margin-top: .3em; font-size: 2.8em; }
+.ad-half.ad-showcase-1 .ad-column-photo { width: 100%; height: 50%; left: 0; }
+.ad-half.ad-showcase-1 .ad-column-text { top: 75%; left: 5em; }
+.ad-half.ad-showcase-1 .ad-column-name { font-size: 5em; }
+.ad-half.ad-showcase-1 .ad-column-price { font-size: 9em; }
+.ad-half.ad-showcase-plain .ad-column-text { left: 5em; }
+.ad-half.ad-showcase-1.ad-showcase-plain .ad-column-text { top: 50%; }
+.ad-half .ad-flash-bolt { top: 20%; right: 1em; width: 26em; opacity: .55; }
+.ad-half.ad-flash.ad-with-photo .ad-photo { width: auto; }
+.ad-half.ad-with-photo .ad-flash-left { font-size: 11em !important; }
+.ad-half.ad-with-photo .ad-flash-price { margin-top: 0; }
+.ad-half .ad-qr-card { top: auto; right: 50%; bottom: 5%; margin: 0 -16.5em 0 0; width: 33em; height: 33em; }
+.ad-half.ad-qr .ad-text { top: 22%; text-align: center; }
+.ad-half.ad-qr .ad-title { font-size: 5.6em; }
+.ad-half.ad-qr .ad-title-long { font-size: 4.2em; }
+.ad-half .ad-calendar { top: 5%; left: 50%; width: 30em; height: 33em; margin: 0 0 0 -15em; }
+.ad-half .ad-calendar-day { font-size: 18em; line-height: 1.35; }
+.ad-half.ad-notice-dated .ad-text { top: 78%; text-align: center; }
+.ad-half.ad-notice-dated .ad-title { font-size: 5.4em; }
+.ad-half.ad-notice-dated .ad-title-long { font-size: 4.2em; }
+.ad-half .ad-clock-box { top: 47%; }
+.ad-half .ad-clock-weather { width: 40em; height: 40em; padding: 14em 0 0 6em; }
+.ad-half.ad-clock-plain .ad-clock-box { top: 50%; }
+.ad-half.ad-clock-plain .ad-clock-time { font-size: 22em; }
+
+/* O que entra e sai com a transição. As partes medem a tela; dentro delas o anúncio tem a própria escala. */
+.ad-slide { position: relative; width: 100em; height: 56.25em; overflow: hidden; }
+.ad-slide-short { height: 46.25em; }
+.ad-cell { position: absolute; top: 0; bottom: 0; width: 100em; overflow: hidden; }
+.ad-cell-main { width: 70em; }
+.ad-cell-half { width: 50em; }
+.ad-cell .ad { width: 100%; height: 100%; }
+.ad-cell-main .ad, .ad-cell-half .ad { font-size: .7em; }
+
+/* Coluna */
+.ad-column-side { position: absolute; top: 0; left: 70em; width: 30em; height: 56.25em; overflow: hidden; font-family: Lexend, Arial, sans-serif; line-height: 1.2; color: #fff; }
+.ad-column-side-short { height: 46.25em; }
+.ad-side { position: absolute; right: 0; left: 0; }
+.ad-side-now { background: #12123a; }
+.ad-side-weather { background: #0a4fe0; }
+.ad-side-link { background: #fff; color: #12123a; }
+.ad-side-content { position: absolute; top: 50%; right: 2.4em; left: 2.4em; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-side-time { font-size: 7em; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; }
+.ad-side-text { font-size: 2.3em; font-weight: 500; }
+.ad-side-icon { float: left; width: 7em; height: 7em; margin-right: 1.2em; }
+.ad-side-icon svg { display: block; width: 100%; height: 100%; }
+.ad-side-temperature { font-size: 5.8em; font-weight: 800; }
+.ad-side-city { clear: both; font-weight: 500; white-space: nowrap; }
+.ad-side-credit { font-size: 1.3em; opacity: .8; }
+.ad-side-qr { float: left; width: 12.5em; height: 12.5em; }
+.ad-side-call { margin-left: 6.9em; font-size: 2em; font-weight: 700; overflow-wrap: break-word; word-wrap: break-word; }
+.ad-side-plain .ad-side-call { margin: 0; font-size: 3.4em; text-align: center; }
+
 /* Rodapé fixo: os anúncios ficam mais baixos para ele caber. */
-.with-footer .ad { height: 46.25em; }
-.with-footer .ad-price-box { bottom: 0; -webkit-transform: scale(.8); transform: scale(.8); }
-.with-footer .ad-column-text { bottom: 1.8em; }
-.with-footer .ad-column-photo { height: 44%; }
-.with-footer .ad-showcase-1 .ad-column-photo { height: 100%; }
-.with-footer .ad-showcase-plain .ad-column-text,
-.with-footer .ad-showcase-1 .ad-column-text { bottom: auto; }
+.ad-short { height: 46.25em; }
+.ad-short .ad-price-box { bottom: 0; -webkit-transform: scale(.8); transform: scale(.8); }
+.ad-short .ad-column-text { bottom: 1.8em; }
+.ad-short .ad-column-photo { height: 44%; }
+.ad-short.ad-showcase-1 .ad-column-photo { height: 100%; }
+.ad-short.ad-showcase-plain .ad-column-text,
+.ad-short.ad-showcase-1 .ad-column-text { bottom: auto; }
+.ad-short .ad-flash-head { top: 2.6em; }
+.ad-short .ad-flash-box { bottom: 1.6em; -webkit-transform: scale(.82); transform: scale(.82); -webkit-transform-origin: 0 100%; transform-origin: 0 100%; }
+.ad-short .ad-calendar { top: 50%; width: 30em; height: 34em; margin-top: -17em; }
+.ad-short .ad-calendar-day { font-size: 18em; line-height: 1.42; }
+.ad-short .ad-clock-box { top: 4%; }
+.ad-short .ad-clock-time { font-size: 17em; }
+.ad-short .ad-clock-weather { top: -12em; }
+.ad-short .ad-clock-days { height: 12em; }
 .ad-footer {
   position: relative;
   width: 100em;
@@ -184,6 +327,36 @@
 .ad-footer-place > div { font-size: 2.35em; font-weight: 500; white-space: nowrap; }
 .ad-footer-place .ad-footer-city-long { font-size: 1.6em; line-height: 1.7; }
 .ad-footer-place .ad-footer-credit { font-size: 1.5em; font-weight: 400; opacity: .75; }
+.ad-footer > div { white-space: nowrap; }
+.ad-bar-ticker { background: #ffd21a; color: #12123a; }
+.ad-ticker { position: absolute; top: 0; left: 0; -webkit-animation: ad-run 30s linear infinite; animation: ad-run 30s linear infinite; }
+.ad-ticker-phrase { display: inline-block; vertical-align: middle; font-size: 3.6em; font-weight: 700; line-height: 2.78; }
+.ad-ticker-dot { display: inline-block; vertical-align: middle; width: 1.2em; height: 1.2em; margin: 0 3.4em; border-radius: 50%; background: #12123a; }
+@-webkit-keyframes ad-run { to { -webkit-transform: translateX(-50%); } }
+@keyframes ad-run { to { transform: translateX(-50%); } }
+.ad-fitted { position: absolute; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-bar-store { background: #0b7a3c; }
+.ad-footer-store { left: 4em; font-weight: 800; }
+.ad-footer-store-wrap { width: 35em; }
+.ad-footer-store-wrap > div { white-space: normal; line-height: 1.15; }
+.ad-footer-hours { left: 42em; font-weight: 500; }
+.ad-footer-contact { right: 4em; font-weight: 700; }
+.ad-footer-contact > div, .ad-footer-label > div { padding: .4em .9em; border-radius: 9em; background: #fff; color: #12123a; }
+.ad-bar-forecast { background: #0a4fe0; }
+.ad-bar-forecast > .ad-footer-credit { position: absolute; bottom: .5em; left: 2.86em; font-size: 1.4em; opacity: .8; }
+.ad-footer-where { left: 4em; font-weight: 800; }
+.ad-footer-days { position: absolute; top: 0; right: 0; bottom: 0; left: 25em; }
+.ad-footer-days .ad-day { font-size: .84em; }
+.ad-bar-next { background: #6a1fe0; }
+.ad-footer-label { left: 4em; font-weight: 800; }
+.ad-footer-label > div { background: #ffd21a; }
+.ad-footer-photo { position: absolute; top: 1.2em; left: 21em; width: 11em; height: 7em; border-radius: 1em; background-position: center; background-size: cover; }
+.ad-footer-title { left: 21em; font-weight: 700; }
+.ad-footer-title-photo { left: 34em; }
+.ad-footer-price { right: 4em; font-weight: 800; }
+.ad-footer-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: .8em; background: #ffd21a; -webkit-transform-origin: 0 0; transform-origin: 0 0; -webkit-animation: ad-progress linear both; animation: ad-progress linear both; }
+@-webkit-keyframes ad-progress { from { -webkit-transform: scaleX(0); } }
+@keyframes ad-progress { from { transform: scaleX(0); } }
 
 /* Prévia: ad.js ajusta o font-size pela largura disponível. */
 .ad-preview {
@@ -194,7 +367,7 @@
   border-radius: 10px;
   background: #101a5c;
 }
-.ad-preview .ad { position: absolute; top: 0; left: 0; }
+.ad-preview > .ad, .ad-preview > .ad-slide { position: absolute; top: 0; left: 0; }
 .ad-preview .ad-footer { position: absolute; bottom: 0; left: 0; }
 
 /* Transições: o anúncio novo entra por cima do anterior. Sem suporte a clip-path, a troca é direta. */
@@ -226,5 +399,5 @@
   to { clip-path: polygon(50% -100%, 200% 200%, -100% 200%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ad-preview .ad { -webkit-animation: none; animation: none; }
+  .ad-preview .ad-slide, .ad-ticker, .ad-footer-progress { -webkit-animation: none; animation: none; }
 }

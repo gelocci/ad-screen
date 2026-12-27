@@ -3,12 +3,20 @@ package br.com.locci.adscreen.ad.service;
 import br.com.locci.adscreen.ad.entity.AdColor;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 /** O que a pessoa preencheu no formulário do anúncio. */
 public record AdDraft(AdFormat format, String title, String subtitle, String badge, AdColor color, String price,
-                      List<Item> items, byte[] image, boolean removeImage) {
+                      List<Item> items, byte[] image, boolean removeImage, Details details) {
+
+    /** O que só um dos formatos usa: oferta relâmpago, QR code e aviso. */
+    public record Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate) {
+
+        public static final Details NONE = new Details(null, null, null, null);
+    }
 
     /** Os campos vêm como foram digitados. O id identifica um produto que já existia, para ele manter a foto. */
     public record Item(UUID id, String name, String price, String detail, String code, byte[] image,
@@ -21,11 +29,11 @@ public record AdDraft(AdFormat format, String title, String subtitle, String bad
 
     /** Só título e cor. */
     public static AdDraft text(String title, AdColor color) {
-        return new AdDraft(AdFormat.TEXT, title, null, null, color, null, List.of(), null, false);
+        return new AdDraft(AdFormat.TEXT, title, null, null, color, null, List.of(), null, false, Details.NONE);
     }
 
     /** A imagem do cliente em tela cheia. */
     public static AdDraft image(String name, AdColor color, byte[] image) {
-        return new AdDraft(AdFormat.IMAGE, name, null, null, color, null, List.of(), image, false);
+        return new AdDraft(AdFormat.IMAGE, name, null, null, color, null, List.of(), image, false, Details.NONE);
     }
 }

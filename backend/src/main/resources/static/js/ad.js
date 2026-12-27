@@ -21,19 +21,38 @@ var Ad = (function () {
     return text.length > 36 ? ' ad-title-long' : text.length > 18 ? ' ad-title-medium' : '';
   }
 
-  // Os campos de ad vêm de AdView.java.
-  function draw(ad) {
+  // o maior tamanho, até max, com que o texto cabe em width
+  function fitText(text, max, width) {
+    return Math.min(max, width / (text.length * 0.6)) + 'em';
+  }
+
+  /*
+   * Os campos de ad vêm de AdView.java e os de live, do TvController: { clock, city, temperature, icon, forecast }.
+   * shape: 'ad-short' com rodapé embaixo, 'ad-half' em meia tela ou nada.
+   */
+  function draw(ad, live, shape) {
     var el = document.createElement('div');
-    el.className = 'ad';
+    el.className = 'ad' + (shape ? ' ' + shape : '');
+    var half = shape === 'ad-half';
     color(el, ad.background, ad.ink);
     if (ad.format === 'IMAGE') {
       if (ad.image) photo(el, 'ad-full', ad.image);
     } else if (ad.format === 'PRICE') {
-      drawPrice(el, ad);
+      drawPrice(el, ad, half);
     } else if (ad.format === 'TABLE') {
       drawTable(el, ad);
     } else if (ad.format === 'SHOWCASE') {
-      drawShowcase(el, ad);
+      drawShowcase(el, ad, half);
+    } else if (ad.format === 'PHOTO') {
+      drawPhoto(el, ad);
+    } else if (ad.format === 'FLASH') {
+      drawFlash(el, ad, live, half);
+    } else if (ad.format === 'QR') {
+      drawQr(el, ad);
+    } else if (ad.format === 'NOTICE') {
+      drawNotice(el, ad);
+    } else if (ad.format === 'CLOCK') {
+      drawClock(el, ad, live, half);
     } else {
       drawText(el, ad);
     }
@@ -50,7 +69,7 @@ var Ad = (function () {
     if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
   }
 
-  function drawPrice(el, ad) {
+  function drawPrice(el, ad, half) {
     el.className += ' ad-price-tag' + (ad.image ? ' ad-with-photo' : '');
     if (ad.image) photo(el, 'ad-photo', ad.image);
     var head = part(el, 'ad-price-head');
@@ -61,7 +80,8 @@ var Ad = (function () {
     // o maior tamanho que cabe na largura livre e deixa espaço para o texto de cima
     var letters = pieces[0].replace(/\./g, '').length * 0.62 + pieces[0].split('.').length * 0.25 + 0.6;
     var lines = ad.title.length > 36 ? 3 : ad.title.length > 18 || (ad.subtitle || '').length > 34 ? 2 : 1;
-    price.style.fontSize = Math.min((ad.image ? 50 : 88) / letters, 36 - lines * 6) + 'em';
+    price.style.fontSize = (half ? Math.min(60 / letters, ad.image ? 17 : 26)
+      : Math.min((ad.image ? 50 : 88) / letters, 36 - lines * 6)) + 'em';
     part(price, 'ad-price-currency', 'R$');
     part(price, 'ad-price-whole', pieces[0]);
     part(price, 'ad-price-cents', ',' + pieces[1]);
@@ -96,7 +116,7 @@ var Ad = (function () {
     }
   }
 
-  function drawShowcase(el, ad) {
+  function drawShowcase(el, ad, half) {
     var photos = false;
     var i;
     for (i = 0; i < ad.items.length; i++) photos = photos || !!ad.items[i].image;
@@ -104,7 +124,9 @@ var Ad = (function () {
     for (i = 0; i < ad.items.length; i++) {
       var item = ad.items[i];
       var column = part(el, 'ad-column');
-      column.style.left = i * 100 / ad.items.length + '%';
+      // em meia tela os produtos ficam um embaixo do outro
+      column.style[half ? 'top' : 'left'] = i * 100 / ad.items.length + '%';
+      if (half) column.style.height = 100 / ad.items.length + '%';
       color(column, item.background, item.ink);
       if (item.image) photo(column, 'ad-column-photo', item.image);
       var text = part(column, 'ad-column-text');
@@ -114,9 +136,108 @@ var Ad = (function () {
     }
   }
 
+  function drawPhoto(el, ad) {
+    el.className += ' ad-caption';
+    if (ad.image) photo(el, 'ad-caption-photo', ad.image);
+    var strip = part(el, 'ad-caption-strip');
+    color(strip, ad.background, ad.ink);
+    part(strip, 'ad-title' + titleSize(ad.title), ad.title);
+    if (ad.subtitle) part(strip, 'ad-subtitle', ad.subtitle);
+  }
+
+  function drawFlash(el, ad, live, half) {
+    el.className += ' ad-flash' + (ad.image ? ' ad-with-photo' : '');
+    if (ad.image) photo(el, 'ad-photo', ad.image);
+    else part(el, 'ad-flash-bolt').innerHTML = '<svg viewBox="0 0 300 760" aria-hidden="true">' +
+      '<path d="M210 0L20 420h110L70 760 300 320H176L300 0z" fill="' + (ad.background === '#ff8a00' ? '#ffd21a' : '#ff8a00') +
+      '"/></svg>';
+    var head = part(el, 'ad-flash-head');
+    part(head, 'ad-title' + titleSize(ad.title), ad.title);
+    if (ad.subtitle) part(head, 'ad-subtitle', ad.subtitle);
+    var box = part(el, 'ad-flash-box');
+    part(box, 'ad-flash-label', 'Acaba em');
+    var left = part(box, 'ad-flash-left');
+    left.setAttribute('data-ends', ad.endsAt || live.clock + 15 * 60000);
+    left.setAttribute('data-width', half || !ad.image ? 60 : 50);
+    countdown(left, live.clock);
+    part(box, 'ad-flash-price', (ad.oldPrice ? 'De R$ ' + ad.oldPrice + ' por ' : 'Por ') + 'R$ ' + (ad.price || '0,00'));
+  }
+
+  function countdown(el, clock) {
+    var seconds = Math.max(0, Math.floor((el.getAttribute('data-ends') - clock) / 1000));
+    var minutes = Math.floor(seconds / 60);
+    var hours = Math.floor(minutes / 60);
+    var text = hours >= 48 ? Math.floor(hours / 24) + ' dias'
+      : hours ? hours + 'h' + two(minutes % 60) : two(minutes) + ':' + two(seconds % 60);
+    if (el.textContent === text) return;
+    el.textContent = text;
+    el.style.fontSize = fitText(text, 17, Number(el.getAttribute('data-width')));
+  }
+
+  function qrCode(parent, className, qr) {
+    var card = part(parent, className);
+    if (!qr) return;
+    card.innerHTML = '<svg viewBox="0 0 ' + qr.size + ' ' + qr.size + '" shape-rendering="crispEdges" role="img" ' +
+      'aria-label="QR code"><path fill="#12123a" d="' + qr.path + '"/></svg>';
+  }
+
+  function drawQr(el, ad) {
+    el.className += ' ad-qr';
+    part(el, 'ad-arches');
+    var text = part(el, 'ad-text');
+    part(text, 'ad-title' + titleSize(ad.title), ad.title);
+    if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
+    qrCode(el, 'ad-qr-card', ad.qr);
+  }
+
+  function drawNotice(el, ad) {
+    el.className += ad.day ? ' ad-notice ad-notice-dated' : ' ad-notice';
+    if (ad.day) {
+      color(el, '#ffffff', '#12123a');
+      var page = part(el, 'ad-calendar');
+      color(part(page, 'ad-calendar-month', ad.month), ad.background, ad.ink);
+      part(page, 'ad-calendar-day', ad.day);
+    } else {
+      part(el, 'ad-arches');
+    }
+    var text = part(el, 'ad-text');
+    part(text, 'ad-title' + titleSize(ad.title), ad.title);
+    if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
+  }
+
+  function hasWeather(live) { return typeof live.temperature === 'number'; }
+
+  function drawClock(el, ad, live, half) {
+    var days = live.forecast && live.forecast.length > 0;
+    el.className += ' ad-clock' + (hasWeather(live) ? '' : ' ad-clock-plain') + (days ? '' : ' ad-clock-today');
+    if (hasWeather(live)) {
+      var now = part(el, 'ad-clock-weather');
+      color(now, ad.ink, ad.background);
+      part(now, 'ad-clock-temperature', live.temperature + '°');
+      part(now, 'ad-clock-city', live.city).style.fontSize = fitText(live.city, 2.8, 24);
+      part(now, 'ad-clock-credit', 'OpenWeather');
+    }
+    var box = part(el, 'ad-clock-box');
+    part(box, 'ad-clock-time ad-live-time', time(live.clock));
+    part(box, 'ad-clock-date', day(live.clock) + ', ' + date(live.clock));
+    if (days) forecast(part(el, 'ad-clock-days'), live.forecast, half ? 2 : 4);
+  }
+
+  function forecast(parent, days, max) {
+    max = Math.min(max, days.length);
+    for (var i = 0; i < max; i++) {
+      var box = part(parent, 'ad-day');
+      box.style.width = 100 / max + '%';
+      icon(box, 'ad-day-icon', days[i].icon);
+      part(box, 'ad-day-name', days[i].day);
+      part(box, 'ad-day-high', days[i].high + '°');
+      part(box, 'ad-day-low', days[i].low + '°');
+    }
+  }
+
   // O que precisa estar carregado antes de o anúncio entrar.
   function images(ad) {
-    var list = ad.image && (ad.format === 'TEXT' || ad.format === 'PRICE' || ad.format === 'IMAGE') ? [ad.image] : [];
+    var list = ad.image && / (TEXT|PRICE|IMAGE|PHOTO|FLASH) /.test(' ' + ad.format + ' ') ? [ad.image] : [];
     for (var i = 0; ad.items && i < ad.items.length; i++) if (ad.items[i].image) list.push(ad.items[i].image);
     return list;
   }
@@ -139,32 +260,174 @@ var Ad = (function () {
 
   function two(n) { return n < 10 ? '0' + n : '' + n; }
 
-  // clock: a hora do local em milissegundos, lida como UTC. info: { city, temperature, icon }
-  function footer(clock, info) {
+  // clock é a hora do local em milissegundos, para ler como UTC
+  function time(clock) {
     var now = new Date(clock);
+    return two(now.getUTCHours()) + ':' + two(now.getUTCMinutes());
+  }
+
+  function day(clock) { return DAYS[new Date(clock).getUTCDay()]; }
+
+  function date(clock) {
+    var now = new Date(clock);
+    return now.getUTCDate() + ' de ' + MONTHS[now.getUTCMonth()];
+  }
+
+  function icon(parent, className, name) {
+    part(parent, className).innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + (ICONS[name] || CLOUD) + '</svg>';
+  }
+
+  // Um anúncio, um ao lado da coluna ou dois lado a lado. O slide inteiro entra com a transição.
+  function slide(ads, live, hasColumn, hasFooter) {
     var el = document.createElement('div');
-    el.className = 'ad-footer';
-    part(el, 'ad-footer-time', two(now.getUTCHours()) + ':' + two(now.getUTCMinutes()));
-    var date = part(el, 'ad-footer-date');
-    part(date, '', DAYS[now.getUTCDay()]);
-    part(date, '', now.getUTCDate() + ' de ' + MONTHS[now.getUTCMonth()]);
-    if (typeof info.temperature === 'number') {
-      var weather = part(el, 'ad-footer-weather');
-      part(weather, 'ad-footer-icon').innerHTML =
-        '<svg viewBox="0 0 100 100" aria-hidden="true">' + (ICONS[info.icon] || CLOUD) + '</svg>';
-      part(weather, 'ad-footer-temperature', info.temperature + '°');
-      var place = part(weather, 'ad-footer-place');
-      part(place, info.city.length > 16 ? 'ad-footer-city-long' : '', info.city);
-      part(place, 'ad-footer-credit', 'OpenWeather');
+    el.className = 'ad-slide' + (hasFooter ? ' ad-slide-short' : '');
+    for (var i = 0; i < ads.length; i++) {
+      var cell = part(el, 'ad-cell' + (ads.length > 1 ? ' ad-cell-half' : hasColumn ? ' ad-cell-main' : ''));
+      cell.style.left = i * 50 + 'em';
+      cell.appendChild(draw(ads[i], live, ads.length > 1 ? 'ad-half' : hasFooter && !hasColumn ? 'ad-short' : ''));
     }
     return el;
   }
 
+  // Hora, tempo e o QR code, nas partes que existirem.
+  function column(live, content, hasFooter) {
+    var el = document.createElement('div');
+    el.className = 'ad-column-side' + (hasFooter ? ' ad-column-side-short' : '');
+    var extra = content.text || content.qr;
+    var total = 3 + (hasWeather(live) ? 2.5 : 0) + (extra ? 4 : 0);
+    var top = 0;
+    function block(className, weight) {
+      var box = part(el, 'ad-side ' + className);
+      box.style.top = top + '%';
+      box.style.height = weight / total * 100 + '%';
+      top += weight / total * 100;
+      return part(box, 'ad-side-content');
+    }
+    var now = block('ad-side-now', 3);
+    part(now, 'ad-side-time ad-live-time', time(live.clock));
+    part(now, 'ad-side-text', day(live.clock));
+    part(now, 'ad-side-text', date(live.clock));
+    if (hasWeather(live)) {
+      var weather = block('ad-side-weather', 2.5);
+      icon(weather, 'ad-side-icon', live.icon);
+      part(weather, 'ad-side-temperature', live.temperature + '°');
+      part(weather, 'ad-side-city', live.city).style.fontSize = fitText(live.city, 2.2, 25);
+      part(weather, 'ad-side-credit', 'OpenWeather');
+    }
+    if (extra) {
+      var link = block('ad-side-link' + (content.qr ? '' : ' ad-side-plain'), 4);
+      if (content.qr) qrCode(link, 'ad-side-qr', content.qr);
+      if (content.text) part(link, 'ad-side-call', content.text);
+    }
+    return el;
+  }
+
+  // caixa parada no lugar, com o texto do tamanho que couber em width
+  function fitted(parent, className, text, max, width) {
+    part(part(parent, 'ad-fitted ' + className), '', text).style.fontSize = fitText(text, max, width);
+  }
+
+  // footer: { kind, phrases, store, hours, contact }. next: o próximo anúncio e quantos segundos faltam para ele.
+  function footer(live, content, next) {
+    var el = document.createElement('div');
+    var kind = content.kind;
+    if (kind === 'FORECAST' && !(live.forecast && live.forecast.length) || kind === 'NEXT' && !next) kind = 'INFO';
+    el.className = 'ad-footer ad-bar-' + kind.toLowerCase();
+    if (kind === 'TICKER') {
+      drawTicker(el, content.phrases);
+    } else if (kind === 'STORE') {
+      var alone = !content.hours && !content.contact;
+      var wrap = !alone && content.store.length > 18; // nome comprido vai em duas linhas
+      fitted(el, 'ad-footer-store' + (wrap ? ' ad-footer-store-wrap' : ''), content.store, wrap ? 2.8 : 4.2,
+        alone ? 90 : wrap ? 54 : 34);
+      if (content.hours) fitted(el, 'ad-footer-hours', content.hours, 2.8, 30);
+      if (content.contact) fitted(el, 'ad-footer-contact', content.contact, 2.8, 20);
+    } else if (kind === 'FORECAST') {
+      fitted(el, 'ad-footer-where', live.city, 3, 18);
+      part(el, 'ad-footer-credit', 'OpenWeather');
+      forecast(part(el, 'ad-footer-days'), live.forecast, 4);
+    } else if (kind === 'NEXT') {
+      fitted(el, 'ad-footer-label', 'A seguir', 2.6, 20);
+      if (next.image) photo(el, 'ad-footer-photo', next.image);
+      fitted(el, 'ad-footer-title' + (next.image ? ' ad-footer-title-photo' : ''), next.title, 3.4, next.image ? 40 : 54);
+      if (next.price) fitted(el, 'ad-footer-price', 'R$ ' + next.price, 4, 18);
+      var bar = part(el, 'ad-footer-progress');
+      bar.style.webkitAnimationDuration = bar.style.animationDuration = next.seconds + 's';
+    } else {
+      drawInfo(el, live);
+    }
+    return el;
+  }
+
+  function drawInfo(el, live) {
+    part(el, 'ad-footer-time ad-live-time', time(live.clock));
+    var today = part(el, 'ad-footer-date');
+    part(today, '', day(live.clock));
+    part(today, '', date(live.clock));
+    if (!hasWeather(live)) return;
+    var weather = part(el, 'ad-footer-weather');
+    icon(weather, 'ad-footer-icon', live.icon);
+    part(weather, 'ad-footer-temperature', live.temperature + '°');
+    var place = part(weather, 'ad-footer-place');
+    part(place, live.city.length > 16 ? 'ad-footer-city-long' : '', live.city);
+    part(place, 'ad-footer-credit', 'OpenWeather');
+  }
+
+  // Duas metades iguais, cada uma mais larga que a tela: a animação anda uma metade e recomeça sem emenda.
+  function drawTicker(el, phrases) {
+    var letters = phrases.join('').length + phrases.length * 5;
+    var times = Math.ceil(60 / letters);
+    var belt = part(el, 'ad-ticker');
+    for (var i = 0; i < times * 2 * phrases.length; i++) {
+      part(belt, 'ad-ticker-phrase', phrases[i % phrases.length]);
+      part(belt, 'ad-ticker-dot');
+    }
+    belt.style.webkitAnimationDuration = belt.style.animationDuration = Math.round(letters * times / 6) + 's';
+  }
+
+  // O que dá para anunciar em "A seguir". Os outros formatos não têm um nome feito para o público.
+  function teaser(ad) {
+    if (ad.format === 'SHOWCASE') {
+      return { title: ad.items[0].name, price: ad.items[0].price, image: ad.items[0].image };
+    }
+    if (ad.format === 'IMAGE' || ad.format === 'CLOCK') return null;
+    return { title: ad.title, price: ad.price, image: ad.image };
+  }
+
+  // Acerta a hora e as contagens que estão na tela.
+  function tick(root, clock) {
+    var i;
+    var times = root.getElementsByClassName('ad-live-time');
+    for (i = 0; i < times.length; i++) if (times[i].textContent !== time(clock)) times[i].textContent = time(clock);
+    var counts = root.getElementsByClassName('ad-flash-left');
+    for (i = 0; i < counts.length; i++) countdown(counts[i], clock);
+  }
+
+  // Nas prévias: a hora deste computador e um tempo de exemplo.
+  function localClock() {
+    var now = new Date();
+    return now.getTime() - now.getTimezoneOffset() * 60000;
+  }
+
+  function sample(city) {
+    return {
+      clock: localClock(), city: city || 'Sua cidade', temperature: 27, icon: 'sun',
+      forecast: [{ day: 'Seg', high: 31, low: 23, icon: 'sun' }, { day: 'Ter', high: 29, low: 22, icon: 'partly' },
+        { day: 'Qua', high: 25, low: 21, icon: 'rain' }, { day: 'Qui', high: 28, low: 21, icon: 'partly' }]
+    };
+  }
+
+  var ticking;
+  function tickPreviews() {
+    if (!ticking) ticking = setInterval(function () { tick(document, localClock()); }, 1000);
+  }
+
   function preview(box, ad) {
     box.innerHTML = '';
-    var el = draw(ad);
+    var el = draw(ad, sample());
     el.style.fontSize = box.clientWidth / 100 + 'px';
     box.appendChild(el);
+    tickPreviews();
   }
 
   function previews() {
@@ -174,5 +437,8 @@ var Ad = (function () {
 
   previews();
   window.addEventListener('resize', previews);
-  return { draw: draw, preview: preview, images: images, footer: footer };
+  return {
+    slide: slide, column: column, footer: footer, teaser: teaser, tick: tick, images: images,
+    preview: preview, sample: sample, tickPreviews: tickPreviews
+  };
 })();

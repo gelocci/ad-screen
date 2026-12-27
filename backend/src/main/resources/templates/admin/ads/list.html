@@ -28,6 +28,7 @@
         <div class="ad-preview" th:data-ad="${@adPreviews.json(ad)}"></div>
         <strong th:text="${ad.title}"></strong>
         <span class="text-muted" th:if="${superAdmin}" th:text="${ad.organization.name}"></span>
+        <span class="text-muted" th:if="${@adPreviews.ended(ad)}">Oferta encerrada, fora do ar</span>
         <span th:with="places=${placements.get(ad.id)}">
           <span class="text-muted" th:if="${#lists.isEmpty(places)}">Em nenhuma TV</span>
           <span class="badge" th:each="p : ${places}" th:classappend="${p.status.cssClass}"

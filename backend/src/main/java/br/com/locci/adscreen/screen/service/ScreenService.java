@@ -3,7 +3,6 @@ package br.com.locci.adscreen.screen.service;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.screen.entity.Screen;
-import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
@@ -74,14 +73,22 @@ public class ScreenService {
         findById(screenId).configure(name, acceptsThirdParty, transition);
     }
 
-    /** A cidade é opcional: sem ela o rodapé mostra só hora e dia. */
-    public void changeFooter(UUID screenId, ScreenFooter footer, String typedCity) {
-        String city = null;
-        if (typedCity != null && !typedCity.isBlank()) {
-            city = cities.find(typedCity).map(City::label).orElseThrow(
-                    () -> new IllegalArgumentException("Não achei essa cidade. Escolha uma da lista, como Campinas, SP."));
+    /** Tudo o que se escolhe na tela da TV, de uma vez: com um campo errado, nada muda. */
+    public void configure(UUID screenId, ScreenSettings s) {
+        Screen screen = findById(screenId);
+        screen.configure(s.name(), s.acceptsThirdParty(), s.transition());
+        screen.changeCity(cityLabel(s.city()));
+        screen.changeLayout(s.layout(), s.columnText(), s.columnLink());
+        screen.changeFooter(s.footer(), s.ticker(), s.storeHours(), s.storeContact());
+    }
+
+    /** Em branco, a TV fica sem o tempo e usa a hora de Brasília. */
+    private String cityLabel(String typed) {
+        if (typed == null || typed.isBlank()) {
+            return null;
         }
-        findById(screenId).changeFooter(footer, city);
+        return cities.find(typed).map(City::label).orElseThrow(
+                () -> new IllegalArgumentException("Não achei essa cidade. Escolha uma da lista, como Campinas, SP."));
     }
 
     /** Libera a vaga da TV. Os anúncios saem da programação dela. */

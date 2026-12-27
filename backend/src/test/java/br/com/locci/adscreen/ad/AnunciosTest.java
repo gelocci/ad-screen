@@ -206,7 +206,8 @@ class AnunciosTest {
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(20, 10, BufferedImage.TYPE_INT_RGB), "png", png);
         Ad ad = adService.create(local,
-                new AdDraft(AdFormat.TEXT, "Com foto", null, null, AdColor.BLUE, null, List.of(), png.toByteArray(), false));
+                new AdDraft(AdFormat.TEXT, "Com foto", null, null, AdColor.BLUE, null, List.of(), png.toByteArray(), false,
+                        AdDraft.Details.NONE));
         adService.place(ad.getId(), tv.getId(), 10);
         mvc.perform(get("/tv/ads/{id}/image", ad.getId()).cookie(new Cookie("screenId", tv.getId().toString())))
                 .andExpect(status().isOk()).andExpect(content().contentType("image/png"))

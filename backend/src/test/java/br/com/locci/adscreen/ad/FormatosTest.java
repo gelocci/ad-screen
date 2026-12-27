@@ -4,14 +4,19 @@ import br.com.locci.adscreen.ad.entity.*;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.Screen;
-import br.com.locci.adscreen.screen.entity.ScreenFooter;
+import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.user.entity.AppUser;
 import br.com.locci.adscreen.user.entity.OrganizationUserRole;
 import br.com.locci.adscreen.user.service.AppUserService;
 import br.com.locci.adscreen.user.service.OrganizationUserService;
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.MultiFormatReader;
+import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
+import com.google.zxing.common.HybridBinarizer;
 import com.sun.net.httpserver.HttpServer;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterAll;
@@ -35,9 +40,17 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.StringJoiner;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,11 +59,12 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Preço gigante, tabela, vitrine e o rodapé da TV. */
+/** Os formatos de anúncio, a divisão da tela e os rodapés. */
 @SpringBootTest
 class FormatosTest {
 
     static final AtomicInteger consultas = new AtomicInteger();
+    static final ZoneId RIO = ZoneId.of("America/Sao_Paulo");
     static HttpServer openWeather;
 
     @DynamicPropertySource
@@ -59,14 +73,30 @@ class FormatosTest {
         openWeather.createContext("/", exchange -> {
             consultas.incrementAndGet();
             boolean certa = exchange.getRequestURI().getQuery().endsWith("lat=-22.91&lon=-43.21&units=metric&appid=chave");
-            byte[] body = "{\"weather\":[{\"icon\":\"10d\"}],\"main\":{\"temp\":26.6}}".getBytes(StandardCharsets.UTF_8);
+            String json = exchange.getRequestURI().getPath().endsWith("/forecast") ? previsaoDeMentira()
+                    : "{\"weather\":[{\"icon\":\"10d\"}],\"main\":{\"temp\":26.6}}";
+            byte[] body = json.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(certa ? 200 : 401, body.length);
             exchange.getResponseBody().write(body);
             exchange.close();
         });
         openWeather.start();
-        registry.add("app.weather.url", () -> "http://127.0.0.1:" + openWeather.getAddress().getPort() + "/");
+        registry.add("app.weather.url", () -> "http://127.0.0.1:" + openWeather.getAddress().getPort());
         registry.add("app.weather.api-key", () -> "chave");
+    }
+
+    /** Quatro horários por dia, de hoje até daqui a cinco dias, na hora do Rio. */
+    private static String previsaoDeMentira() {
+        StringJoiner lista = new StringJoiner(",", "{\"list\":[", "]}");
+        LocalDate hoje = LocalDate.now(RIO);
+        for (int dia = 0; dia <= 5; dia++) {
+            for (int hora : new int[]{0, 6, 12, 18}) {
+                lista.add("{\"dt\":%d,\"main\":{\"temp_max\":%d,\"temp_min\":%d},\"weather\":[{\"icon\":\"%s\"}]}"
+                        .formatted(hoje.plusDays(dia).atTime(hora, 0).atZone(RIO).toEpochSecond(),
+                                20 + dia + hora / 6, 15 + dia + hora / 6, hora == 12 ? "01d" : "10n"));
+            }
+        }
+        return lista.toString();
     }
 
     @AfterAll
@@ -227,7 +257,7 @@ class FormatosTest {
 
     @Test
     void rodapeComHoraDiaETemperatura() throws Exception {
-        naTv("/tv/info").andExpect(jsonPath("$.footer").value(false));
+        naTv("/tv/info").andExpect(jsonPath("$.footer").isEmpty());
         mvc.perform(get("/tv/info")).andExpect(status().isGone());
         mvc.perform(get("/admin/cities").param("q", "sao paulo").with(dono))
                 .andExpect(jsonPath("$[0]").value("São Paulo, SP"));
@@ -246,14 +276,124 @@ class FormatosTest {
             assertTrue(System.currentTimeMillis() < fim, "a temperatura não chegou");
             Thread.sleep(50);
         }
-        naTv("/tv/info").andExpect(jsonPath("$.footer").value(true)).andExpect(jsonPath("$.icon").value("rain"))
+        naTv("/tv/info").andExpect(jsonPath("$.footer.kind").value("INFO")).andExpect(jsonPath("$.icon").value("rain"))
                 .andExpect(jsonPath("$.city").value("Rio de Janeiro"));
-        assertEquals(1, consultas.get());
+        assertEquals(2, consultas.get()); // o tempo de agora e a previsão
+        naTv("/tv/info").andExpect(jsonPath("$.forecast.length()").value(4))
+                .andExpect(jsonPath("$.forecast[0].high").value(24)).andExpect(jsonPath("$.forecast[0].low").value(16))
+                .andExpect(jsonPath("$.forecast[0].icon").value("sun"));
 
         // fuso do Acre: duas horas a menos que o Rio
         long rio = relogio();
-        screenService.changeFooter(tv.getId(), ScreenFooter.INFO, "Rio Branco, AC");
+        configura(Map.of("footer", "INFO", "city", "Rio Branco, AC")).andExpect(flash().attributeExists("success"));
         assertEquals(2 * 3_600_000, rio - relogio(), 5_000);
+    }
+
+    private ResultActions configura(Map<String, String> campos) throws Exception {
+        var pedido = post("/admin/screens/{id}", tv.getId()).with(dono).param("name", "Balcão").param("transition", "FADE");
+        campos.forEach(pedido::param);
+        return mvc.perform(pedido);
+    }
+
+    @Test
+    void ofertaRelampagoSaiDoArQuandoAcaba() throws Exception {
+        LocalDateTime agora = LocalDateTime.now(RIO).truncatedTo(ChronoUnit.MINUTES);
+        Map<String, String> oferta = Map.of("format", "FLASH", "title", "Bolo pela metade", "price", "4,95");
+        recusa(oferta, "quando a oferta acaba");
+        recusa(com(oferta, "endsAt", agora.minusDays(1).toString()), "quando a oferta acaba");
+        recusa(com(com(oferta, "endsAt", agora.plusHours(3).toString()), "oldPrice", "4,95"), "maior que o da oferta");
+        LocalDateTime fim = agora.plusMinutes(30);
+        envia(post("/admin/ads"), com(com(oferta, "endsAt", fim.toString()), "oldPrice", "9,90"))
+                .andExpect(flash().attributeExists("success"));
+        adService.place(unico().getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].oldPrice").value("9,90"))
+                .andExpect(jsonPath("$.slides[0].endsAt").value(fim.toInstant(ZoneOffset.UTC).toEpochMilli()));
+        mvc.perform(get("/admin/ads/" + unico().getId()).with(dono))
+                .andExpect(content().string(containsString("value=\"" + fim.toString().substring(0, 16))));
+
+        // em Noronha já é uma hora mais tarde, então lá ela acabou
+        configura(Map.of("city", "Fernando de Noronha, PE"));
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides").isEmpty());
+        // em outro formato, o prazo não fica para trás
+        envia(post("/admin/ads/" + unico().getId()), Map.of("format", "TEXT", "title", "Bolo"));
+        assertNull(unico().getEndsAt());
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides.length()").value(1));
+    }
+
+    private static Map<String, String> com(Map<String, String> campos, String nome, String valor) {
+        Map<String, String> mais = new HashMap<>(campos);
+        mais.put(nome, valor);
+        return mais;
+    }
+
+    @Test
+    void qrCodeAbreOEnderecoDigitado() throws Exception {
+        recusa(Map.of("format", "QR", "title", "Peça"), "Escreva o endereço");
+        recusa(Map.of("format", "QR", "title", "Peça", "link", "javascript://loja.com/x"), "não parece um site");
+        recusa(Map.of("format", "QR", "title", "Peça", "link", "minha loja"), "não parece um site");
+        envia(post("/admin/ads"), Map.of("format", "QR", "title", "Peça", "link", "www.sualoja.com.br/cardapio"))
+                .andExpect(flash().attributeExists("success"));
+        assertEquals("https://www.sualoja.com.br/cardapio", unico().getLink());
+        assertEquals("https://www.sualoja.com.br/cardapio", leitura(QrCode.of(unico().getLink())));
+        mvc.perform(get("/admin/qr").param("link", "sualoja.com.br").with(dono)).andExpect(jsonPath("$.size").isNumber());
+        mvc.perform(get("/admin/qr").param("link", "sua").with(dono)).andExpect(status().isNoContent());
+    }
+
+    /** Desenha o path e lê com o leitor do ZXing, como o celular faria. */
+    private static String leitura(QrCode qr) throws Exception {
+        int lado = 8, margem = 4;
+        int tamanho = (qr.size() + 2 * margem) * lado;
+        BufferedImage imagem = new BufferedImage(tamanho, tamanho, BufferedImage.TYPE_INT_RGB);
+        var g = imagem.createGraphics();
+        g.setColor(java.awt.Color.WHITE);
+        g.fillRect(0, 0, tamanho, tamanho);
+        g.setColor(java.awt.Color.BLACK);
+        var m = Pattern.compile("M(\\d+) (\\d+)h(\\d+)").matcher(qr.path());
+        while (m.find()) {
+            g.fillRect((Integer.parseInt(m.group(1)) + margem) * lado, (Integer.parseInt(m.group(2)) + margem) * lado,
+                    Integer.parseInt(m.group(3)) * lado, lado);
+        }
+        return new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(
+                new BufferedImageLuminanceSource(imagem)))).getText();
+    }
+
+    @Test
+    void fotoComLegendaAvisoEHora() throws Exception {
+        recusa(Map.of("format", "PHOTO", "title", "Forno aceso"), "Envie a imagem");
+        envia(post("/admin/ads"), Map.of("format", "NOTICE", "title", "Feriado", "eventDate", "2027-01-01"));
+        adService.place(unico().getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].day").value("1º"))
+                .andExpect(jsonPath("$.slides[0].month").value("janeiro"));
+        envia(post("/admin/ads/" + unico().getId()), Map.of("format", "CLOCK", "title", "Relógio"));
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].format").value("CLOCK"))
+                .andExpect(jsonPath("$.slides[0].day").isEmpty());
+    }
+
+    @Test
+    void divisaoDaTelaEOutrosRodapes() throws Exception {
+        naTv("/tv/playlist").andExpect(jsonPath("$.columns").value(1));
+        configura(Map.of("layout", "DOUBLE", "footer", "NEXT")).andExpect(flash().attributeExists("success"));
+        naTv("/tv/playlist").andExpect(jsonPath("$.columns").value(2));
+        naTv("/tv/info").andExpect(jsonPath("$.column").isEmpty()).andExpect(jsonPath("$.footer.kind").value("NEXT"))
+                .andExpect(jsonPath("$.version").isNotEmpty());
+
+        configura(Map.of("layout", "COLUMN", "columnLink", "sualoja.com.br", "footer", "TICKER",
+                "ticker", " Pão quentinho \r\n\r\nAceitamos Pix")).andExpect(flash().attributeExists("success"));
+        naTv("/tv/info").andExpect(jsonPath("$.column.text").value("Aponte a câmera"))
+                .andExpect(jsonPath("$.column.qr.path").isNotEmpty())
+                .andExpect(jsonPath("$.footer.phrases.length()").value(2))
+                .andExpect(jsonPath("$.footer.phrases[1]").value("Aceitamos Pix"));
+
+        // com um campo errado, nada muda
+        configura(Map.of("layout", "SINGLE", "footer", "TICKER")).andExpect(flash().attribute("error", containsString("uma frase")));
+        configura(Map.of("layout", "SINGLE", "footer", "FORECAST")).andExpect(flash().attribute("error", containsString("cidade")));
+        assertEquals(ScreenLayout.COLUMN, screenService.findById(tv.getId()).getLayout());
+
+        configura(Map.of("footer", "STORE", "storeHours", "Até as 20h", "storeContact", "@loja"));
+        naTv("/tv/info").andExpect(jsonPath("$.footer.store").value(loja.getName()))
+                .andExpect(jsonPath("$.footer.contact").value("@loja"));
+        mvc.perform(get("/admin/screens/" + tv.getId()).with(dono)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Até as 20h")));
     }
 
     private long relogio() throws Exception {

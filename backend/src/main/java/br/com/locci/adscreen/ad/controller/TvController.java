@@ -4,7 +4,9 @@ import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.ad.service.AdView;
 import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
+import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.weather.Cities;
@@ -19,6 +21,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -30,12 +34,17 @@ import java.util.UUID;
 @RequestMapping("/tv")
 public class TvController {
 
+    private static final List<String> DAYS = List.of("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom");
+
     private final ScreenService screenService;
     private final AdService adService;
     private final Cities cities;
     private final WeatherService weatherService;
+    private final PlayerVersion version;
 
-    public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService) {
+    public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
+                        PlayerVersion version) {
+        this.version = version;
         this.cities = cities;
         this.weatherService = weatherService;
         this.screenService = screenService;
@@ -51,13 +60,27 @@ public class TvController {
     }
 
     /**
-     * O rodapé, fora da programação porque muda o tempo todo.
+     * O que muda o tempo todo, fora da programação para ela não recomeçar.
+     * version muda a cada versão do sistema, e a TV recarrega a página.
      * clock é a hora do local em milissegundos, para a TV ler como UTC: o relógio dela pode estar errado.
      */
-    public record Info(boolean footer, long clock, String city, Integer temperature, String icon) {
+    public record Info(String version, long clock, String city, Integer temperature, String icon, List<Forecast> forecast,
+                       Column column, Footer footer) {
     }
 
-    public record Playlist(String transition, List<Slide> slides) {
+    public record Forecast(String day, int high, int low, String icon) {
+    }
+
+    /** Nulo quando a tela não tem coluna. O QR code é opcional. */
+    public record Column(String text, QrCode qr) {
+    }
+
+    /** Nulo quando a tela não tem rodapé. */
+    public record Footer(ScreenFooter kind, List<String> phrases, String store, String hours, String contact) {
+    }
+
+    /** columns: quantos anúncios aparecem lado a lado. */
+    public record Playlist(String transition, int columns, List<Slide> slides) {
     }
 
     @GetMapping
@@ -75,7 +98,8 @@ public class TvController {
     public ResponseEntity<Playlist> playlist(@CookieValue(name = "screenId", required = false) String screenId) {
         return pairedScreen(screenId)
                 .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                        .body(new Playlist(s.getTransition().getCssClass(), slides(s))))
+                        .body(new Playlist(s.getTransition().getCssClass(),
+                                s.getLayout() == ScreenLayout.DOUBLE ? 2 : 1, slides(s))))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
     }
 
@@ -89,12 +113,33 @@ public class TvController {
 
     private Info info(Screen screen) {
         City city = cities.find(screen.getCity()).orElse(null);
-        ZonedDateTime now = ZonedDateTime.now(city == null ? ZoneId.of("America/Sao_Paulo") : city.zone());
+        ZonedDateTime now = now(screen);
         long clock = now.toInstant().toEpochMilli() + now.getOffset().getTotalSeconds() * 1000L;
-        boolean footer = screen.getFooter() == ScreenFooter.INFO;
-        Weather weather = footer && city != null ? weatherService.now(city).orElse(null) : null;
-        return new Info(footer, clock, city == null ? null : city.name(),
-                weather == null ? null : weather.temperature(), weather == null ? null : weather.icon());
+        Weather weather = city == null ? null : weatherService.now(city).orElse(null);
+        return new Info(version.get(), clock, city == null ? null : city.name(),
+                weather == null ? null : weather.temperature(), weather == null ? null : weather.icon(),
+                weather == null ? List.of() : forecast(weather, now.toLocalDate()), column(screen), footer(screen));
+    }
+
+    private static List<Forecast> forecast(Weather weather, LocalDate today) {
+        return weather.days().stream().filter(d -> d.date().isAfter(today)).limit(4)
+                .map(d -> new Forecast(DAYS.get(d.date().getDayOfWeek().getValue() - 1), d.high(), d.low(), d.icon()))
+                .toList();
+    }
+
+    private static Column column(Screen screen) {
+        return screen.getLayout() != ScreenLayout.COLUMN ? null : new Column(screen.getColumnText(),
+                screen.getColumnLink() == null ? null : QrCode.of(screen.getColumnLink()));
+    }
+
+    private static Footer footer(Screen screen) {
+        return screen.getFooter() == ScreenFooter.NONE ? null : new Footer(screen.getFooter(),
+                screen.getTicker() == null ? List.of() : screen.getTicker().lines().toList(),
+                screen.getOrganization().getName(), screen.getStoreHours(), screen.getStoreContact());
+    }
+
+    private ZonedDateTime now(Screen screen) {
+        return ZonedDateTime.now(cities.find(screen.getCity()).map(City::zone).orElse(ZoneId.of("America/Sao_Paulo")));
     }
 
     @GetMapping("/ads/{adId}/image")
@@ -117,9 +162,11 @@ public class TvController {
     }
 
     private List<Slide> slides(Screen screen) {
-        return screen.getStatus() == ScreenStatus.ACTIVE
-                ? adService.playlist(screen.getId()).stream().map(Slide::of).toList()
-                : List.of();
+        if (screen.getStatus() != ScreenStatus.ACTIVE) {
+            return List.of();
+        }
+        LocalDateTime now = now(screen).toLocalDateTime();
+        return adService.playlist(screen.getId()).stream().filter(p -> !p.getAd().hasEnded(now)).map(Slide::of).toList();
     }
 
     private Optional<Screen> pairedScreen(String cookie) {

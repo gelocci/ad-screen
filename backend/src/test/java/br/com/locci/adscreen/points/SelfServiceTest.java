@@ -216,7 +216,7 @@ class SelfServiceTest {
         UUID banner = adService.create(org, AdDraft.image("Banner", AdColor.BLUE, png.toByteArray())).getId();
         assertThrows(IllegalArgumentException.class,
                 () -> adService.update(banner,
-                        new AdDraft(AdFormat.IMAGE, "Banner", null, null, AdColor.BLUE, null, List.of(), null, true)));
+                        new AdDraft(AdFormat.IMAGE, "Banner", null, null, AdColor.BLUE, null, List.of(), null, true, AdDraft.Details.NONE)));
         adService.place(banner, tv.getId(), 10);
 
         mvc.perform(post("/admin/screens/{id}", tv.getId()).with(dono())
