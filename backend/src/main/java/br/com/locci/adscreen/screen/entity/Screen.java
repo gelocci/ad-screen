@@ -36,6 +36,14 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "transition", nullable = false, length = 20)
     private Transition transition;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "footer", nullable = false, length = 20)
+    private ScreenFooter footer;
+
+    /** "Campinas, SP". Dá a temperatura e o fuso do rodapé. */
+    @Column(name = "city", length = 80)
+    private String city;
+
     protected Screen() {}
 
     public static Screen create(final String name, final String description) {
@@ -49,6 +57,7 @@ public class Screen extends BaseAuditableEntity {
         screen.description = description;
         screen.status = ScreenStatus.PENDING;
         screen.transition = Transition.FADE;
+        screen.footer = ScreenFooter.NONE;
         return screen;
     }
 
@@ -66,6 +75,8 @@ public class Screen extends BaseAuditableEntity {
         this.status = ScreenStatus.PENDING;
         this.acceptsThirdParty = false;
         this.transition = Transition.FADE;
+        this.footer = ScreenFooter.NONE;
+        this.city = null;
     }
 
     public void rename(final String name) {
@@ -79,6 +90,19 @@ public class Screen extends BaseAuditableEntity {
         rename(name);
         this.acceptsThirdParty = acceptsThirdParty;
         this.transition = transition;
+    }
+
+    public void changeFooter(final ScreenFooter footer, final String city) {
+        this.footer = footer;
+        this.city = city;
+    }
+
+    public ScreenFooter getFooter() {
+        return footer;
+    }
+
+    public String getCity() {
+        return city;
     }
 
     public Transition getTransition() {

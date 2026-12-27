@@ -1,5 +1,7 @@
 package br.com.locci.adscreen.ad.entity;
 
+import java.util.List;
+
 public enum AdColor {
     YELLOW("Amarelo", "#ffd21a", "#12123a"),
     RED("Vermelho", "#d8141c", "#ffffff"),
@@ -16,6 +18,13 @@ public enum AdColor {
         this.label = label;
         this.background = background;
         this.ink = ink;
+    }
+
+    /** Vizinhas que contrastam, para cada produto da vitrine ter a sua. A primeira é a cor do anúncio. */
+    private static final List<AdColor> SHOWCASE = List.of(BLUE, YELLOW, GREEN, ORANGE, PURPLE, RED);
+
+    public AdColor inShowcase(int position) {
+        return SHOWCASE.get((SHOWCASE.indexOf(this) + position) % SHOWCASE.size());
     }
 
     public String getLabel() { return label; }

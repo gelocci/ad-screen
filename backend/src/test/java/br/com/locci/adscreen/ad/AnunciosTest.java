@@ -1,6 +1,7 @@
 package br.com.locci.adscreen.ad;
 
 import br.com.locci.adscreen.ad.entity.*;
+import br.com.locci.adscreen.ad.service.AdDraft;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
@@ -25,6 +26,7 @@ import org.springframework.web.context.WebApplicationContext;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -84,7 +86,7 @@ class AnunciosTest {
     }
 
     private Ad novoAnuncio(Organization org) {
-        return adService.create(org, "Pastel de feira", null, null, AdColor.YELLOW, false, null);
+        return adService.create(org, AdDraft.text("Pastel de feira", AdColor.YELLOW));
     }
 
     private void aceitaDeFora() {
@@ -142,7 +144,7 @@ class AnunciosTest {
         String visto = versao(pedido);
         decide(donoDoLocal, pedido, visto, 302);
         esperaNaTv(1);
-        adService.update(pedido.getAd().getId(), "Outra coisa", null, null, AdColor.RED, false, null, false);
+        adService.update(pedido.getAd().getId(), AdDraft.text("Outra coisa", AdColor.RED));
         esperaNaTv(0);
         // a página aberta antes da mudança não aprova o conteúdo novo
         decide(donoDoLocal, pedido, visto, 302);
@@ -203,7 +205,8 @@ class AnunciosTest {
 
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(20, 10, BufferedImage.TYPE_INT_RGB), "png", png);
-        Ad ad = adService.create(local, "Com foto", null, null, AdColor.BLUE, false, png.toByteArray());
+        Ad ad = adService.create(local,
+                new AdDraft(AdFormat.TEXT, "Com foto", null, null, AdColor.BLUE, null, List.of(), png.toByteArray(), false));
         adService.place(ad.getId(), tv.getId(), 10);
         mvc.perform(get("/tv/ads/{id}/image", ad.getId()).cookie(new Cookie("screenId", tv.getId().toString())))
                 .andExpect(status().isOk()).andExpect(content().contentType("image/png"))

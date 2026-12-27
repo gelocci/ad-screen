@@ -3,9 +3,12 @@ package br.com.locci.adscreen.screen.service;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
+import br.com.locci.adscreen.weather.Cities;
+import br.com.locci.adscreen.weather.City;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,11 +21,14 @@ public class ScreenService {
 
     private final ScreenRepository screenRepository;
     private final OrganizationRepository organizationRepository;
+    private final Cities cities;
 
     public ScreenService(
             ScreenRepository screenRepository,
-            OrganizationRepository organizationRepository
+            OrganizationRepository organizationRepository,
+            Cities cities
     ) {
+        this.cities = cities;
         this.screenRepository = screenRepository;
         this.organizationRepository = organizationRepository;
     }
@@ -64,6 +70,16 @@ public class ScreenService {
 
     public void configure(UUID screenId, String name, boolean acceptsThirdParty, Transition transition) {
         findById(screenId).configure(name, acceptsThirdParty, transition);
+    }
+
+    /** A cidade é opcional: sem ela o rodapé mostra só hora e dia. */
+    public void changeFooter(UUID screenId, ScreenFooter footer, String typedCity) {
+        String city = null;
+        if (typedCity != null && !typedCity.isBlank()) {
+            city = cities.find(typedCity).map(City::label).orElseThrow(
+                    () -> new IllegalArgumentException("Não achei essa cidade. Escolha uma da lista, como Campinas, SP."));
+        }
+        findById(screenId).changeFooter(footer, city);
     }
 
     /** Libera a vaga da TV. Os anúncios saem da programação dela. */

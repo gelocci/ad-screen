@@ -1,0 +1,31 @@
+package br.com.locci.adscreen.ad.service;
+
+import br.com.locci.adscreen.ad.entity.AdColor;
+import br.com.locci.adscreen.ad.entity.AdFormat;
+
+import java.util.List;
+import java.util.UUID;
+
+/** O que a pessoa preencheu no formulário do anúncio. */
+public record AdDraft(AdFormat format, String title, String subtitle, String badge, AdColor color, String price,
+                      List<Item> items, byte[] image, boolean removeImage) {
+
+    /** Os campos vêm como foram digitados. O id identifica um produto que já existia, para ele manter a foto. */
+    public record Item(UUID id, String name, String price, String detail, String code, byte[] image,
+                       boolean removeImage) {
+
+        boolean isBlank() {
+            return (name == null || name.isBlank()) && (price == null || price.isBlank());
+        }
+    }
+
+    /** Só título e cor. */
+    public static AdDraft text(String title, AdColor color) {
+        return new AdDraft(AdFormat.TEXT, title, null, null, color, null, List.of(), null, false);
+    }
+
+    /** A imagem do cliente em tela cheia. */
+    public static AdDraft image(String name, AdColor color, byte[] image) {
+        return new AdDraft(AdFormat.IMAGE, name, null, null, color, null, List.of(), image, false);
+    }
+}

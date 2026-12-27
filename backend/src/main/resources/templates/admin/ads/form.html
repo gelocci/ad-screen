@@ -34,21 +34,52 @@
           <div class="form-group" role="radiogroup" aria-labelledby="format-label">
             <label id="format-label">Formato</label>
             <div class="format">
-              <label><input type="radio" name="fullScreen" value="false" th:checked="${!(ad?.fullScreen ?: false)}"/> Montar aqui</label>
-              <label><input type="radio" name="fullScreen" value="true" th:checked="${ad?.fullScreen ?: false}"/> Minha imagem</label>
+              <label th:each="f : ${formats}">
+                <input type="radio" name="format" th:value="${f}" th:data-max-items="${f.maxItems}"
+                       th:checked="${ad == null ? f.name() == 'TEXT' : ad.format == f}"/>
+                <span th:text="${f.label}"></span>
+              </label>
             </div>
           </div>
           <div class="form-group">
             <label for="title" id="title-label">Título</label>
             <input id="title" name="title" maxlength="60" required th:value="${ad?.title}"/>
           </div>
-          <div class="form-group" data-only-template>
+          <div class="form-group" data-formats="TEXT PRICE TABLE">
             <label for="subtitle">Texto de apoio</label>
             <input id="subtitle" name="subtitle" maxlength="90" th:value="${ad?.subtitle}"/>
           </div>
-          <div class="form-group" data-only-template>
+          <div class="form-group" data-formats="TEXT">
             <label for="badge">Destaque, como preço ou desconto</label>
             <input id="badge" name="badge" maxlength="24" th:value="${ad?.badge}"/>
+          </div>
+          <div class="form-group" data-formats="PRICE">
+            <label for="price">Preço em reais</label>
+            <input id="price" name="price" inputmode="decimal" maxlength="12" placeholder="12,90"
+                   data-price th:value="${ad?.priceCents == null ? '' : @adPreviews.price(ad.priceCents)}"/>
+          </div>
+          <div class="form-group" data-formats="TABLE SHOWCASE" role="group" aria-labelledby="items-label">
+            <label id="items-label">Produtos</label>
+            <div class="ad-item" th:each="n : ${#numbers.sequence(0, 5)}" data-item
+                 th:with="item=${ad != null and n < ad.items.size() ? ad.items[n] : null},field=${'items[' + n + '].'}">
+              <input type="hidden" th:name="${field + 'id'}" th:value="${item?.id}"/>
+              <input class="ad-item-name" th:name="${field + 'name'}" data-field="name" maxlength="28"
+                     th:aria-label="${'Nome do produto ' + (n + 1)}" th:placeholder="${'Produto ' + (n + 1)}" th:value="${item?.name}"/>
+              <input th:name="${field + 'price'}" data-field="price" data-price inputmode="decimal" maxlength="12"
+                     th:aria-label="${'Preço do produto ' + (n + 1)}" placeholder="Preço" th:value="${item == null ? '' : @adPreviews.price(item.priceCents)}"/>
+              <input th:name="${field + 'detail'}" data-field="detail" data-formats="TABLE" maxlength="12"
+                     th:aria-label="${'Unidade do produto ' + (n + 1)}" placeholder="kg, un." th:value="${item?.detail}"/>
+              <input th:name="${field + 'code'}" data-field="code" data-formats="SHOWCASE" maxlength="6"
+                     th:aria-label="${'Código do produto ' + (n + 1)}" placeholder="Código" th:value="${item?.code}"/>
+              <label class="ad-item-photo" data-formats="SHOWCASE">Foto
+                <input type="file" th:name="${field + 'image'}" data-photo="900" accept="image/jpeg,image/png"
+                       th:data-saved="${item?.imageVersion == null ? null : '/admin/ads/' + ad.id + '/items/' + item.id + '/image?v=' + item.imageVersion}"/>
+              </label>
+              <label class="check" data-formats="SHOWCASE" th:if="${item?.imageVersion != null}">
+                <input type="checkbox" data-remove th:name="${field + 'removeImage'}" value="true"/> Tirar a foto atual
+              </label>
+            </div>
+            <span class="text-muted" data-formats="SHOWCASE">O código aparece como "Peça o 27". É opcional, assim como a foto.</span>
           </div>
           <div class="form-group" role="radiogroup" aria-labelledby="color-label">
             <label id="color-label">Cor</label>
@@ -61,15 +92,18 @@
               </label>
             </div>
           </div>
-          <div class="form-group">
-            <label for="image" id="image-label">Foto (JPG ou PNG, até 5 MB)</label>
-            <input id="image" name="image" type="file" accept="image/jpeg,image/png"/>
-            <span class="text-muted" id="image-help" hidden>Deitada, em 1920 x 1080, ela preenche a TV inteira.
-              Em outro tamanho aparece inteira, com a cor escolhida em volta.</span>
+          <div data-formats="TEXT PRICE IMAGE">
+            <div class="form-group">
+              <label for="image" id="image-label">Foto (JPG ou PNG, até 5 MB)</label>
+              <input id="image" name="image" type="file" accept="image/jpeg,image/png" data-photo="1920"
+                     th:data-saved="${ad?.imageVersion == null ? null : '/admin/ads/' + ad.id + '/image?v=' + ad.imageVersion}"/>
+              <span class="text-muted" data-formats="IMAGE">Deitada, em 1920 x 1080, ela preenche a TV inteira.
+                Em outro tamanho, ou com o rodapé ligado, aparece inteira, com a cor escolhida em volta.</span>
+            </div>
+            <label class="check" data-formats="TEXT PRICE" th:if="${ad?.imageVersion != null}">
+              <input id="removeImage" type="checkbox" data-remove name="removeImage" value="true"/> Tirar a foto atual
+            </label>
           </div>
-          <label class="check" data-only-template th:if="${ad?.imageVersion != null}">
-            <input id="removeImage" type="checkbox" name="removeImage" value="true"/> Tirar a foto atual
-          </label>
           <p class="text-muted" th:if="${ad != null}">
             Ao salvar uma mudança, as TVs de outros locais precisam aprovar o anúncio de novo.
           </p>
@@ -82,8 +116,7 @@
 
       <section>
         <h2>Como fica na TV</h2>
-        <div id="live" class="ad-preview"
-             th:data-saved-image="(${ad?.imageVersion != null} ? @{/admin/ads/{i}/image(i=${ad?.id},v=${ad?.imageVersion})} : null)"></div>
+        <div id="live" class="ad-preview"></div>
 
         <th:block th:if="${ad != null}">
           <h2>TVs</h2>

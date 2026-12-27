@@ -3,6 +3,7 @@ package br.com.locci.adscreen.ad.service;
 import br.com.locci.adscreen.ad.entity.*;
 import br.com.locci.adscreen.ad.repository.*;
 import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.points.service.Money;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
 import org.springframework.stereotype.Service;
@@ -23,44 +24,79 @@ public class AdService {
 
     private final AdRepository adRepository;
     private final AdImageRepository imageRepository;
+    private final AdItemImageRepository itemImageRepository;
     private final AdPlacementRepository placementRepository;
     private final ScreenRepository screenRepository;
 
     public AdService(
             AdRepository adRepository,
             AdImageRepository imageRepository,
+            AdItemImageRepository itemImageRepository,
             AdPlacementRepository placementRepository,
             ScreenRepository screenRepository
     ) {
         this.adRepository = adRepository;
         this.imageRepository = imageRepository;
+        this.itemImageRepository = itemImageRepository;
         this.placementRepository = placementRepository;
         this.screenRepository = screenRepository;
     }
 
-    public Ad create(Organization organization, String title, String subtitle, String badge, AdColor color,
-                     boolean fullScreen, byte[] image) {
-        Ad ad = adRepository.save(Ad.create(organization, title, subtitle, badge, color, fullScreen));
-        if (image != null) {
-            saveImage(ad, image);
-        }
-        ad.requireImageIfFullScreen();
-        return ad;
+    public Ad create(Organization organization, AdDraft draft) {
+        return fill(Ad.create(organization), draft);
     }
 
     /** Alterar o anúncio devolve para aprovação os que estão em TVs de outras organizações. */
-    public void update(UUID id, String title, String subtitle, String badge, AdColor color,
-                       boolean fullScreen, byte[] image, boolean removeImage) {
-        Ad ad = findAd(id);
-        ad.update(title, subtitle, badge, color, fullScreen);
-        if (image != null) {
-            saveImage(ad, image);
-        } else if (removeImage && ad.getImageVersion() != null) {
-            imageRepository.deleteById(id);
+    public void update(UUID id, AdDraft draft) {
+        fill(findAd(id), draft);
+        placementRepository.findByAd_IdOrderByCreatedAt(id).forEach(AdPlacement::contentChanged);
+    }
+
+    private Ad fill(Ad target, AdDraft draft) {
+        target.update(draft.format(), draft.title(), draft.subtitle(), draft.badge(), draft.color(),
+                draft.format() == AdFormat.PRICE ? Money.parse(draft.price()) : null);
+        List<AdDraft.Item> typedItems = fillItems(target, draft);
+        // anúncio novo: o save devolve outra instância, que é a que o banco acompanha
+        Ad ad = adRepository.saveAndFlush(target);
+
+        if (draft.image() != null) {
+            imageRepository.save(new AdImage(ad.getId(), detectType(draft.image()), draft.image()));
+            ad.changeImage();
+        } else if (draft.removeImage() && ad.getImageVersion() != null) {
+            imageRepository.deleteById(ad.getId());
             ad.removeImage();
         }
-        ad.requireImageIfFullScreen();
-        placementRepository.findByAd_IdOrderByCreatedAt(id).forEach(AdPlacement::contentChanged);
+        for (AdItem item : ad.getItems()) {
+            AdDraft.Item typed = typedItems.get(item.getPosition());
+            if (typed.image() != null) {
+                itemImageRepository.save(new AdItemImage(item.getId(), detectType(typed.image()), typed.image()));
+                item.changeImage();
+            } else if (typed.removeImage() && item.getImageVersion() != null) {
+                itemImageRepository.deleteById(item.getId());
+                item.removeImage();
+            }
+        }
+        ad.requireContent();
+        return ad;
+    }
+
+    /**
+     * Linhas em branco são ignoradas, e o formato que não usa produtos fica sem nenhum.
+     * Devolve o que foi digitado, na posição de cada produto.
+     */
+    private static List<AdDraft.Item> fillItems(Ad ad, AdDraft draft) {
+        List<AdDraft.Item> typedItems = draft.format().getMaxItems() == 0 ? List.of()
+                : draft.items().stream().filter(typed -> !typed.isBlank()).toList();
+        if (typedItems.size() > draft.format().getMaxItems()) {
+            throw new IllegalArgumentException("Este formato leva até " + draft.format().getMaxItems() + " produtos.");
+        }
+        Set<AdItem> kept = new HashSet<>();
+        for (AdDraft.Item typed : typedItems) {
+            kept.add(ad.putItem(typed.id(), kept.size(), typed.name(), Money.parse(typed.price()),
+                    typed.detail(), typed.code()));
+        }
+        ad.keepOnly(kept);
+        return typedItems;
     }
 
     public void delete(UUID id) {
@@ -69,11 +105,6 @@ public class AdService {
             imageRepository.deleteById(id);
         }
         adRepository.deleteById(id);
-    }
-
-    private void saveImage(Ad ad, byte[] data) {
-        imageRepository.save(new AdImage(ad.getId(), detectType(data), data));
-        ad.changeImage();
     }
 
     /** Confere o conteúdo do arquivo, sem confiar no nome nem no tipo informado pelo navegador. */
@@ -145,6 +176,13 @@ public class AdService {
     @Transactional(readOnly = true)
     public Optional<AdImage> findImage(UUID adId) {
         return imageRepository.findById(adId);
+    }
+
+    /** O produto precisa ser do anúncio, porque a permissão é conferida pelo anúncio. */
+    @Transactional(readOnly = true)
+    public Optional<AdItemImage> findItemImage(UUID adId, UUID itemId) {
+        return findAd(adId).getItems().stream().anyMatch(i -> i.getId().equals(itemId))
+                ? itemImageRepository.findById(itemId) : Optional.empty();
     }
 
     @Transactional(readOnly = true)

@@ -43,6 +43,8 @@ services:
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
       # e-mails (separados por vírgula) de quem administra o AdScreen inteiro
       PLATFORM_ADMINS: ${PLATFORM_ADMINS:-}
+      # temperatura no rodapé das TVs; ligar-clima.sh preenche com a chave do Digest
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
       THYMELEAF_CACHE: "true"
       TZ: America/Sao_Paulo
       JAVA_TOOL_OPTIONS: -Xmx512m

@@ -21,8 +21,7 @@
     <p th:if="${#lists.isEmpty(pending)}" class="empty">Nada esperando aprovação.</p>
     <div class="ad-grid">
       <article class="ad-card" th:each="p : ${pending}">
-        <div class="ad-preview"
-             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-full=${p.ad.fullScreen},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=(${p.ad.imageVersion != null} ? @{/admin/ads/{i}/image(i=${p.ad.id},v=${p.ad.imageVersion})} : null)"></div>
+        <div class="ad-preview" th:data-ad="${@adPreviews.json(p.ad)}"></div>
         <strong th:text="${p.ad.title}"></strong>
         <span class="text-muted"
               th:text="${p.ad.organization.name + ' quer passar em ' + p.screen.name + ', ' + p.durationSeconds + ' segundos por vez'}"></span>

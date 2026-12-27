@@ -2,6 +2,7 @@ package br.com.locci.adscreen.ad.controller;
 
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdColor;
+import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.admin.service.AdminContextService;
@@ -15,7 +16,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
@@ -56,26 +56,20 @@ public class AdminAdController {
         // o superadmin cria anúncios em nome de qualquer cliente
         model.addAttribute("canEdit", org == null || context.canEdit(auth, org.getId()));
         model.addAttribute("organizations", org == null ? organizationService.findAll() : List.of(org));
-        model.addAttribute("colors", AdColor.values());
+        fillChoices(model);
         return "admin/ads/form";
     }
 
     @PostMapping
     public String create(
             @RequestParam UUID organizationId,
-            @RequestParam String title,
-            @RequestParam(required = false) String subtitle,
-            @RequestParam(required = false) String badge,
-            @RequestParam AdColor color,
-            @RequestParam(defaultValue = "false") boolean fullScreen,
-            @RequestParam(required = false) MultipartFile image,
+            @ModelAttribute AdForm form,
             Authentication auth,
             RedirectAttributes flash
     ) throws IOException {
         context.requireEditor(auth, organizationId);
         try {
-            Ad ad = adService.create(organizationService.findById(organizationId),
-                    title, subtitle, badge, color, fullScreen, bytes(image));
+            Ad ad = adService.create(organizationService.findById(organizationId), form.toDraft());
             flash.addFlashAttribute("success", "Anúncio criado. Agora escolha em quais TVs ele passa.");
             return "redirect:/admin/ads/" + ad.getId();
         } catch (IllegalArgumentException e) {
@@ -92,7 +86,7 @@ public class AdminAdController {
         context.fillContext(auth, request, response, model);
         model.addAttribute("ad", ad);
         model.addAttribute("canEdit", context.canEdit(auth, ad.getOrganization().getId()));
-        model.addAttribute("colors", AdColor.values());
+        fillChoices(model);
         model.addAttribute("placements", adService.placementsOf(id));
         model.addAttribute("availableScreens", adService.screensAvailableFor(ad));
         return "admin/ads/form";
@@ -101,19 +95,13 @@ public class AdminAdController {
     @PostMapping("/{id}")
     public String update(
             @PathVariable UUID id,
-            @RequestParam String title,
-            @RequestParam(required = false) String subtitle,
-            @RequestParam(required = false) String badge,
-            @RequestParam AdColor color,
-            @RequestParam(defaultValue = "false") boolean fullScreen,
-            @RequestParam(required = false) MultipartFile image,
-            @RequestParam(defaultValue = "false") boolean removeImage,
+            @ModelAttribute AdForm form,
             Authentication auth,
             RedirectAttributes flash
     ) throws IOException {
         requireAdEditor(auth, id);
         try {
-            adService.update(id, title, subtitle, badge, color, fullScreen, bytes(image), removeImage);
+            adService.update(id, form.toDraft());
             flash.addFlashAttribute("success", "Anúncio salvo.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -159,6 +147,17 @@ public class AdminAdController {
     /** Vê a foto quem é da organização do anúncio ou de um local onde ele foi pedido. */
     @GetMapping("/{id}/image")
     public ResponseEntity<byte[]> image(@PathVariable UUID id, Authentication auth) {
+        requireAdViewer(auth, id);
+        return AdImageResponse.of(adService.findImage(id));
+    }
+
+    @GetMapping("/{id}/items/{itemId}/image")
+    public ResponseEntity<byte[]> itemImage(@PathVariable UUID id, @PathVariable UUID itemId, Authentication auth) {
+        requireAdViewer(auth, id);
+        return AdImageResponse.ofItem(adService.findItemImage(id, itemId));
+    }
+
+    private void requireAdViewer(Authentication auth, UUID id) {
         List<UUID> mine = context.getUserOrganizations(auth).stream().map(Organization::getId).toList();
         boolean allowed = context.isSuperAdmin(auth)
                 || mine.contains(adService.findAd(id).getOrganization().getId())
@@ -168,14 +167,14 @@ public class AdminAdController {
         if (!allowed) {
             throw new AccessDeniedException("Sem permissão para ver esta foto.");
         }
-        return AdImageResponse.of(adService.findImage(id));
     }
 
     private void requireAdEditor(Authentication auth, UUID adId) {
         context.requireEditor(auth, adService.findAd(adId).getOrganization().getId());
     }
 
-    private static byte[] bytes(MultipartFile file) throws IOException {
-        return file == null || file.isEmpty() ? null : file.getBytes();
+    private static void fillChoices(Model model) {
+        model.addAttribute("formats", AdFormat.values());
+        model.addAttribute("colors", AdColor.values());
     }
 }

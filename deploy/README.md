@@ -6,6 +6,7 @@ O AdScreen roda em Docker, ao lado da Carteira e da Metas, atrás do mesmo Caddy
 ```
 docker-compose.prod.yml   app (127.0.0.1:3300) + Postgres próprio
 primeira-vez.sh           faz a instalação inteira
+ligar-clima.sh            põe a chave do OpenWeather no .env, para a temperatura no rodapé das TVs
 gerar-env.sh              cria deploy/.env com segredos aleatórios e o e-mail de quem administra
 caddy/adscreen.caddy      bloco do Caddy para adscreen.gelocci.com.br
 adscreen-deploy/          deploy automático a partir do branch "producao"
@@ -31,6 +32,9 @@ O login do Gelocci Auth só liga quando o `primeira-vez.sh` termina de cadastrar
 (`LOGIN_CENTRAL=true` no `.env`). Até lá quem administra entra com `admin@locci.com.br` e a senha de
 `ADMIN_PASSWORD` do `.env` (de 8 a 72 caracteres, entre aspas simples se tiver `$` ou `#`). Mudou a senha, rode o
 mesmo `up -d` acima.
+
+A temperatura no rodapé das TVs usa a mesma conta do OpenWeather do Digest: rode
+`bash ~/ad-screen/deploy/ligar-clima.sh` uma vez. Sem a chave, o rodapé mostra só hora e dia.
 
 ## Endereços
 

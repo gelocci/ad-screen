@@ -5,12 +5,14 @@ body {
   color: #fff;
   font-family: Lexend, Arial, sans-serif;
 }
-#stage { position: absolute; top: 50%; left: 50%; }
+#stage, #bar { position: absolute; top: 50%; left: 50%; }
 #stage .ad {
   position: absolute;
   top: -28.125em;
   left: -50em;
 }
+
+#bar .ad-footer { position: absolute; top: 18.125em; left: -50em; }
 
 .arches {
   position: absolute;
