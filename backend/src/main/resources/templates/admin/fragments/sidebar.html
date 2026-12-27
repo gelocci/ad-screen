@@ -9,6 +9,8 @@
        th:classappend="${active == 'organizations'} ? 'active'">Estabelecimentos</a>
     <a th:href="@{/platform/points}" th:if="${superAdmin}"
        th:classappend="${active == 'points'} ? 'active'">Pontos e preço</a>
+    <a th:href="@{/platform/messages}" th:if="${superAdmin}"
+       th:classappend="${active == 'messages'} ? 'active'">Mensagens</a>
     <a th:href="@{/admin/points}" th:unless="${superAdmin}"
        th:classappend="${active == 'points'} ? 'active'">Meus pontos</a>
     <a th:href="@{/admin/ads}" th:classappend="${active == 'ads'} ? 'active'">Anúncios</a>

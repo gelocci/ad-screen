@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mensagens — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('messages')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1>Mensagens</h1>
+      <p>O que chegou pelo fale conosco. As que esperam resposta ficam no topo.</p>
+    </div>
+    <p th:if="${#lists.isEmpty(rows)}" class="empty">Nenhuma ainda.</p>
+    <article class="message" th:each="r : ${rows}" th:classappend="${r.message.answered} ? 'answered'">
+      <header>
+        <strong th:text="${r.message.name}"></strong>
+        <a th:href="${r.message.replyLink}" target="_blank" rel="noopener noreferrer" th:text="${r.message.replyTo}"></a>
+        <span class="text-muted" th:text="${#temporals.format(r.when, 'dd/MM/yyyy HH:mm')}"></span>
+      </header>
+      <p th:text="${r.message.body}"></p>
+      <form method="post" th:action="@{/platform/messages/{id}(id=${r.message.id})}">
+        <input type="hidden" name="answered" th:value="${!r.message.answered}"/>
+        <button class="btn" th:classappend="${r.message.answered} ? '' : 'btn-primary'"
+                th:text="${r.message.answered} ? 'Voltar para a fila' : 'Marcar como respondida'"></button>
+      </form>
+    </article>
+  </main>
+</div>
+</body>
+</html>

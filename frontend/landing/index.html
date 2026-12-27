@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AdScreen: sua TV liga com uma foto</title>
 <meta name="description" content="Fotografe o QR code da tela e a TV do seu estabelecimento começa a passar suas propagandas.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffd21a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%20-2%2064%2064%22%3E%3Cpath%20d%3D%22M17%203l15%2015L47%203%22%20fill%3D%22none%22%20stroke%3D%22%2312123a%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3C/path%3E%3Cpath%20d%3D%22M15%2050h9l-3%209h-7zM40%2050h9l1%209h-7z%22%20fill%3D%22%2312123a%22%3E%3C/path%3E%3Crect%20x%3D%222%22%20y%3D%2215%22%20width%3D%2260%22%20height%3D%2239%22%20rx%3D%2210%22%20fill%3D%22%2312123a%22%3E%3C/rect%3E%3Cpath%20d%3D%22M13%2021h8v27h-8a5%205%200%200%201-5-5V26a5%205%200%200%201%205-5z%22%20fill%3D%22%23ffd21a%22%3E%3C/path%3E%3Cpath%20d%3D%22M21%2021h9v27h-9z%22%20fill%3D%22%23ff8a00%22%3E%3C/path%3E%3Cpath%20d%3D%22M30%2021h9v27h-9z%22%20fill%3D%22%23e3161d%22%3E%3C/path%3E%3Cpath%20d%3D%22M39%2021h8v27h-8z%22%20fill%3D%22%230a4fe0%22%3E%3C/path%3E%3Cpath%20d%3D%22M47%2021h4a5%205%200%200%201%205%205v17a5%205%200%200%201-5%205h-4z%22%20fill%3D%22%230fa050%22%3E%3C/path%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,111 +13,184 @@
 <style>
 :root {
   --tinta: #12123a; --amarelo: #ffd21a; --vermelho: #e3161d; --azul: #0a4fe0;
-  --roxo: #6a1fe0; --verde: #0b7a3c; --lado: max(16px, 5vw);
+  --roxo: #6a1fe0; --verde: #0b7a3c; --lado: max(20px, 5vw);
+  --quica: cubic-bezier(.3, 1.6, .5, 1);
 }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: #fff; color: var(--tinta); font: 17px/1.5 Archivo, 'Arial Black', sans-serif; overflow-x: hidden; }
+html { overflow-x: clip; scroll-behavior: smooth; }
+body { margin: 0; background: #fff; color: var(--tinta); font: 18px/1.5 Archivo, 'Arial Black', sans-serif; overflow-x: clip; }
 h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
-h1, h2, h3, .marca { font-weight: 900; font-stretch: 120%; line-height: 1; letter-spacing: -.03em; text-wrap: balance; }
-h2 { font-size: clamp(32px, 4.4vw, 58px); }
+h1, h2, h3, .marca { font-weight: 900; font-stretch: 120%; line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
+h1 { font-size: clamp(44px, 6vw, 96px); line-height: .95; }
+h2 { font-size: clamp(38px, 6vw, 88px); }
 svg { display: block; }
+a { color: inherit; }
 .arte, .qr { width: 100%; }
-:focus-visible { outline: 4px solid var(--azul); outline-offset: 3px; }
-.escuro :focus-visible, .roxo :focus-visible { outline-color: #fff; }
-.faixa { padding: 76px var(--lado); }
-.dupla { display: flex; flex-wrap: wrap; gap: 28px 64px; }
-.dupla > * { flex: 1 1 300px; }
-.grande { font-size: 19px; }
+:focus-visible { outline: 4px solid currentColor; outline-offset: 4px; }
+.faixa { position: relative; padding: clamp(80px, 11vw, 150px) var(--lado); }
+.faixa > * { position: relative; }
+.dupla { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px 64px; }
+.dupla > * { flex: 1 1 320px; }
+.dupla > h2 { flex-grow: 2; }
+.grande { font-size: clamp(18px, 1.5vw, 22px); max-width: 44ch; }
+[data-v] { will-change: transform; }
 
-.botao { display: inline-flex; align-items: center; min-height: 54px; padding: 0 clamp(12px, 1.6vw, 20px); background: var(--tinta); color: #fff; font-weight: 800; text-decoration: none; white-space: nowrap; }
-.botao:hover { opacity: .88; }
-.botao.amarelo { background: var(--amarelo); color: var(--tinta); }
-.botao.branco { background: #fff; color: var(--tinta); }
-
-header { display: flex; align-items: center; gap: 12px; padding: 14px var(--lado); }
-header .tv { width: 46px; flex: none; }
-.marca { font-size: clamp(18px, 1vw + 14px, 23px); }
-nav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-nav a:not(.botao) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: inherit; font-weight: 700; text-decoration: none; }
-
-.barras { display: flex; }
-.barras i { flex: 1; background: #fff; }
-.barras i:nth-child(2) { background: var(--amarelo); }
-.barras i:nth-child(3) { background: #12c2e9; }
-.barras i:nth-child(4) { background: #0fa050; }
-.barras i:nth-child(5) { background: #e12bd0; }
-.barras i:nth-child(6) { background: var(--vermelho); }
-.barras i:nth-child(7) { background: var(--azul); }
-
-.hero { position: relative; min-height: 590px; display: flex; align-items: flex-end; padding-top: 70px; overflow: hidden; }
-.hero > .barras, .anuncio { position: absolute; inset: 0; }
-.anuncio { opacity: 0; transition: opacity .35s; }
-.anuncio.no-ar { opacity: 1; }
-.anuncio .arte { position: absolute; left: 0; top: 0; width: 77%; height: 100%; }
-.hero-conteudo { position: relative; width: 100%; padding: 0 var(--lado); display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 32px; }
-.painel { flex: 0 1 690px; display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding: clamp(24px, 3.4vw, 44px); background: var(--tinta); color: #fff; transition: opacity .35s, visibility .35s; }
-.ligada .painel { opacity: 0; visibility: hidden; }
-.painel h1 { font-size: clamp(38px, 5vw, 68px); }
-.painel p { max-width: 48ch; }
 .botoes { display: flex; flex-wrap: wrap; gap: 12px; }
+.botao { display: inline-flex; align-items: center; min-height: 58px; padding: 0 24px; background: var(--tinta); color: #fff; font-weight: 800; text-decoration: none; white-space: nowrap; transition: transform .2s var(--quica); }
+.botao:hover { transform: translateY(-4px) rotate(-1.5deg); }
+.botao.amarelo { background: var(--amarelo); color: var(--tinta); }
+.botao.linha { background: none; color: inherit; box-shadow: inset 0 0 0 3px currentColor; }
 
-.celular { width: 236px; margin: 0 auto 36px; padding: 10px; background: var(--tinta); border-radius: 30px; box-shadow: 0 0 0 4px #fff; }
-.visor { height: 350px; padding: 18px; display: flex; flex-direction: column; gap: 14px; background: #fff; border-radius: 22px; }
-.visor p { font-size: 17px; font-weight: 800; line-height: 1.2; }
-.mira { padding: 10px; border: 5px solid var(--azul); }
-.lista { display: none; gap: 8px; margin-block: auto; }
-.ligada .mira { display: none; }
-.ligada .lista { display: grid; }
-.visor button { margin-top: auto; min-height: 50px; border: 0; background: var(--vermelho); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+/* ── Abertura: o fundo da página é o anúncio que está no ar ── */
 
-.passos li { padding: 30px var(--lado); display: flex; flex-wrap: wrap; align-items: center; gap: 16px 48px; color: #fff; }
-.passos li:nth-child(1) { background: var(--amarelo); color: var(--tinta); }
-.passos li:nth-child(2) { background: var(--vermelho); }
-.passos li:nth-child(3) { background: var(--azul); }
-.passos h3 { flex: 2 1 420px; font-size: clamp(34px, 5.4vw, 72px); }
-.passos p { flex: 1 1 240px; max-width: 38ch; font-size: 19px; font-weight: 500; }
-.passos svg { flex: 0 0 auto; width: 130px; margin-inline: 10px; }
-.passos .qr { padding: 9px; background: #fff; }
-.passos .arte { width: 150px; margin: 0; border: 6px solid #fff; }
+.hero { --fundo: var(--amarelo); --texto: var(--tinta); position: relative; overflow: clip; min-height: min(100svh, 980px); display: flex; flex-direction: column; background: var(--fundo); color: var(--texto); transition: background-color .5s, color .5s; }
+.hero[data-ad="1"], .hero[data-ad="2"], .hero[data-ad="3"] { --texto: #fff; }
+.hero[data-ad="1"] { --fundo: var(--azul); }
+.hero[data-ad="2"] { --fundo: var(--vermelho); }
+.hero[data-ad="3"] { --fundo: var(--verde); }
+.hero .botao:not(.linha) { background: var(--texto); color: var(--fundo); }
+header { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 16px var(--lado); }
+header .logo { width: 46px; flex: none; color: var(--tinta); }
+.marca { font-size: 24px; }
+nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-weight: 800; text-decoration: none; }
+nav a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 
-.sequencia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 28px 8px; margin-top: 32px; }
-.sequencia p { margin-top: 10px; font-weight: 700; }
-.roxo { background: var(--roxo); color: #fff; }
-.roxo h2 { flex: 2 1 420px; font-size: clamp(34px, 5.4vw, 72px); }
-.roxo p { margin-bottom: 18px; }
-.plano { background: var(--amarelo); }
-.plano p { margin: 18px 0 24px; max-width: 40ch; }
-.plano li { padding: 12px 0; border-bottom: 3px solid var(--tinta); font-size: 21px; font-weight: 800; }
-details { border-bottom: 3px solid var(--tinta); }
-details:first-of-type { margin-top: 20px; }
-summary { min-height: 64px; padding: 10px 0; display: flex; align-items: center; font-size: 21px; font-weight: 800; cursor: pointer; }
+.raios { position: absolute; left: 68%; top: 52%; width: 240vmax; height: 240vmax; margin: -120vmax; background: repeating-conic-gradient(#fff 0 9deg, transparent 9deg 18deg); opacity: .13; animation: gira 90s linear infinite; }
+.hero-conteudo { position: relative; z-index: 2; flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 24px 40px; padding: 8px var(--lado) clamp(110px, 11vw, 170px); }
+.chamada { display: grid; justify-items: start; gap: 26px; }
+.palco { position: relative; justify-self: end; width: min(100%, 118svh, 860px); padding: 0 5% 0 18%; }
+
+.televisao { position: relative; color: var(--tinta); }
+.antena { width: 28%; margin: 0 auto -4%; }
+.pes { position: absolute; left: 0; width: 100%; top: calc(100% - 4%); }
+.moldura { position: relative; z-index: 1; padding: 3.4%; background: currentColor; border-radius: clamp(18px, 3vw, 44px); }
+.tela { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #fff; border-radius: clamp(8px, 1.4vw, 20px); }
+.tela > .arte { position: absolute; inset: 0; height: 100%; }
+.espera { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6%; padding: 6% 8%; font-weight: 800; font-size: clamp(14px, 1.7vw, 26px); line-height: 1.15; }
+.espera .qr { max-width: 100%; }
+.hero .tela > .arte { opacity: 0; transform: translateX(100%); transition: transform .5s cubic-bezier(.7, 0, .2, 1), opacity 0s .5s; }
+.hero .tela > .arte.no-ar { opacity: 1; transform: none; transition: transform .5s cubic-bezier(.7, 0, .2, 1); }
+
+/* o produto salta da tela, em três distâncias */
+.salto { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.salto > span { position: absolute; }
+.salto svg { width: 100%; transform: scale(0); transition: transform .3s; filter: none; }
+.salto.no-ar svg { transform: rotate(var(--r)); transition: transform .7s .25s var(--quica); }
+.salto .perto { right: -9%; top: -8%; width: 36%; }
+.salto .meio { left: -7%; top: 2%; width: 19%; }
+.salto .longe { right: 24%; top: -9%; width: 12%; }
+
+.celular { position: absolute; z-index: 3; left: -3%; bottom: -9%; width: 23%; min-width: 118px; padding: 1.4%; background: var(--tinta); color: var(--tinta); border-radius: clamp(18px, 2.4vw, 34px); box-shadow: 0 0 0 4px #fff; }
+.visor { position: relative; overflow: hidden; aspect-ratio: 9 / 15; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 10%; background: #fff; border-radius: clamp(12px, 1.8vw, 26px); }
+.visor p { font-size: clamp(12px, 1.2vw, 17px); font-weight: 800; line-height: 1.15; }
+.mira { align-self: center; position: relative; }
+.mira .arte { display: none; }
+.ligada .mira .qr { display: none; }
+.ligada .mira .arte.no-ar { display: block; }
+.mira::after { content: ''; position: absolute; inset: 0 -6% auto; height: 4px; background: var(--vermelho); animation: varre 1.6s ease-in-out infinite alternate; }
+.ligada .mira::after { display: none; }
+.visor button { min-height: 44px; padding: 4px; border: 0; background: var(--vermelho); color: #fff; font: 800 clamp(13px, 1.1vw, 16px) / 1.1 Archivo, sans-serif; cursor: pointer; }
+.visor button:focus-visible { outline-color: var(--tinta); }
+.clarao { position: absolute; z-index: 5; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.clarao.agora { animation: clarao .6s ease-out; }
+
+/* ── Fitas que correm ── */
+
+.fitas { position: relative; z-index: 4; height: 0; pointer-events: none; }
+.fita { position: absolute; left: -10vw; transform-origin: 60vw 50%; width: max-content; display: flex; font-weight: 900; font-stretch: 120%; font-size: clamp(24px, 3.2vw, 46px); line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+.fita span { padding: .55em .8em; }
+.fita-a { top: clamp(-68px, -4.6vw, -36px); rotate: -2.5deg; }
+.fita-b { top: clamp(-60px, -4vw, -32px); rotate: 2.5deg; }
+.fita > div { display: flex; animation: corre 40s linear infinite; }
+.fita-b > div { animation-direction: reverse; }
+.c1 { background: var(--tinta); color: #fff; } .c2 { background: #12c2e9; color: var(--tinta); }
+.c3 { background: #fff; color: var(--tinta); } .c4 { background: var(--vermelho); color: #fff; }
+.c5 { background: var(--azul); color: #fff; } .c6 { background: var(--verde); color: #fff; }
+.c7 { background: #ff8a00; color: var(--tinta); } .c8 { background: var(--roxo); color: #fff; }
+
+/* ── Passos: cada um cobre o anterior ── */
+
+.passo { position: relative; overflow: clip; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 40px 6vw; padding: 90px var(--lado); color: #fff; }
+.passo h3 { font-size: clamp(58px, 9.4vw, 168px); }
+.passo .grande { margin-top: 24px; }
+.passo:nth-child(1) { background: #12c2e9; color: var(--tinta); }
+.passo:nth-child(2) { background: #c21bb2; }
+.passo:nth-child(3) { background: var(--azul); }
+.figura { justify-self: center; width: min(100%, 100svh, 640px); }
+.passo .celular { position: relative; left: auto; bottom: auto; display: block; margin: auto; width: min(58%, 46svh); }
+.passo .celular .visor { grid-template-rows: 1fr; padding: 12%; }
+.passo .mira { width: 100%; }
+@media (min-height: 560px) { .passo { position: sticky; top: 0; } }
+
+/* ── A sequência anda de lado com a rolagem ── */
+
+.tela-sua { overflow: clip; background: #fff; z-index: 1; }
+.trilho { display: flex; gap: clamp(16px, 2.4vw, 36px); margin: 56px calc(var(--lado) * -1) 0; padding: 0 var(--lado) 8px; overflow-x: auto; }
+.trilho li { flex: 0 0 clamp(270px, 40vw, 620px); }
+.trilho .arte { border: clamp(8px, 1vw, 14px) solid var(--tinta); border-radius: clamp(16px, 2vw, 30px); }
+.trilho p { margin-top: 14px; font-size: clamp(18px, 1.8vw, 26px); font-weight: 800; }
+.mexe .trilho { overflow: visible; }
+
+.roxo { background: var(--roxo); color: #fff; overflow: clip; }
+.roxo .dupla { z-index: 2; }
+.roxo .botao { margin-top: 26px; }
+.solto { position: absolute !important; pointer-events: none; }
+.solto svg { width: 100%; }
+
+.plano { background: var(--amarelo); overflow: clip; }
+.plano .dupla { align-items: flex-start; }
+.plano p { margin: 22px 0 28px; }
+.plano li { padding: 14px 0; border-bottom: 4px solid var(--tinta); font-size: clamp(20px, 2.1vw, 30px); font-weight: 800; line-height: 1.2; }
+details { border-bottom: 4px solid var(--tinta); }
+details:first-of-type { margin-top: 32px; }
+summary { min-height: 72px; padding: 12px 0; display: flex; align-items: center; font-size: clamp(20px, 2.1vw, 28px); font-weight: 800; line-height: 1.2; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: '+'; margin-left: auto; padding-left: 16px; font-size: 30px; }
+summary::after { content: '+'; margin-left: auto; padding-left: 16px; font-size: 34px; }
 details[open] summary::after { content: '\2212'; }
-details p { margin-bottom: 20px; max-width: 60ch; }
-.escuro { background: var(--tinta); color: #fff; }
-.escuro .barras { height: 150px; }
-.escuro .faixa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 48px; }
-.na-tv { flex-basis: 100%; margin: 0; }
-.na-tv a { display: inline-block; padding: 10px 0; color: inherit; font-weight: 700; }
-.escuro h2 { flex: 1 1 420px; font-size: clamp(36px, 6vw, 80px); }
-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 22px var(--lado); border-top: 2px solid #3a3a72; }
-footer a { color: #fff; }
+details p { margin-bottom: 24px; max-width: 60ch; }
+
+/* ── Fim: a tevezinha quica como descanso de tela ── */
+
+.descanso { overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 56px 6vw; padding: clamp(90px, 11vw, 150px) var(--lado); background: var(--tinta); color: #fff; }
+.descanso .botoes { margin-top: 34px; }
+.descanso .televisao { color: #fff; }
+.descanso .tela { background: #05051c; }
+.descanso h2 { font-size: clamp(44px, 6.6vw, 108px); }
+.quicando { position: absolute !important; left: 0; top: 0; width: 24%; color: #fff; }
+.mexe .quicando { will-change: transform; }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; padding: 18px var(--lado); background: var(--tinta); color: #fff; }
+footer div { display: flex; flex-wrap: wrap; gap: 0 26px; }
+footer a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+
+@keyframes gira { to { transform: rotate(360deg); } }
+@keyframes corre { to { transform: translateX(-50%); } }
+@keyframes varre { from { top: 0; } to { top: calc(100% - 4px); } }
+@keyframes clarao { from { opacity: 1; } }
 
 @media (max-width: 860px) {
-  nav a:not(.botao, .entrar) { display: none; }
-  .sequencia { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
-  .anuncio .arte { top: auto; bottom: 425px; width: 100%; height: 215px; }
-}
-/* no celular o botão já aparece logo abaixo, na abertura */
-@media (max-width: 480px) {
-  nav .botao { display: none; }
+  .hero { min-height: 0; }
+  .hero-conteudo { grid-template-columns: minmax(0, 1fr); padding-bottom: 150px; }
+  .palco { justify-self: center; width: min(100%, 600px); margin-top: 22px; padding: 0 2% 0 20%; }
+  .descanso { grid-template-columns: minmax(0, 1fr); }
+  .hero .celular { bottom: -24%; left: -4%; width: 26%; min-width: 0; }
+  .hero .visor p { font-size: 11px; }
+  .hero .visor button { font-size: 12px; }
+  .solto { scale: .8; }
+  .salto .perto { right: -4%; }
+  .raios { left: 50%; top: 70%; }
+  nav a { display: none; }
+  nav .entrar { display: inline-flex; }
+  .passo { grid-template-columns: minmax(0, 1fr); align-content: center; }
+  .passo .celular { width: min(48%, 26svh); }
+  .figura { width: min(86%, 44svh); }
 }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  * { transition: none !important; }
+  html { overflow-x: clip; scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .passo { position: relative; }
+  .quicando { left: 38%; top: 28%; }
 }
 </style>
 </head>
@@ -131,73 +204,87 @@ footer a { color: #fff; }
   <symbol id="ad-burger" viewBox="0 0 320 180"><rect width="320" height="180" fill="#ffd21a"></rect><path d="M150 180L236 14l84 160v6z" fill="#ff8a00"></path><path d="M172 84c0-34 28-50 62-50s62 16 62 50z" fill="#b4500f"></path><path d="M234 34c34 0 62 16 62 50h-62z" fill="#8f3a08"></path><path d="M164 88h140l-14 14-16-8-18 12-20-12-20 12-18-10-18 8z" fill="#12a150"></path><rect x="168" y="104" width="132" height="20" rx="10" fill="#5a1d0a"></rect><path d="M172 128h124v8c0 12-10 18-22 18h-80c-12 0-22-6-22-18z" fill="#b4500f"></path><text x="16" y="66" font-size="30" fill="#12123a" font-weight="800" text-anchor="start" font-family="Archivo, 'Arial Black', sans-serif">Lanche</text><text x="16" y="98" font-size="30" fill="#12123a" font-weight="800" text-anchor="start" font-family="Archivo, 'Arial Black', sans-serif">da casa</text><text x="16" y="130" font-size="22" fill="#e3161d" font-weight="800" text-anchor="start" font-family="Archivo, 'Arial Black', sans-serif">no balcão</text></symbol>
   <symbol id="ad-barber" viewBox="0 0 320 180"><rect width="320" height="180" fill="#0a4fe0"></rect><rect x="204" y="0" width="70" height="180" fill="#fff"></rect><g><path d="M204 40l70-40v34l-70 40zM204 146l70-40v34l-70 40z" fill="#e3161d"></path><path d="M204 93l70-40v34l-70 40z" fill="#6a1fe0"></path></g><path d="M250 0h24v180h-24z" fill="#12123a" fill-opacity=".18"></path><rect x="194" y="0" width="90" height="16" fill="#ffd21a"></rect><rect x="194" y="164" width="90" height="16" fill="#ffd21a"></rect><text x="18" y="72" font-size="30" fill="#fff" font-weight="800" text-anchor="start" font-family="Archivo, 'Arial Black', sans-serif">Cabelo</text><text x="18" y="104" font-size="30" fill="#fff" font-weight="800" text-anchor="start" font-family="Archivo, 'Arial Black', sans-serif">e barba</text><text x="18" y="132" font-size="17" fill="#ffd21a" font-weight="800" text-anchor="start" font-family="Archivo, 'Arial Black', sans-serif">sem hora marcada</text></symbol>
   <symbol id="ad-pic" viewBox="0 0 320 180"><rect width="320" height="180" fill="#0b7a3c"></rect><circle cx="240" cy="90" r="78" fill="#ffd21a"></circle><rect x="232" y="130" width="16" height="46" rx="8" fill="#f3cf9a"></rect><path d="M206 60c0-46 68-46 68 0v80h-68z" fill="#e3161d"></path><path d="M240 25c20 0 34 12 34 35v80h-34z" fill="#b50d2c"></path><path d="M218 58v58" stroke="#ff8f8f" stroke-width="7" stroke-linecap="round"></path><text x="18" y="66" font-size="30" fill="#fff" font-weight="800" text-anchor="start" font-family="Archivo, 'Arial Black', sans-serif">Picolé</text><text x="18" y="98" font-size="30" fill="#fff" font-weight="800" text-anchor="start" font-family="Archivo, 'Arial Black', sans-serif">de fruta</text><text x="18" y="130" font-size="24" fill="#ffd21a" font-weight="800" text-anchor="start" font-family="Archivo, 'Arial Black', sans-serif">na saída</text></symbol>
+  <symbol id="o-burger" viewBox="160 30 148 128"><path d="M172 84c0-34 28-50 62-50s62 16 62 50z" fill="#b4500f"/><path d="M234 34c34 0 62 16 62 50h-62z" fill="#8f3a08"/><path d="M200 56l8-5M222 48l9-2M246 52l8 3M214 68l8-3M264 66l7 4" stroke="#ffe3b8" stroke-width="5" stroke-linecap="round"/><path d="M164 88h140l-14 14-16-8-18 12-20-12-20 12-18-10-18 8z" fill="#3ddc6d"/><rect x="168" y="104" width="132" height="20" rx="10" fill="#5a1d0a"/><path d="M172 128h124v8c0 12-10 18-22 18h-80c-12 0-22-6-22-18z" fill="#b4500f"/></symbol>
+  <symbol id="o-pic" viewBox="200 8 80 172"><rect x="232" y="130" width="16" height="46" rx="8" fill="#f3cf9a"/><path d="M206 60c0-46 68-46 68 0v80h-68z" fill="#ff4d8d"/><path d="M240 25c20 0 34 12 34 35v80h-34z" fill="#e3161d"/><path d="M220 58v58" stroke="#fff" stroke-width="7" stroke-linecap="round"/></symbol>
+  <symbol id="o-cafe" viewBox="166 24 134 142"><ellipse cx="234" cy="150" rx="66" ry="13" fill="#ffd21a"/><path d="M190 84h88v28c0 24-16 38-44 38s-44-14-44-38z" fill="#fff"/><path d="M234 84h44v28c0 24-16 38-44 38z" fill="#ffe3b8"/><path d="M278 94c26-4 26 34-6 32" fill="none" stroke="#fff" stroke-width="9"/><ellipse cx="234" cy="84" rx="44" ry="9" fill="#5a2410"/><path d="M218 66c-10-14 10-20 0-36M246 66c-10-14 10-20 0-36" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></symbol>
+  <symbol id="o-barber" viewBox="190 0 98 180"><rect x="204" y="8" width="70" height="164" fill="#fff"/><path d="M204 48l70-40v34l-70 40zM204 138l70-40v34l-70 40z" fill="#e3161d"/><path d="M204 93l70-40v34l-70 40z" fill="#6a1fe0"/><path d="M252 8h22v164h-22z" fill="#12123a" fill-opacity=".2"/><rect x="194" y="0" width="90" height="18" rx="6" fill="#ffd21a"/><rect x="194" y="162" width="90" height="18" rx="6" fill="#ffd21a"/></symbol>
 </svg>
 
-<header>
-  <svg class="tv" viewBox="0 0 64 60" aria-hidden="true"><use href="#tv"/></svg>
-  <span class="marca">AdScreen</span>
-  <nav aria-label="Principal">
-    <a href="#como">Como funciona</a>
-    <a href="#tela">Na sua tela</a>
-    <a href="#plano">Plano</a>
-    <a class="entrar" href="https://adscreen.gelocci.com.br/login">Entrar</a>
-    <a class="botao" href="https://adscreen.gelocci.com.br/register">Ligar minha TV</a>
-  </nav>
-</header>
-
-<main>
-<section class="hero" id="hero">
-  <div class="barras" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="anuncio" style="background: var(--amarelo)"><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-burger"/></svg></div>
-  <div class="anuncio" style="background: var(--azul)"><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-barber"/></svg></div>
-  <div class="anuncio" style="background: var(--vermelho)"><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-cafe"/></svg></div>
-  <div class="anuncio" style="background: var(--verde)"><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-pic"/></svg></div>
+<div class="hero" id="hero">
+  <div class="raios" aria-hidden="true"></div>
+  <header>
+    <svg class="logo" viewBox="0 0 64 60" aria-hidden="true"><use href="#tv"/></svg>
+    <span class="marca">AdScreen</span>
+    <nav aria-label="Principal">
+      <a href="#como">Como funciona</a>
+      <a href="#tela">Na sua tela</a>
+      <a href="#plano">Plano</a>
+      <a href="https://adscreen.gelocci.com.br/contact">Fale conosco</a>
+      <a class="entrar" href="https://adscreen.gelocci.com.br/login">Entrar</a>
+    </nav>
+  </header>
   <div class="hero-conteudo">
-    <div class="painel escuro">
+    <div class="chamada" data-v="-.12">
       <h1>Sua TV liga com uma foto</h1>
-      <p class="grande">Fotografe o QR code da tela e ela começa a passar suas propagandas. Experimente no celular desta página.</p>
+      <p class="grande">Fotografe o QR code da tela e ela começa a passar suas propagandas.</p>
       <div class="botoes">
-        <a class="botao amarelo" href="https://adscreen.gelocci.com.br/register">Ligar minha TV</a>
-        <a class="botao branco" href="#anunciar">Quero anunciar</a>
+        <a class="botao" href="https://adscreen.gelocci.com.br/register">Ligar minha TV</a>
+        <a class="botao linha" href="#anunciar">Quero anunciar</a>
       </div>
     </div>
-    <div class="celular">
-      <div class="visor">
-        <p id="celular-titulo" aria-live="polite">Aponte para o QR code da TV</p>
-        <div class="mira"><svg class="qr" viewBox="0 0 25 25" role="img" aria-label="QR code de exemplo"><use href="#qr"/></svg></div>
-        <div class="lista"><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo de lanche"><use href="#ad-burger"/></svg><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo de barbearia"><use href="#ad-barber"/></svg></div>
-        <button type="button" id="fotografar">Fotografar</button>
+    <div class="palco">
+      <div data-d="-10"><div class="televisao"><svg class="antena" viewBox="0 0 36 22" aria-hidden="true"><path d="M3 3l15 15L33 3" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="pes" viewBox="0 0 62 9" aria-hidden="true"><path d="M13 0h9l-3 9h-7zM40 0h9l1 9h-7z" fill="currentColor"/></svg><div class="moldura"><div class="tela"><div class="espera"><p>Fotografe para ligar esta TV</p><svg class="qr" viewBox="0 0 25 25" aria-hidden="true"><use href="#qr"/></svg></div><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-burger"/></svg><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-barber"/></svg><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-cafe"/></svg><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-pic"/></svg></div></div></div></div>
+      <div class="salto"><span class="perto" data-d="46" style="width:37%"><svg viewBox="0 0 148 128" style="--r:12deg"><use href="#o-burger"/></svg></span><span class="meio" data-d="26" style="width:20%"><svg viewBox="0 0 148 128" style="--r:-16deg"><use href="#o-burger"/></svg></span><span class="longe" data-d="12" style="width:12%"><svg viewBox="0 0 148 128" style="--r:8deg"><use href="#o-burger"/></svg></span></div><div class="salto"><span class="perto" data-d="46" style="width:23%"><svg viewBox="0 0 98 180" style="--r:12deg"><use href="#o-barber"/></svg></span><span class="meio" data-d="26" style="width:12%"><svg viewBox="0 0 98 180" style="--r:-16deg"><use href="#o-barber"/></svg></span><span class="longe" data-d="12" style="width:7%"><svg viewBox="0 0 98 180" style="--r:8deg"><use href="#o-barber"/></svg></span></div><div class="salto"><span class="perto" data-d="46" style="width:37%"><svg viewBox="0 0 134 142" style="--r:12deg"><use href="#o-cafe"/></svg></span><span class="meio" data-d="26" style="width:20%"><svg viewBox="0 0 134 142" style="--r:-16deg"><use href="#o-cafe"/></svg></span><span class="longe" data-d="12" style="width:12%"><svg viewBox="0 0 134 142" style="--r:8deg"><use href="#o-cafe"/></svg></span></div><div class="salto"><span class="perto" data-d="46" style="width:23%"><svg viewBox="0 0 80 172" style="--r:12deg"><use href="#o-pic"/></svg></span><span class="meio" data-d="26" style="width:12%"><svg viewBox="0 0 80 172" style="--r:-16deg"><use href="#o-pic"/></svg></span><span class="longe" data-d="12" style="width:7%"><svg viewBox="0 0 80 172" style="--r:8deg"><use href="#o-pic"/></svg></span></div>
+      <div class="celular" data-d="30">
+        <div class="visor">
+          <p id="celular-titulo">Aponte para o QR code</p>
+          <div class="mira"><svg class="qr" viewBox="0 0 25 25" aria-hidden="true"><use href="#qr"/></svg><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-burger"/></svg><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-barber"/></svg><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-cafe"/></svg><svg class="arte" viewBox="0 0 320 180" aria-hidden="true"><use href="#ad-pic"/></svg></div>
+          <button type="button" id="fotografar">Fotografar</button>
+        </div>
       </div>
     </div>
   </div>
-</section>
+  <div class="clarao" id="clarao"></div>
+</div>
 
+<div class="fitas" aria-hidden="true">
+  <div class="fita fita-b" data-x=".25"><div><span class="c5">Novidade da semana</span><span class="c8">Cardápio de hoje</span><span class="c3">Leve 3, pague 2</span><span class="c6">Aberto até as 22h</span><span class="c1">Café quentinho</span><span class="c4">Promoção do dia</span><span class="c7">Pão saindo agora</span><span class="c2">Corte e barba</span><span class="c5">Novidade da semana</span><span class="c8">Cardápio de hoje</span><span class="c3">Leve 3, pague 2</span><span class="c6">Aberto até as 22h</span><span class="c1">Café quentinho</span><span class="c4">Promoção do dia</span><span class="c7">Pão saindo agora</span><span class="c2">Corte e barba</span></div></div>
+  <div class="fita fita-a" data-x="-.35"><div><span class="c1">Café quentinho</span><span class="c4">Promoção do dia</span><span class="c7">Pão saindo agora</span><span class="c2">Corte e barba</span><span class="c5">Novidade da semana</span><span class="c8">Cardápio de hoje</span><span class="c3">Leve 3, pague 2</span><span class="c6">Aberto até as 22h</span><span class="c1">Café quentinho</span><span class="c4">Promoção do dia</span><span class="c7">Pão saindo agora</span><span class="c2">Corte e barba</span><span class="c5">Novidade da semana</span><span class="c8">Cardápio de hoje</span><span class="c3">Leve 3, pague 2</span><span class="c6">Aberto até as 22h</span></div></div>
+</div>
+
+<main>
 <section id="como" aria-label="Como funciona">
-  <ol class="passos">
-    <li><h3>Abra</h3><p>Entre no AdScreen pelo navegador da TV. O QR code aparece na tela.</p><svg class="tv" viewBox="0 0 64 60" aria-hidden="true"><use href="#tv"/></svg></li>
-    <li><h3>Fotografe</h3><p>A câmera do celular liga aquela TV à sua conta.</p><svg class="qr" viewBox="0 0 25 25" role="img" aria-label="QR code de exemplo"><use href="#qr"/></svg></li>
-    <li><h3>No ar</h3><p>Escolha o conteúdo no celular e veja entrar na tela.</p><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo de picolé"><use href="#ad-pic"/></svg></li>
+  <ol>
+    <li class="passo"><div><h3>Abra</h3><p class="grande">Entre no AdScreen pelo navegador da TV. O QR code aparece na tela.</p></div>
+      <div class="figura" data-v=".16"><div class="televisao"><svg class="antena" viewBox="0 0 36 22" aria-hidden="true"><path d="M3 3l15 15L33 3" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="pes" viewBox="0 0 62 9" aria-hidden="true"><path d="M13 0h9l-3 9h-7zM40 0h9l1 9h-7z" fill="currentColor"/></svg><div class="moldura"><div class="tela"><div class="espera"><p>Fotografe para ligar esta TV</p><svg class="qr" viewBox="0 0 25 25" aria-hidden="true"><use href="#qr"/></svg></div></div></div></div></div></li>
+    <li class="passo"><div><h3>Foto&shy;grafe</h3><p class="grande">A câmera do celular liga aquela TV à sua conta.</p></div>
+      <div class="figura" data-v=".16"><div class="celular"><div class="visor"><div class="mira"><svg class="qr" viewBox="0 0 25 25" aria-hidden="true"><use href="#qr"/></svg></div></div></div></div></li>
+    <li class="passo"><div><h3>No ar</h3><p class="grande">Escolha o conteúdo no celular e veja entrar na tela.</p></div>
+      <div class="figura" data-v=".16"><div class="televisao"><svg class="antena" viewBox="0 0 36 22" aria-hidden="true"><path d="M3 3l15 15L33 3" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="pes" viewBox="0 0 62 9" aria-hidden="true"><path d="M13 0h9l-3 9h-7zM40 0h9l1 9h-7z" fill="currentColor"/></svg><div class="moldura"><div class="tela"><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo: picolé de fruta"><use href="#ad-pic"/></svg></div></div></div></div></li>
   </ol>
 </section>
 
-<section class="faixa" id="tela">
+<section class="faixa tela-sua" id="tela">
   <div class="dupla">
     <h2>O que passa na sua tela</h2>
-    <p>Você monta a sequência e a TV repete, como um canal só seu. Os anúncios abaixo são exemplos.</p>
+    <p class="grande">Você monta a sequência e a TV repete, como um canal só seu. Estes anúncios são exemplos.</p>
   </div>
-  <div class="sequencia">
-    <div><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo de café"><use href="#ad-cafe"/></svg><p>Seu produto do dia</p></div>
-    <div><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo de lanche"><use href="#ad-burger"/></svg><p>Sua promoção</p></div>
-    <div><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo de picolé"><use href="#ad-pic"/></svg><p>Sua novidade</p></div>
-    <div><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo de barbearia"><use href="#ad-barber"/></svg><p>Anúncio de fora, com o seu ok</p></div>
-  </div>
+  <ul class="trilho" id="trilho">
+    <li><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo: café"><use href="#ad-cafe"/></svg><p>Seu produto do dia</p></li>
+    <li><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo: lanche"><use href="#ad-burger"/></svg><p>Sua promoção</p></li>
+    <li><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo: picolé"><use href="#ad-pic"/></svg><p>Sua novidade</p></li>
+    <li><svg class="arte" viewBox="0 0 320 180" role="img" aria-label="Anúncio de exemplo: barbearia"><use href="#ad-barber"/></svg><p>Anúncio de fora, com o seu ok</p></li>
+  </ul>
 </section>
 
 <section class="faixa roxo" id="anunciar">
+  <span class="solto" data-v=".28" style="right:3%;top:-8%;width:clamp(90px,17vw,270px);rotate:14deg"><svg viewBox="0 0 148 128" aria-hidden="true"><use href="#o-burger"/></svg></span>
+  <span class="solto" data-v="-.3" style="right:34%;bottom:-6%;width:clamp(44px,7vw,110px);rotate:-18deg"><svg viewBox="0 0 80 172" aria-hidden="true"><use href="#o-pic"/></svg></span>
+  <span class="solto" data-v=".18" style="left:42%;top:3%;width:clamp(60px,9vw,140px);rotate:-10deg"><svg viewBox="0 0 134 142" aria-hidden="true"><use href="#o-cafe"/></svg></span>
   <div class="dupla">
     <h2>Qualquer um pode anunciar</h2>
     <div>
-      <p class="grande">Mande sua arte pronta ou deixe a Gelocci criar o anúncio para você, já no formato da TV.</p>
+      <p class="grande">Mande sua arte pronta ou deixe que a gente cria o anúncio para você, já no formato da TV.</p>
       <a class="botao amarelo" href="https://adscreen.gelocci.com.br/register">Quero anunciar</a>
     </div>
   </div>
@@ -207,9 +294,9 @@ footer a { color: #fff; }
   <div class="dupla">
     <div>
       <!-- Preço ainda não definido: quando houver, entra aqui. -->
-      <h2>Uma assinatura por mês</h2>
+      <h2>Uma assina&shy;tura por mês</h2>
       <p class="grande">Ela mantém seu conteúdo hospedado e a plataforma funcionando. Fale com a gente para saber o valor.</p>
-      <a class="botao" href="#comecar">Pedir o preço</a>
+      <a class="botao" href="https://adscreen.gelocci.com.br/contact">Fale conosco</a>
     </div>
     <ul>
       <li>Hospedagem do conteúdo</li>
@@ -227,50 +314,121 @@ footer a { color: #fff; }
   <details><summary>O que eu posso passar?</summary><p>O conteúdo que você quiser: cardápio, promoção, aviso. Anúncio dos outros só entra se você aprovar.</p></details>
   <details><summary>Posso anunciar sem ter uma TV?</summary><p>Pode. Qualquer pessoa ou negócio pode colocar um anúncio.</p></details>
 </section>
+
+<section class="descanso">
+  <div><h2>Tire sua TV do descanso</h2>
+  <div class="botoes">
+    <a class="botao amarelo" href="https://adscreen.gelocci.com.br/register">Ligar minha TV</a>
+    <a class="botao linha" href="https://adscreen.gelocci.com.br/contact">Fale conosco</a>
+  </div></div>
+  <div class="figura"><div class="televisao"><svg class="antena" viewBox="0 0 36 22" aria-hidden="true"><path d="M3 3l15 15L33 3" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="pes" viewBox="0 0 62 9" aria-hidden="true"><path d="M13 0h9l-3 9h-7zM40 0h9l1 9h-7z" fill="currentColor"/></svg><div class="moldura"><div class="tela"><svg class="quicando" id="quicando" viewBox="0 0 64 60" aria-hidden="true"><use href="#tv"/></svg></div></div></div></div>
+</section>
 </main>
 
-<div class="escuro">
-  <section id="comecar">
-    <div class="barras" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="faixa">
-      <h2>Tire sua TV do descanso</h2>
-      <div class="botoes"><a class="botao amarelo" href="https://adscreen.gelocci.com.br/register">Ligar minha TV</a>
-      <a class="botao branco" href="https://gelocci.com.br">Falar com a Gelocci</a></div>
-      <p class="na-tv">Já está na TV? <a href="https://adscreen.gelocci.com.br/activate">Mostrar o QR code nesta tela</a></p>
-    </div>
-  </section>
-  <footer><span>AdScreen, um produto Gelocci</span><a href="https://gelocci.com.br">gelocci.com.br</a></footer>
-</div>
+<footer>
+  <a href="https://gelocci.com.br">© 2026 gelocci.com.br</a>
+  <div><a href="https://adscreen.gelocci.com.br/activate">Este aparelho é a TV</a><a href="https://adscreen.gelocci.com.br/login">Entrar</a><a href="https://adscreen.gelocci.com.br/contact">Fale conosco</a></div>
+</footer>
 
 <script>
-// "Fotografar" liga a TV: o topo da página vira a tela e passa os anúncios.
-const hero = document.getElementById('hero');
-const botao = document.getElementById('fotografar');
-const titulo = document.getElementById('celular-titulo');
-const anuncios = [...hero.querySelectorAll('.anuncio')];
-const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
-let atual = 0;
-let relogio;
+{
+  const $ = id => document.getElementById(id);
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hero = $('hero'), botao = $('fotografar');
+  const telas = [...hero.querySelectorAll('.tela > .arte')];
+  const minis = [...hero.querySelectorAll('.mira > .arte')];
+  const saltos = [...hero.querySelectorAll('.salto')];
+  let atual = -1, relogio;
 
-function mostrar(indice) {
-  atual = indice;
-  anuncios.forEach((el, i) => el.classList.toggle('no-ar', i === indice));
+  // O anúncio no ar pinta a abertura inteira: tela, celular, fundo e o que salta dela.
+  function mostrar(indice) {
+    atual = indice;
+    hero.dataset.ad = indice;
+    for (const grupo of [telas, minis, saltos]) grupo.forEach((el, i) => el.classList.toggle('no-ar', i === indice));
+  }
+  function rodar() {
+    clearInterval(relogio);
+    relogio = setInterval(() => { if (!document.hidden) mostrar((atual + 1) % telas.length); }, 3600);
+    botao.textContent = 'Pausar';
+  }
+  function parar() {
+    clearInterval(relogio);
+    relogio = null;
+    botao.textContent = calmo ? 'Próximo' : 'Continuar';
+  }
+  function fotografar() {
+    clearTimeout(sozinha);
+    $('clarao').classList.add('agora');
+    hero.classList.add('ligada');
+    $('celular-titulo').textContent = 'No ar agora';
+    mostrar(0);
+    calmo ? parar() : rodar();
+  }
+  botao.addEventListener('click', () => {
+    if (atual < 0) fotografar();
+    else if (calmo) mostrar((atual + 1) % telas.length);
+    else relogio ? parar() : rodar();
+  });
+  // Sem clique, a TV liga sozinha.
+  const sozinha = calmo ? 0 : setTimeout(fotografar, 2200);
+
+  if (!calmo) {
+    document.documentElement.classList.add('mexe');
+    const camadas = [...document.querySelectorAll('[data-v]')].map(el => ({ el, base: el.parentElement, v: +el.dataset.v }));
+    const fitas = [...document.querySelectorAll('[data-x]')];
+    const fundos = [...hero.querySelectorAll('[data-d]')];
+    const trilho = $('trilho'), secao = $('tela'), tv = $('quicando'), fim = tv.parentElement;
+    const cores = ['#fff', '#ffd21a', '#12c2e9', '#ff8a00', '#ff5fd2', '#3ddc6d'];
+    let mx = 0, my = 0, px = 0, py = 0, x = 10, y = 10, vx = 120, vy = 92, cor = 0, antes = 0;
+
+    addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      mx = e.clientX / innerWidth - .5;
+      my = e.clientY / innerHeight - .5;
+    }, { passive: true });
+
+    const quadro = agora => {
+      const dt = Math.min((agora - antes) / 1000, .05), alto = innerHeight;
+      antes = agora;
+      px += (mx - px) * .08;
+      py += (my - py) * .08;
+      const topo = scrollY;
+      // lê todas as medidas antes de mover, para não recalcular a página a cada camada
+      const meios = camadas.map(c => { const r = c.base.getBoundingClientRect(); return r.top + r.height / 2 - alto / 2; });
+      const s = secao.getBoundingClientRect(), f = fim.getBoundingClientRect(), sobra = trilho.scrollWidth - innerWidth;
+      const tl = tv.clientWidth, ta = tl * 60 / 64;
+
+      camadas.forEach((c, i) => {
+        // a abertura começa parada no lugar; o resto passa pelo lugar no meio da tela
+        const d = hero.contains(c.el) ? -topo : meios[i];
+        if (Math.abs(d) < alto * 1.5) c.el.style.transform = `translate3d(0,${(d * c.v).toFixed(1)}px,0)`;
+      });
+      if (topo < hero.offsetHeight) fundos.forEach(el => {
+        const d = +el.dataset.d;
+        el.style.transform = `translate3d(${(-px * d * 2).toFixed(1)}px,${(-py * d * 1.4 - topo * d * .006).toFixed(1)}px,0)`;
+      });
+      if (topo < alto * 2) fitas.forEach(el => { el.style.translate = `${(topo * el.dataset.x).toFixed(1)}px 0`; });
+      if (s.top < alto && s.bottom > 0) {
+        const p = Math.min(1, Math.max(0, (alto * .75 - s.top) / (s.height + alto * .1)));
+        trilho.style.transform = `translate3d(${(-p * Math.max(0, sobra)).toFixed(1)}px,0,0)`;
+      }
+      if (f.top < alto && f.bottom > 0) {
+        x += vx * dt; y += vy * dt;
+        const lx = fim.clientWidth - tl, ly = f.height - ta;
+        if (x < 0 || x > lx || y < 0 || y > ly) {
+          if (x < 0 || x > lx) vx = -vx;
+          if (y < 0 || y > ly) vy = -vy;
+          x = Math.min(lx, Math.max(0, x));
+          y = Math.min(ly, Math.max(0, y));
+          tv.style.color = cores[++cor % cores.length];
+        }
+        tv.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      }
+      requestAnimationFrame(quadro);
+    };
+    requestAnimationFrame(quadro);
+  }
 }
-
-botao.addEventListener('click', () => {
-  const ligada = hero.classList.toggle('ligada');
-  clearInterval(relogio);
-  mostrar(ligada ? 0 : -1);
-  titulo.textContent = ligada ? 'No ar agora' : 'Aponte para o QR code da TV';
-  botao.textContent = ligada ? 'Desligar a TV' : 'Fotografar';
-  // Em tela estreita o anúncio fica acima do celular: rola até ele.
-  if (ligada && matchMedia('(max-width: 860px)').matches) {
-    anuncios[0].firstElementChild.scrollIntoView();
-  }
-  if (ligada && !semMovimento.matches) {
-    relogio = setInterval(() => mostrar((atual + 1) % anuncios.length), 3200);
-  }
-});
 </script>
 </body>
 </html>

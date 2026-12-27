@@ -1,6 +1,7 @@
 package br.com.locci.adscreen.admin.controller;
 
 import br.com.locci.adscreen.admin.service.AdminContextService;
+import br.com.locci.adscreen.contact.repository.ContactMessageRepository;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
@@ -25,17 +26,20 @@ public class AdminDashboardController {
     private final AppUserRepository appUserRepository;
     private final ScreenRepository screenRepository;
     private final AdminContextService adminContextService;
+    private final ContactMessageRepository contactMessageRepository;
 
     public AdminDashboardController(
             OrganizationRepository organizationRepository,
             AppUserRepository appUserRepository,
             ScreenRepository screenRepository,
-            AdminContextService adminContextService
+            AdminContextService adminContextService,
+            ContactMessageRepository contactMessageRepository
     ) {
         this.organizationRepository = organizationRepository;
         this.appUserRepository = appUserRepository;
         this.screenRepository = screenRepository;
         this.adminContextService = adminContextService;
+        this.contactMessageRepository = contactMessageRepository;
     }
 
     @GetMapping
@@ -54,6 +58,7 @@ public class AdminDashboardController {
             model.addAttribute("totalScreens", screenRepository.countBy());
             model.addAttribute("activeScreens", screenRepository.countByStatus(ScreenStatus.ACTIVE));
             model.addAttribute("pendingScreens", screenRepository.countByStatus(ScreenStatus.PENDING));
+            model.addAttribute("waitingMessages", contactMessageRepository.countByAnsweredFalse());
         } else {
             Organization currentOrg = adminContextService.resolveCurrentOrg(
                     authentication, request, response);
