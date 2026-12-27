@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Escolher a organização — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="activate-layout entry">
+  <div class="card card-login">
+    <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
+    <th:block th:if="${refused == null}">
+      <h1>Onde você quer entrar?</h1>
+      <p class="text-muted" th:text="${'Sua conta está em ' + #lists.size(choices) + ' organizações.'}"></p>
+    </th:block>
+    <th:block th:unless="${refused == null}">
+      <h1>Sua conta não entra aqui</h1>
+      <p class="text-muted"><strong th:text="${refused}"></strong> é de uma organização em que você não está. Peça um convite a um administrador dela<th:block th:text="${choices.empty} ? '.' : ', ou entre em uma das suas:'"></th:block></p>
+    </th:block>
+    <div class="org-list">
+      <a th:each="o, s : ${choices}" th:href="${o.url}">
+        <span class="team-face" aria-hidden="true" th:classappend="${'tv-color-' + s.index % 6}"
+              th:text="${#strings.toUpperCase(#strings.substring(o.name, 0, 1))}"></span>
+        <span><strong th:text="${o.name}"></strong><span><span th:text="${o.slug}"></span><span th:text="${'.' + domain}"></span></span></span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+    <form class="org-leave" method="post" th:action="@{/logout}">
+      <input type="hidden" name="login" value="true"/>
+      <button>Entrar com outra conta</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

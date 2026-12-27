@@ -12,7 +12,6 @@
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('account')}"></aside>
   <main class="admin-main dash">
-    <div th:replace="~{admin/fragments/sidebar :: orgSwitch}"></div>
     <div class="admin-header">
       <h1>Minha conta</h1>
       <p th:text="${currentOrg.name}"></p>

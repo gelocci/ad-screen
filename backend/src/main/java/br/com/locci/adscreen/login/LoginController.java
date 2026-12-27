@@ -72,14 +72,16 @@ public class LoginController {
         return "redirect:" + start.queryParam("email", "{e}").encode().buildAndExpand(email).toUriString();
     }
 
+    /** login: a pessoa quer entrar com outra conta, e não só sair. */
     @PostMapping("/logout")
-    public String leave(HttpServletRequest request, HttpServletResponse response) {
+    public String leave(@RequestParam(defaultValue = "false") boolean login, HttpServletRequest request, HttpServletResponse response) {
         String session = cookies.read(request, AuthCookies.REFRESH);
         String idToken = cookies.read(request, AuthCookies.ID_TOKEN);
         if (session != null) {
             refreshTokenService.revoke(session);
         }
         cookies.clear(request, response);
+        if (login && !centralLogin.enabled()) return "redirect:" + address.main() + "/login";
         String home = address.main() + "/";
         return "redirect:" + (centralLogin.enabled() ? centralLogin.logoutUrl(home, idToken) : address.enabled() ? home : "/");
     }

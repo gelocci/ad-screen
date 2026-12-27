@@ -1,6 +1,7 @@
 package br.com.locci.adscreen.organization.address;
 
 import br.com.locci.adscreen.admin.service.AdminContextService;
+import br.com.locci.adscreen.login.NoCompanyException;
 import br.com.locci.adscreen.organization.entity.Organization;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -12,8 +13,14 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
-/** Quem abre o painel no endereço principal vai para o da organização: depois do login e nos links antigos. */
+/**
+ * Quem abre o painel no endereço principal vai para o da organização: depois do login e nos links antigos.
+ * Com mais de uma, escolhe antes. No endereço de uma organização, só entra quem é dela.
+ */
 @Configuration
 class PanelAddressConfig implements WebMvcConfigurer {
 
@@ -38,15 +45,27 @@ class PanelAddressConfig implements WebMvcConfigurer {
         public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
                 throws IOException {
             Authentication person = SecurityContextHolder.getContext().getAuthentication();
-            if (!"GET".equals(request.getMethod()) || OrganizationAddress.currentId().isPresent()
-                    || context.isSuperAdmin(person)) {
+            if (context.isSuperAdmin(person)) {
                 return true;
             }
-            Organization organization = context.resolveCurrentOrg(person, request, response);
+            if (OrganizationAddress.currentId().isPresent()) {
+                if (context.getUserOrganizations(person).isEmpty()) throw new NotMemberException();
+                return true;
+            }
+            if (!"GET".equals(request.getMethod())) {
+                return true;
+            }
             String page = request.getRequestURI().substring("/admin".length());
             String query = request.getQueryString();
-            response.sendRedirect(address.of(organization) + (page.isEmpty() ? "/" : page)
-                    + (query == null ? "" : "?" + query));
+            page = (page.isEmpty() ? "/" : page) + (query == null ? "" : "?" + query);
+            List<Organization> organizations = context.getAllUserOrganizations(person);
+            if (organizations.size() > 1) {
+                response.sendRedirect(address.main() + "/choose"
+                        + (page.equals("/") ? "" : "?page=" + URLEncoder.encode(page, StandardCharsets.UTF_8)));
+                return false;
+            }
+            if (organizations.isEmpty()) throw new NoCompanyException();
+            response.sendRedirect(address.of(organizations.get(0)) + page);
             return false;
         }
     }

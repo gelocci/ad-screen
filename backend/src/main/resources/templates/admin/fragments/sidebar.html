@@ -9,6 +9,22 @@
            stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
+  <details class="org-switch" th:if="${currentOrg != null and userOrgs != null and #lists.size(userOrgs) > 1}">
+    <summary>
+      <span class="team-face" aria-hidden="true" th:each="o, s : ${userOrgs}" th:if="${o.id == currentOrg.id}"
+            th:classappend="${'tv-color-' + s.index % 6}" th:text="${#strings.toUpperCase(#strings.substring(o.name, 0, 1))}"></span>
+      <span><strong th:text="${currentOrg.name}"></strong><span>Trocar</span></span>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>
+    </summary>
+    <div>
+      <a th:each="o, s : ${userOrgs}" th:if="${o.id != currentOrg.id}" th:href="@{/admin/org/switch(orgId=${o.id})}">
+        <span class="team-face" aria-hidden="true" th:classappend="${'tv-color-' + s.index % 6}"
+              th:text="${#strings.toUpperCase(#strings.substring(o.name, 0, 1))}"></span>
+        <strong th:text="${o.name}"></strong>
+      </a>
+    </div>
+  </details>
   <nav id="menu">
     <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">Dashboard</a>
     <a th:href="@{/platform/organizations}" th:if="${superAdmin}"
@@ -41,17 +57,6 @@
     </form>
   </div>
 </aside>
-
-<div th:fragment="orgSwitch" style="margin-bottom: 24px;"
-     th:if="${!superAdmin and userOrgs != null and #lists.size(userOrgs) > 1}">
-  <form method="get" th:action="@{/admin/org/switch}">
-    <label for="orgId" class="text-muted">Estabelecimento:</label>
-    <select id="orgId" name="orgId" onchange="this.form.submit()">
-      <option th:each="org : ${userOrgs}" th:value="${org.id}" th:text="${org.name}"
-              th:selected="${currentOrg != null and org.id == currentOrg.id}"></option>
-    </select>
-  </form>
-</div>
 
 <div th:fragment="messages">
   <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
