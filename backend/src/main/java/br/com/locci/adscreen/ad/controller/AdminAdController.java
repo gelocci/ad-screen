@@ -12,6 +12,7 @@ import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.weather.WeatherService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -214,6 +215,7 @@ public class AdminAdController {
         model.addAttribute("missingTopics", chosenTopics.stream()
                 .filter(id -> topics.stream().noneMatch(t -> t.id().equals(id))).toList());
         model.addAttribute("formats", AdFormat.values());
+        model.addAttribute("transitions", Transition.values());
         model.addAttribute("colors", AdColor.values());
     }
 }

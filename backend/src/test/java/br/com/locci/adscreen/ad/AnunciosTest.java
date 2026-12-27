@@ -225,7 +225,7 @@ class AnunciosTest {
         ImageIO.write(new BufferedImage(20, 10, BufferedImage.TYPE_INT_RGB), "png", png);
         Ad ad = adService.create(local,
                 new AdDraft(AdFormat.TEXT, "Com foto", null, null, AdColor.BLUE, null, List.of(), png.toByteArray(), false,
-                        AdDraft.Details.NONE));
+                        null, AdDraft.Details.NONE));
         adService.place(ad.getId(), tv.getId(), 10);
         mvc.perform(get("/tv/ads/{id}/image", ad.getId()).cookie(new Cookie("screenId", tv.getId().toString())))
                 .andExpect(status().isOk()).andExpect(content().contentType("image/png"))
@@ -243,6 +243,40 @@ class AnunciosTest {
         mvc.perform(get("/tv/playlist")).andExpect(status().isGone());
         mvc.perform(get("/admin/ads/{id}", UUID.randomUUID()).with(como(donoDoLocal))).andExpect(status().isNotFound());
         mvc.perform(get("/admin/screens/{id}", UUID.randomUUID()).with(como(donoDoLocal))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void transicaoVariaSeNinguemEscolher() throws Exception {
+        Ad ad = novoAnuncio(local);
+        adService.place(ad.getId(), tv.getId(), 10);
+        esperaTransicao(null);
+
+        configuraTv("CURTAIN");
+        esperaTransicao("ad-enter-curtain");
+        mvc.perform(get("/admin/screens/{id}", tv.getId()).with(como(donoDoLocal)))
+                .andExpect(content().string(containsString("data-css=\"ad-enter-curtain\" selected")));
+
+        // a do anúncio vale mais que a da TV
+        mvc.perform(multipart("/admin/ads/{id}", ad.getId()).with(como(donoDoLocal)).param("format", "TEXT")
+                .param("title", "Pastel").param("color", "RED").param("transition", "ZOOM")).andExpect(status().isFound());
+        esperaTransicao("ad-enter-zoom");
+        mvc.perform(get("/admin/ads/{id}", ad.getId()).with(como(donoDoLocal)))
+                .andExpect(content().string(containsString("data-css=\"ad-enter-zoom\" selected")));
+
+        mvc.perform(multipart("/admin/ads/{id}", ad.getId()).with(como(donoDoLocal)).param("format", "TEXT")
+                .param("title", "Pastel").param("color", "RED").param("transition", "")).andExpect(status().isFound());
+        configuraTv("");
+        esperaTransicao(null);
+    }
+
+    private void configuraTv(String transicao) throws Exception {
+        mvc.perform(post("/admin/screens/{id}", tv.getId()).with(como(donoDoLocal))
+                .param("name", "Balcão").param("transition", transicao)).andExpect(flash().attributeExists("success"));
+    }
+
+    private void esperaTransicao(String css) throws Exception {
+        mvc.perform(get("/tv/playlist").cookie(new Cookie("screenId", tv.getId().toString())))
+                .andExpect(jsonPath("$.slides[0].transition").value(css));
     }
 
     @Test
