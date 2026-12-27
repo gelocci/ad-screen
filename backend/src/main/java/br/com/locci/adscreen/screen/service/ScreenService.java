@@ -90,7 +90,7 @@ public class ScreenService {
         apply(findById(screenId), r);
     }
 
-    /** Cadastra sem ativar: não ocupa ponto e não custa nada. */
+    /** Cadastra uma TV a mais, que fica inativa até ser paga. As vagas já pagas não são para ela, nem os números delas. */
     public Screen enroll(UUID organizationId, ScreenRegistration r) {
         Organization organization = lock(organizationId);
         if (screenRepository.countByOrganization_IdAndStatus(organizationId, ScreenStatus.INACTIVE) >= MAX_DRAFTS) {
@@ -98,7 +98,21 @@ public class ScreenService {
         }
         Screen screen = Screen.create("TV", null);
         apply(screen, r);
-        screen.enroll(organization, nextNumber(organizationId));
+        screen.enroll(organization, nextNumber(organizationId, freePoints(organizationId)));
+        return screenRepository.save(screen);
+    }
+
+    /** Cadastra a TV de uma vaga que já está paga. Falta só o aparelho. */
+    public Screen enrollPaid(UUID organizationId, int number, ScreenRegistration r) {
+        Organization organization = lock(organizationId);
+        if (freePoints(organizationId) == 0) {
+            throw new IllegalArgumentException("Essa TV já foi cadastrada.");
+        }
+        Screen screen = Screen.create("TV", null);
+        apply(screen, r);
+        boolean taken = number < 1 || screenRepository.findNumbers(organizationId).contains(number);
+        screen.enroll(organization, taken ? nextNumber(organizationId, 0) : number);
+        screen.activate();
         return screenRepository.save(screen);
     }
 
@@ -115,7 +129,7 @@ public class ScreenService {
         drafts.forEach(Screen::activate);
     }
 
-    /** As cadastradas que faltam ativar. */
+    /** As cadastradas que faltam pagar. */
     @Transactional(readOnly = true)
     public List<Screen> drafts(UUID organizationId) {
         return screenRepository.findByOrganization_IdAndStatus(organizationId, ScreenStatus.INACTIVE).stream()
@@ -213,16 +227,16 @@ public class ScreenService {
 
         if (!alreadyThere) {
             leaveWall(screenId);
-            screen.assignOrganization(organization, nextNumber(organizationId));
+            screen.assignOrganization(organization, nextNumber(organizationId, 0));
         }
         return screenRepository.save(screen);
     }
 
-    /** O menor número livre. Quem chama já segura o estabelecimento, então duas TVs não pegam o mesmo. */
-    private int nextNumber(UUID organizationId) {
+    /** O menor número livre, depois de pular alguns. Quem chama já segura o estabelecimento, então duas TVs não pegam o mesmo. */
+    private int nextNumber(UUID organizationId, int skip) {
         Set<Integer> taken = new HashSet<>(screenRepository.findNumbers(organizationId));
         int number = 1;
-        while (taken.contains(number)) {
+        while (taken.contains(number) || skip-- > 0) {
             number++;
         }
         return number;

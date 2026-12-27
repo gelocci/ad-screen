@@ -17,7 +17,7 @@
       <h1>Cadastrar TV</h1>
       <p th:text="${currentOrg.name}"></p>
     </div>
-    <ol th:replace="~{admin/fragments/screen :: flow(1)}"></ol>
+    <ol th:replace="~{admin/fragments/screen :: flow(1, ${slot != null})}"></ol>
     <th:block th:if="${error != null or success != null}">
       <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
     </th:block>
@@ -28,18 +28,19 @@
           <form method="post" th:action="@{/admin/screens/new}">
             <fieldset>
               <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+              <input type="hidden" name="slot" th:if="${slot != null}" th:value="${slot}"/>
               <input type="hidden" name="screens" th:each="s : ${together}" th:value="${s.id}"/>
               <th:block th:replace="~{admin/fragments/screen :: fields(${typed})}"/>
               <div class="dash-actions">
-                <button class="btn btn-primary" name="then" value="pay">Continuar para o pagamento</button>
-                <button class="btn btn-secondary" name="then" value="another">Salvar e cadastrar outra</button>
+                <button class="btn btn-primary" name="then" value="pay" th:text="${slot == null ? 'Continuar para o pagamento' : 'Continuar para o QR code'}"></button>
+                <button class="btn btn-secondary" name="then" value="another" th:if="${slot == null}">Salvar e cadastrar outra</button>
                 <button class="btn btn-secondary" name="then" value="list">Salvar e sair</button>
               </div>
             </fieldset>
           </form>
         </section>
       </div>
-      <div>
+      <div th:if="${slot == null}">
         <section class="tv-box">
           <h2 th:text="${#lists.isEmpty(together) ? 'Você só paga no próximo passo' : 'Vão juntas para o pagamento'}"></h2>
           <ul class="tv-names" th:unless="${#lists.isEmpty(together)}">

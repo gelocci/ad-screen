@@ -71,11 +71,6 @@
             <th:block th:text="${p.wall ? 'As TVs estão ligadas' : 'Ela está ligada'}"></th:block>, mas sem nada para mostrar.</div>
           <a class="btn btn-secondary" th:if="${canEdit}" th:href="@{/admin/ads}">Colocar anúncio</a>
         </div>
-        <div class="dash-row" th:if="${state == 'WAITING'}">
-          <span class="dash-dot"></span>
-          <div><strong th:text="${what + ' falta ligar'}"></strong> O cadastro está pronto. Leia o QR code que aparece nela.</div>
-          <a class="btn btn-secondary" th:if="${canActivate}" th:href="@{/admin/screens/connect}">Ligar o aparelho</a>
-        </div>
         <div class="dash-row" th:if="${state == 'ASSEMBLING'}">
           <span class="dash-dot"></span>
           <div><strong th:text="${what + ' falta montar'}"></strong> Diga em que lugar da parede está cada TV.</div>
@@ -115,7 +110,7 @@
           </span>
           <span class="text-muted" th:if="${p.ad != null}" th:text="${p.state.name() == 'PARTLY' ? p.problem : p.next ?: 'Só este anúncio'}"></span>
           <span class="text-muted" th:if="${p.ad == null}" th:text="${p.state.name() == 'OFF' ? 'Confira se está ligada e na internet'
-            : p.state.name() == 'EMPTY' ? 'Coloque um anúncio nela' : p.state.name() == 'WAITING' ? 'Leia o QR code na TV' : p.state.name() == 'ASSEMBLING' ? 'Abra para montar' : p.state.name() == 'CLOSED' ? p.next : 'Já volta'}"></span>
+            : p.state.name() == 'EMPTY' ? 'Coloque um anúncio nela' : p.state.name() == 'ASSEMBLING' ? 'Abra para montar' : p.state.name() == 'CLOSED' ? p.next : 'Já volta'}"></span>
         </a>
         <article class="ad-card dash-tv tv-card" th:each="card : ${d.inactive}">
           <div class="dash-screen">
@@ -127,9 +122,9 @@
             <strong th:text="${card.name()}"></strong>
             <span class="badge badge-inactive">Inativa</span>
           </span>
-          <div class="tv-actions" th:with="s=${card.entry?.screen}">
-            <a class="btn btn-primary" th:if="${canActivate or (s != null and canContract)}" th:aria-label="${'Ativar a ' + card.name()}"
-               th:href="${s == null} ? @{/admin/screens/new} : @{/admin/screens/activate(screens=${s?.id})}">Ativar</a>
+          <div class="tv-actions">
+            <a class="btn btn-primary" th:if="${canActivate or (!card.paid() and canContract)}" th:aria-label="${'Ativar a ' + card.name()}"
+               th:href="@{${card.link()}}">Ativar</a>
           </div>
         </article>
         <div class="ad-card dash-tv" th:if="${#lists.isEmpty(d.places) and #lists.isEmpty(d.inactive)}">

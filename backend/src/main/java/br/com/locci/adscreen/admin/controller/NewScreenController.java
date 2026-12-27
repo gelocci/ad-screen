@@ -22,7 +22,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalTime;
 import java.util.*;
 
-/** O caminho de uma TV nova: cadastrar, pagar e ativar pelo QR code. Quem sai no meio continua pela lista de TVs. */
+/** O caminho de uma TV nova: cadastrar, pagar e ativar pelo QR code. A que já está paga pula o pagamento. Quem sai no meio continua pela lista de TVs. */
 @Controller
 @RequestMapping("/admin/screens")
 public class NewScreenController {
@@ -42,13 +42,17 @@ public class NewScreenController {
         this.address = address;
     }
 
-    /** together: as TVs deste mesmo cadastro, que vão juntas para o pagamento. */
+    /** together: as TVs deste mesmo cadastro, que vão juntas para o pagamento. slot: o número da vaga já paga que esta TV vai ocupar. */
     @GetMapping("/new")
-    public String form(@RequestParam(name = "screens", required = false) Set<UUID> together, Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
+    public String form(@RequestParam(required = false) Integer slot, @RequestParam(name = "screens", required = false) Set<UUID> together, Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
         Organization org = fill(auth, request, response, model, Permission.SCREENS);
         if (org == null) {
             return PLATFORM;
         }
+        if (slot != null && screenService.freePoints(org.getId()) == 0) {
+            return "redirect:/admin/screens"; // a vaga foi ocupada
+        }
+        model.addAttribute("slot", slot);
         if (!model.containsAttribute("typed")) {
             // as TVs de uma loja costumam ficar na mesma cidade
             String city = screenService.findByOrganizationId(org.getId()).stream()
@@ -60,7 +64,7 @@ public class NewScreenController {
         return "admin/screens/new";
     }
 
-    /** then: "pay", "another" ou "list". */
+    /** then: "pay", "another" ou "list". Com slot, "pay" vai direto ao QR code. */
     @PostMapping("/new")
     public String register(@RequestParam UUID organizationId, @RequestParam String name,
                            @RequestParam(required = false) String place, @RequestParam(required = false) String city,
@@ -68,11 +72,21 @@ public class NewScreenController {
                            @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime closesAt,
                            @RequestParam(defaultValue = "pay") String then,
                            @RequestParam(name = "screens", required = false) Set<UUID> earlier,
+                           @RequestParam(required = false) Integer slot,
                            Authentication auth, RedirectAttributes flash) {
         context.requireAny(auth, organizationId, Permission.SCREENS);
         Set<UUID> together = earlier == null ? new LinkedHashSet<>() : new LinkedHashSet<>(earlier);
         ScreenRegistration typed = new ScreenRegistration(name, place, city, opensAt, closesAt);
         try {
+            if (slot != null) {
+                Screen screen = screenService.enrollPaid(organizationId, slot, typed);
+                if (then.equals("list")) {
+                    flash.addFlashAttribute("success", screen.getName() + " foi salva.");
+                    return "redirect:/admin/screens";
+                }
+                flash.addAttribute("screens", screen.getId());
+                return "redirect:/admin/screens/connect";
+            }
             Screen screen = screenService.enroll(organizationId, typed);
             if (then.equals("list")) {
                 flash.addFlashAttribute("success", screen.getName() + " foi salva. Pague quando quiser para ativar.");
@@ -89,6 +103,9 @@ public class NewScreenController {
             flash.addFlashAttribute("error", e.getMessage());
             flash.addFlashAttribute("typed", typed);
             flash.addAttribute("screens", together.toArray());
+            if (slot != null) {
+                flash.addAttribute("slot", slot);
+            }
             return "redirect:/admin/screens/new";
         }
     }
@@ -125,26 +142,27 @@ public class NewScreenController {
     }
 
     @PostMapping("/activate")
-    public String activate(@RequestParam UUID organizationId, @RequestParam int points, @RequestParam int freePoints,
+    public String activate(@RequestParam UUID organizationId, @RequestParam int points,
                            @RequestParam(name = "screens", required = false) Set<UUID> chosen,
                            @RequestParam(required = false) String payment, @RequestParam(required = false) Sample sample,
                            Authentication auth, RedirectAttributes flash) {
         context.requireAny(auth, organizationId, Permission.SCREENS, Permission.POINTS);
         Set<UUID> screens = chosen == null ? Set.of() : chosen;
         try {
-            checkoutService.activate(organizationId, auth.getName(), context.isAdministrator(auth, organizationId), points, freePoints, screens, payment, sample);
+            checkoutService.activate(organizationId, auth.getName(), context.isAdministrator(auth, organizationId), points, screens, payment, sample);
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
             flash.addAttribute("screens", screens.toArray());
             return "redirect:/admin/screens/activate";
         }
         flash.addFlashAttribute("activated", screens.size());
+        flash.addAttribute("screens", screens.toArray());
         return "redirect:/admin/screens/connect";
     }
 
-    /** Como ligar os aparelhos das TVs que já estão ativas. */
+    /** Como ligar os aparelhos das TVs pagas. chosen: só estas. */
     @GetMapping("/connect")
-    public String connect(Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
+    public String connect(@RequestParam(name = "screens", required = false) Set<UUID> chosen, Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
         Organization org = fill(auth, request, response, model, Permission.SCREENS, Permission.POINTS);
         if (org == null) {
             return PLATFORM;
@@ -153,6 +171,12 @@ public class NewScreenController {
                 .filter(Screen::isAwaitingDevice).sorted(Comparator.comparing(Screen::getNumber)).toList();
         if (waiting.isEmpty()) {
             return "redirect:/admin/screens";
+        }
+        if (chosen != null) {
+            waiting = waiting.stream().filter(s -> chosen.contains(s.getId())).toList();
+            if (waiting.isEmpty()) {
+                return "redirect:/admin/screens";
+            }
         }
         model.addAttribute("waiting", waiting);
         model.addAttribute("activateUrl", address.main() + "/activate");

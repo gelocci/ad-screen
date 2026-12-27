@@ -12,14 +12,12 @@
   function update() {
     const count = form.querySelectorAll('[name=screens]:checked').length;
     const step = window.STEPS[count];
-    const paying = step.buys && !!payment;
-    // o administrador escolhe a forma de pagamento mesmo quando nada muda no valor
-    const choosing = payment && count > 0 && (paying || form.dataset.administrator === 'true');
-    const forbidden = step.buys && form.dataset.mayBuy !== 'true';
+    const paying = count > 0 && !!payment;
+    const forbidden = count > 0 && form.dataset.mayBuy !== 'true';
     put('after', 'Com ' + step.screens + (step.screens === 1 ? ' TV' : ' TVs'));
     put('monthly', step.monthly + ' por mês');
     put('now', step.now);
-    if (payment) payment.hidden = payment.disabled = !choosing;
+    if (payment) payment.hidden = payment.disabled = !paying;
     document.getElementById('ask').hidden = !forbidden;
     button.disabled = count === 0 || forbidden;
     button.textContent = count === 0 ? 'Escolha uma TV'

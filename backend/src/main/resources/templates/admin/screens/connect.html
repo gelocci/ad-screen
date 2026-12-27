@@ -17,7 +17,7 @@
       <h1>Ativar com o QR code</h1>
       <p th:text="${currentOrg.name}"></p>
     </div>
-    <ol th:replace="~{admin/fragments/screen :: flow(3)}"></ol>
+    <ol th:replace="~{admin/fragments/screen :: flow(3, true)}"></ol>
     <div class="alert alert-success" role="status" th:if="${activated != null}">
       <strong>Tudo certo com o pagamento.</strong>
       <th:block th:text="${activated == 1 ? 'Agora abra o QR code na TV, hoje ou outro dia.' : 'Agora faça isto em cada uma, hoje ou outro dia.'}"></th:block>

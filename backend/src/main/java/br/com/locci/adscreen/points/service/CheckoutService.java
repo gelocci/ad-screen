@@ -43,25 +43,22 @@ public class CheckoutService {
         this.screenService = screenService;
     }
 
-    /** O que muda ao ativar certo número de TVs. screens são as contratadas, com ou sem TV no ar. Os valores são nulos quando o preço é a combinar. */
-    public record Step(int screens, String monthly, String now, boolean buys) {
+    /** O que muda ao pagar certo número de TVs. screens são as contratadas, com ou sem TV no ar. Os valores são nulos quando o preço é a combinar. */
+    public record Step(int screens, String monthly, String now) {
     }
 
-    /** steps.get(n) é o resultado de ativar n TVs. */
-    public record Quote(int points, int freePoints, boolean priced, List<Step> steps) {
+    /** steps.get(n) é o resultado de pagar n TVs. */
+    public record Quote(int points, boolean priced, List<Step> steps) {
     }
 
     @Transactional(readOnly = true)
     public Quote quote(UUID organizationId, int drafts) {
         int points = organizationRepository.findById(organizationId).orElseThrow().getScreenLimit();
-        int free = screenService.freePoints(organizationId);
         PointPricing pricing = pointService.pricingFor(organizationId);
         boolean priced = pricing.getMonthlyCents() != null;
-        return new Quote(points, free, priced, IntStream.rangeClosed(0, drafts).mapToObj(n -> {
-            int buying = Math.max(0, n - free);
-            return new Step(points + buying, priced ? Money.format(pricing.monthlyFor(points + buying)) : null,
-                    priced ? Money.format(difference(pricing, points, buying)) : null, buying > 0);
-        }).toList());
+        return new Quote(points, priced, IntStream.rangeClosed(0, drafts).mapToObj(n -> new Step(points + n,
+                priced ? Money.format(pricing.monthlyFor(points + n)) : null,
+                priced ? Money.format(difference(pricing, points, n)) : null)).toList());
     }
 
     private static long difference(PointPricing pricing, int points, int buying) {
@@ -69,28 +66,22 @@ public class CheckoutService {
     }
 
     /**
-     * Paga o que falta e ativa, tudo ou nada. Recebe os pontos que a pessoa via na página:
+     * Paga e ativa, tudo ou nada. Recebe os pontos que a pessoa via na página:
      * assim ela nunca paga um valor diferente do que viu, nem duas vezes. Quem não é administrador paga com o
      * que já está cadastrado, sem mudar a forma de pagamento da organização.
      */
-    public void activate(UUID organizationId, String buyerEmail, boolean administrator, int seenPoints, int seenFree, Set<UUID> screenIds, String payment, Sample sample) {
+    public void activate(UUID organizationId, String buyerEmail, boolean administrator, int seenPoints, Set<UUID> screenIds, String payment, Sample sample) {
         Organization organization = organizationRepository.findForUpdate(organizationId).orElseThrow();
         if (screenIds.isEmpty()) {
             throw new IllegalArgumentException("Escolha pelo menos uma TV.");
         }
-        int free = screenService.freePoints(organizationId);
-        if (organization.getScreenLimit() != seenPoints || free != seenFree) {
+        if (organization.getScreenLimit() != seenPoints) {
             throw new IllegalArgumentException("Suas TVs mudaram enquanto esta página estava aberta. Confira o valor e confirme de novo.");
         }
-        int buying = screenIds.size() - free;
-        if (buying > 0) {
-            PointPricing pricing = pointService.pricingFor(organizationId);
-            PointRequest request = pointService.contract(organizationId, buyerEmail, seenPoints, buying);
-            if (pricing.getMonthlyCents() != null) {
-                request.paid(administrator ? choose(organization, payment, sample) : companyPayment(organizationId, payment));
-            }
-        } else if (administrator && payment != null && !payment.isBlank()) {
-            choose(organization, payment, sample); // nada a pagar agora, mas a mensalidade segue por aqui
+        PointPricing pricing = pointService.pricingFor(organizationId);
+        PointRequest request = pointService.contract(organizationId, buyerEmail, seenPoints, screenIds.size());
+        if (pricing.getMonthlyCents() != null) {
+            request.paid(administrator ? choose(organization, payment, sample) : companyPayment(organizationId, payment));
         }
         screenService.activate(organizationId, screenIds);
     }

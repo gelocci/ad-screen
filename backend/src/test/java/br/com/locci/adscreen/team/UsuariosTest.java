@@ -236,7 +236,7 @@ class UsuariosTest {
             mvc.perform(post("/admin/birthdays").with(como(u)).param("organizationId", padaria.getId().toString())
                     .param("people", "Ana 01/01")).andExpect(status().is(u == anuncios ? 302 : 403));
             mvc.perform(post("/admin/screens/activate").with(como(u)).param("organizationId", padaria.getId().toString())
-                    .param("points", "0").param("freePoints", "0")).andExpect(status().is(u == tvs || u == pontos ? 302 : 403));
+                    .param("points", "0")).andExpect(status().is(u == tvs || u == pontos ? 302 : 403));
         }
     }
 
