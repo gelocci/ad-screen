@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Liga o login pelo Gelocci Auth, com a tela colorida do AdScreen, e o envio dos convites por e-mail.
-# Quem já tem conta aqui continua com tudo: a conta de lá é ligada à daqui pelo e-mail confirmado.
+# Liga o login pelo Keycloak do gelocci/authenticator, em um realm só do AdScreen (contas separadas dos outros apps),
+# e os e-mails: convites, confirmação de conta e troca de senha.
+# Quem já tinha conta aqui cria a de lá com o mesmo e-mail, e as organizações continuam sendo dela.
 # Rode no servidor: bash ~/ad-screen/deploy/ligar-login.sh   (pode rodar de novo)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -17,27 +18,28 @@ esperar() { # endereço, texto que a resposta precisa ter
 # se um deploy estiver no meio, espera ele acabar
 if sudo test -e /run/adscreen-deploy.lock; then sudo flock /run/adscreen-deploy.lock true; fi
 
-echo "==> tela de login (o Keycloak reinicia: os outros apps ficam cerca de um minuto sem login)"
 git -C "$AUTH" pull -q --ff-only
-[ -x "$AUTH/tema-do-client.sh" ] || { echo "o gelocci/authenticator ainda não tem a tela do AdScreen; junte o PR dela antes" >&2; exit 1; }
-(cd "$AUTH" && docker compose up -d keycloak)
-esperar http://127.0.0.1:8081/realms/gelocci '"realm":"gelocci"' \
-  || { echo "o Keycloak não respondeu. Veja: cd $AUTH && docker compose logs keycloak. No AdScreen nada mudou." >&2; exit 1; }
+[ -x "$AUTH/email-do-realm.sh" ] || { echo "o gelocci/authenticator ainda não tem o realm do AdScreen; junte o PR dele antes" >&2; exit 1; }
 
-echo "==> AdScreen no Gelocci Auth"
-if ! grep -q '^KEYCLOAK_CLIENT_SECRET=.' .env; then
-  "$AUTH/criar-client.sh" gelocci-adscreen "AdScreen" adscreen.gelocci.com.br "$(pwd)/.env"
-fi
-"$AUTH/tema-do-client.sh" gelocci-adscreen adscreen
+echo "==> e-mail"
+# sem e-mail ninguém confirma a conta nova, então o login não liga
+./ligar-email.sh || { echo "Sem o e-mail o login novo não liga. O login continua como estava." >&2; exit 1; }
+
+echo "==> contas do AdScreen (o Keycloak reinicia: os outros apps ficam cerca de um minuto sem login)"
+# é na subida que ele cria o realm que ainda não existe
+(cd "$AUTH" && docker compose up -d --force-recreate keycloak)
+esperar http://127.0.0.1:8081/realms/adscreen '"realm":"adscreen"' \
+  || { echo "o Keycloak não respondeu com o realm adscreen. Veja: cd $AUTH && docker compose logs keycloak. O login do AdScreen não mudou." >&2; exit 1; }
+"$AUTH/email-do-realm.sh" adscreen "AdScreen" .env
+REALM=adscreen "$AUTH/criar-client.sh" adscreen "AdScreen" adscreen.gelocci.com.br "$(pwd)/.env"
 sed -i '/^LOGIN_CENTRAL=/d' .env
 echo 'LOGIN_CENTRAL=true' >> .env
 
+echo "==> AdScreen"
 APP_VERSAO="$(git rev-parse --short HEAD) de $(date -d @"$(git log -1 --format=%ct)" '+%d/%m %H:%M')"
 export APP_VERSAO
 subir() { docker compose -f docker-compose.prod.yml --env-file .env up -d; }
-echo "==> e-mail e AdScreen"
-email=ligado
-./ligar-email.sh || { email="desligado (o painel continua mostrando o link do convite)"; subir; }
+subir
 if ! esperar http://127.0.0.1:3300/actuator/health '"status":"UP"'; then
   sed -i 's/^LOGIN_CENTRAL=.*/LOGIN_CENTRAL=false/' .env
   subir
@@ -45,6 +47,5 @@ if ! esperar http://127.0.0.1:3300/actuator/health '"status":"UP"'; then
   exit 1
 fi
 echo
-echo "Pronto. Entre em https://adscreen.gelocci.com.br/login"
+echo "Pronto. Em https://adscreen.gelocci.com.br/login, clique em Criar conta e use o e-mail que você já usa no AdScreen."
 echo "Quem administra o AdScreen inteiro: $(sed -n 's/^PLATFORM_ADMINS=//p' .env)"
-echo "E-mail: $email"

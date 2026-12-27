@@ -15,14 +15,6 @@ fi
 echo "==> segredos"
 ./gerar-env.sh
 
-echo "==> login no Gelocci Auth"
-if ! grep -q '^KEYCLOAK_CLIENT_SECRET=.' .env; then
-  # se a senha do admin do Keycloak mudou no painel, este script pergunta
-  "$AUTH/criar-client.sh" gelocci-adscreen "AdScreen" adscreen.gelocci.com.br "$(pwd)/.env"
-fi
-sed -i '/^LOGIN_CENTRAL=/d' .env
-echo 'LOGIN_CENTRAL=true' >> .env
-
 echo "==> app e banco (a primeira vez leva alguns minutos)"
 APP_VERSAO="$(git rev-parse --short HEAD) de $(date -d @"$(git log -1 --format=%ct)" '+%d/%m %H:%M')"
 export APP_VERSAO
@@ -50,6 +42,4 @@ cd - >/dev/null
 echo "==> deploy automático"
 sudo bash adscreen-deploy/instalar.sh
 
-echo
-echo "Pronto: https://adscreen.gelocci.com.br"
-echo "Entre com a sua conta gelocci: $(sed -n 's/^PLATFORM_ADMINS=//p' .env)"
+./ligar-login.sh
