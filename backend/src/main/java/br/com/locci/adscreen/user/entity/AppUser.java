@@ -36,6 +36,9 @@ public class AppUser extends BaseAuditableEntity {
     @Column(name = "invite_expires_at")
     private Instant inviteExpiresAt;
 
+    @Column(name = "login_id", length = 255, unique = true)
+    private String loginId;
+
     protected AppUser() {
     }
 
@@ -85,12 +88,31 @@ public class AppUser extends BaseAuditableEntity {
         invite(null, null);
     }
 
+    /** Já entrou pelo Gelocci Auth ou já tem senha aqui. */
+    public boolean hasAccess() {
+        return loginId != null || !isLocked();
+    }
+
+    public void linkLogin(final String loginId) {
+        this.loginId = loginId;
+        invite(null, null);
+    }
+
+    public void changeEmail(final String email) {
+        this.email = email;
+    }
+
+    public void makeSuperAdmin() {
+        this.globalRole = GlobalRole.SUPERADMIN;
+    }
+
     public boolean isSuperAdmin() {
         return globalRole == GlobalRole.SUPERADMIN;
     }
 
     public UUID getId() { return id; }
     public String getName() { return name; }
+    public String getLoginId() { return loginId; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public GlobalRole getGlobalRole() { return globalRole; }

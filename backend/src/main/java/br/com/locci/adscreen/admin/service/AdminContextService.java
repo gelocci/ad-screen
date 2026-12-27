@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.admin.service;
 
+import br.com.locci.adscreen.login.NoCompanyException;
 import org.springframework.ui.Model;
 import org.springframework.security.access.AccessDeniedException;
 import br.com.locci.adscreen.user.entity.OrganizationUserRole;
@@ -142,7 +143,7 @@ public class AdminContextService {
         List<Organization> orgs = getUserOrganizations(authentication);
 
         if (orgs.isEmpty()) {
-            throw new IllegalStateException("Usuário não possui organização vinculada.");
+            throw new NoCompanyException();
         }
 
         Optional<UUID> cookieOrgId = getCurrentOrgId(request);

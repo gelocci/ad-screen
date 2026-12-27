@@ -228,13 +228,18 @@ body {
   border-top: 1px solid #1f2937;
 }
 
-.admin-sidebar .sidebar-footer a {
+.admin-sidebar .sidebar-footer button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
   font-size: 13px;
   color: #6b7280;
   text-decoration: none;
 }
 
-.admin-sidebar .sidebar-footer a:hover {
+.admin-sidebar .sidebar-footer button:hover {
   color: #d1d5db;
 }
 

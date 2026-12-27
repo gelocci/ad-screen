@@ -20,7 +20,7 @@ import java.util.UUID;
 @Transactional
 public class EstablishmentService {
 
-    /** O convite vem vazio quando a pessoa já tinha senha de outro estabelecimento. */
+    /** O convite vem vazio quando a pessoa já tinha acesso por outro estabelecimento. */
     public record Registration(Organization organization, Optional<String> inviteToken) {
     }
 
@@ -68,7 +68,7 @@ public class EstablishmentService {
         organizationUserService.linkUserToOrganization(organization.getId(), owner.getId(), OrganizationUserRole.OWNER);
 
         return new Registration(organization,
-                owner.isLocked() ? Optional.of(inviteService.createFor(owner.getId())) : Optional.empty());
+                owner.hasAccess() ? Optional.empty() : Optional.of(inviteService.createFor(owner.getId())));
     }
 
     public void update(UUID id, String name, int screenLimit) {

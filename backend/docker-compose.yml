@@ -16,8 +16,8 @@ services:
 
   app:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: backend/Dockerfile
     container_name: ad-screen-app
     depends_on:
       postgres:

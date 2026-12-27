@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Optional;
 
 @Controller
-@RequestMapping("/convite")
+@RequestMapping("/invite")
 public class InviteController {
 
     private final InviteService inviteService;
@@ -39,7 +39,7 @@ public class InviteController {
                          HttpServletResponse response, Model model) {
         try {
             inviteService.accept(token, password);
-            return "redirect:/?senha=criada";
+            return "redirect:/login?password=created";
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             return form(token, response, model);

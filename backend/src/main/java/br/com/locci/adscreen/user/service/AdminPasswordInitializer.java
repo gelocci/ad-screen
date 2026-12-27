@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.user.service;
 
+import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.user.repository.AppUserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,20 +22,24 @@ public class AdminPasswordInitializer implements ApplicationRunner {
     private final AppUserRepository appUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final String adminPassword;
+    private final CentralLogin centralLogin;
 
     public AdminPasswordInitializer(
             AppUserRepository appUserRepository,
             PasswordEncoder passwordEncoder,
-            @Value("${app.admin.password:}") String adminPassword
+            @Value("${app.admin.password:}") String adminPassword,
+            CentralLogin centralLogin
     ) {
         this.appUserRepository = appUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminPassword = adminPassword;
+        this.centralLogin = centralLogin;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (centralLogin.enabled()) return; // lá quem administra vem de PLATFORM_ADMINS
         appUserRepository.findByEmail(ADMIN_EMAIL)
                 .filter(admin -> admin.isLocked())
                 .ifPresent(admin -> {

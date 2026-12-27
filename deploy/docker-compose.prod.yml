@@ -1,4 +1,5 @@
-# AdScreen em produção (servidor gelocci-01). O HTTPS é do Caddy, em ~/authenticator.
+# AdScreen em produção (servidor gelocci-01). Precisa do gelocci/authenticator no ar
+# (Caddy + Keycloak, em ~/authenticator), que cria a rede "web".
 #   cd ~/ad-screen && docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
 name: adscreen
 
@@ -19,7 +20,9 @@ services:
       retries: 20
 
   app:
-    build: ../backend
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     environment:
       DB_HOST: postgres
@@ -30,8 +33,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET}
       JWT_ACCESS_TOKEN_EXPIRATION: 900
       JWT_REFRESH_TOKEN_EXPIRATION: 604800
-      # só vale na primeira subida; depois a senha do admin fica no banco
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD}
+      LOGIN_CENTRAL: "true"
+      KEYCLOAK_ISSUER: https://auth.gelocci.com.br/realms/gelocci
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_CLIENT_ID: gelocci-adscreen
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?defina KEYCLOAK_CLIENT_SECRET}
+      # e-mails (separados por vírgula) de quem administra o AdScreen inteiro
+      PLATFORM_ADMINS: ${PLATFORM_ADMINS:?defina PLATFORM_ADMINS}
       THYMELEAF_CACHE: "true"
       TZ: America/Sao_Paulo
       JAVA_TOOL_OPTIONS: -Xmx512m
@@ -39,13 +47,15 @@ services:
       APP_VERSAO: ${APP_VERSAO:-}
     ports:
       - "127.0.0.1:3300:8080"
-    networks: [interna]
+    networks: [interna, web]
     depends_on:
       postgres:
         condition: service_healthy
 
 networks:
   interna:
+  web:
+    external: true
 
 volumes:
   pgdata:

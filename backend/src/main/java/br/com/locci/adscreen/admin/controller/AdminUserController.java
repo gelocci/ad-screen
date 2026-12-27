@@ -1,6 +1,7 @@
 package br.com.locci.adscreen.admin.controller;
 
 import br.com.locci.adscreen.admin.service.AdminContextService;
+import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.user.entity.AppUser;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Controller
@@ -28,19 +30,22 @@ public class AdminUserController {
     private final OrganizationUserService organizationUserService;
     private final PasswordEncoder passwordEncoder;
     private final AdminContextService adminContextService;
+    private final CentralLogin centralLogin;
 
     public AdminUserController(
             AppUserService appUserService,
             OrganizationService organizationService,
             OrganizationUserService organizationUserService,
             PasswordEncoder passwordEncoder,
-            AdminContextService adminContextService
+            AdminContextService adminContextService,
+            CentralLogin centralLogin
     ) {
         this.appUserService = appUserService;
         this.organizationService = organizationService;
         this.organizationUserService = organizationUserService;
         this.passwordEncoder = passwordEncoder;
         this.adminContextService = adminContextService;
+        this.centralLogin = centralLogin;
     }
 
     @GetMapping
@@ -97,7 +102,7 @@ public class AdminUserController {
     public String create(
             @RequestParam String name,
             @RequestParam String email,
-            @RequestParam String password,
+            @RequestParam(required = false) String password,
             @RequestParam String organizationId,
             @RequestParam OrganizationUserRole role,
             Authentication authentication,
@@ -111,7 +116,7 @@ public class AdminUserController {
             redirectAttributes.addFlashAttribute("error", "E-mail inválido.");
             return "redirect:/admin/users/new";
         }
-        if (password == null || password.length() < 6) {
+        if (!centralLogin.enabled() && (password == null || password.length() < 6)) {
             redirectAttributes.addFlashAttribute("error", "Senha deve ter no mínimo 6 caracteres.");
             return "redirect:/admin/users/new";
         }
@@ -123,7 +128,8 @@ public class AdminUserController {
                 return "redirect:/admin/users/new";
             }
             AppUser user = appUserService.create(
-                    AppUser.create(name, email, passwordEncoder.encode(password))
+                    AppUser.create(name.strip(), email.strip().toLowerCase(Locale.ROOT),
+                            centralLogin.enabled() ? AppUser.LOCKED_PASSWORD : passwordEncoder.encode(password))
             );
 
             organizationUserService.linkUserToOrganization(

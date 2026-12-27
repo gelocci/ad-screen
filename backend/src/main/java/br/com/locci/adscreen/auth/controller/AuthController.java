@@ -7,6 +7,7 @@ import br.com.locci.adscreen.auth.entity.RefreshToken;
 import br.com.locci.adscreen.auth.service.AuthCookies;
 import br.com.locci.adscreen.auth.service.JwtService;
 import br.com.locci.adscreen.auth.service.RefreshTokenService;
+import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.user.entity.AppUser;
 import br.com.locci.adscreen.user.repository.AppUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,19 +25,22 @@ public class AuthController {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final AuthCookies cookies;
+    private final CentralLogin centralLogin;
 
     public AuthController(
             AppUserRepository appUserRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
-            AuthCookies cookies
+            AuthCookies cookies,
+            CentralLogin centralLogin
     ) {
         this.appUserRepository = appUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.cookies = cookies;
+        this.centralLogin = centralLogin;
     }
 
     @PostMapping("/login")
@@ -45,6 +49,9 @@ public class AuthController {
             HttpServletRequest httpRequest,
             HttpServletResponse response
     ) {
+        if (centralLogin.enabled()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         AppUser user = appUserRepository.findByEmail(request.email())
                 .filter(AppUser::getActive)
                 .filter(u -> passwordEncoder.matches(request.password(), u.getPasswordHash()))
@@ -57,15 +64,5 @@ public class AuthController {
         cookies.addRefresh(httpRequest, response, refreshToken.getToken());
 
         return new LoginResponse(user.getEmail(), user.getName(), user.isSuperAdmin() ? "SUPERADMIN" : null);
-    }
-
-    @PostMapping("/logout")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout(HttpServletRequest request, HttpServletResponse response) {
-        String token = cookies.read(request, AuthCookies.REFRESH);
-        if (token != null) {
-            refreshTokenService.revoke(token);
-        }
-        cookies.clear(request, response);
     }
 }

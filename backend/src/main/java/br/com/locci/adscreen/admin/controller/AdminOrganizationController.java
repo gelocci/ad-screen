@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.admin.controller;
 
+import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.EstablishmentService;
 import br.com.locci.adscreen.organization.service.OrganizationService;
@@ -30,19 +31,22 @@ public class AdminOrganizationController {
     private final OrganizationUserService organizationUserService;
     private final InviteService inviteService;
     private final ScreenService screenService;
+    private final CentralLogin centralLogin;
 
     public AdminOrganizationController(
             OrganizationService organizationService,
             EstablishmentService establishmentService,
             OrganizationUserService organizationUserService,
             InviteService inviteService,
-            ScreenService screenService
+            ScreenService screenService,
+            CentralLogin centralLogin
     ) {
         this.organizationService = organizationService;
         this.establishmentService = establishmentService;
         this.organizationUserService = organizationUserService;
         this.inviteService = inviteService;
         this.screenService = screenService;
+        this.centralLogin = centralLogin;
     }
 
     @ModelAttribute("superAdmin")
@@ -78,9 +82,9 @@ public class AdminOrganizationController {
         try {
             var registration = establishmentService.register(name, screenLimit, ownerName, ownerEmail);
             registration.inviteToken().ifPresentOrElse(
-                    token -> flash.addFlashAttribute("inviteLink", inviteLink(token)),
+                    token -> flash.addFlashAttribute("inviteLink", inviteLink(token, ownerEmail)),
                     () -> flash.addFlashAttribute("success",
-                            "Estabelecimento cadastrado. O dono já tem conta e entra com a senha que usa hoje."));
+                            "Estabelecimento cadastrado. O dono já tem conta e entra com ela."));
             return "redirect:/admin/organizations/" + registration.organization().getId();
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
@@ -118,14 +122,14 @@ public class AdminOrganizationController {
 
     @PostMapping("/{id}/owners/{userId}/invite")
     public String invite(@PathVariable UUID id, @PathVariable UUID userId, RedirectAttributes flash) {
-        boolean owner = organizationUserService.findByOrganizationId(id).stream()
-                .anyMatch(link -> link.getId().getUserId().equals(userId)
-                        && link.getRole() == OrganizationUserRole.OWNER);
-        if (!owner) {
+        var link = organizationUserService.findByOrganizationIdFetchUser(id).stream()
+                .filter(l -> l.getId().getUserId().equals(userId) && l.getRole() == OrganizationUserRole.OWNER)
+                .findFirst();
+        if (link.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         try {
-            flash.addFlashAttribute("inviteLink", inviteLink(inviteService.createFor(userId)));
+            flash.addFlashAttribute("inviteLink", inviteLink(inviteService.createFor(userId), link.get().getUser().getEmail()));
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -140,8 +144,11 @@ public class AdminOrganizationController {
         }
     }
 
-    private static String inviteLink(String token) {
-        return ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/convite").queryParam("token", token).toUriString();
+    /** No login central o link só abre a tela com o e-mail escrito; quem prova o acesso é o e-mail confirmado. */
+    private String inviteLink(String token, String email) {
+        var link = ServletUriComponentsBuilder.fromCurrentContextPath();
+        return centralLogin.enabled()
+                ? link.path("/login/start").queryParam("new", 1).queryParam("email", "{e}").encode().buildAndExpand(email.strip()).toUriString()
+                : link.path("/invite").queryParam("token", token).toUriString();
     }
 }

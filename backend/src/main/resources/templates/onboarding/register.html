@@ -14,7 +14,7 @@
     <p class="text-muted">Cadastre a empresa, escolha os pontos e suba suas imagens.</p>
     <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
 
-    <form method="post" th:action="@{/register}">
+    <form method="post" th:action="${centralLogin} ? @{/register/company} : @{/register}">
       <div class="form-group">
         <label for="organizationName">Nome da empresa</label>
         <input id="organizationName" name="organizationName" maxlength="100" autocomplete="organization" required
@@ -34,6 +34,7 @@
         </span>
       </div>
       <p id="points-total" class="points-total" aria-live="polite"></p>
+      <th:block th:unless="${centralLogin}">
       <div class="form-group">
         <label for="name">Seu nome</label>
         <input id="name" name="name" maxlength="255" autocomplete="name" required th:value="${request.name()}"/>
@@ -49,9 +50,10 @@
                required aria-describedby="password-help"/>
         <span id="password-help" class="text-muted">Pelo menos 8 caracteres.</span>
       </div>
+      </th:block>
       <button class="btn btn-primary w-full">Cadastrar empresa</button>
     </form>
-    <p class="text-center"><a th:href="@{/}">Já tenho conta</a></p>
+    <p class="text-center" th:unless="${centralLogin}"><a th:href="@{/login}">Já tenho conta</a></p>
   </div>
 </div>
 <script th:src="@{/js/points.js}"></script>

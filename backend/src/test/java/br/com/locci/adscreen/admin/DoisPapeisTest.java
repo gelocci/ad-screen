@@ -175,11 +175,11 @@ class DoisPapeisTest {
     void donoCriaASenhaPeloLinkUmaVezSo() throws Exception {
         String token = mercado.inviteToken().orElseThrow();
         assertEquals(401, login("!"));
-        mvc.perform(get("/convite").param("token", token)).andExpect(content().string(containsString("José")));
-        mvc.perform(post("/convite").param("token", token).param("password", "curta"))
+        mvc.perform(get("/invite").param("token", token)).andExpect(content().string(containsString("José")));
+        mvc.perform(post("/invite").param("token", token).param("password", "curta"))
                 .andExpect(content().string(containsString("pelo menos 8")));
-        mvc.perform(post("/convite").param("token", token).param("password", "senha-do-jose"))
-                .andExpect(redirectedUrl("/?senha=criada"));
+        mvc.perform(post("/invite").param("token", token).param("password", "senha-do-jose"))
+                .andExpect(redirectedUrl("/login?password=created"));
         assertEquals(200, login("senha-do-jose"));
         assertThrows(IllegalArgumentException.class, () -> inviteService.accept(token, "outra-senha-1"));
         assertEquals(200, login("senha-do-jose"));

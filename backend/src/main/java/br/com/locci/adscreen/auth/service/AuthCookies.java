@@ -14,6 +14,8 @@ public class AuthCookies {
 
     public static final String ACCESS = "access_token";
     public static final String REFRESH = "refresh_token";
+    /** Só para encerrar a conta no Gelocci Auth sem a pergunta "deseja sair?". */
+    public static final String ID_TOKEN = "id_token";
 
     private final int accessMaxAge;
     private final int refreshMaxAge;
@@ -34,9 +36,14 @@ public class AuthCookies {
         add(request, response, REFRESH, token, refreshMaxAge);
     }
 
+    public void addIdToken(HttpServletRequest request, HttpServletResponse response, String token) {
+        add(request, response, ID_TOKEN, token, refreshMaxAge);
+    }
+
     public void clear(HttpServletRequest request, HttpServletResponse response) {
         add(request, response, ACCESS, "", 0);
         add(request, response, REFRESH, "", 0);
+        add(request, response, ID_TOKEN, "", 0);
     }
 
     public String read(HttpServletRequest request, String name) {

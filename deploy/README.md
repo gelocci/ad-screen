@@ -1,12 +1,12 @@
 # Deploy no servidor gelocci-01
 
-O AdScreen roda em Docker, ao lado da Carteira e da Metas, atrás do mesmo Caddy
+O AdScreen roda em Docker, ao lado da Carteira e da Metas, atrás do mesmo Caddy e do mesmo Keycloak
 (repo [gelocci/authenticator](https://github.com/gelocci/authenticator), em `~/authenticator`).
 
 ```
 docker-compose.prod.yml   app (127.0.0.1:3300) + Postgres próprio
 primeira-vez.sh           faz a instalação inteira
-gerar-env.sh              cria deploy/.env com segredos aleatórios
+gerar-env.sh              cria deploy/.env com segredos aleatórios e o e-mail de quem administra
 caddy/adscreen.caddy      bloco do Caddy para adscreen.gelocci.com.br
 adscreen-deploy/          deploy automático a partir do branch "producao"
 ```
@@ -19,10 +19,25 @@ adscreen-deploy/          deploy automático a partir do branch "producao"
    git clone https://github.com/gelocci/ad-screen.git ~/ad-screen
    bash ~/ad-screen/deploy/primeira-vez.sh
    ```
-   O script gera os segredos, sobe o app e o banco, publica o endereço no Caddy (conferindo a
+   Ele pergunta o e-mail da sua conta gelocci, que vai administrar o AdScreen.
+   O script gera os segredos, cadastra o client `gelocci-adscreen` no Keycloak, sobe o app e o banco, publica o endereço no Caddy (conferindo a
    configuração antes de reiniciar) e liga o deploy automático. Pode ser rodado de novo.
-3. **Entrar** em https://adscreen.gelocci.com.br com `admin@locci.com.br` e a senha de `ADMIN_PASSWORD`:
-   `grep ADMIN_PASSWORD ~/ad-screen/deploy/.env`. Mudar esse valor depois não troca a senha da conta.
+3. **Entrar** em https://adscreen.gelocci.com.br/login com essa conta.
+
+Para trocar ou somar administradores: `PLATFORM_ADMINS` em `deploy/.env` (e-mails separados por
+vírgula) e `docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d`.
+
+## Endereços
+
+| | |
+|---|---|
+| `/` | apresentação (`frontend/landing/index.html`, copiada no build) |
+| `/register` | a empresa se cadastra: conta, nome e pontos |
+| `/login`, `/logout` | entrar e sair, pelo Gelocci Auth |
+| `/activate` | a TV abre este e mostra o QR code; o celular cai em `/pair` |
+| `/tv` | a TV passando os anúncios |
+| `/invite` | link em que o dono cria a senha, só quando o login central está desligado |
+| `/admin` | painel |
 
 ## Dia a dia
 

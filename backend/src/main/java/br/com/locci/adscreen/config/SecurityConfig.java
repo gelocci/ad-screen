@@ -1,6 +1,8 @@
 package br.com.locci.adscreen.config;
 
 import br.com.locci.adscreen.auth.filter.JwtAuthFilter;
+import br.com.locci.adscreen.login.CentralLogin;
+import br.com.locci.adscreen.login.CentralLoginHandler;
 import br.com.locci.adscreen.user.service.DatabaseUserDetailsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,13 +22,19 @@ public class SecurityConfig {
 
     private final DatabaseUserDetailsService databaseUserDetailsService;
     private final JwtAuthFilter jwtAuthFilter;
+    private final CentralLogin centralLogin;
+    private final CentralLoginHandler centralLoginHandler;
 
     public SecurityConfig(
             DatabaseUserDetailsService databaseUserDetailsService,
-            JwtAuthFilter jwtAuthFilter
+            JwtAuthFilter jwtAuthFilter,
+            CentralLogin centralLogin,
+            CentralLoginHandler centralLoginHandler
     ) {
         this.databaseUserDetailsService = databaseUserDetailsService;
         this.jwtAuthFilter = jwtAuthFilter;
+        this.centralLogin = centralLogin;
+        this.centralLoginHandler = centralLoginHandler;
     }
 
     @Bean
@@ -41,11 +49,13 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/",
                     "/auth/login",
-                    "/auth/logout",
+                    "/logout",
+                    "/landing/**",
                     "/activate",
                     "/activate/status",
                     "/tv/**",
                     "/login",
+                    "/login/start",
                     "/error",
                     "/css/**",
                     "/js/**",
@@ -54,7 +64,7 @@ public class SecurityConfig {
                     "/actuator/health",
                     "/actuator/info",
                     "/register",
-                    "/convite"
+                    "/invite"
                 ).permitAll()
                 .requestMatchers("/admin/organizations/**", "/admin/point-requests/**").hasRole("SUPERADMIN")
                 .requestMatchers("/admin/**").authenticated()
@@ -74,6 +84,14 @@ public class SecurityConfig {
             .formLogin(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable);
 
+        if (centralLogin.enabled()) {
+            http.oauth2Login(login -> login
+                .loginPage("/login")
+                .successHandler(centralLoginHandler)
+                .failureHandler(centralLoginHandler)
+            );
+        }
+
         return http.build();
     }
 
@@ -86,7 +104,7 @@ public class SecurityConfig {
             if (query != null) {
                 redirectUrl += "?" + query;
             }
-            response.sendRedirect("/?redirect=" + java.net.URLEncoder.encode(redirectUrl, "UTF-8"));
+            response.sendRedirect((centralLogin.enabled() ? "/login/start" : "/login") + "?redirect=" + java.net.URLEncoder.encode(redirectUrl, "UTF-8"));
         };
     }
 
