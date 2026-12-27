@@ -9,11 +9,11 @@
 </head>
 <body>
 <div class="admin-layout">
-  <aside th:replace="~{admin/fragments/sidebar :: sidebar('birthdays')}"></aside>
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('ads')}"></aside>
   <main class="admin-main">
     <div class="admin-header">
+      <a class="back" th:href="@{/admin/ads}">Todos os anúncios</a>
       <h1>Aniversariantes</h1>
-      <p>Quem faz aniversário na empresa, para passar nas suas TVs.</p>
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
@@ -28,9 +28,9 @@
     </form>
 
     <th:block th:if="${organization != null}">
-      <p class="notice">
-        Para aparecer na TV, crie um <a th:href="@{/admin/ads/new}">anúncio</a>, em "Começar do zero", no formato
-        "Aniversariantes". Depois disso, o que você mudar aqui muda lá sozinho.
+      <p class="notice" th:unless="${hasAd}">
+        Falta o anúncio que mostra esta lista na TV.
+        <a th:if="${canEdit}" th:href="@{/admin/ads/new} + '#any-birthdays'">Criar o anúncio</a>
       </p>
 
       <form class="admin-form mb-2" method="post" th:if="${canEdit}" th:action="@{/admin/birthdays}">

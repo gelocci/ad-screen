@@ -117,9 +117,9 @@
               th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.
           </p>
           <p class="text-muted" data-formats="BIRTHDAYS">
-            Mostra quem faz aniversário na semana e, no dia, uma tela de parabéns para cada um. As pessoas ficam em
-            <a th:href="@{/admin/birthdays}">Aniversariantes</a>. Se ninguém fizer aniversário na semana, a TV pula este anúncio
-            e aqui aparece um exemplo.
+            Mostra quem faz aniversário na semana e, no dia, uma tela de parabéns para cada um. Se ninguém fizer
+            aniversário na semana, a TV pula este anúncio e aqui aparece um exemplo.
+            <a th:href="@{/admin/birthdays(organizationId=${ad?.organization?.id})}">Abrir a lista de pessoas</a>
           </p>
           <div class="form-group" data-formats="NEWS" role="group" aria-labelledby="topics-label">
             <label id="topics-label">Assuntos</label>

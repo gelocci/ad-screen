@@ -143,6 +143,21 @@ class AgendaTest {
     }
 
     @Test
+    void ficaDentroDeAnunciosEForaDoMenu() throws Exception {
+        String noMenu = "Aniversariantes</a>";
+        mvc.perform(get("/admin/ads").with(dono)).andExpect(content().string(not(containsString(noMenu))));
+        mvc.perform(get("/admin/birthdays").with(dono))
+                .andExpect(content().string(not(containsString(noMenu))))
+                .andExpect(content().string(containsString("/admin/ads/new#any-birthdays")));
+
+        Ad aniversariantes = anuncio(AdFormat.BIRTHDAYS);
+        mvc.perform(get("/admin/ads/{id}", aniversariantes.getId()).with(dono))
+                .andExpect(content().string(containsString("/admin/birthdays?organizationId=" + empresa.getId())));
+        mvc.perform(get("/admin/birthdays").with(dono))
+                .andExpect(content().string(not(containsString("#any-birthdays"))));
+    }
+
+    @Test
     void avisoApareceNoPainelDaPlataforma() throws Exception {
         RequestPostProcessor admin = user("admin@locci.com.br").roles("SUPERADMIN");
         String pagina = "/platform/birthdays?organizationId=" + empresa.getId();
