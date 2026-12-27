@@ -122,7 +122,7 @@ class PermissoesTest {
     @Test
     void trocarOEstabelecimentoNaoMostraDadosAlheios() throws Exception {
         AppUser vizinho = novoUsuario(alheia, OrganizationUserRole.OWNER);
-        for (String url : new String[]{"/admin", "/admin/users", "/admin/screens", "/admin/ads", "/admin/birthdays", "/admin/points"}) {
+        for (String url : new String[]{"/admin", "/admin/users", "/admin/screens", "/admin/ads", "/admin/birthdays", "/admin/account"}) {
             String html = mvc.perform(get(url).with(como(dono)).param("organizationId", alheia.getId().toString())
                             .cookie(new jakarta.servlet.http.Cookie("currentOrgId", alheia.getId().toString())))
                     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

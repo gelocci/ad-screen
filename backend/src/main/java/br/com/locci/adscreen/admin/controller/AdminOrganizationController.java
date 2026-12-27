@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.admin.controller;
 
+import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.EstablishmentService;
@@ -62,6 +63,7 @@ public class AdminOrganizationController {
     @GetMapping
     public String list(Model model) {
         Map<UUID, Long> used = screenService.findAll().stream()
+                .filter(s -> s.getStatus() == ScreenStatus.ACTIVE)
                 .map(Screen::getOrganization)
                 .filter(o -> o != null)
                 .collect(Collectors.groupingBy(Organization::getId, Collectors.counting()));

@@ -92,7 +92,7 @@ public class WallService {
     @Transactional(readOnly = true)
     public List<Screen> availableFor(UUID organizationId) {
         return screenRepository.findByOrganization_IdAndStatus(organizationId, ScreenStatus.ACTIVE).stream()
-                .filter(s -> s.getWall() == null)
+                .filter(s -> s.getWall() == null && !s.isAwaitingDevice()) // montar pede as TVs ligadas
                 .sorted(Comparator.comparing(Screen::getName, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 

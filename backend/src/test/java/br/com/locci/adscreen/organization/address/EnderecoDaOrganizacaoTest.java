@@ -78,7 +78,7 @@ class EnderecoDaOrganizacaoTest {
 
     @Test
     void oPainelFicaNaRaizComLinksCurtos() throws Exception {
-        for (String pagina : List.of("/", "/users", "/screens", "/ads", "/birthdays", "/points")) {
+        for (String pagina : List.of("/", "/users", "/screens", "/ads", "/birthdays", "/account")) {
             mvc.perform(get(pagina).with(em(padaria)).with(como(bia))).andExpect(status().isOk())
                     .andExpect(content().string(containsString("href=\"/users\"")))
                     .andExpect(content().string(not(containsString("=\"/admin"))));
@@ -87,7 +87,7 @@ class EnderecoDaOrganizacaoTest {
 
     @Test
     void enderecoDeOutraOrganizacaoNaoAbre() throws Exception {
-        for (String pagina : List.of("/", "/users", "/screens", "/ads", "/birthdays", "/points", "/admin/users")) {
+        for (String pagina : List.of("/", "/users", "/screens", "/ads", "/birthdays", "/account", "/admin/users")) {
             mvc.perform(get(pagina).with(em(padaria)).with(como(vizinho))).andExpect(status().isForbidden());
         }
         mvc.perform(post("/birthdays").with(em(padaria)).with(como(vizinho))

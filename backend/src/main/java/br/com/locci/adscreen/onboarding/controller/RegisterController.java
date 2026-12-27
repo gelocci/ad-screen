@@ -62,7 +62,7 @@ public class RegisterController {
         }
         try {
             signupService.signUp(request, person.getName());
-            return "redirect:/admin/points";
+            return "redirect:/admin/screens/new";
         } catch (IllegalArgumentException e) {
             return page(typed, e.getMessage(), model);
         }

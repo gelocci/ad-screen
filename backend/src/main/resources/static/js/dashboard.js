@@ -2,11 +2,6 @@
 (function () {
   var PARTS = ['dash-counts', 'dash-alerts', 'dash-now', 'dash-ending'];
   var last = {};
-  var dialog = document.getElementById('activate');
-
-  document.addEventListener('click', function (e) {
-    if (dialog && e.target.closest('[data-activate]')) dialog.showModal();
-  });
 
   // dentro da troca, o foco e as instruções abertas se perderiam
   function busy(part) {

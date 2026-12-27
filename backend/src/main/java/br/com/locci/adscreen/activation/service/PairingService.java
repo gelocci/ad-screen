@@ -88,11 +88,17 @@ public class PairingService {
     public record Answer(UUID organizationId, UUID replaces, String name, String place, String city) {
     }
 
-    /** As TVs em que o aparelho pode entrar no lugar. */
+    /** As TVs que este aparelho pode ser: primeiro as que esperam um, depois as que podem trocar o seu. */
     @Transactional(readOnly = true)
     public List<Screen> replaceable(List<Organization> orgs) {
         return orgs.stream().flatMap(o -> screenService.findByOrganizationIdAndStatus(o.getId(), ScreenStatus.ACTIVE).stream()
-                .sorted(Comparator.comparing(Screen::getNumber))).toList();
+                .sorted(Comparator.comparing(Screen::isAwaitingDevice).reversed().thenComparing(Screen::getNumber))).toList();
+    }
+
+    /** Cadastradas no painel que ainda não podem receber um aparelho. */
+    @Transactional(readOnly = true)
+    public List<Screen> drafts(List<Organization> orgs) {
+        return orgs.stream().flatMap(o -> screenService.drafts(o.getId()).stream()).toList();
     }
 
     public ActivationSession confirm(String token, Answer answer, List<Organization> orgs) {

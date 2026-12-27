@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.organization.service;
 
+import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.ad.repository.AdRepository;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
@@ -105,7 +106,7 @@ public class EstablishmentService {
     public void update(UUID id, String name, int screenLimit) {
         Organization organization = organizationRepository.findForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Estabelecimento não encontrado."));
-        long active = screenRepository.countByOrganization_Id(id);
+        long active = screenRepository.countByOrganization_IdAndStatus(id, ScreenStatus.ACTIVE);
         if (screenLimit < active) {
             throw new IllegalArgumentException("TVs ativadas hoje: " + active
                     + ". Desative as que sobram antes de diminuir a quantidade.");

@@ -7,6 +7,7 @@ import br.com.locci.adscreen.admin.service.DashboardService.Entry;
 import br.com.locci.adscreen.admin.service.DashboardService.ScreenList;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.service.ScreenRegistration;
 import br.com.locci.adscreen.screen.service.ScreenService;
@@ -36,10 +37,12 @@ public class AdminScreenController {
     private final AdminContextService context;
     private final DashboardService dashboardService;
     private final OrganizationAddress address;
+    private final PointService pointService;
 
     public AdminScreenController(ScreenService screenService, AdminContextService context,
-                                 DashboardService dashboardService, OrganizationAddress address) {
+                                 DashboardService dashboardService, OrganizationAddress address, PointService pointService) {
         this.address = address;
+        this.pointService = pointService;
         this.dashboardService = dashboardService;
         this.screenService = screenService;
         this.context = context;
@@ -55,21 +58,9 @@ public class AdminScreenController {
         }
         fillPermissions(model, auth, org.getId());
         model.addAttribute("list", dashboardService.screensOf(org));
+        model.addAttribute("monthly", pointService.monthly(org));
         model.addAttribute("activateUrl", activateUrl());
         return "admin/screens/list";
-    }
-
-    /** Como ativar. O cadastro em si é feito no celular, depois de ler o QR code. */
-    @GetMapping("/new")
-    public String activate(Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
-        Organization org = context.fillContext(auth, request, response, model);
-        if (org == null) {
-            return "redirect:/platform/screens";
-        }
-        context.requireAny(auth, org.getId(), Permission.SCREENS);
-        model.addAttribute("list", dashboardService.screensOf(org));
-        model.addAttribute("activateUrl", activateUrl());
-        return "admin/screens/activate";
     }
 
     @GetMapping("/{screenId}")
@@ -148,9 +139,10 @@ public class AdminScreenController {
             context.requireAny(auth, owned(screenId).getOrganization().getId(), Permission.SCREENS);
         }
         try {
-            String name = screenService.findById(screenId).getName();
+            Screen screen = screenService.findById(screenId);
             screenService.delete(screenId);
-            flash.addFlashAttribute("success", name + " foi excluída." + (superAdmin ? "" : " O ponto dela está livre."));
+            flash.addFlashAttribute("success", screen.getName() + " foi excluída."
+                    + (superAdmin || screen.isDraft() ? "" : " A vaga dela já está paga: dá para ativar outra no lugar."));
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", "Esta TV já não existe.");
         }
