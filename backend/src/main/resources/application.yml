@@ -38,6 +38,8 @@ server:
   tomcat:
     # deixa o Tomcat ler o envio grande demais até o fim, para mostrar o aviso em vez de cortar a conexão
     max-swallow-size: 30MB
+    # o formulário do anúncio tem até 6 produtos, cada um com vários campos
+    max-part-count: 100
 
 management:
   endpoints:
@@ -68,6 +70,10 @@ app:
   admin:
     email: ${ADMIN_EMAIL:admin@locci.com.br}
     password: ${ADMIN_PASSWORD:}
+  weather:
+    url: ${OPENWEATHER_URL:https://api.openweathermap.org/data/2.5/weather}
+    # em branco, o rodapé das TVs mostra só hora e dia
+    api-key: ${OPENWEATHER_API_KEY:}
   jwt:
     secret: ${JWT_SECRET}
     access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}

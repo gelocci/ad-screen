@@ -74,6 +74,117 @@
 .ad-with-photo .ad-title-long { font-size: 4.6em; }
 .ad-subtitle { margin-top: .8em; font-size: 3em; font-weight: 500; line-height: 1.25; }
 
+/* Preço gigante */
+.ad-price-head { position: absolute; top: 4em; left: 5em; width: 90em; }
+.ad-with-photo .ad-price-head { width: 49em; }
+.ad-price-head .ad-title { font-size: 6.6em; }
+.ad-price-head .ad-title-medium { font-size: 5.4em; }
+.ad-price-head .ad-title-long { font-size: 4.4em; }
+.ad-price-tag .ad-photo { width: 42em; }
+.ad-price-head .ad-subtitle { margin-top: .5em; }
+.ad-price-box { position: absolute; bottom: 1em; left: 5em; -webkit-transform-origin: 0 100%; transform-origin: 0 100%; }
+.ad-price { font-weight: 800; line-height: 1; white-space: nowrap; }
+.ad-price > div { display: inline-block; vertical-align: top; }
+.ad-price-currency { margin: .9em .2em 0 0; font-size: .17em; }
+.ad-price-whole { letter-spacing: -.05em; }
+.ad-price-cents { margin: .3em 0 0 .2em; font-size: .32em; }
+
+/* Tabela de preços */
+.ad-table-side { position: absolute; top: 0; bottom: 0; left: 0; width: 32em; }
+.ad-table-side .ad-text { left: 3em; width: 27em; }
+.ad-table-side .ad-title { font-size: 6.4em; }
+.ad-table-side .ad-title-medium { font-size: 4.6em; }
+.ad-table-side .ad-title-long { font-size: 3.6em; }
+.ad-table-side .ad-subtitle { font-size: 2.6em; }
+.ad-table-body { position: absolute; top: 0; right: 0; bottom: 0; left: 32em; background: #fff; color: #12123a; }
+.ad-table-rows {
+  position: absolute;
+  top: 50%;
+  right: 4em;
+  left: 4em;
+  max-height: 88%;
+  -webkit-transform: translateY(-50%);
+  transform: translateY(-50%);
+}
+.ad-row { position: absolute; right: 0; left: 0; box-sizing: border-box; border-bottom: .25em solid #dcdce6; }
+.ad-row:last-child { border-bottom: 0; }
+.ad-row-line {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  -webkit-transform: translateY(-50%);
+  transform: translateY(-50%);
+}
+.ad-row-price { float: right; font-weight: 800; }
+.ad-row-name { font-weight: 600; white-space: nowrap; }
+.ad-row-detail { display: inline-block; margin-left: .5em; font-size: .7em; font-weight: 400; }
+
+/* Vitrine */
+.ad-column { position: absolute; top: 0; bottom: 0; width: 33.4%; overflow: hidden; }
+.ad-column-photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 50%;
+  background-position: center;
+  background-size: cover;
+}
+.ad-column-text { position: absolute; right: 2.6em; bottom: 3em; left: 2.6em; }
+.ad-column-name { font-size: 3.5em; font-weight: 700; overflow-wrap: break-word; word-wrap: break-word; }
+.ad-column-price { margin-top: .1em; font-size: 5.6em; font-weight: 800; white-space: nowrap; }
+.ad-column-price-long { font-size: 4.2em; }
+.ad-column .ad-badge { margin: .6em 0 0; font-size: 3em; }
+.ad-showcase-2 .ad-column { width: 50%; }
+.ad-showcase-2 .ad-column-text { right: 4em; left: 4em; }
+.ad-showcase-2 .ad-column-name { font-size: 4.2em; }
+.ad-showcase-2 .ad-column-price { font-size: 7em; }
+.ad-showcase-1 .ad-column { width: 100%; }
+.ad-showcase-1 .ad-column-photo { left: 50%; height: 100%; }
+.ad-showcase-1 .ad-column-text { right: 52em; left: 5em; }
+.ad-showcase-1 .ad-column-name { font-size: 6em; }
+.ad-showcase-1 .ad-column-price { font-size: 9em; }
+.ad-showcase-1 .ad-column-price-long { font-size: 7em; }
+.ad-showcase-1.ad-showcase-plain .ad-column-text { right: 5em; }
+.ad-showcase-1 .ad-column-text,
+.ad-showcase-plain .ad-column-text {
+  top: 50%;
+  bottom: auto;
+  -webkit-transform: translateY(-50%);
+  transform: translateY(-50%);
+}
+
+/* Rodapé fixo: os anúncios ficam mais baixos para ele caber. */
+.with-footer .ad { height: 46.25em; }
+.with-footer .ad-price-box { bottom: 0; -webkit-transform: scale(.8); transform: scale(.8); }
+.with-footer .ad-column-text { bottom: 1.8em; }
+.with-footer .ad-column-photo { height: 44%; }
+.with-footer .ad-showcase-1 .ad-column-photo { height: 100%; }
+.with-footer .ad-showcase-plain .ad-column-text,
+.with-footer .ad-showcase-1 .ad-column-text { bottom: auto; }
+.ad-footer {
+  position: relative;
+  width: 100em;
+  height: 10em;
+  overflow: hidden;
+  background: #12123a;
+  color: #fff;
+  font-family: Lexend, Arial, sans-serif;
+  line-height: 1.2;
+}
+.ad-footer-time { position: absolute; top: .37em; left: .66em; font-size: 5.8em; font-weight: 800; letter-spacing: -.03em; }
+.ad-footer-date { position: absolute; top: 2.2em; left: 23.5em; }
+.ad-footer-date > div { font-size: 2.35em; font-weight: 500; }
+.ad-footer-weather { position: absolute; top: 0; right: 0; width: 46em; height: 10em; }
+.ad-footer-icon { position: absolute; top: 1.7em; left: 0; width: 6.6em; height: 6.6em; }
+.ad-footer-icon svg { display: block; width: 100%; height: 100%; }
+.ad-footer-temperature { position: absolute; top: .45em; left: 1.55em; font-size: 5em; font-weight: 800; }
+.ad-footer-place { position: absolute; top: 2.4em; left: 19em; width: 26em; }
+.ad-footer-place > div { font-size: 2.35em; font-weight: 500; white-space: nowrap; }
+.ad-footer-place .ad-footer-city-long { font-size: 1.6em; line-height: 1.7; }
+.ad-footer-place .ad-footer-credit { font-size: 1.5em; font-weight: 400; opacity: .75; }
+
 /* Prévia: ad.js ajusta o font-size pela largura disponível. */
 .ad-preview {
   position: relative;
@@ -84,6 +195,7 @@
   background: #101a5c;
 }
 .ad-preview .ad { position: absolute; top: 0; left: 0; }
+.ad-preview .ad-footer { position: absolute; bottom: 0; left: 0; }
 
 /* Transições: o anúncio novo entra por cima do anterior. Sem suporte a clip-path, a troca é direta. */
 .ad-enter-fade, .ad-enter-slide, .ad-enter-zoom, .ad-enter-curtain, .ad-enter-arches {

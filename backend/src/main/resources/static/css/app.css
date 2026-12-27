@@ -539,6 +539,11 @@ a.ad-card:hover { border-color: #0a4fe0; }
 .format { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .format label { display: flex; gap: 8px; align-items: center; padding: 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px; }
 .format input { width: auto; }
+.ad-item { display: grid; grid-template-columns: minmax(0, 1fr) 92px 84px; gap: 8px; margin-bottom: 8px; }
+.ad-item > label { grid-column: 1 / -1; }
+.ad-item-photo { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.ad-item input[type=file] { padding: 6px; background: none; border: 0; }
+.ad-item input[type=checkbox], .check input { width: auto; }
 .format label:has(input:checked) { border-color: #0a4fe0; box-shadow: inset 0 0 0 1px #0a4fe0; }
 a.summary-card { text-decoration: none; }
 .transition-demo { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }

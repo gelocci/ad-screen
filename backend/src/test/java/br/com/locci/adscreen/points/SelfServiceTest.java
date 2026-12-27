@@ -1,6 +1,8 @@
 package br.com.locci.adscreen.points;
 
 import br.com.locci.adscreen.ad.entity.AdColor;
+import br.com.locci.adscreen.ad.entity.AdFormat;
+import br.com.locci.adscreen.ad.service.AdDraft;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
@@ -26,6 +28,7 @@ import org.springframework.web.context.WebApplicationContext;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -165,12 +168,13 @@ class SelfServiceTest {
         Screen tv = screenService.assignOrganization(screenService.createPending("TV", null).getId(), org.getId());
 
         assertThrows(IllegalArgumentException.class,
-                () -> adService.create(org, "Banner", null, null, AdColor.BLUE, true, null));
+                () -> adService.create(org, AdDraft.image("Banner", AdColor.BLUE, null)));
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(32, 18, BufferedImage.TYPE_INT_RGB), "png", png);
-        UUID banner = adService.create(org, "Banner", null, null, AdColor.BLUE, true, png.toByteArray()).getId();
+        UUID banner = adService.create(org, AdDraft.image("Banner", AdColor.BLUE, png.toByteArray())).getId();
         assertThrows(IllegalArgumentException.class,
-                () -> adService.update(banner, "Banner", null, null, AdColor.BLUE, true, null, true));
+                () -> adService.update(banner,
+                        new AdDraft(AdFormat.IMAGE, "Banner", null, null, AdColor.BLUE, null, List.of(), null, true)));
         adService.place(banner, tv.getId(), 10);
 
         mvc.perform(post("/admin/screens/{id}", tv.getId()).with(dono())

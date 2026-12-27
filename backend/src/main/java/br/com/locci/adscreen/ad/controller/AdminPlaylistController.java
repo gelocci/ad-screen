@@ -4,6 +4,7 @@ import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,6 +44,7 @@ public class AdminPlaylistController {
         model.addAttribute("screen", screenService.findById(screenId));
         model.addAttribute("canEdit", context.canEdit(auth, organizationId));
         model.addAttribute("venueManager", context.isVenueManager(auth, organizationId));
+        model.addAttribute("footers", ScreenFooter.values());
         model.addAttribute("transitions", Transition.values());
         model.addAttribute("playlist", adService.playlistForManagement(screenId));
         return "admin/screens/playlist";
@@ -52,9 +54,12 @@ public class AdminPlaylistController {
     public String configure(@PathVariable UUID screenId, @RequestParam String name,
                             @RequestParam(defaultValue = "false") boolean acceptsThirdParty,
                             @RequestParam Transition transition,
+                            @RequestParam(defaultValue = "NONE") ScreenFooter footer,
+                            @RequestParam(required = false) String city,
                             Authentication auth, RedirectAttributes flash) {
         context.requireVenueManager(auth, organizationOf(screenId));
         try {
+            screenService.changeFooter(screenId, footer, city);
             screenService.configure(screenId, name, acceptsThirdParty, transition);
             flash.addFlashAttribute("success", "TV atualizada.");
         } catch (IllegalArgumentException e) {

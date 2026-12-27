@@ -1,45 +1,93 @@
 (function () {
   const form = document.getElementById('ad-form');
   const live = document.getElementById('live');
-  const file = document.getElementById('image');
-  const remove = document.getElementById('removeImage');
-  const MAX_SIDE = 1920;
+  const image = document.getElementById('image');
+  const items = [...form.querySelectorAll('[data-item]')];
   const MAX_BYTES = 4.5 * 1024 * 1024;
-  let chosen = null;
+  const PRICE = /^\s*(R\$)?\s*(\d{1,3}(\.\d{3})+|\d+)([,.]\d{1,2})?\s*$/;
+  // a mesma ordem de AdColor.SHOWCASE
+  const SHOWCASE = ['BLUE', 'YELLOW', 'GREEN', 'ORANGE', 'PURPLE', 'RED'];
+  const chosen = new Map(); // campo de foto -> endereço da foto recém-escolhida
 
-  // na imagem própria, o título só identifica o anúncio no painel
-  function applyFormat(full) {
-    form.querySelectorAll('[data-only-template]').forEach(el => { el.hidden = full; });
-    if (full && remove) remove.checked = false;
-    document.getElementById('title-label').textContent = full ? 'Nome do anúncio (não aparece na TV)' : 'Título';
-    document.getElementById('image-label').textContent = full ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
-    document.getElementById('image-help').hidden = !full;
-    file.required = full && !live.dataset.savedImage;
+  const field = (item, name) => item.querySelector(`[data-field=${name}]`);
+  const colorOf = name => form.querySelector(`[name=color][value=${name}]`).dataset;
+
+  // Mostra os campos do formato. Os escondidos ficam desligados, para não serem enviados nem cobrados.
+  function applyFormat(format, maxItems) {
+    const hiddenByFormat = el => {
+      for (let e = el.closest('[data-formats]'); e; e = e.parentElement.closest('[data-formats]')) {
+        if (!e.dataset.formats.split(' ').includes(format)) return true;
+      }
+      return items.indexOf(el.closest('[data-item]')) >= maxItems && !!el.closest('[data-item]');
+    };
+    form.querySelectorAll('[data-formats], [data-item]').forEach(el => { el.hidden = hiddenByFormat(el); });
+    form.querySelectorAll('[data-formats] input').forEach(el => { el.disabled = hiddenByFormat(el); });
+
+    const nameOnly = format === 'IMAGE' || format === 'SHOWCASE';
+    document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : 'Título';
+    document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
+    image.required = format === 'IMAGE' && !image.dataset.saved;
+    form.price.required = format === 'PRICE';
+    items.forEach((item, i) => {
+      const used = i < maxItems && (i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
+      field(item, 'name').required = field(item, 'price').required = !!used;
+    });
+    form.querySelectorAll('[data-price]').forEach(el => {
+      el.setCustomValidity(!el.value || PRICE.test(el.value) ? '' : 'Escreva o preço como 49,90.');
+    });
+  }
+
+  // "12.9" e "R$ 12,9" viram "12,90", como a TV mostra
+  function price(text) {
+    if (!PRICE.test(text)) return '0,00';
+    const [, whole, cents] = text.replace(/[R$\s]/g, '').match(/^(.*?)(?:[,.](\d{1,2}))?$/);
+    return Number(whole.replace(/\./g, '')).toLocaleString('pt-BR') + ',' + (cents || '').padEnd(2, '0');
+  }
+
+  function photoOf(input, remove) {
+    return chosen.get(input) || (remove && remove.checked && !remove.disabled ? null : input.dataset.saved);
   }
 
   function refresh() {
-    const full = form.querySelector('[name=fullScreen]:checked').value === 'true';
-    applyFormat(full);
+    const choice = form.querySelector('[name=format]:checked');
+    const format = choice.value;
+    const maxItems = Number(choice.dataset.maxItems);
+    applyFormat(format, maxItems);
     const color = form.querySelector('[name=color]:checked');
+    const filled = items.slice(0, maxItems)
+      .filter((item, i) => i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
     Ad.preview(live, {
-      fullScreen: full,
-      title: (!full && form.title.value) || (full ? 'Escolha a imagem' : 'Seu título aqui'),
-      subtitle: full ? '' : form.subtitle.value,
-      badge: full ? '' : form.badge.value,
+      format,
+      title: format === 'IMAGE' ? '' : form.title.value || 'Seu título aqui',
+      subtitle: form.subtitle.value,
+      badge: form.badge.value,
       background: color.dataset.background,
       ink: color.dataset.ink,
-      image: chosen || (remove && remove.checked ? null : live.dataset.savedImage)
+      image: photoOf(image, document.getElementById('removeImage')),
+      price: price(form.price.value),
+      items: filled.map((item, i) => {
+        const own = colorOf(SHOWCASE[(SHOWCASE.indexOf(color.value) + i) % SHOWCASE.length]);
+        return {
+          name: field(item, 'name').value || 'Produto',
+          price: price(field(item, 'price').value),
+          detail: field(item, 'detail').value,
+          code: field(item, 'code').value,
+          background: own.background,
+          ink: own.ink,
+          image: photoOf(item.querySelector('[data-photo]'), item.querySelector('[data-remove]'))
+        };
+      })
     });
   }
 
   // Foto de celular vem enorme: reduz aqui. O canvas também acerta a rotação e descarta os dados de localização.
-  async function shrink(original) {
+  async function shrink(original, maxSide) {
     const url = URL.createObjectURL(original);
     try {
       const img = new Image();
       img.src = url;
       await img.decode();
-      const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.naturalWidth * scale);
       canvas.height = Math.round(img.naturalHeight * scale);
@@ -53,19 +101,19 @@
     }
   }
 
-  file.addEventListener('change', async () => {
-    if (chosen) URL.revokeObjectURL(chosen);
-    chosen = null;
+  form.querySelectorAll('[data-photo]').forEach(file => file.addEventListener('change', async () => {
+    if (chosen.has(file)) URL.revokeObjectURL(chosen.get(file));
+    chosen.delete(file);
     file.setCustomValidity('');
     if (file.files[0]) {
-      const button = form.querySelector('button');
+      const button = form.querySelector('.actions button');
       button.disabled = true;
       try {
-        const small = await shrink(file.files[0]);
+        const small = await shrink(file.files[0], Number(file.dataset.photo));
         const transfer = new DataTransfer();
         transfer.items.add(small);
         file.files = transfer.files;
-        chosen = URL.createObjectURL(small);
+        chosen.set(file, URL.createObjectURL(small));
       } catch (e) {
         file.setCustomValidity('Não consegui abrir esta foto. Use JPG ou PNG.');
         file.reportValidity();
@@ -73,7 +121,7 @@
       button.disabled = false;
     }
     refresh();
-  });
+  }));
 
   form.addEventListener('input', refresh);
   window.addEventListener('resize', refresh);

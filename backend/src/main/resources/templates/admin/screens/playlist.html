@@ -25,8 +25,7 @@
     <ol class="playlist">
       <li th:each="p, it : ${playlist}" th:classappend="${!p.enabled} ? 'is-off'"
           th:with="url=@{/admin/screens/{s}/placements/{p}(s=${screen.id},p=${p.id})}">
-        <div class="ad-preview"
-             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-full=${p.ad.fullScreen},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=(${p.ad.imageVersion != null} ? @{/admin/ads/{i}/image(i=${p.ad.id},v=${p.ad.imageVersion})} : null)"></div>
+        <div class="ad-preview" th:data-ad="${@adPreviews.json(p.ad)}"></div>
         <span class="playlist-name">
           <strong th:text="${p.ad.title}"></strong>
           <span class="text-muted" th:if="${p.thirdParty}" th:text="'Anúncio de ' + ${p.ad.organization.name}"></span>
@@ -58,6 +57,21 @@
           <option th:each="t : ${transitions}" th:value="${t}" th:text="${t.label}" th:data-css="${t.cssClass}"
                   th:selected="${t == screen.transition}"></option>
         </select>
+      </div>
+      <div class="form-group">
+        <label for="footer">Rodapé, fixo embaixo dos anúncios</label>
+        <select id="footer" name="footer">
+          <option th:each="f : ${footers}" th:value="${f}" th:text="${f.label}"
+                  th:selected="${f == screen.footer}"></option>
+        </select>
+      </div>
+      <div class="form-group" id="city-group">
+        <label for="city">Cidade da loja</label>
+        <input id="city" name="city" list="cities" autocomplete="off" maxlength="80" placeholder="Campinas, SP"
+               th:data-search="@{/admin/cities}" th:value="${screen.city}"/>
+        <datalist id="cities"></datalist>
+        <span class="text-muted">Digite e escolha na lista. Sem a cidade, aparecem só hora e dia.
+          A temperatura abaixo é um exemplo.</span>
       </div>
       <div class="transition-demo">
         <div id="transition-demo" class="ad-preview"></div>

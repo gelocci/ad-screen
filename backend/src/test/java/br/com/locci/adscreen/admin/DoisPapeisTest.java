@@ -2,6 +2,7 @@ package br.com.locci.adscreen.admin;
 
 import br.com.locci.adscreen.activation.service.ActivationSessionService;
 import br.com.locci.adscreen.ad.entity.AdColor;
+import br.com.locci.adscreen.ad.service.AdDraft;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.EstablishmentService;
@@ -102,7 +103,7 @@ class DoisPapeisTest {
     void desativarLiberaAVagaEVoltaParaOQrCode() throws Exception {
         Screen tv = ativa(dono(), "Pronto!");
         ativa(dono(), "Pronto!");
-        adService.place(adService.create(mercado.organization(), "Oferta", null, null, AdColor.RED, false, null).getId(),
+        adService.place(adService.create(mercado.organization(), AdDraft.text("Oferta", AdColor.RED)).getId(),
                 tv.getId(), 10);
         mvc.perform(post("/admin/screens/{id}/release", tv.getId()).with(dono())).andExpect(status().isFound());
         mvc.perform(get("/tv/playlist").cookie(new Cookie("screenId", tv.getId().toString())))
