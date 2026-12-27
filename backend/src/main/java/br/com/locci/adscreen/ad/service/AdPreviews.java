@@ -40,6 +40,11 @@ public class AdPreviews {
                 ? view.withNews(newsService.first(ad.getTopics()).orElse(null)) : view);
     }
 
+    /** O desenho do formato livre, com o id de cada foto. */
+    public String art(Ad ad) {
+        return mapper.writeValueAsString(ad.getArt());
+    }
+
     /** A primeira notícia do assunto, para a prévia do formulário. */
     public String news(Edition.Topic topic) {
         return mapper.writeValueAsString(NewsService.first(topic));

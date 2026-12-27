@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.ad.controller;
 
+import br.com.locci.adscreen.ad.entity.AdArtPhoto;
 import br.com.locci.adscreen.ad.entity.AdImage;
 import br.com.locci.adscreen.ad.entity.AdItemImage;
 import org.springframework.http.CacheControl;
@@ -20,6 +21,10 @@ final class AdImageResponse {
 
     static ResponseEntity<byte[]> ofItem(Optional<AdItemImage> image) {
         return image.map(i -> found(i.getContentType(), i.getData())).orElseGet(AdImageResponse::missing);
+    }
+
+    static ResponseEntity<byte[]> ofArt(Optional<AdArtPhoto> photo) {
+        return photo.map(i -> found(i.getContentType(), i.getData())).orElseGet(AdImageResponse::missing);
     }
 
     /** O endereço leva a versão da foto, então o navegador pode guardar por bastante tempo. */

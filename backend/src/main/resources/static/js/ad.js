@@ -61,6 +61,8 @@ var Ad = (function () {
       drawClock(el, ad, live, half);
     } else if (ad.format === 'NEWS') {
       drawNews(el, ad.news);
+    } else if (ad.format === 'FREE') {
+      drawFree(el, ad.art, shape);
     } else {
       drawText(el, ad);
     }
@@ -251,6 +253,39 @@ var Ad = (function () {
     part(more, 'ad-news-call', 'Leia no celular');
   }
 
+  // O desenho tem sempre a proporção da TV. Quando sobra ou falta espaço, ele encolhe e fica no meio.
+  function drawFree(el, art, shape) {
+    var box = part(el, 'ad-free-box');
+    box.style.fontSize = (shape === 'ad-half' ? 0.714 : shape === 'ad-short' ? 0.822 : 1) + 'em';
+    for (var i = 0; i < art.pieces.length; i++) {
+      var piece = art.pieces[i];
+      var piecePart = part(box, 'ad-piece');
+      if (piece.kind === 'TEXT') {
+        part(piecePart, 'ad-piece-text' + (piece.bold ? ' ad-piece-bold' : ''), piece.text);
+      } else if (piece.kind === 'BOX') {
+        piecePart.style.backgroundColor = piece.color;
+      } else if (piece.photo) {
+        piecePart.className += ' ad-piece-photo';
+        piecePart.style.backgroundImage = 'url("' + piece.photo + '")';
+      }
+      placePiece(piecePart, piece);
+    }
+  }
+
+  function placePiece(el, piece) {
+    el.style.left = piece.x + 'em';
+    el.style.top = piece.y + 'em';
+    el.style.width = piece.w + 'em';
+    if (piece.kind === 'TEXT') {
+      el.firstChild.style.fontSize = piece.size + 'em';
+      el.style.color = piece.color;
+      el.style.textAlign = piece.align.toLowerCase();
+    } else {
+      el.style.height = piece.h + 'em';
+      el.style.borderRadius = piece.round + 'em';
+    }
+  }
+
   function forecast(parent, days, max) {
     max = Math.min(max, days.length);
     for (var i = 0; i < max; i++) {
@@ -267,6 +302,7 @@ var Ad = (function () {
   function images(ad) {
     var list = ad.image && / (TEXT|PRICE|IMAGE|PHOTO|FLASH) /.test(' ' + ad.format + ' ') ? [ad.image] : [];
     for (var i = 0; ad.items && i < ad.items.length; i++) if (ad.items[i].image) list.push(ad.items[i].image);
+    for (i = 0; ad.art && i < ad.art.pieces.length; i++) if (ad.art.pieces[i].photo) list.push(ad.art.pieces[i].photo);
     return list;
   }
 
@@ -486,7 +522,7 @@ var Ad = (function () {
     if (ad.format === 'SHOWCASE') {
       return { title: ad.items[0].name, price: ad.items[0].price, image: ad.items[0].image };
     }
-    if (ad.format === 'IMAGE' || ad.format === 'CLOCK') return null;
+    if (ad.format === 'IMAGE' || ad.format === 'CLOCK' || ad.format === 'FREE') return null;
     if (ad.format === 'NEWS') return { title: 'Notícias do dia' };
     return { title: ad.title, price: ad.price, image: ad.image };
   }
@@ -537,6 +573,6 @@ var Ad = (function () {
   window.addEventListener('resize', previews);
   return {
     slide: slide, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, column: column, footer: footer, teaser: teaser, tick: tick, images: images,
-    preview: preview, sample: sample, tickPreviews: tickPreviews
+    placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

@@ -1,0 +1,115 @@
+package br.com.locci.adscreen.ad.entity;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * O desenho do formato livre: a cor de fundo e as peças, da que fica atrás para a que fica na frente.
+ * As medidas são em centésimos da largura da TV, que tem 100 por 56,25.
+ */
+public record AdArt(String background, List<Piece> pieces) {
+
+    public static final int MAX_PIECES = 30;
+    public static final int MAX_PHOTOS = 6;
+
+    public enum Kind { TEXT, PHOTO, BOX }
+
+    public enum Align { LEFT, CENTER, RIGHT }
+
+    /**
+     * Texto: text, size, bold, align e color; h não conta, porque a altura vem do texto.
+     * Foto: photo. Caixa: color. round é o raio dos cantos, na foto e na caixa.
+     */
+    public record Piece(Kind kind, double x, double y, double w, double h, String text, double size, boolean bold,
+                        Align align, String color, double round, String photo) {
+
+        private Piece checked() {
+            if (kind == null || !within(x, -100, 100) || !within(y, -100, 100) || !within(w, 1, 200)
+                    || !within(h, 0, 200) || !within(round, 0, 100)) {
+                throw invalid();
+            }
+            return switch (kind) {
+                case TEXT -> {
+                    if (text == null || text.isBlank() || text.length() > 200 || !within(size, 1, 40)) {
+                        throw new IllegalArgumentException("Cada texto precisa ter de 1 a 200 letras.");
+                    }
+                    yield new Piece(kind, x, y, w, 0, text.strip(), size, bold, align == null ? Align.LEFT : align,
+                            validColor(color), 0, null);
+                }
+                case PHOTO -> {
+                    if (photo == null) {
+                        throw invalid();
+                    }
+                    yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photo);
+                }
+                case BOX -> new Piece(kind, x, y, w, h, null, 0, false, null, validColor(color), round, null);
+            };
+        }
+
+        private Piece withPhoto(String id) {
+            return new Piece(kind, x, y, w, h, text, size, bold, align, color, round, id);
+        }
+    }
+
+    /** Confere o que veio do navegador e devolve só o que cada peça usa. */
+    public AdArt checked() {
+        if (pieces == null || pieces.isEmpty()) {
+            throw new IllegalArgumentException("Coloque pelo menos um texto ou uma foto.");
+        }
+        if (pieces.size() > MAX_PIECES) {
+            throw new IllegalArgumentException("O anúncio pode ter até " + MAX_PIECES + " peças.");
+        }
+        AdArt art = new AdArt(validColor(background), pieces.stream().map(p -> {
+            if (p == null) {
+                throw invalid();
+            }
+            return p.checked();
+        }).toList());
+        if (art.photos().size() > MAX_PHOTOS) {
+            throw new IllegalArgumentException("O anúncio pode ter até " + MAX_PHOTOS + " fotos.");
+        }
+        return art;
+    }
+
+    /** Troca o nome que o navegador deu a cada foto nova pelo id dela. */
+    public AdArt withPhotos(Map<String, UUID> ids) {
+        return new AdArt(background, pieces.stream().map(p -> {
+            if (p.kind() != Kind.PHOTO) {
+                return p;
+            }
+            UUID id = ids.get(p.photo());
+            if (id == null) {
+                throw new IllegalArgumentException("Uma das fotos não chegou. Coloque-a de novo.");
+            }
+            return p.withPhoto(id.toString());
+        }).toList());
+    }
+
+    /** Para desenhar: no lugar do id de cada foto, o endereço dela. */
+    public AdArt withAddresses(String base) {
+        return new AdArt(background, pieces.stream()
+                .map(p -> p.kind() == Kind.PHOTO ? p.withPhoto(base + p.photo()) : p).toList());
+    }
+
+    public Set<String> photos() {
+        return pieces.stream().map(Piece::photo).filter(p -> p != null).collect(Collectors.toSet());
+    }
+
+    private static boolean within(double value, double min, double max) {
+        return value >= min && value <= max; // NaN também não passa
+    }
+
+    private static String validColor(String value) {
+        if (value == null || !value.matches("#[0-9a-fA-F]{6}")) {
+            throw new IllegalArgumentException("Escolha uma cor da lista.");
+        }
+        return value.toLowerCase();
+    }
+
+    private static IllegalArgumentException invalid() {
+        return new IllegalArgumentException("Não consegui ler o desenho do anúncio. Tente de novo.");
+    }
+}

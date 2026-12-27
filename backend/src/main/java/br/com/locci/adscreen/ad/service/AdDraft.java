@@ -7,6 +7,7 @@ import br.com.locci.adscreen.screen.entity.Transition;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** O que a pessoa preencheu no formulário do anúncio. transition nula segue a TV. */
@@ -14,11 +15,15 @@ public record AdDraft(AdFormat format, String title, String subtitle, String bad
                       List<Item> items, byte[] image, boolean removeImage, Transition transition,
                       Details details) {
 
-    /** O que só um dos formatos usa: oferta relâmpago, QR code, aviso e notícias. */
+    /** O que só um dos formatos usa: oferta relâmpago, QR code, aviso, notícias e formato livre. */
     public record Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate,
-                          List<String> topics) {
+                          List<String> topics, Free free) {
 
-        public static final Details NONE = new Details(null, null, null, null, List.of());
+        public static final Details NONE = new Details(null, null, null, null, List.of(), null);
+    }
+
+    /** art é o JSON de AdArt. photos são as fotos novas, com o nome que o desenho dá a cada uma. */
+    public record Free(String art, Map<String, byte[]> photos) {
     }
 
     /** Os campos vêm como foram digitados. O id identifica um produto que já existia, para ele manter a foto. */
