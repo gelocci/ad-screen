@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,9 +47,10 @@ public class AdminContextService {
         return appUserService.findByEmail(authentication.getName());
     }
 
-    /** Todas as da pessoa, para o seletor. */
+    /** Todas as da pessoa, para escolher onde entrar e para trocar. */
     public List<Organization> getAllUserOrganizations(Authentication authentication) {
-        return organizationAccessService.findOrganizationsByUserEmail(authentication.getName());
+        return organizationAccessService.findOrganizationsByUserEmail(authentication.getName()).stream()
+                .sorted(Comparator.comparing(Organization::getName, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
     /** As da pessoa que valem aqui: no endereço de uma organização, só ela. */

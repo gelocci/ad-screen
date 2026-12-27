@@ -10,13 +10,16 @@
     EMPTY: ['', 'Ele aparece aqui quando você escreve o nome da empresa.'],
     FREE: ['Está livre.', ' Você e a sua equipe entram por ele.'],
     TAKEN: ['Já é de outra organização.', ' Escreva outro.'],
-    REFUSED: ['Este nome não pode ser usado.', ' Escreva outro.']
+    MISSING: ['Falta o endereço.', ' Escreva um para continuar.'],
+    REFUSED: ['Este nome é reservado para o sistema.', ' Escreva outro.']
   };
   let own = address.value !== ''; // a pessoa escreveu o endereço: o nome da empresa não mexe mais nele
   let last = 0;
   let timer;
 
   function show(check) {
+    // sem nome ainda, o vazio é só o começo
+    if (check.state === 'EMPTY' && company.value.trim()) check.state = 'MISSING';
     const strong = document.createElement('strong');
     strong.textContent = TEXT[check.state][0];
     state.className = 'is-' + check.state.toLowerCase();
@@ -29,7 +32,7 @@
       return pick;
     }));
     ideas.hidden = check.ideas.length === 0;
-    button.disabled = check.state === 'TAKEN' || check.state === 'REFUSED';
+    button.disabled = !['EMPTY', 'FREE'].includes(check.state);
   }
 
   async function ask(text, fill) {

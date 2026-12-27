@@ -59,7 +59,7 @@ public class OrganizationService {
         }
         if (check.state() != AddressState.FREE) {
             throw new IllegalArgumentException(check.state() == AddressState.TAKEN
-                    ? TAKEN : "Este endereço não pode ser usado. Escreva outro.");
+                    ? TAKEN : "Este nome é reservado para o sistema. Escreva outro.");
         }
         try {
             return organizationRepository.saveAndFlush(Organization.create(name.strip(), check.slug()));
@@ -71,7 +71,7 @@ public class OrganizationService {
 
     public enum AddressState { EMPTY, FREE, TAKEN, REFUSED }
 
-    /** ideas: outros endereços livres, quando este já tem dono. */
+    /** ideas: outros endereços livres, quando este já tem dono ou é reservado. */
     public record AddressCheck(String slug, AddressState state, List<String> ideas) {
     }
 
@@ -79,11 +79,14 @@ public class OrganizationService {
     public AddressCheck checkAddress(final String text) {
         String slug = slugFrom(text == null ? "" : text);
         if (slug.isEmpty()) return new AddressCheck("", AddressState.EMPTY, List.of());
-        if (RESERVED.contains(slug)) return new AddressCheck(slug, AddressState.REFUSED, List.of());
+        if (RESERVED.contains(slug)) return new AddressCheck(slug, AddressState.REFUSED, ideas(slug, "loja", "tv", "2", "3"));
         if (!organizationRepository.existsBySlug(slug)) return new AddressCheck(slug, AddressState.FREE, List.of());
-        List<String> ideas = Stream.of("2", "3", "4", "loja", "oficial", "5", "6", "7").map(end -> slug + "-" + end)
+        return new AddressCheck(slug, AddressState.TAKEN, ideas(slug, "2", "3", "4", "loja", "oficial", "5", "6", "7"));
+    }
+
+    private List<String> ideas(String slug, String... ends) {
+        return Stream.of(ends).map(end -> slug + "-" + end)
                 .filter(idea -> idea.length() <= MAX_SLUG && !organizationRepository.existsBySlug(idea)).limit(2).toList();
-        return new AddressCheck(slug, AddressState.TAKEN, ideas);
     }
 
     private static String slugFrom(String text) {
