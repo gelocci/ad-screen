@@ -100,6 +100,8 @@ details p { margin-bottom: 20px; max-width: 60ch; }
 .escuro { background: var(--tinta); color: #fff; }
 .escuro .barras { height: 150px; }
 .escuro .faixa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px 48px; }
+.na-tv { flex-basis: 100%; margin: 0; }
+.na-tv a { display: inline-block; padding: 10px 0; color: inherit; font-weight: 700; }
 .escuro h2 { flex: 1 1 420px; font-size: clamp(36px, 6vw, 80px); }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 22px var(--lado); border-top: 2px solid #3a3a72; }
 footer a { color: #fff; }
@@ -134,7 +136,7 @@ footer a { color: #fff; }
     <a href="#como">Como funciona</a>
     <a href="#tela">Na sua tela</a>
     <a href="#plano">Plano</a>
-    <a class="botao" href="#comecar">Ligar minha TV</a>
+    <a class="botao" href="https://adscreen.gelocci.com.br/register">Ligar minha TV</a>
   </nav>
 </header>
 
@@ -150,7 +152,7 @@ footer a { color: #fff; }
       <h1>Sua TV liga com uma foto</h1>
       <p class="grande">Fotografe o QR code da tela e ela começa a passar suas propagandas. Experimente no celular desta página.</p>
       <div class="botoes">
-        <a class="botao amarelo" href="#comecar">Ligar minha TV</a>
+        <a class="botao amarelo" href="https://adscreen.gelocci.com.br/register">Ligar minha TV</a>
         <a class="botao branco" href="#anunciar">Quero anunciar</a>
       </div>
     </div>
@@ -191,7 +193,7 @@ footer a { color: #fff; }
     <h2>Qualquer um pode anunciar</h2>
     <div>
       <p class="grande">Mande sua arte pronta ou deixe a Gelocci criar o anúncio para você, já no formato da TV.</p>
-      <a class="botao amarelo" href="#comecar">Quero anunciar</a>
+      <a class="botao amarelo" href="https://adscreen.gelocci.com.br/register">Quero anunciar</a>
     </div>
   </div>
 </section>
@@ -227,7 +229,9 @@ footer a { color: #fff; }
     <div class="barras" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="faixa">
       <h2>Tire sua TV do descanso</h2>
-      <a class="botao amarelo" href="https://gelocci.com.br">Falar com a Gelocci</a>
+      <div class="botoes"><a class="botao amarelo" href="https://adscreen.gelocci.com.br/register">Ligar minha TV</a>
+      <a class="botao branco" href="https://gelocci.com.br">Falar com a Gelocci</a></div>
+      <p class="na-tv">Já está na TV? <a href="https://adscreen.gelocci.com.br/activate">Mostrar o QR code nesta tela</a></p>
     </div>
   </section>
   <footer><span>AdScreen, um produto Gelocci</span><a href="https://gelocci.com.br">gelocci.com.br</a></footer>
