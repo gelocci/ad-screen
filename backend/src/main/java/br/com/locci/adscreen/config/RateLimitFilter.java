@@ -16,9 +16,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
- * Segura robôs nas portas abertas: login, cadastro, criação de senha, fale conosco e telas novas de ativação.
+ * Segura robôs nas portas abertas: login, cadastro, criação de senha, convites, fale conosco e telas novas de ativação.
  * Conta por endereço de rede, na memória, porque o AdScreen roda em um processo só.
  */
 @Component
@@ -27,8 +28,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final int MAX_TRACKED = 10_000;
 
+    /** Convites, que viram e-mail. O /admin não aparece no endereço da organização. */
+    private static final Pattern TEAM = Pattern.compile("(/admin)?/users(/invites/[^/]+/resend)?");
+
     private enum Door {
         LOGIN(20, Duration.ofMinutes(5)),
+        TEAM(60, Duration.ofHours(1)),
         INVITE(20, Duration.ofMinutes(5)),
         REGISTER(10, Duration.ofHours(1)),
         CONTACT(10, Duration.ofHours(1)),
@@ -82,6 +87,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static Door doorOf(HttpServletRequest request) {
         String path = request.getRequestURI();
         if ("POST".equals(request.getMethod())) {
+            if (path.startsWith("/invite/")) return Door.INVITE;
+            if (TEAM.matcher(path).matches()) return Door.TEAM;
             return switch (path) {
                 case "/auth/login" -> Door.LOGIN;
                 case "/invite" -> Door.INVITE;

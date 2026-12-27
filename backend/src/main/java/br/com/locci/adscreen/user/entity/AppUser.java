@@ -98,6 +98,10 @@ public class AppUser extends BaseAuditableEntity {
         invite(null, null);
     }
 
+    public void rename(final String name) {
+        this.name = name;
+    }
+
     public void changeEmail(final String email) {
         this.email = email;
     }

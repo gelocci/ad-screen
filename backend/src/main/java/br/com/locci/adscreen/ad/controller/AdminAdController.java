@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.ad.controller;
 
+import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdColor;
 import br.com.locci.adscreen.ad.entity.AdFormat;
@@ -74,7 +75,7 @@ public class AdminAdController {
         model.addAttribute("placements", adService.placementsByAd(ads));
         if (org != null) {
             model.addAttribute("walls", wallService.findByOrganization(org.getId()));
-            model.addAttribute("venueManager", context.isVenueManager(auth, org.getId()));
+            model.addAttribute("venueManager", context.can(auth, org.getId(), Permission.SCREENS));
         }
         return "admin/ads/list";
     }

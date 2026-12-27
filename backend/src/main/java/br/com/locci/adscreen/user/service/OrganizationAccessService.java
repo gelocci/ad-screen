@@ -2,7 +2,8 @@ package br.com.locci.adscreen.user.service;
 
 import java.util.UUID;
 import java.util.Optional;
-import br.com.locci.adscreen.user.entity.OrganizationUserRole;
+import br.com.locci.adscreen.user.entity.Permission;
+import br.com.locci.adscreen.user.entity.Access;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.user.entity.AppUser;
 import br.com.locci.adscreen.user.entity.OrganizationUser;
@@ -33,16 +34,17 @@ public class OrganizationAccessService {
                 .orElseThrow(() -> new IllegalArgumentException("Usuário autenticado não encontrado."));
     }
 
-    public Optional<OrganizationUserRole> findRole(String email, UUID organizationId) {
+    public Optional<Access> findAccess(String email, UUID organizationId) {
         return organizationUserRepository.findByUserEmailFetchOrganization(email).stream()
                 .filter(link -> link.getId().getOrganizationId().equals(organizationId))
-                .map(OrganizationUser::getRole)
+                .map(OrganizationUser::access)
                 .findFirst();
     }
 
-    public List<Organization> findOrganizationsByUserEmail(String email, OrganizationUserRole... roles) {
+    /** As organizações em que a pessoa pode fazer isso. */
+    public List<Organization> findOrganizationsByUserEmail(String email, Permission permission) {
         return organizationUserRepository.findByUserEmailFetchOrganization(email).stream()
-                .filter(link -> List.of(roles).contains(link.getRole()))
+                .filter(link -> link.access().can(permission))
                 .map(OrganizationUser::getOrganization)
                 .toList();
     }

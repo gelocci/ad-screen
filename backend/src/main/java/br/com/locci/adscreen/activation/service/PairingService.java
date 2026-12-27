@@ -1,6 +1,6 @@
 package br.com.locci.adscreen.activation.service;
 
-import br.com.locci.adscreen.user.entity.OrganizationUserRole;
+import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.activation.entity.ActivationSession;
 import br.com.locci.adscreen.activation.entity.ActivationSessionStatus;
 import br.com.locci.adscreen.organization.entity.Organization;
@@ -52,12 +52,12 @@ public class PairingService {
 
     @Transactional(readOnly = true)
     public List<Organization> getUserOrganizations(String email) {
-        // só quem responde pelo local liga TVs nele
+        // só quem cuida das TVs liga uma no local
         List<Organization> orgs = organizationAccessService.findOrganizationsByUserEmail(
-                email, OrganizationUserRole.OWNER, OrganizationUserRole.ADMIN);
+                email, Permission.SCREENS);
 
         if (orgs.isEmpty()) {
-            throw new IllegalArgumentException("Entre com a conta do dono do estabelecimento para ativar a TV.");
+            throw new IllegalArgumentException("Entre com a conta de quem cuida das TVs para ativar esta.");
         }
 
         return orgs;

@@ -12,25 +12,9 @@
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('users')}"></aside>
   <main class="admin-main">
 
-    <div th:if="${!superAdmin and userOrgs != null and #lists.size(userOrgs) > 1}"
-         style="margin-bottom: 24px;">
-      <form method="get" th:action="@{/admin/org/switch}">
-        <label style="font-size:13px; color:#6b7280; margin-right:8px;">Organização:</label>
-        <select name="orgId" onchange="this.form.submit()"
-                style="padding:6px 10px; border-radius:8px; border:1px solid #e5e7eb; font-size:14px;">
-          <option th:each="org : ${userOrgs}"
-                  th:value="${org.id}"
-                  th:text="${org.name}"
-                  th:selected="${currentOrg != null and org.id == currentOrg.id}">
-          </option>
-        </select>
-      </form>
-    </div>
-
     <div class="admin-header">
       <h1>Usuários</h1>
-      <p th:text="${superAdmin} ? 'Gerencie os usuários do sistema.' : 'Usuários de ' + ${currentOrg?.name}">
-      </p>
+      <p>Gerencie os usuários do sistema.</p>
     </div>
 
     <div th:if="${success}" class="alert alert-success mb-2" th:text="${success}"></div>
@@ -46,7 +30,7 @@
           <tr>
             <th>Nome</th>
             <th>E-mail</th>
-            <th th:if="${superAdmin}">Estabelecimento</th>
+            <th>Estabelecimento</th>
             <th>Status</th>
             <th>Criado em</th>
           </tr>
@@ -55,7 +39,7 @@
           <tr th:each="user : ${users}">
             <td th:text="${user.name}"></td>
             <td th:text="${user.email}"></td>
-            <td th:if="${superAdmin}" th:with="places=${links[user.id]}">
+            <td th:with="places=${links[user.id]}">
               <div th:each="link : ${places}">
                 <a th:href="@{/platform/organizations/{id}(id=${link.organization.id})}" th:text="${link.organization.name}"></a>
               </div>

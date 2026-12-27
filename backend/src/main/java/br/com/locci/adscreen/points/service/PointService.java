@@ -8,6 +8,10 @@ import br.com.locci.adscreen.points.entity.PointRequest;
 import br.com.locci.adscreen.points.repository.OrganizationPricingRepository;
 import br.com.locci.adscreen.points.repository.PointPricingRepository;
 import br.com.locci.adscreen.points.repository.PointRequestRepository;
+import br.com.locci.adscreen.user.entity.OrganizationUser;
+import br.com.locci.adscreen.user.entity.Permission;
+import br.com.locci.adscreen.user.repository.OrganizationUserRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,17 +29,20 @@ public class PointService {
     private final OrganizationPricingRepository ownPricingRepository;
     private final PointRequestRepository requestRepository;
     private final OrganizationRepository organizationRepository;
+    private final OrganizationUserRepository organizationUserRepository;
 
     public PointService(
             PointPricingRepository pricingRepository,
             OrganizationPricingRepository ownPricingRepository,
             PointRequestRepository requestRepository,
-            OrganizationRepository organizationRepository
+            OrganizationRepository organizationRepository,
+            OrganizationUserRepository organizationUserRepository
     ) {
         this.pricingRepository = pricingRepository;
         this.ownPricingRepository = ownPricingRepository;
         this.requestRepository = requestRepository;
         this.organizationRepository = organizationRepository;
+        this.organizationUserRepository = organizationUserRepository;
     }
 
     @Transactional(readOnly = true)
@@ -91,6 +98,33 @@ public class PointService {
         PointRequest request = PointRequest.create(organization, quantity, pricingFor(organizationId).monthlyFor(current + quantity));
         organization.changeScreenLimit(current + quantity);
         return requestRepository.save(request);
+    }
+
+    /**
+     * Contrata em nome de uma pessoa. Quem tem limite por mês não passa dele: a mensalidade de tudo o que
+     * ela já contratou conta, porque continua vindo todo mês.
+     */
+    public PointRequest contract(UUID organizationId, String buyerEmail, int seenPoints, int quantity) {
+        Organization organization = lock(organizationId);
+        OrganizationUser buyer = organizationUserRepository.findByUserEmailFetchOrganization(buyerEmail).stream()
+                .filter(link -> link.getId().getOrganizationId().equals(organizationId))
+                .filter(link -> link.access().can(Permission.POINTS)).findFirst()
+                .orElseThrow(() -> new AccessDeniedException("Peça a um administrador para contratar pontos."));
+        UUID buyerId = buyer.getId().getUserId();
+        PointPricing pricing = pricingFor(organizationId);
+        Long added = pricing.getMonthlyCents() == null ? null
+                : pricing.monthlyFor(organization.getScreenLimit() + quantity) - pricing.monthlyFor(organization.getScreenLimit());
+        Integer limit = buyer.access().monthlyLimitCents();
+        if (limit != null && added != null) {
+            long used = requestRepository.addedBy(organizationId, buyerId);
+            if (used + added > limit) {
+                throw new IllegalArgumentException("Seu limite é de " + Money.format(limit) + " por mês. Você já usou "
+                        + Money.format(used) + " e isso somaria " + Money.format(added) + ". Peça a um administrador.");
+            }
+        }
+        PointRequest request = contract(organizationId, seenPoints, quantity);
+        request.requestedBy(buyerId, added);
+        return request;
     }
 
     private Organization lock(UUID organizationId) {

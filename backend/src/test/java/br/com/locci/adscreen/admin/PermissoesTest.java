@@ -70,14 +70,6 @@ class PermissoesTest {
         return user(u.getEmail()).roles("USER");
     }
 
-    private String criaPeloPainel(AppUser quem, Organization org, String role) throws Exception {
-        String email = UUID.randomUUID() + "@teste.example";
-        mvc.perform(post("/admin/users").with(como(quem))
-                .param("name", "Novo").param("email", email).param("password", "senha-de-teste")
-                .param("organizationId", org.getId().toString()).param("role", role));
-        return email;
-    }
-
     @Test
     void ninguemViraDonoDeOutraOrganizacaoPelaApi() throws Exception {
         mvc.perform(post("/organizations/{o}/users/{u}", alheia.getId(), dono.getId()).with(como(dono))
@@ -97,21 +89,6 @@ class PermissoesTest {
         }
         mvc.perform(get("/organizations/{o}/users", alheia.getId()).with(user("admin").roles("SUPERADMIN")))
                 .andExpect(status().isOk());
-    }
-
-    @Test
-    void painelNaoCriaUsuarioEmOrganizacaoAlheia() throws Exception {
-        assertFalse(appUserRepository.existsByEmail(criaPeloPainel(dono, alheia, "OWNER")));
-        assertTrue(appUserRepository.existsByEmail(criaPeloPainel(dono, minha, "OWNER")));
-    }
-
-    @Test
-    void papelLimitaQuemCriaUsuario() throws Exception {
-        AppUser admin = novoUsuario(minha, OrganizationUserRole.ADMIN);
-        AppUser leitor = novoUsuario(minha, OrganizationUserRole.VIEWER);
-        assertTrue(appUserRepository.existsByEmail(criaPeloPainel(admin, minha, "EDITOR")));
-        assertFalse(appUserRepository.existsByEmail(criaPeloPainel(admin, minha, "OWNER")));
-        assertFalse(appUserRepository.existsByEmail(criaPeloPainel(leitor, minha, "VIEWER")));
     }
 
     @Test

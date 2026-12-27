@@ -59,7 +59,7 @@
         </th:block>
         <th:block th:unless="${d.points > 0}">
           <div><strong>Você ainda não tem pontos</strong> Cada ponto é uma TV passando os seus anúncios.</div>
-          <a class="btn btn-secondary" th:if="${canActivate}" th:href="@{/admin/points}">Contratar pontos</a>
+          <a class="btn btn-secondary" th:if="${canContract}" th:href="@{/admin/points}">Contratar pontos</a>
         </th:block>
       </div>
       <div class="dash-row" th:if="${noAds}">

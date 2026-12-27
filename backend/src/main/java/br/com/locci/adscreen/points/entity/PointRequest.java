@@ -33,6 +33,14 @@ public class PointRequest extends BaseAuditableEntity {
     @Column(name = "status", nullable = false, length = 20)
     private Status status;
 
+    /** Quem contratou. Nulo quando veio do cadastro da organização. */
+    @Column(name = "requested_by")
+    private UUID requestedBy;
+
+    /** Quanto a mensalidade subiu; nulo se o preço era "a combinar". */
+    @Column(name = "added_cents")
+    private Long addedCents;
+
     protected PointRequest() {
     }
 
@@ -47,6 +55,11 @@ public class PointRequest extends BaseAuditableEntity {
         request.quotedCents = quotedCents;
         request.status = Status.APPROVED;
         return request;
+    }
+
+    public void requestedBy(UUID userId, Long addedCents) {
+        this.requestedBy = userId;
+        this.addedCents = addedCents;
     }
 
     public UUID getId() { return id; }

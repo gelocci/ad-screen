@@ -91,7 +91,7 @@
           <div th:replace="~{admin/fragments/screen :: now(${entry})}"></div>
           <a class="btn btn-secondary" th:href="@{/admin/screens/{id}/ads(id=${s.id})}">Ver anúncios desta TV</a>
         </section>
-        <section class="tv-box" th:if="${canEdit and !superAdmin}">
+        <section class="tv-box" th:if="${(canEdit or venueManager) and !superAdmin}">
           <h2>Qual é esta TV?</h2>
           <p th:text="${'O número ' + s.number + ' aparece bem grande nela, com o nome e o lugar.'}"></p>
           <form method="post" th:action="@{/admin/screens/{id}/identify(id=${s.id})}">

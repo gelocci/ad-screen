@@ -63,7 +63,8 @@ public class CentralLoginHandler implements AuthenticationSuccessHandler, Authen
         cookies.addRefresh(request, response, refreshTokenService.create(user).getToken());
         cookies.addIdToken(request, response, person.getIdToken().getTokenValue());
 
-        boolean withoutCompany = !user.isSuperAdmin()
+        // quem veio de um convite ainda não tem organização: volta para aceitar
+        boolean withoutCompany = !target.contains("/invite/") && !user.isSuperAdmin()
                 && organizationAccessService.findOrganizationsByUserEmail(user.getEmail()).isEmpty();
         response.sendRedirect(withoutCompany ? "/register" : target);
     }

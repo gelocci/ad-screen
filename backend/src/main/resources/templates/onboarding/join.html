@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Convite — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="activate-layout entry">
+  <div class="card card-login">
+    <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
+    <th:block th:if="${step == 'gone'}">
+      <h1>Este convite não vale mais</h1>
+      <p class="text-muted">Ele venceu, foi cancelado ou já foi usado. Peça outro a quem convidou você.</p>
+    </th:block>
+    <th:block th:unless="${step == 'gone'}">
+      <h1 th:text="${invite.name + ', ' + invite.organization.name + ' convidou você'}"></h1>
+      <p class="text-muted" th:text="${tasks}"></p>
+      <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
+
+      <form method="post" th:if="${step == 'create'}" th:action="@{/invite/{t}(t=${token})}">
+        <div class="form-group">
+          <label for="name">Seu nome</label>
+          <input id="name" name="name" autocomplete="name" maxlength="100" required th:value="${name ?: invite.name}"/>
+        </div>
+        <div class="form-group">
+          <label for="email">Seu e-mail</label>
+          <input id="email" type="email" autocomplete="username" readonly th:value="${invite.email}"/>
+        </div>
+        <div class="form-group">
+          <label for="password">Crie sua senha</label>
+          <input type="password" id="password" name="password" autocomplete="new-password" required
+                 th:minlength="${minPassword}" aria-describedby="password-help"/>
+          <span id="password-help" class="text-muted" th:text="'Pelo menos ' + ${minPassword} + ' caracteres.'"></span>
+        </div>
+        <button class="btn btn-primary w-full">Criar minha conta</button>
+      </form>
+
+      <form method="post" th:if="${step == 'accept'}" th:action="@{/invite/{t}(t=${token})}">
+        <button class="btn btn-primary w-full">Aceitar convite</button>
+      </form>
+
+      <th:block th:if="${step == 'login'}">
+        <p>Entre com <strong th:text="${invite.email}"></strong> para aceitar.</p>
+        <a class="btn btn-primary w-full" th:href="${loginUrl}">Entrar</a>
+      </th:block>
+
+      <form method="post" th:if="${step == 'otherAccount'}" th:action="@{/logout}">
+        <p>O convite é para <strong th:text="${invite.email}"></strong>, mas você está com <strong th:text="${signedIn}"></strong>.
+          Saia e abra o link do convite de novo.</p>
+        <button class="btn btn-secondary w-full">Sair desta conta</button>
+      </form>
+    </th:block>
+  </div>
+</div>
+</body>
+</html>

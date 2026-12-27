@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Convidar pessoa — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('users')}"></aside>
+  <main class="admin-main dash">
+    <div class="admin-header">
+      <a class="back" th:href="@{/admin/users}">Todos os usuários</a>
+      <h1>Convidar pessoa</h1>
+    </div>
+    <th:block th:if="${error != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
+    <form method="post" class="tv-box team-form" th:action="@{/admin/users}">
+      <h2>Quem você quer convidar?</h2>
+      <p th:text="${(mailOn ? 'O convite vai para este e-mail.' : 'Na próxima tela aparece o link do convite, para você mandar para a pessoa.')
+        + ' Ela só confirma o nome e cria a própria senha.'}"></p>
+      <div class="tv-fields">
+        <div class="form-group">
+          <label for="name">Nome</label>
+          <input id="name" name="name" maxlength="100" autocomplete="off" required th:value="${name}"/>
+        </div>
+        <div class="form-group">
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" maxlength="255" autocomplete="off" required th:value="${email}"/>
+        </div>
+      </div>
+      <fieldset th:replace="~{admin/team/fragments :: permissions}"></fieldset>
+      <button class="btn btn-primary" th:text="${mailOn ? 'Enviar convite' : 'Criar convite'}"></button>
+    </form>
+  </main>
+</div>
+</body>
+</html>

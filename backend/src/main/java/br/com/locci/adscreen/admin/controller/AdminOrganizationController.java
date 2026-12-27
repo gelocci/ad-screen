@@ -9,7 +9,6 @@ import br.com.locci.adscreen.points.service.Money;
 import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.service.ScreenService;
-import br.com.locci.adscreen.user.entity.OrganizationUserRole;
 import br.com.locci.adscreen.user.service.InviteService;
 import br.com.locci.adscreen.user.service.OrganizationUserService;
 import org.springframework.http.HttpStatus;
@@ -118,7 +117,7 @@ public class AdminOrganizationController {
         model.addAttribute("ownPrice", Money.toInput(own.getMonthlyCents()));
         model.addAttribute("monthly", Money.format(standard.with(own).monthlyFor(organization.getScreenLimit())));
         model.addAttribute("owners", organizationUserService.findByOrganizationIdFetchUser(id).stream()
-                .filter(link -> link.getRole() == OrganizationUserRole.OWNER)
+                .filter(link -> link.isAdministrator())
                 .map(link -> link.getUser())
                 .toList());
         model.addAttribute("screens", screenService.findByOrganizationId(id));
@@ -169,7 +168,7 @@ public class AdminOrganizationController {
     @PostMapping("/{id}/owners/{userId}/invite")
     public String invite(@PathVariable UUID id, @PathVariable UUID userId, RedirectAttributes flash) {
         var link = organizationUserService.findByOrganizationIdFetchUser(id).stream()
-                .filter(l -> l.getId().getUserId().equals(userId) && l.getRole() == OrganizationUserRole.OWNER)
+                .filter(l -> l.getId().getUserId().equals(userId) && l.isAdministrator())
                 .findFirst();
         if (link.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);

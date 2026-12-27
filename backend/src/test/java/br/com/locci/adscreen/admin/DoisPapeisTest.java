@@ -146,7 +146,7 @@ class DoisPapeisTest {
         AppUser leitor = appUserService.create(AppUser.create("Leitor", UUID.randomUUID() + "@teste.example", "!"));
         organizationUserService.linkUserToOrganization(
                 mercado.organization().getId(), leitor.getId(), OrganizationUserRole.VIEWER);
-        Screen tv = ativa(user(leitor.getEmail()).roles("USER"), "conta do dono");
+        Screen tv = ativa(user(leitor.getEmail()).roles("USER"), "conta de quem cuida das TVs");
         assertNull(tv.getOrganization());
     }
 

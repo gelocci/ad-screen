@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.admin.controller;
 
+import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.admin.service.DashboardService;
 import br.com.locci.adscreen.contact.repository.ContactMessageRepository;
@@ -66,7 +67,8 @@ public class AdminDashboardController {
         } else {
             Organization currentOrg = adminContextService.fillContext(authentication, request, response, model);
             model.addAttribute("canEdit", adminContextService.canEdit(authentication, currentOrg.getId()));
-            model.addAttribute("canActivate", adminContextService.isVenueManager(authentication, currentOrg.getId()));
+            model.addAttribute("canActivate", adminContextService.can(authentication, currentOrg.getId(), Permission.SCREENS));
+            model.addAttribute("canContract", adminContextService.can(authentication, currentOrg.getId(), Permission.POINTS));
             model.addAttribute("activateUrl",
                     address.main() + "/activate");
             model.addAttribute("dashboard", dashboardService.of(currentOrg));

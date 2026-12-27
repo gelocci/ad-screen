@@ -7,6 +7,7 @@ import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -32,7 +33,7 @@ public class AdminApprovalController {
         context.fillContext(auth, request, response, model);
         model.addAttribute("pending", context.getUserOrganizations(auth).stream()
                 .map(Organization::getId)
-                .filter(id -> context.isVenueManager(auth, id))
+                .filter(id -> context.isAdministrator(auth, id))
                 .flatMap(id -> adService.pendingFor(id).stream())
                 .toList());
         return "admin/approvals/list";
@@ -43,7 +44,9 @@ public class AdminApprovalController {
     public String decide(@PathVariable UUID placementId, @RequestParam boolean approve, @RequestParam String seen,
                          Authentication auth, RedirectAttributes flash) {
         AdPlacement placement = adService.findPlacement(placementId);
-        context.requireVenueManager(auth, placement.getScreen().getOrganization().getId());
+        if (!context.isAdministrator(auth, placement.getScreen().getOrganization().getId())) {
+            throw new AccessDeniedException("Só um administrador do local aprova anúncios de fora.");
+        }
         if (placement.getStatus() != PlacementStatus.PENDING
                 || !placement.getAd().getUpdatedAt().toString().equals(seen)) {
             flash.addFlashAttribute("error", "Este anúncio mudou enquanto você olhava. Confira de novo.");
