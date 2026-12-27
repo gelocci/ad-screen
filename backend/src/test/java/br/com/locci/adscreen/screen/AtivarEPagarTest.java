@@ -214,6 +214,10 @@ class AtivarEPagarTest {
         assertEquals(1, screenService.drafts(loja.getId()).size());
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Inativa: falta ativar"),
                 containsString("Você só paga quando ativar"), not(containsString("já contratadas")))));
+        // as contratadas que ninguém cadastrou também aparecem, inativas
+        mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("TV 2"), containsString("TV 3"),
+                not(containsString("TV 4")), containsString("Ativar a TV 2"), matchesPattern("(?s).*Inativas\\s*\\(<span>3</span>\\).*"))));
+        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("TV 2"), containsString("Ativar a TV 3"))));
         mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
                 containsString("Hoje, com 3 TVs"), containsString("3 TVs contratadas e sem uso"),
                 containsString("Como você quer pagar?"))));
