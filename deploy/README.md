@@ -7,6 +7,8 @@ O AdScreen roda em Docker, ao lado da Carteira e da Metas, atrás do mesmo Caddy
 docker-compose.prod.yml   app (127.0.0.1:3300) + Postgres próprio
 primeira-vez.sh           faz a instalação inteira
 ligar-clima.sh            põe a chave do OpenWeather no .env, para a temperatura no rodapé das TVs
+ligar-login.sh            login pelo Keycloak, em um realm só do AdScreen, e os e-mails
+ligar-email.sh            só os e-mails, com a conta do Resend do Digest
 ligar-enderecos.sh        cada organização no próprio endereço (<nome>.adscreen.gelocci.com.br)
 gerar-env.sh              cria deploy/.env com segredos aleatórios e o e-mail de quem administra
 caddy/adscreen.caddy      bloco do Caddy para adscreen.gelocci.com.br
@@ -21,19 +23,19 @@ adscreen-deploy/          deploy automático a partir do branch "producao"
    git clone https://github.com/gelocci/ad-screen.git ~/ad-screen
    bash ~/ad-screen/deploy/primeira-vez.sh
    ```
-   Ele pergunta o e-mail da sua conta gelocci, que vai administrar o AdScreen.
-   O script gera os segredos, cadastra o client `gelocci-adscreen` no Keycloak, sobe o app e o banco, publica o endereço no Caddy (conferindo a
-   configuração antes de reiniciar) e liga o deploy automático. Pode ser rodado de novo.
-3. **Entrar** em https://adscreen.gelocci.com.br/login com essa conta.
+   Ele pergunta o e-mail de quem vai administrar o AdScreen.
+   O script gera os segredos, sobe o app e o banco, publica o endereço no Caddy (conferindo a configuração antes de
+   reiniciar), liga o deploy automático e, por fim, o login e os e-mails (`ligar-login.sh`). Pode ser rodado de novo.
+3. **Criar a conta** com esse e-mail em https://adscreen.gelocci.com.br/login.
 
 Para trocar ou somar administradores: `PLATFORM_ADMINS` em `deploy/.env` (e-mails separados por
 vírgula) e `docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d`.
 
-O login do Gelocci Auth liga com `bash ~/ad-screen/deploy/ligar-login.sh`, que cadastra o AdScreen no Keycloak, escolhe
-a tela de login dele (`temas/adscreen`, no gelocci/authenticator) e liga também o e-mail dos convites. Contas que já
-existem aqui são ligadas às de lá pelo e-mail confirmado. A mesma conta pode administrar o AdScreen e ter organizações:
-ao entrar, ela escolhe. Para voltar ao login por senha, `LOGIN_CENTRAL=false` no `.env` e o `up -d` acima. Com ele desligado quem administra entra com `admin@gelocci.com.br` (ou o `ADMIN_EMAIL` do `.env`) e a senha de
-`ADMIN_PASSWORD` do `.env` (de 8 a 72 caracteres, entre aspas simples se tiver `$` ou `#`). Mudou a senha, rode o
+O login liga com `bash ~/ad-screen/deploy/ligar-login.sh`, que também liga os e-mails. As contas ficam no Keycloak do
+gelocci/authenticator, em um realm só do AdScreen (`adscreen`): as do Metas e da Carteira não valem aqui, nem o contrário.
+Quem já tinha conta cria a de lá com o mesmo e-mail e continua com as suas organizações. A mesma conta pode administrar
+o AdScreen e ter organizações: ao entrar, ela escolhe. Para voltar ao login por senha, `LOGIN_CENTRAL=false` no `.env` e o `up -d` acima.
+Com ele desligado, quem administra entra com `admin@gelocci.com.br` (ou o `ADMIN_EMAIL` do `.env`) e a senha de `ADMIN_PASSWORD` do `.env` (de 8 a 72 caracteres, entre aspas simples se tiver `$` ou `#`). Mudou a senha, rode o
 mesmo `up -d` acima.
 
 A temperatura no rodapé das TVs usa a mesma conta do OpenWeather do Digest: rode

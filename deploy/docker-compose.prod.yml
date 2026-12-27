@@ -33,14 +33,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET}
       JWT_ACCESS_TOKEN_EXPIRATION: 900
       JWT_REFRESH_TOKEN_EXPIRATION: 604800
-      # o primeira-vez.sh liga o login central depois de cadastrar o AdScreen no Keycloak
+      # o ligar-login.sh liga o login central depois de configurar o realm do AdScreen no Keycloak
       LOGIN_CENTRAL: ${LOGIN_CENTRAL:-false}
       # conta de administração enquanto o login central está desligado
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@gelocci.com.br}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      KEYCLOAK_ISSUER: https://auth.gelocci.com.br/realms/gelocci
+      KEYCLOAK_ISSUER: https://auth.gelocci.com.br/realms/adscreen
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
-      KEYCLOAK_CLIENT_ID: gelocci-adscreen
+      KEYCLOAK_CLIENT_ID: adscreen
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
       # e-mails (separados por vírgula) de quem administra o AdScreen inteiro
       PLATFORM_ADMINS: ${PLATFORM_ADMINS:-}

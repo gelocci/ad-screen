@@ -82,10 +82,10 @@ app:
   login:
     # true em produção: quem confere a senha é o Gelocci Auth. false: senha no próprio AdScreen
     central: ${LOGIN_CENTRAL:false}
-    issuer: ${KEYCLOAK_ISSUER:https://auth.gelocci.com.br/realms/gelocci}
+    issuer: ${KEYCLOAK_ISSUER:https://auth.gelocci.com.br/realms/adscreen}
     # opcional: como o servidor alcança o Keycloak por dentro do Docker (http://keycloak:8080)
     internal-url: ${KEYCLOAK_INTERNAL_URL:}
-    client-id: ${KEYCLOAK_CLIENT_ID:gelocci-adscreen}
+    client-id: ${KEYCLOAK_CLIENT_ID:adscreen}
     client-secret: ${KEYCLOAK_CLIENT_SECRET:}
     # e-mails, separados por vírgula, de quem administra o AdScreen inteiro
     platform-admins: ${PLATFORM_ADMINS:}
