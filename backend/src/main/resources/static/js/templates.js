@@ -82,7 +82,8 @@ const Templates = (function () {
     { id: 'any-gift', group: 'any', format: 'TEXT', color: 'RED', title: 'Vale-presente', subtitle: 'Para quem você não sabe o que dar', badge: 'A partir de R$ 50', art: 'presente' },
     { id: 'any-holiday', group: 'any', format: 'NOTICE', color: 'GREEN', title: 'Horário especial', subtitle: 'Nesse dia, abrimos das 9h às 13h', days: 5 },
     { id: 'any-social', group: 'any', format: 'QR', color: 'PURPLE', title: 'Siga a gente', subtitle: 'Novidades e promoções toda semana' },
-    { id: 'any-clock', group: 'any', format: 'CLOCK', color: 'BLUE', title: 'Hora e tempo' }
+    { id: 'any-clock', group: 'any', format: 'CLOCK', color: 'BLUE', title: 'Hora e tempo' },
+    { id: 'any-birthdays', group: 'any', format: 'BIRTHDAYS', color: 'YELLOW', title: 'Aniversariantes' }
   ];
 
   const pad = n => String(n).padStart(2, '0');

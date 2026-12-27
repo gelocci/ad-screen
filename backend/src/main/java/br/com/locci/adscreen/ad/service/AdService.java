@@ -255,6 +255,11 @@ public class AdService {
     }
 
     @Transactional(readOnly = true)
+    public boolean has(UUID organizationId, AdFormat format) {
+        return adRepository.existsByOrganization_IdAndFormat(organizationId, format);
+    }
+
+    @Transactional(readOnly = true)
     public Map<UUID, List<AdPlacement>> placementsByAd(List<Ad> ads) {
         Map<UUID, List<AdPlacement>> result = new HashMap<>();
         ads.forEach(ad -> result.put(ad.getId(), new ArrayList<>()));

@@ -318,7 +318,7 @@
 
   function drawCards() {
     cards.filter(c => !c.card.hidden).forEach(({ box, template }) => Ad.preview(box, toAd({
-      ...template, qr: sampleQr, free: template.free && Templates.drawable(template.free), image: Templates.artUrl(template.art),
+      ...template, qr: sampleQr, agenda: agenda(), free: template.free && Templates.drawable(template.free), image: Templates.artUrl(template.art),
       items: template.items.map(item => ({ ...item, image: Templates.artUrl(item.art) }))
     })));
   }
