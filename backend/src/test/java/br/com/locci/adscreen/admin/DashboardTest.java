@@ -107,13 +107,13 @@ class DashboardTest {
     void contaNovaMostraAsMesmasSecoes() throws Exception {
         mvc.perform(get("/admin").with(dono)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Precisa de você")))
-                .andExpect(content().string(containsString("Você ainda não tem TV ativa")))
+                .andExpect(content().string(containsString("Você ainda não tem TV")))
                 .andExpect(content().string(containsString("Você ainda não tem anúncio")))
                 .andExpect(content().string(containsString("Nenhuma TV ativa")))
-                .andExpect(content().string(containsString("Você tem 5 pontos livres")))
+                .andExpect(content().string(containsString("Você só paga quando ativar")))
                 .andExpect(content().string(containsString("Nenhuma oferta acaba nos próximos 7 dias.")));
         mvc.perform(get("/admin").with(usuario(OrganizationUserRole.VIEWER))).andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("data-activate"))))
+                .andExpect(content().string(not(containsString("/admin/screens/new"))))
                 .andExpect(content().string(not(containsString("/admin/ads/new"))));
     }
 

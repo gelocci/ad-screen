@@ -18,11 +18,11 @@ import java.util.UUID;
 @RequestMapping("/platform/points")
 public class PointRequestsController {
 
-    public record Row(UUID organizationId, String organization, int current, int quantity, LocalDateTime when) {
+    public record Row(UUID organizationId, String organization, int current, int quantity, LocalDateTime when, String paidWith) {
         static Row of(PointRequest r) {
             return new Row(r.getOrganization().getId(), r.getOrganization().getName(),
                     r.getOrganization().getScreenLimit(), r.getQuantity(),
-                    LocalDateTime.ofInstant(r.getCreatedAt(), ZoneId.of("America/Sao_Paulo")));
+                    LocalDateTime.ofInstant(r.getCreatedAt(), ZoneId.of("America/Sao_Paulo")), r.getPaidWith());
         }
     }
 

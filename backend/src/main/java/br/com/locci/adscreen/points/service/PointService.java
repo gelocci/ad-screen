@@ -61,6 +61,13 @@ public class PointService {
         return ownPricing(organizationId).map(standard::with).orElse(standard);
     }
 
+    /** A mensalidade de hoje, como texto. Nula quando o preço é a combinar. */
+    @Transactional(readOnly = true)
+    public String monthly(Organization organization) {
+        Long cents = pricingFor(organization.getId()).monthlyFor(organization.getScreenLimit());
+        return cents == null ? null : Money.format(cents);
+    }
+
     /** Vazio quando o estabelecimento segue o padrão em tudo. */
     @Transactional(readOnly = true)
     public Optional<OrganizationPricing> ownPricing(UUID organizationId) {

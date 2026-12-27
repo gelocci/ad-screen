@@ -41,6 +41,10 @@ public class PointRequest extends BaseAuditableEntity {
     @Column(name = "added_cents")
     private Long addedCents;
 
+    /** "Pix" ou "Visa final 4242". */
+    @Column(name = "paid_with", length = 40)
+    private String paidWith;
+
     protected PointRequest() {
     }
 
@@ -62,9 +66,15 @@ public class PointRequest extends BaseAuditableEntity {
         this.addedCents = addedCents;
     }
 
+    public void paid(String paidWith) {
+        this.paidWith = paidWith;
+    }
+
     public UUID getId() { return id; }
     public Organization getOrganization() { return organization; }
     public int getQuantity() { return quantity; }
     public Long getQuotedCents() { return quotedCents; }
+    public String getPaidWith() { return paidWith; }
+    public Long getAddedCents() { return addedCents; }
     public Status getStatus() { return status; }
 }

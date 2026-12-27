@@ -164,7 +164,7 @@ class DoisPapeisTest {
             mvc.perform(get(url).with(adscreen())).andExpect(status().isOk());
         }
         mvc.perform(get("/admin").with(dono())).andExpect(status().isOk())
-                .andExpect(content().string(containsString("/activate")));
+                .andExpect(content().string(containsString("/admin/screens/new")));
         // TV de outro local
         Screen tv = ativa(dono(), "Pronto!");
         String outro = UUID.randomUUID() + "@teste.example";

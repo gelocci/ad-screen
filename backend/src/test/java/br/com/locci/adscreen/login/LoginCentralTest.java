@@ -110,7 +110,7 @@ class LoginCentralTest {
         mvc.perform(get("/admin").with(bia)).andExpect(redirectedUrl("/register"));
         mvc.perform(get("/register").with(bia)).andExpect(content().string(not(containsString("type=\"password\""))));
         mvc.perform(post("/register/company").with(bia).param("organizationName", "Padaria").param("points", "3"))
-                .andExpect(redirectedUrl("/admin/points"));
+                .andExpect(redirectedUrl("/admin/screens/new"));
         mvc.perform(get("/admin").with(bia)).andExpect(status().isOk());
         mvc.perform(post("/register/company").param("organizationName", "Anônima").param("points", "3"))
                 .andExpect(redirectedUrlPattern("/login/start*"));
