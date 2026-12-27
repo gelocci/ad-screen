@@ -89,6 +89,8 @@ public class ActivatePageController {
 
         Cookie cookie = new Cookie(SCREEN_COOKIE_NAME, screen.getId().toString());
         cookie.setHttpOnly(true);
+        cookie.setSecure(request.isSecure());
+        cookie.setAttribute("SameSite", "Lax");
         cookie.setPath("/");
         cookie.setMaxAge(SCREEN_COOKIE_MAX_AGE_SECONDS);
         response.addCookie(cookie);

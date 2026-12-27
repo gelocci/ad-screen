@@ -1,10 +1,11 @@
 package br.com.locci.adscreen.auth.filter;
 
+import br.com.locci.adscreen.auth.service.AuthCookies;
 import br.com.locci.adscreen.auth.service.JwtService;
+import br.com.locci.adscreen.auth.service.RefreshTokenService;
 import br.com.locci.adscreen.user.service.DatabaseUserDetailsService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
@@ -17,17 +18,25 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Arrays;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final DatabaseUserDetailsService userDetailsService;
+    private final RefreshTokenService refreshTokenService;
+    private final AuthCookies cookies;
 
-    public JwtAuthFilter(JwtService jwtService, DatabaseUserDetailsService userDetailsService) {
+    public JwtAuthFilter(
+            JwtService jwtService,
+            DatabaseUserDetailsService userDetailsService,
+            RefreshTokenService refreshTokenService,
+            AuthCookies cookies
+    ) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.refreshTokenService = refreshTokenService;
+        this.cookies = cookies;
     }
 
     @Override
@@ -37,13 +46,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
 
-        String token = extractTokenFromCookie(request);
+        String token = cookies.read(request, AuthCookies.ACCESS);
+        boolean renew = token == null || !jwtService.isValid(token);
+        String email = renew ? emailFromRefreshToken(request) : jwtService.extractSubject(token);
 
-        if (token != null && jwtService.isValid(token)) {
+        if (email != null) {
             try {
-                String email = jwtService.extractSubject(token);
-
-                if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                if (SecurityContextHolder.getContext().getAuthentication() == null) {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(email);
                     if (!userDetails.isEnabled()) {
                         throw new UsernameNotFoundException("Usuário desativado.");
@@ -58,32 +67,23 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
                     auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(auth);
+                    if (renew) {
+                        cookies.addAccess(request, response, jwtService.generateAccessToken(email));
+                    }
                 }
             } catch (UsernameNotFoundException e) {
                 // token válido mas usuário não existe mais no banco ou foi desativado
                 // limpa o cookie inválido
-                clearCookie(response, "access_token");
-                clearCookie(response, "refresh_token");
+                cookies.clear(request, response);
             }
         }
 
         filterChain.doFilter(request, response);
     }
 
-    private String extractTokenFromCookie(HttpServletRequest request) {
-        if (request.getCookies() == null) return null;
-        return Arrays.stream(request.getCookies())
-                .filter(c -> "access_token".equals(c.getName()))
-                .map(Cookie::getValue)
-                .findFirst()
-                .orElse(null);
-    }
-
-    private void clearCookie(HttpServletResponse response, String name) {
-        Cookie cookie = new Cookie(name, "");
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
+    /** O acesso vence em minutos; enquanto a sessão valer, ele é renovado sem a pessoa perceber. */
+    private String emailFromRefreshToken(HttpServletRequest request) {
+        String token = cookies.read(request, AuthCookies.REFRESH);
+        return token == null ? null : refreshTokenService.findValidEmail(token).orElse(null);
     }
 }

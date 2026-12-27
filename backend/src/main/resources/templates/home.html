@@ -57,6 +57,8 @@
   const target = new URL(params.get('redirect') || '/admin', window.location.origin);
   const redirect = target.origin === window.location.origin ? target.href : '/admin';
 
+  const invalid = document.getElementById('error-msg').textContent;
+
   document.getElementById('btn-login').addEventListener('click', async () => {
     const email    = document.getElementById('email').value;
     const password = document.getElementById('password').value;
@@ -74,6 +76,7 @@
       if (response.ok) {
         window.location.href = redirect;
       } else {
+        errorMsg.textContent = response.status === 429 ? await response.text() : invalid;
         errorMsg.style.display = 'block';
       }
     } catch (e) {
