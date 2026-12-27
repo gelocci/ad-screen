@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy automático do AdScreen (puxa o branch producao do GitHub)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/adscreen-deploy
+TimeoutStartSec=20min

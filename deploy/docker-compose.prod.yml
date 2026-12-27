@@ -1,0 +1,51 @@
+# AdScreen em produção (servidor gelocci-01). O HTTPS é do Caddy, em ~/authenticator.
+#   cd ~/ad-screen && docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+name: adscreen
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: adscreen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: adscreen
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adscreen -d adscreen"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: ../backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: adscreen
+      DB_USER: adscreen
+      DB_PASS: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET}
+      JWT_ACCESS_TOKEN_EXPIRATION: 900
+      JWT_REFRESH_TOKEN_EXPIRATION: 604800
+      # só vale na primeira subida; depois a senha do admin fica no banco
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina ADMIN_PASSWORD}
+      THYMELEAF_CACHE: "true"
+      TZ: America/Sao_Paulo
+      JAVA_TOOL_OPTIONS: -Xmx512m
+      # preenchida pelo deploy automático (commit e data), aparece em /actuator/info
+      APP_VERSAO: ${APP_VERSAO:-}
+    ports:
+      - "127.0.0.1:3300:8080"
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+networks:
+  interna:
+
+volumes:
+  pgdata:

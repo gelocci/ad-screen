@@ -41,6 +41,7 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/",
                     "/auth/login",
+                    "/auth/logout",
                     "/activate",
                     "/activate/status",
                     "/tv/**",
