@@ -19,6 +19,7 @@
        th:classappend="${active == 'messages'} ? 'active'">Mensagens</a>
     <a th:href="@{/admin/screens}" th:classappend="${active == 'screens'} ? 'active'">TVs</a>
     <a th:href="@{/admin/ads}" th:classappend="${active == 'ads'} ? 'active'">Anúncios</a>
+    <a th:href="@{/admin/birthdays}" th:classappend="${active == 'birthdays'} ? 'active'">Aniversariantes</a>
     <a th:href="@{/admin/points}" th:unless="${superAdmin}"
        th:classappend="${active == 'points'} ? 'active'">Meus pontos</a>
     <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">Usuários</a>

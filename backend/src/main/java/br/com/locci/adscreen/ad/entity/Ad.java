@@ -80,6 +80,11 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "transition", length = 20)
     private Transition transition;
 
+    /** Só no formato livre. */
+    @Column(name = "art")
+    @Convert(converter = AdArtConverter.class)
+    private AdArt art;
+
     /** Sobe a cada alteração. Garante que updated_at mude também quando só um produto mudou. */
     @Column(name = "revision", nullable = false)
     private int revision;
@@ -122,6 +127,7 @@ public class Ad extends BaseAuditableEntity {
         this.link = null;
         this.eventDate = null;
         this.topics = null;
+        this.art = null;
         this.revision++;
     }
 
@@ -158,6 +164,10 @@ public class Ad extends BaseAuditableEntity {
             throw new IllegalArgumentException("Escolha os assuntos da lista.");
         }
         this.topics = joined.isEmpty() ? null : joined;
+    }
+
+    public void updateArt(AdArt art) {
+        this.art = art;
     }
 
     public boolean hasEnded(LocalDateTime now) {
@@ -239,6 +249,7 @@ public class Ad extends BaseAuditableEntity {
     public Transition getTransition() { return transition; }
     public String getLink() { return link; }
     public List<String> getTopics() { return topics == null ? List.of() : List.of(topics.split(",")); }
+    public AdArt getArt() { return art; }
     public LocalDate getEventDate() { return eventDate; }
     public List<AdItem> getItems() { return items; }
     public UUID getId() { return id; }

@@ -4,13 +4,38 @@
  */
 const Templates = (function () {
   const GROUPS = [
-    ['gym', 'Academia'], ['beauty', 'Estética e beleza'], ['clinic', 'Clínica'], ['pharmacy', 'Farmácia'],
+    ['free', 'Formato livre'], ['gym', 'Academia'], ['beauty', 'Estética e beleza'], ['clinic', 'Clínica'], ['pharmacy', 'Farmácia'],
     ['bakery', 'Padaria e café'], ['market', 'Mercado'], ['food', 'Restaurante'], ['any', 'Qualquer loja']
   ];
+
+  // Peças do formato livre, como em AdArt.java. figure é o nome da figura.
+  const text = (content, x, y, w, size, color, extra) =>
+    ({ kind: 'TEXT', text: content, x, y, w, size, color, bold: true, align: 'LEFT', ...extra });
+  const box = (x, y, w, h, color, round = 0) => ({ kind: 'BOX', x, y, w, h, color, round });
+  const figure = (name, x, y, w, h, round = 0) => ({ kind: 'PHOTO', x, y, w, h, round, url: '/img/templates/' + name + '.svg' });
+  const DARK = '#12123a';
 
   const item = (name, price, extra) => ({ name, price, ...extra });
 
   const ALL = [
+    { id: 'free-training', group: 'free', format: 'FREE', title: 'Bora treinar', free: { background: DARK, pieces: [
+      box(56, 0, 44, 56.25, '#ffd21a'), figure('kettlebell', 60, 7, 34, 42.25, 5),
+      text('Bora treinar?', 6, 7, 48, 9.5, '#ffd21a'),
+      text('Primeira aula grátis para quem vier hoje', 6, 30, 44, 3.2, '#ffffff', { bold: false }),
+      box(6, 41, 32, 9, '#d8141c', 4.5), text('Fale na recepção', 6, 43.6, 32, 3.2, '#ffffff', { align: 'CENTER' })] } },
+    { id: 'free-half', group: 'free', format: 'FREE', title: 'Segunda peça', free: { background: '#6a1fe0', pieces: [
+      box(27, 5.1, 46, 46, '#ffd21a', 23), text('50%', 25, 11, 50, 17, DARK, { align: 'CENTER' }),
+      text('na segunda peça', 27, 32, 46, 4, DARK, { align: 'CENTER' }),
+      text('Só até sábado', 4, 24, 20, 4.6, '#ffffff'), text('Peça no caixa', 77, 24, 20, 4.6, '#ffffff', { align: 'RIGHT' })] } },
+    { id: 'free-lunch', group: 'free', format: 'FREE', title: 'Combo da casa', free: { background: '#ffe1c2', pieces: [
+      figure('hamburguer', 4, 4, 30, 30, 3), figure('pizza', 35, 4, 30, 30, 3), figure('suco', 66, 4, 30, 30, 3),
+      text('Monte seu combo', 4, 37, 60, 6.4, DARK), text('Escolha dois e ganhe o suco', 4, 46.5, 56, 3, DARK, { bold: false }),
+      box(66, 37.5, 30, 14, '#d8141c', 3), text('R$ 39,90', 66, 41.3, 30, 6, '#ffffff', { align: 'CENTER' })] } },
+    { id: 'free-calm', group: 'free', format: 'FREE', title: 'Seu momento', free: { background: '#ffffff', pieces: [
+      figure('lotus', 0, 0, 48, 56.25), text('Seu momento começa aqui', 53, 12, 44, 6.4, '#0b7a3c'),
+      text('Massagem, limpeza de pele e drenagem', 53, 36, 42, 3, DARK, { bold: false }),
+      text('Agende na recepção', 53, 46, 42, 3, '#0b7a3c')] } },
+
     { id: 'gym-plan', group: 'gym', format: 'PRICE', color: 'YELLOW', title: 'Plano mensal', subtitle: 'Musculação e aulas, sem taxa de matrícula', price: '99,90', art: 'halter' },
     { id: 'gym-class', group: 'gym', format: 'TEXT', color: 'BLUE', title: 'Aula de funcional', subtitle: 'Terças e quintas, às 7h e às 19h', badge: 'Vagas abertas', art: 'kettlebell' },
     { id: 'gym-schedule', group: 'gym', format: 'NOTICE', color: 'PURPLE', title: 'Traga um amigo no sábado', subtitle: 'O treino dele é por nossa conta', weekday: 6 },
@@ -74,7 +99,7 @@ const Templates = (function () {
   // As datas contam de hoje, para o modelo nunca nascer vencido.
   function fresh(template) {
     return {
-      items: [], ...template,
+      items: [], color: 'BLUE', ...template,
       eventDate: template.days ? dateIn(template.days) : template.weekday ? dateIn(next(template.weekday)) : '',
       endsAt: template.format === 'FLASH' ? dateIn(new Date().getHours() < 17 ? 0 : 1) + 'T20:00' : ''
     };
@@ -84,6 +109,10 @@ const Templates = (function () {
     groups: GROUPS,
     all: () => ALL.map(fresh),
     find: id => ALL.filter(t => t.id === id).map(fresh)[0],
+    blankFree: { format: 'FREE', color: 'BLUE', title: '', items: [], free: { background: '#0a4fe0', pieces: [
+      text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] } },
+    // para o ad.js, que lê o endereço da foto em photo
+    drawable: free => ({ ...free, pieces: free.pieces.map(p => ({ ...p, photo: p.url })) }),
     artUrl: name => name ? '/img/templates/' + name + '.svg' : null
   };
 })();

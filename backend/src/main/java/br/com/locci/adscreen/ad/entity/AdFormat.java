@@ -16,8 +16,12 @@ public enum AdFormat {
     CLOCK("Hora e tempo", 0),
     /** Uma notícia por vez, do Digest. O título só identifica o anúncio no painel. */
     NEWS("Notícias do dia", 0),
+    /** Quem faz aniversário na semana e, no dia, os parabéns. O título só identifica o anúncio no painel. */
+    BIRTHDAYS("Aniversariantes", 0),
     /** A imagem do cliente ocupa a tela toda, e o título só identifica o anúncio no painel. */
-    IMAGE("Minha imagem", 0);
+    IMAGE("Minha imagem", 0),
+    /** A pessoa arruma textos, fotos e cores como quiser. O título só identifica o anúncio no painel. */
+    FREE("Formato livre", 0);
 
     private final String label;
     private final int maxItems;
@@ -29,4 +33,7 @@ public enum AdFormat {
 
     public String getLabel() { return label; }
     public int getMaxItems() { return maxItems; }
+
+    /** Mostra dados da empresa, que mudam sem nova aprovação: só passa nas TVs dela. */
+    public boolean isInternal() { return this == BIRTHDAYS; }
 }

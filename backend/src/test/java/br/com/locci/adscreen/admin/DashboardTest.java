@@ -194,6 +194,6 @@ class DashboardTest {
 
     private void oferta(String titulo, LocalDateTime fim) {
         adService.create(loja, new AdDraft(AdFormat.FLASH, titulo, null, null, AdColor.RED, "9,90", List.of(), null, false, null,
-                new AdDraft.Details("12,90", fim, null, null, List.of())));
+                new AdDraft.Details("12,90", fim, null, null, List.of(), null)));
     }
 }

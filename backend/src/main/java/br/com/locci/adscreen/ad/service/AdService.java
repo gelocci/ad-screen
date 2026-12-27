@@ -22,9 +22,12 @@ public class AdService {
 
     private static final long MAX_PIXELS = 40_000_000;
 
+    private static final String INTERNAL = "Este formato mostra dados da empresa e só passa nas TVs dela.";
+
     private final AdRepository adRepository;
     private final AdImageRepository imageRepository;
     private final AdItemImageRepository itemImageRepository;
+    private final AdArtPhotoRepository artPhotoRepository;
     private final AdPlacementRepository placementRepository;
     private final ScreenRepository screenRepository;
 
@@ -32,12 +35,14 @@ public class AdService {
             AdRepository adRepository,
             AdImageRepository imageRepository,
             AdItemImageRepository itemImageRepository,
+            AdArtPhotoRepository artPhotoRepository,
             AdPlacementRepository placementRepository,
             ScreenRepository screenRepository
     ) {
         this.adRepository = adRepository;
         this.imageRepository = imageRepository;
         this.itemImageRepository = itemImageRepository;
+        this.artPhotoRepository = artPhotoRepository;
         this.placementRepository = placementRepository;
         this.screenRepository = screenRepository;
     }
@@ -55,8 +60,12 @@ public class AdService {
 
     /** Alterar o anúncio devolve para aprovação os que estão em TVs de outras organizações. */
     public void update(UUID id, AdDraft draft) {
+        List<AdPlacement> placements = placementRepository.findByAd_IdOrderByCreatedAt(id);
+        if (draft.format().isInternal() && placements.stream().anyMatch(AdPlacement::isThirdParty)) {
+            throw new IllegalArgumentException(INTERNAL + " Retire o anúncio das TVs de outros locais antes.");
+        }
         fill(findAd(id), draft);
-        placementRepository.findByAd_IdOrderByCreatedAt(id).forEach(AdPlacement::contentChanged);
+        placements.forEach(AdPlacement::contentChanged);
     }
 
     private Ad fill(Ad target, AdDraft draft) {
@@ -64,11 +73,13 @@ public class AdService {
         target.update(draft.format(), draft.title(), draft.subtitle(), draft.badge(), draft.color(),
                 priced ? Money.parse(draft.price()) : null);
         target.changeTransition(draft.transition());
+        AdArt free = null;
         switch (draft.format()) {
             case FLASH -> target.updateFlash(Money.parse(draft.details().oldPrice()), draft.details().endsAt());
             case QR -> target.updateLink(draft.details().link());
             case NOTICE -> target.updateEventDate(draft.details().eventDate());
             case NEWS -> target.updateTopics(draft.details().topics());
+            case FREE -> free = AdArtConverter.read(draft.details().free() == null ? null : draft.details().free().art()).checked();
             default -> { }
         }
         List<AdDraft.Item> typedItems = fillItems(target, draft);
@@ -92,8 +103,29 @@ public class AdService {
                 item.removeImage();
             }
         }
+        updateArt(ad, free, draft.details().free());
         ad.requireContent();
         return ad;
+    }
+
+    /** Guarda as fotos novas e apaga as que saíram do desenho. */
+    private void updateArt(Ad ad, AdArt art, AdDraft.Free typed) {
+        Map<String, UUID> photos = new HashMap<>();
+        List<UUID> saved = artPhotoRepository.idsOf(ad.getId());
+        saved.forEach(id -> photos.put(id.toString(), id));
+        Set<String> used = art == null ? Set.of() : art.photos();
+        if (art != null) {
+            typed.photos().forEach((key, data) -> {
+                if (used.contains(key)) {
+                    photos.put(key, artPhotoRepository.save(new AdArtPhoto(ad.getId(), detectType(data), data)).getId());
+                }
+            });
+            ad.updateArt(art.withPhotos(photos));
+        }
+        List<UUID> unused = saved.stream().filter(id -> !used.contains(id.toString())).toList();
+        if (!unused.isEmpty()) {
+            artPhotoRepository.deleteAllOf(unused);
+        }
     }
 
     /**
@@ -157,6 +189,9 @@ public class AdService {
             throw new IllegalArgumentException("Essa TV está em um painel. Coloque o anúncio no painel.");
         }
         AdPlacement placement = AdPlacement.create(ad, screen, seconds, placementRepository.lastPosition(screenId) + 1);
+        if (placement.isThirdParty() && ad.getFormat().isInternal()) {
+            throw new IllegalArgumentException(INTERNAL);
+        }
         if (placement.isThirdParty() && !screen.isOpenToThirdParty()) {
             throw new IllegalArgumentException("Essa TV não aceita anúncios de fora.");
         }
@@ -195,6 +230,11 @@ public class AdService {
     @Transactional(readOnly = true)
     public Optional<AdImage> findImage(UUID adId) {
         return imageRepository.findById(adId);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<AdArtPhoto> findArtPhoto(UUID adId, UUID photoId) {
+        return artPhotoRepository.findByIdAndAdId(photoId, adId);
     }
 
     /** O produto precisa ser do anúncio, porque a permissão é conferida pelo anúncio. */
@@ -262,6 +302,7 @@ public class AdService {
         placementsOf(ad.getId()).forEach(p -> used.add(p.getScreen().getId()));
         return screenRepository.findAvailableFor(ad.getOrganization().getId()).stream()
                 .filter(s -> !used.contains(s.getId()) && !s.isFollower())
+                .filter(s -> !ad.getFormat().isInternal() || s.getOrganization().getId().equals(ad.getOrganization().getId()))
                 .toList();
     }
 }
