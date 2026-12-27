@@ -56,6 +56,8 @@ var Ad = (function () {
       drawClock(el, ad, live, half);
     } else if (ad.format === 'NEWS') {
       drawNews(el, ad.news);
+    } else if (ad.format === 'BIRTHDAYS') {
+      drawBirthdays(el, ad, shape);
     } else {
       drawText(el, ad);
     }
@@ -244,6 +246,74 @@ var Ad = (function () {
     var more = part(el, 'ad-news-more');
     qrCode(more, 'ad-news-qr', qr);
     part(more, 'ad-news-call', 'Leia no celular');
+  }
+
+  // Cores dos aniversariantes, na mesma ordem de AdColor.SHOWCASE, sem repetir vizinhas.
+  var PEOPLE = [['#0a4fe0', '#ffffff'], ['#ffd21a', '#12123a'], ['#0b7a3c', '#ffffff'], ['#ff8a00', '#12123a'], ['#d8141c', '#ffffff']];
+
+  // Uma tela por vez: a semana, de cinco em cinco pessoas, e depois os parabéns de cada um de hoje.
+  function birthdayPages(ad) {
+    var week = ad.agenda ? ad.agenda.week : [];
+    var pages = [];
+    for (var i = 0; i < week.length; i += PEOPLE.length) pages.push({ people: week.slice(i, i + PEOPLE.length) });
+    for (i = 0; i < week.length; i++) if (week[i].today) pages.push({ person: week[i] });
+    return pages;
+  }
+
+  function drawBirthdays(el, ad, shape) {
+    var page = ad.page || birthdayPages(ad)[0];
+    if (page && page.person) return drawParty(el, ad, page.person);
+    el.className += ' ad-week';
+    part(el, 'ad-week-title', 'Aniversariantes da semana');
+    if (!page) {
+      part(el, 'ad-week-empty', 'Ninguém faz aniversário nesta semana');
+      return;
+    }
+    var count = page.people.length;
+    for (var i = 0; i < count; i++) {
+      var person = page.people[i];
+      var box = part(el, 'ad-person' + (person.today ? ' ad-person-today' : ''));
+      color(box, PEOPLE[i][0], PEOPLE[i][1]);
+      if (shape === 'ad-half') {
+        box.style.top = 18 + i * 82 / count + '%';
+        box.style.height = 82 / count + .2 + '%';
+      } else {
+        box.style.left = i * 100 / count + '%';
+        box.style.width = 100 / count + .1 + '%';
+      }
+      var content = part(box, 'ad-person-content');
+      var when = part(content, 'ad-person-when');
+      part(when, 'ad-person-weekday', person.weekday);
+      part(when, 'ad-person-day', String(person.day));
+      color(part(content, 'ad-person-initials', person.initials), PEOPLE[i][1], PEOPLE[i][0]);
+      var who = part(content, 'ad-person-who');
+      part(who, 'ad-person-name', person.name).style.fontSize = fitText(longestWord(person.name), 3.6, shape === 'ad-half' ? 46 : 100 / count - 2);
+      if (person.note) part(who, 'ad-person-note', person.note);
+    }
+  }
+
+  function longestWord(text) {
+    var words = text.split(' ');
+    var longest = '';
+    for (var i = 0; i < words.length; i++) if (words[i].length > longest.length) longest = words[i];
+    return longest;
+  }
+
+  function drawParty(el, ad, person) {
+    el.className += ' ad-party';
+    // sempre no mesmo lugar, para as TVs de um painel desenharem igual
+    for (var i = 0; i < 34; i++) {
+      var bit = part(el, 'ad-confetti');
+      bit.style.left = (i * 37 + 3) % 100 + '%';
+      bit.style.top = i % 2 ? (i * 23) % 15 + '%' : 84 + (i * 29) % 14 + '%';
+      bit.style.backgroundColor = PEOPLE[i % PEOPLE.length][0] === ad.background ? '#ffffff' : PEOPLE[i % PEOPLE.length][0];
+      bit.style.webkitTransform = bit.style.transform = 'rotate(' + i * 47 % 180 + 'deg)';
+    }
+    color(part(el, 'ad-party-initials', person.initials), ad.ink, ad.background);
+    var text = part(el, 'ad-text');
+    var title = 'Parabéns, ' + person.firstName + '!';
+    part(text, 'ad-title' + titleSize(title), title);
+    part(text, 'ad-subtitle', person.name + (person.note ? ', ' + person.note : ''));
   }
 
   function forecast(parent, days, max) {
@@ -483,6 +553,7 @@ var Ad = (function () {
     }
     if (ad.format === 'IMAGE' || ad.format === 'CLOCK') return null;
     if (ad.format === 'NEWS') return { title: 'Notícias do dia' };
+    if (ad.format === 'BIRTHDAYS') return { title: 'Aniversariantes' };
     return { title: ad.title, price: ad.price, image: ad.image };
   }
 
@@ -531,7 +602,7 @@ var Ad = (function () {
   previews();
   window.addEventListener('resize', previews);
   return {
-    slide: slide, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, column: column, footer: footer, teaser: teaser, tick: tick, images: images,
+    slide: slide, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images,
     preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

@@ -23,7 +23,7 @@
     form.querySelectorAll('[data-formats], [data-item]').forEach(el => { el.hidden = hiddenByFormat(el); });
     form.querySelectorAll('[data-formats] input').forEach(el => { el.disabled = hiddenByFormat(el); });
 
-    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK', 'NEWS'].includes(format);
+    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK', 'NEWS', 'BIRTHDAYS'].includes(format);
     document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : 'Título';
     document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
     image.required = (format === 'IMAGE' || format === 'PHOTO') && !image.dataset.saved;
@@ -73,6 +73,15 @@
     return topic && topic.dataset.news ? JSON.parse(topic.dataset.news) : null;
   }
 
+  // De exemplo, para quem ainda não tem ninguém nesta semana ver como fica.
+  const EXAMPLE = { week: [['Segunda', 11, 'Marina', 'Financeiro'], ['Hoje', 12, 'Caio', 'Tecnologia'], ['Sexta', 15, 'Rafael', 'Logística']]
+    .map(([weekday, day, name, note]) => ({ weekday, day, name, note, firstName: name, initials: name[0], today: weekday === 'Hoje' })) };
+
+  function agenda() {
+    const week = live.dataset.week ? JSON.parse(live.dataset.week) : EXAMPLE;
+    return week.week.length ? week : EXAMPLE;
+  }
+
   function calendar(value) {
     if (!value) return {};
     const date = new Date(value + 'T12:00');
@@ -108,6 +117,7 @@
       endsAt: form.endsAt.value ? Date.parse(form.endsAt.value + 'Z') : null,
       qr,
       news: news(),
+      agenda: agenda(),
       ...calendar(form.eventDate.value),
       items: filled.map((item, i) => {
         const own = colorOf(SHOWCASE[(SHOWCASE.indexOf(color.value) + i) % SHOWCASE.length]);

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Aniversariantes — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('birthdays')}"></aside>
+  <main class="admin-main">
+    <div th:replace="~{admin/fragments/sidebar :: orgSwitch}"></div>
+    <div class="admin-header">
+      <h1>Aniversariantes</h1>
+      <p>Quem faz aniversário na empresa, para passar nas suas TVs.</p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <form class="inline-form mb-2" method="get" th:if="${organizations != null}" th:action="@{/platform/birthdays}">
+      <label>Cliente
+        <select name="organizationId" onchange="this.form.submit()">
+          <option value="">Selecione...</option>
+          <option th:each="o : ${organizations}" th:value="${o.id}" th:text="${o.name}"
+                  th:selected="${organization != null and o.id == organization.id}"></option>
+        </select>
+      </label>
+    </form>
+
+    <th:block th:if="${organization != null}">
+      <p class="notice">
+        Para aparecer na TV, crie um <a th:href="@{/admin/ads/new}">anúncio</a> no formato
+        "Aniversariantes". Depois disso, o que você mudar aqui muda lá sozinho.
+      </p>
+
+      <form class="admin-form mb-2" method="post" th:if="${canEdit}" th:action="@{/admin/birthdays}">
+        <input type="hidden" name="organizationId" th:value="${organization.id}"/>
+        <div class="form-group">
+          <label for="people">Uma pessoa por linha: nome, dia/mês e, se quiser, a área</label>
+          <textarea id="people" name="people" rows="5" required
+                    placeholder="Ana Souza 27/12 Vendas&#10;Bruno Lima 03/01" th:text="${typedPeople}"></textarea>
+          <span class="text-muted">Dá para colar da planilha. O ano não é guardado, nem se vier junto.</span>
+        </div>
+        <div class="actions"><button class="btn btn-primary">Adicionar</button></div>
+      </form>
+      <p class="empty" th:if="${#lists.isEmpty(birthdays)}">Ninguém na lista ainda.</p>
+      <ul class="places">
+        <li th:each="b : ${birthdays}">
+          <span>
+            <strong th:text="${b.name}"></strong>
+            <span class="text-muted" th:text="${b.note}"></span>
+          </span>
+          <span th:text="${#numbers.formatInteger(b.day, 2) + '/' + #numbers.formatInteger(b.month, 2)}"></span>
+          <form method="post" th:if="${canEdit}" th:action="@{/admin/birthdays/{id}/delete(id=${b.id})}">
+            <button class="btn btn-sm btn-secondary" th:aria-label="${'Tirar ' + b.name}">Tirar</button>
+          </form>
+        </li>
+      </ul>
+
+    </th:block>
+  </main>
+</div>
+</body>
+</html>

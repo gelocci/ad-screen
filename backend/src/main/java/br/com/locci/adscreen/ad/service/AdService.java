@@ -22,6 +22,8 @@ public class AdService {
 
     private static final long MAX_PIXELS = 40_000_000;
 
+    private static final String INTERNAL = "Este formato mostra dados da empresa e só passa nas TVs dela.";
+
     private final AdRepository adRepository;
     private final AdImageRepository imageRepository;
     private final AdItemImageRepository itemImageRepository;
@@ -55,8 +57,12 @@ public class AdService {
 
     /** Alterar o anúncio devolve para aprovação os que estão em TVs de outras organizações. */
     public void update(UUID id, AdDraft draft) {
+        List<AdPlacement> placements = placementRepository.findByAd_IdOrderByCreatedAt(id);
+        if (draft.format().isInternal() && placements.stream().anyMatch(AdPlacement::isThirdParty)) {
+            throw new IllegalArgumentException(INTERNAL + " Retire o anúncio das TVs de outros locais antes.");
+        }
         fill(findAd(id), draft);
-        placementRepository.findByAd_IdOrderByCreatedAt(id).forEach(AdPlacement::contentChanged);
+        placements.forEach(AdPlacement::contentChanged);
     }
 
     private Ad fill(Ad target, AdDraft draft) {
@@ -157,6 +163,9 @@ public class AdService {
             throw new IllegalArgumentException("Essa TV está em um painel. Coloque o anúncio no painel.");
         }
         AdPlacement placement = AdPlacement.create(ad, screen, seconds, placementRepository.lastPosition(screenId) + 1);
+        if (placement.isThirdParty() && ad.getFormat().isInternal()) {
+            throw new IllegalArgumentException(INTERNAL);
+        }
         if (placement.isThirdParty() && !screen.isOpenToThirdParty()) {
             throw new IllegalArgumentException("Essa TV não aceita anúncios de fora.");
         }
@@ -262,6 +271,7 @@ public class AdService {
         placementsOf(ad.getId()).forEach(p -> used.add(p.getScreen().getId()));
         return screenRepository.findAvailableFor(ad.getOrganization().getId()).stream()
                 .filter(s -> !used.contains(s.getId()) && !s.isFollower())
+                .filter(s -> !ad.getFormat().isInternal() || s.getOrganization().getId().equals(ad.getOrganization().getId()))
                 .toList();
     }
 }

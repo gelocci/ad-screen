@@ -96,6 +96,11 @@
             <th:block th:each="s, it : ${screensWithoutCity}"><a th:href="@{/admin/screens/{s}(s=${s.id})} + '#city'"
               th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.
           </p>
+          <p class="text-muted" data-formats="BIRTHDAYS">
+            Mostra quem faz aniversário na semana e, no dia, uma tela de parabéns para cada um. As pessoas ficam em
+            <a th:href="@{/admin/birthdays}">Aniversariantes</a>. Se ninguém fizer aniversário na semana, a TV pula este anúncio
+            e aqui aparece um exemplo.
+          </p>
           <div class="form-group" data-formats="NEWS" role="group" aria-labelledby="topics-label">
             <label id="topics-label">Assuntos</label>
             <label class="check" th:each="t : ${topics}">
@@ -192,7 +197,7 @@
 
       <section>
         <h2>Como fica na TV</h2>
-        <div id="live" class="ad-preview" th:data-city="${weatherCity}"></div>
+        <div id="live" class="ad-preview" th:data-week="${agendaWeek}" th:data-city="${weatherCity}"></div>
 
         <th:block th:if="${ad != null}">
           <h2 id="tvs">TVs</h2>

@@ -37,7 +37,7 @@ class PanelAddressFilter extends OncePerRequestFilter {
         return url.startsWith(base) && (url.length() == base.length() || "/?#".indexOf(url.charAt(base.length())) >= 0);
     }
 
-    private static String toPlatform(String url) {
+    static String toPlatform(String url) {
         return isUnder(CUSTOMER, url) ? PLATFORM + url.substring(CUSTOMER.length()) : url;
     }
 

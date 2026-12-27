@@ -1,11 +1,13 @@
 package br.com.locci.adscreen.ad.service;
 
 import br.com.locci.adscreen.ad.entity.Ad;
-import br.com.locci.adscreen.ad.entity.AdFormat;
+import br.com.locci.adscreen.agenda.AgendaService;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -13,10 +15,14 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class AdPreviews {
 
+    private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
+
     private final JsonMapper mapper;
     private final NewsService newsService;
+    private final AgendaService agendaService;
 
-    public AdPreviews(JsonMapper mapper, NewsService newsService) {
+    public AdPreviews(JsonMapper mapper, NewsService newsService, AgendaService agendaService) {
+        this.agendaService = agendaService;
         this.newsService = newsService;
         this.mapper = mapper;
     }
@@ -28,7 +34,7 @@ public class AdPreviews {
 
     /** No horário de Brasília. Cada TV confere pela hora da própria cidade. */
     public boolean ended(Ad ad) {
-        return ad.hasEnded(LocalDateTime.now(ZoneId.of("America/Sao_Paulo")));
+        return ad.hasEnded(LocalDateTime.now(BRASILIA));
     }
 
     public String json(Ad ad) {
@@ -36,8 +42,18 @@ public class AdPreviews {
             return null;
         }
         AdView view = AdView.of(ad, "/admin/ads");
-        return mapper.writeValueAsString(ad.getFormat() == AdFormat.NEWS
-                ? view.withNews(newsService.first(ad.getTopics()).orElse(null)) : view);
+        UUID owner = ad.getOrganization().getId();
+        return mapper.writeValueAsString(switch (ad.getFormat()) {
+            case NEWS -> view.withNews(newsService.first(ad.getTopics()).orElse(null));
+            case BIRTHDAYS -> view.withAgenda(agendaService.week(owner, LocalDate.now(BRASILIA)));
+            default -> view;
+        });
+    }
+
+    /** Para a prévia do formulário. Nulo sem o cliente escolhido. */
+    public String week(UUID organizationId) {
+        return organizationId == null ? null
+                : mapper.writeValueAsString(agendaService.week(organizationId, LocalDate.now(BRASILIA)));
     }
 
     /** A primeira notícia do assunto, para a prévia do formulário. */

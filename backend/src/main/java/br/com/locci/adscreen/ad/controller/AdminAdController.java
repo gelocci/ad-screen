@@ -4,6 +4,7 @@ import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdColor;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
+import br.com.locci.adscreen.ad.service.AdPreviews;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.news.Edition;
@@ -40,6 +41,7 @@ public class AdminAdController {
     private final NewsService newsService;
     private final ScreenService screenService;
     private final WeatherService weatherService;
+    private final AdPreviews adPreviews;
 
     public AdminAdController(
             AdService adService,
@@ -47,8 +49,10 @@ public class AdminAdController {
             OrganizationService organizationService,
             NewsService newsService,
             ScreenService screenService,
-            WeatherService weatherService
+            WeatherService weatherService,
+            AdPreviews adPreviews
     ) {
+        this.adPreviews = adPreviews;
         this.screenService = screenService;
         this.weatherService = weatherService;
         this.newsService = newsService;
@@ -76,6 +80,7 @@ public class AdminAdController {
         model.addAttribute("organizations", organizations);
         model.addAttribute("ownScreens", adService.screensOf(organizations));
         fillChoices(model, List.of());
+        model.addAttribute("agendaWeek", adPreviews.week(org == null ? null : org.getId()));
         fillWeather(model, org == null ? List.of() : screenService.findByOrganizationIdAndStatus(org.getId(), ScreenStatus.ACTIVE));
         return "admin/ads/form";
     }
@@ -110,6 +115,7 @@ public class AdminAdController {
         model.addAttribute("ad", ad);
         model.addAttribute("canEdit", context.canEdit(auth, ad.getOrganization().getId()));
         fillChoices(model, ad.getTopics());
+        model.addAttribute("agendaWeek", adPreviews.week(ad.getOrganization().getId()));
         List<AdPlacement> placements = adService.placementsOf(id);
         model.addAttribute("placements", placements);
         // a cidade das TVs de outros locais quem escolhe é o local
