@@ -510,9 +510,10 @@ var Ad = (function () {
     if (!ticking) ticking = setInterval(function () { tick(document, localClock()); }, 1000);
   }
 
-  function preview(box, ad) {
+  // city: a da TV onde ele passa, como "Campinas, SP". Sem ela, a TV não mostra o tempo, e a prévia também não.
+  function preview(box, ad, city) {
     box.innerHTML = '';
-    var el = draw(ad, sample());
+    var el = draw(ad, city ? sample(city.replace(/,[^,]*$/, '')) : { clock: localClock() });
     el.style.fontSize = box.clientWidth / 100 + 'px';
     box.appendChild(el);
     tickPreviews();
@@ -520,7 +521,7 @@ var Ad = (function () {
 
   function previews() {
     var boxes = document.querySelectorAll('.ad-preview[data-ad]');
-    for (var i = 0; i < boxes.length; i++) preview(boxes[i], JSON.parse(boxes[i].getAttribute('data-ad')));
+    for (var i = 0; i < boxes.length; i++) preview(boxes[i], JSON.parse(boxes[i].getAttribute('data-ad')), boxes[i].getAttribute('data-city'));
   }
 
   previews();

@@ -115,7 +115,7 @@
           image: photoOf(item.querySelector('[data-photo]'), item.querySelector('[data-remove]'))
         };
       })
-    });
+    }, live.dataset.city);
   }
 
   // Foto de celular vem enorme: reduz aqui. O canvas também acerta a rotação e descarta os dados de localização.

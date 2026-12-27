@@ -59,8 +59,13 @@ public class WeatherService {
         this.apiKey = apiKey;
     }
 
+    /** Falso enquanto o servidor não tem a chave do OpenWeather (deploy/ligar-clima.sh). */
+    public boolean isOn() {
+        return !apiKey.isBlank();
+    }
+
     public Optional<Weather> now(City city) {
-        if (apiKey.isBlank()) {
+        if (!isOn()) {
             return Optional.empty();
         }
         Instant now = Instant.now();
