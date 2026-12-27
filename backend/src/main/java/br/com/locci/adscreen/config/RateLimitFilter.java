@@ -83,8 +83,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if ("POST".equals(request.getMethod())) {
             return switch (path) {
                 case "/auth/login" -> Door.LOGIN;
-                case "/convite" -> Door.INVITE;
-                case "/register" -> Door.REGISTER;
+                case "/invite" -> Door.INVITE;
+                case "/register", "/register/company" -> Door.REGISTER;
                 default -> null;
             };
         }

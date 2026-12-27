@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.onboarding.service;
 
+import br.com.locci.adscreen.onboarding.dto.CompanyRequest;
 import br.com.locci.adscreen.onboarding.dto.RegisterRequest;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
@@ -40,14 +41,23 @@ public class SignupService {
     }
 
     public void signUp(RegisterRequest request) {
-        Organization organization = organizationService.createNamed(request.organizationName());
         AppUser owner = appUserService.create(AppUser.create(
                 request.name().strip(),
                 request.email().strip().toLowerCase(Locale.ROOT),
                 passwordEncoder.encode(request.password())));
+        openCompany(request.organizationName(), request.points(), owner);
+    }
+
+    /** A empresa de quem já entrou com a conta gelocci. */
+    public void signUp(CompanyRequest request, String ownerEmail) {
+        openCompany(request.organizationName(), request.points(), appUserService.findByEmail(ownerEmail));
+    }
+
+    private void openCompany(String name, int points, AppUser owner) {
+        Organization organization = organizationService.createNamed(name);
         organizationUserService.linkUserToOrganization(organization.getId(), owner.getId(), OrganizationUserRole.OWNER);
-        if (request.points() > 0) {
-            pointService.request(organization.getId(), request.points());
+        if (points > 0) {
+            pointService.request(organization.getId(), points);
         }
     }
 }

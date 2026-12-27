@@ -72,7 +72,7 @@ class SelfServiceTest {
     private Organization cadastra(int pontos) throws Exception {
         mvc.perform(post("/register").param("organizationName", "Pet Shop").param("name", "Bia").param("email", email)
                         .param("password", "senha-da-bia").param("points", String.valueOf(pontos)))
-                .andExpect(redirectedUrl("/?success=true"));
+                .andExpect(redirectedUrl("/login?success=true"));
         return organizationAccessService.findOrganizationsByUserEmail(email).get(0);
     }
 

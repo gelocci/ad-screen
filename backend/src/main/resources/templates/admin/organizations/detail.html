@@ -17,7 +17,9 @@
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
     <div th:if="${inviteLink}" class="alert alert-success mb-2 invite">
-      <p><strong>Mande este link ao dono.</strong> Por ele, o dono cria a senha e entra. Vale 7 dias e só aparece agora.</p>
+      <p><strong>Mande este link ao dono.</strong>
+        <span th:unless="${centralLogin}">Por ele, o dono cria a senha e entra. Vale 7 dias e só aparece agora.</span>
+        <span th:if="${centralLogin}">Por ele, o dono cria a conta com o e-mail cadastrado e entra.</span></p>
       <div class="invite-link">
         <input id="invite" readonly aria-label="Link de acesso" th:value="${inviteLink}"/>
         <button type="button" class="btn btn-primary" onclick="copyInvite(this)">Copiar</button>
@@ -54,11 +56,11 @@
     <ul class="places">
       <li th:each="o : ${owners}">
         <span><strong th:text="${o.name}"></strong> <span class="text-muted" th:text="${o.email}"></span></span>
-        <span class="badge" th:classappend="${o.locked} ? 'badge-pending' : 'badge-active'"
-              th:text="${o.locked} ? 'Ainda não criou a senha' : 'Já tem acesso'"></span>
-        <form method="post" th:unless="${o.superAdmin}"
+        <span class="badge" th:classappend="${o.hasAccess()} ? 'badge-active' : 'badge-pending'"
+              th:text="${o.hasAccess()} ? 'Já tem acesso' : 'Ainda não entrou'"></span>
+        <form method="post" th:unless="${o.superAdmin or (centralLogin and o.hasAccess())}"
               th:action="@{/admin/organizations/{id}/owners/{u}/invite(id=${organization.id},u=${o.id})}">
-          <button class="btn btn-sm btn-secondary" th:text="${o.locked} ? 'Gerar novo link' : 'Link para trocar a senha'"></button>
+          <button class="btn btn-sm btn-secondary" th:text="${o.hasAccess()} ? 'Link para trocar a senha' : 'Gerar link de acesso'"></button>
         </form>
       </li>
     </ul>

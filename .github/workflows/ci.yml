@@ -60,7 +60,7 @@ jobs:
       - name: Scripts de deploy
         run: shellcheck -S error deploy/*.sh deploy/adscreen-deploy/*.sh
       - name: Build da imagem de produção
-        run: docker build -t adscreen-app:ci backend
+        run: docker build -t adscreen-app:ci -f backend/Dockerfile .
 
   liberar:
     name: Liberar para produção

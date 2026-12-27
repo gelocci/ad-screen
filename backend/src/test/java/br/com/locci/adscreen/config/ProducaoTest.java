@@ -43,7 +43,7 @@ class ProducaoTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         email = UUID.randomUUID() + "@teste.example";
         mvc.perform(post("/register").param("organizationName", "Padaria").param("name", "Bia").param("email", email)
-                .param("password", "senha-da-bia").param("points", "0")).andExpect(redirectedUrl("/?success=true"));
+                .param("password", "senha-da-bia").param("points", "0")).andExpect(redirectedUrl("/login?success=true"));
     }
 
     private MockHttpServletRequestBuilder login() {
@@ -69,11 +69,11 @@ class ProducaoTest {
     void doisAparelhosESairSoDeUm() throws Exception {
         Cookie celular = entra().getCookie(AuthCookies.REFRESH);
         Cookie computador = entra().getCookie(AuthCookies.REFRESH);
-        mvc.perform(post("/auth/logout").cookie(celular)).andExpect(status().isNoContent());
+        mvc.perform(post("/logout").cookie(celular)).andExpect(redirectedUrl("/"));
         mvc.perform(get("/admin").cookie(celular)).andExpect(status().is3xxRedirection());
         mvc.perform(get("/admin").cookie(computador)).andExpect(status().isOk());
         // um cookie velho não impede de sair
-        mvc.perform(post("/auth/logout").cookie(new Cookie(AuthCookies.REFRESH, "velho"))).andExpect(status().isNoContent());
+        mvc.perform(post("/logout").cookie(new Cookie(AuthCookies.REFRESH, "velho"))).andExpect(redirectedUrl("/"));
     }
 
     @Test
