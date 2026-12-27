@@ -35,7 +35,8 @@ services:
       JWT_REFRESH_TOKEN_EXPIRATION: 604800
       # o primeira-vez.sh liga o login central depois de cadastrar o AdScreen no Keycloak
       LOGIN_CENTRAL: ${LOGIN_CENTRAL:-false}
-      # senha de admin@locci.com.br enquanto o login central está desligado
+      # conta de administração enquanto o login central está desligado
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@gelocci.com.br}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       KEYCLOAK_ISSUER: https://auth.gelocci.com.br/realms/gelocci
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080

@@ -28,7 +28,7 @@ Para trocar ou somar administradores: `PLATFORM_ADMINS` em `deploy/.env` (e-mail
 vírgula) e `docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d`.
 
 O login do Gelocci Auth só liga quando o `primeira-vez.sh` termina de cadastrar o AdScreen no Keycloak
-(`LOGIN_CENTRAL=true` no `.env`). Até lá quem administra entra com `admin@locci.com.br` e a senha de
+(`LOGIN_CENTRAL=true` no `.env`). Até lá quem administra entra com `admin@gelocci.com.br` (ou o `ADMIN_EMAIL` do `.env`) e a senha de
 `ADMIN_PASSWORD` do `.env` (de 8 a 72 caracteres, entre aspas simples se tiver `$` ou `#`). Mudou a senha, rode o
 mesmo `up -d` acima.
 
