@@ -80,42 +80,55 @@
     return chosen.get(input) || (remove && remove.checked && !remove.disabled ? null : input.dataset.saved);
   }
 
+  // O anúncio que ad.js desenha. values tem os campos do formulário, e em image vai o endereço da foto.
+  function toAd(values) {
+    const color = colorOf(values.color);
+    const { format } = values;
+    return {
+      ...values,
+      title: format === 'IMAGE' ? '' : values.title || 'Seu título aqui',
+      background: color.background,
+      ink: color.ink,
+      price: price(values.price || ''),
+      oldPrice: (values.oldPrice || '').trim() ? price(values.oldPrice) : null,
+      endsAt: values.endsAt ? Date.parse(values.endsAt + 'Z') : null,
+      ...calendar(values.eventDate),
+      items: values.items.map((item, i) => {
+        const own = colorOf(SHOWCASE[(SHOWCASE.indexOf(values.color) + i) % SHOWCASE.length]);
+        return { ...item, name: item.name || 'Produto', price: price(item.price), background: own.background, ink: own.ink };
+      })
+    };
+  }
+
   function refresh() {
     const choice = form.querySelector('[name=format]:checked');
     const format = choice.value;
     const maxItems = Number(choice.dataset.maxItems);
     applyFormat(format, maxItems);
     if (format === 'QR') refreshQr();
-    const color = form.querySelector('[name=color]:checked');
     const filled = items.slice(0, maxItems)
       .filter((item, i) => i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
-    Ad.preview(live, {
+    Ad.preview(live, toAd({
       format,
-      title: format === 'IMAGE' ? '' : form.title.value || 'Seu título aqui',
+      title: form.title.value,
       subtitle: form.subtitle.value,
       badge: form.badge.value,
-      background: color.dataset.background,
-      ink: color.dataset.ink,
+      color: form.querySelector('[name=color]:checked').value,
       image: photoOf(image, document.getElementById('removeImage')),
-      price: price(form.price.value),
-      oldPrice: form.oldPrice.value.trim() ? price(form.oldPrice.value) : null,
-      endsAt: form.endsAt.value ? Date.parse(form.endsAt.value + 'Z') : null,
+      price: form.price.value,
+      oldPrice: form.oldPrice.value,
+      endsAt: form.endsAt.value,
+      eventDate: form.eventDate.value,
       qr,
       news: news(),
-      ...calendar(form.eventDate.value),
-      items: filled.map((item, i) => {
-        const own = colorOf(SHOWCASE[(SHOWCASE.indexOf(color.value) + i) % SHOWCASE.length]);
-        return {
-          name: field(item, 'name').value || 'Produto',
-          price: price(field(item, 'price').value),
-          detail: field(item, 'detail').value,
-          code: field(item, 'code').value,
-          background: own.background,
-          ink: own.ink,
-          image: photoOf(item.querySelector('[data-photo]'), item.querySelector('[data-remove]'))
-        };
-      })
-    });
+      items: filled.map(item => ({
+        name: field(item, 'name').value,
+        price: field(item, 'price').value,
+        detail: field(item, 'detail').value,
+        code: field(item, 'code').value,
+        image: photoOf(item.querySelector('[data-photo]'), item.querySelector('[data-remove]'))
+      }))
+    }));
   }
 
   // Foto de celular vem enorme: reduz aqui. O canvas também acerta a rotação e descarta os dados de localização.
@@ -139,27 +152,137 @@
     }
   }
 
-  form.querySelectorAll('[data-photo]').forEach(file => file.addEventListener('change', async () => {
+  // Põe a foto no campo, já reduzida, e segura o envio enquanto ela não está pronta.
+  let working = 0;
+  async function usePhoto(file, load) {
+    const button = form.querySelector('.actions button');
+    const turn = file.photoTurn = (file.photoTurn || 0) + 1;
     if (chosen.has(file)) URL.revokeObjectURL(chosen.get(file));
     chosen.delete(file);
     file.setCustomValidity('');
-    if (file.files[0]) {
-      const button = form.querySelector('.actions button');
-      button.disabled = true;
-      try {
-        const small = await shrink(file.files[0], Number(file.dataset.photo));
+    button.disabled = ++working > 0;
+    try {
+      const small = await shrink(await load(), Number(file.dataset.photo));
+      if (turn === file.photoTurn) {
         const transfer = new DataTransfer();
         transfer.items.add(small);
         file.files = transfer.files;
         chosen.set(file, URL.createObjectURL(small));
-      } catch (e) {
+      }
+    } catch (e) {
+      if (turn === file.photoTurn) {
         file.setCustomValidity('Não consegui abrir esta foto. Use JPG ou PNG.');
         file.reportValidity();
       }
-      button.disabled = false;
     }
+    button.disabled = --working > 0;
+    refresh();
+  }
+
+  function clearPhoto(file) {
+    file.photoTurn = (file.photoTurn || 0) + 1;
+    if (chosen.has(file)) URL.revokeObjectURL(chosen.get(file));
+    chosen.delete(file);
+    file.value = '';
+    file.setCustomValidity('');
+  }
+
+  form.querySelectorAll('[data-photo]').forEach(file => file.addEventListener('change', () => {
+    const original = file.files[0];
+    if (original) return usePhoto(file, async () => original);
+    clearPhoto(file);
     refresh();
   }));
+
+  // Modelos: a escolha fica no endereço (#gym-plan), para o botão Voltar do navegador levar à lista.
+  const gallery = document.getElementById('gallery');
+
+  function fill(template) {
+    const button = form.querySelector('.actions button');
+    const setPhoto = (file, art) => art
+      ? usePhoto(file, async () => (await fetch(Templates.artUrl(art))).blob()) : clearPhoto(file);
+    form.querySelector(`[name=format][value=${template.format}]`).checked = true;
+    form.querySelector(`[name=color][value=${template.color}]`).checked = true;
+    ['title', 'subtitle', 'badge', 'price', 'oldPrice', 'endsAt', 'eventDate', 'link']
+      .forEach(name => { form[name].value = template[name] || ''; });
+    items.forEach((el, i) => {
+      const item = template.items[i] || {};
+      ['name', 'price', 'detail', 'code'].forEach(name => { field(el, name).value = item[name] || ''; });
+      setPhoto(el.querySelector('[data-photo]'), item.art);
+    });
+    setPhoto(image, template.art);
+    button.disabled = working > 0;
+  }
+
+  let current = null;
+  function openChoice() {
+    const id = location.hash.slice(1);
+    const template = Templates.find(id);
+    const choosing = !template && id !== 'zero';
+    gallery.hidden = !choosing;
+    document.getElementById('editor').hidden = choosing;
+    document.getElementById('template-note').hidden = !template;
+    document.querySelector('.admin-header h1').textContent = choosing ? 'Escolha um modelo' : 'Novo anúncio';
+    if (choosing) return drawGallery();
+    if (current !== id && template) fill(template);
+    if (current && current !== id && !template) fill({ format: 'TEXT', color: 'YELLOW', items: [] });
+    current = id;
+    window.scrollTo(0, 0);
+    refresh();
+  }
+
+  let cards = null;
+  let sampleQr = null;
+  function drawGallery() {
+    if (!cards) {
+      const grid = gallery.querySelector('.ad-grid');
+      cards = Templates.all().map(template => {
+        const card = document.createElement('a');
+        card.className = 'ad-card';
+        card.href = '#' + template.id;
+        card.dataset.group = template.group;
+        const box = document.createElement('div');
+        box.className = 'ad-preview';
+        const name = document.createElement('strong');
+        name.textContent = template.title;
+        const kind = document.createElement('span');
+        kind.className = 'text-muted';
+        kind.textContent = form.querySelector(`[name=format][value=${template.format}]`).nextElementSibling.textContent;
+        card.append(box, name, kind);
+        grid.append(card);
+        return { card, box, template };
+      });
+      drawChips();
+      fetch(form.link.dataset.qr + '?link=www.sualoja.com.br').then(async answer => {
+        if (answer.status === 200) sampleQr = await answer.json();
+        if (!gallery.hidden) drawCards();
+      }).catch(() => {});
+    }
+    drawCards();
+  }
+
+  function drawCards() {
+    cards.filter(c => !c.card.hidden).forEach(({ box, template }) => Ad.preview(box, toAd({
+      ...template, qr: sampleQr, image: Templates.artUrl(template.art),
+      items: template.items.map(item => ({ ...item, image: Templates.artUrl(item.art) }))
+    })));
+  }
+
+  function drawChips() {
+    const chips = gallery.querySelector('.chips');
+    [['', 'Todos'], ...Templates.groups].forEach(([group, label]) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.textContent = label;
+      chip.setAttribute('aria-pressed', String(!group));
+      chip.addEventListener('click', () => {
+        chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === chip)));
+        cards.forEach(c => { c.card.hidden = !!group && c.card.dataset.group !== group; });
+        drawCards();
+      });
+      chips.append(chip);
+    });
+  }
 
   // Quem cuida de vários clientes vê só as TVs do cliente escolhido.
   const client = document.getElementById('organizationId');
@@ -183,6 +306,14 @@
   }
 
   form.addEventListener('input', refresh);
-  window.addEventListener('resize', refresh);
-  refresh();
+  window.addEventListener('resize', () => {
+    if (gallery && !gallery.hidden) drawCards();
+    else refresh();
+  });
+  if (gallery) {
+    window.addEventListener('hashchange', openChoice);
+    openChoice();
+  } else {
+    refresh();
+  }
 })();
