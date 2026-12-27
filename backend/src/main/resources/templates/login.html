@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
@@ -12,8 +13,8 @@
 
     <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
     <div class="mb-2">
-      <h1>Entrar</h1>
-      <p class="text-muted">Entre com sua conta para continuar.</p>
+      <h1 th:text="${platform} ? 'Plataforma' : 'Entrar'">Entrar</h1>
+      <p class="text-muted" th:text="${platform} ? 'Acesso de quem administra o AdScreen.' : 'Entre com sua conta para continuar.'"></p>
     </div>
 
     <hr class="divider"/>
@@ -49,6 +50,7 @@
 
     </th:block>
 
+    <th:block th:unless="${platform}">
     <hr class="divider"/>
 
     <a th:href="@{/activate}" class="btn btn-secondary w-full">Este aparelho é a TV</a>
@@ -58,15 +60,17 @@
         Cadastrar minha empresa
       </a>
     </div>
+    </th:block>
 
   </div>
 </div>
 
-<script th:unless="${centralLogin}">
+<script th:unless="${centralLogin}" th:data-home="${platform} ? '/platform' : '/admin'">
+  const home = document.currentScript.dataset.home;
   const params = new URLSearchParams(window.location.search);
   // só volta para páginas deste site
-  const target = new URL(params.get('redirect') || '/admin', window.location.origin);
-  const redirect = target.origin === window.location.origin ? target.href : '/admin';
+  const target = new URL(params.get('redirect') || home, window.location.origin);
+  const redirect = target.origin === window.location.origin ? target.href : home;
 
   const invalid = document.getElementById('error-msg').textContent;
 

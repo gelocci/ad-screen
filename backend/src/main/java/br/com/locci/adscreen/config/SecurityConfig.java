@@ -15,6 +15,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -56,17 +57,19 @@ public class SecurityConfig {
                     "/tv/**",
                     "/login",
                     "/login/start",
+                    "/platform/login",
                     "/error",
                     "/css/**",
                     "/js/**",
                     "/img/**",
+                    "/favicon.ico",
                     "/fonts/**",
                     "/actuator/health",
                     "/actuator/info",
                     "/register",
                     "/invite"
                 ).permitAll()
-                .requestMatchers("/admin/organizations/**", "/admin/point-requests/**").hasRole("SUPERADMIN")
+                .requestMatchers("/platform/**").hasRole("SUPERADMIN")
                 .requestMatchers("/admin/**").authenticated()
                 // API usada só pela administração da plataforma; as telas dos clientes não passam por aqui
                 .requestMatchers(
@@ -81,6 +84,7 @@ public class SecurityConfig {
                 .authenticationEntryPoint(authenticationEntryPoint())
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new PanelAddressFilter(), AuthorizationFilter.class)
             .formLogin(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable);
 
@@ -104,7 +108,9 @@ public class SecurityConfig {
             if (query != null) {
                 redirectUrl += "?" + query;
             }
-            response.sendRedirect((centralLogin.enabled() ? "/login/start" : "/login") + "?redirect=" + java.net.URLEncoder.encode(redirectUrl, "UTF-8"));
+            String login = centralLogin.enabled() ? "/login/start"
+                    : request.getRequestURI().startsWith("/platform") ? "/platform/login" : "/login";
+            response.sendRedirect(login + "?redirect=" + java.net.URLEncoder.encode(redirectUrl, "UTF-8"));
         };
     }
 

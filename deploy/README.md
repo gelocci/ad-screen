@@ -42,7 +42,8 @@ mesmo `up -d` acima.
 | `/activate` | a TV abre este e mostra o QR code; o celular cai em `/pair` |
 | `/tv` | a TV passando os anúncios |
 | `/invite` | link em que o dono cria a senha, só quando o login central está desligado |
-| `/admin` | painel |
+| `/admin` | painel dos estabelecimentos |
+| `/platform`, `/platform/login` | painel de quem administra o AdScreen |
 
 ## Dia a dia
 

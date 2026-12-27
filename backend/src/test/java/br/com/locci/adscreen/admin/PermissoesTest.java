@@ -116,7 +116,7 @@ class PermissoesTest {
 
     @Test
     void soSuperadminCriaOrganizacaoPeloPainel() throws Exception {
-        mvc.perform(post("/admin/organizations").with(como(dono)).param("name", "Invasora"))
+        mvc.perform(post("/platform/organizations").with(como(dono)).param("name", "Invasora"))
                 .andExpect(status().isForbidden());
     }
 

@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Anúncios — ad-screen</title>
+  <title>Anúncios — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
   <link rel="stylesheet" th:href="@{/css/ad.css}"/>
 </head>
@@ -25,7 +26,7 @@
     <div class="ad-grid">
       <a class="ad-card" th:each="ad : ${ads}" th:href="@{/admin/ads/{id}(id=${ad.id})}">
         <div class="ad-preview"
-             th:attr="data-title=${ad.title},data-subtitle=${ad.subtitle},data-full=${ad.fullScreen},data-badge=${ad.badge},data-background=${ad.color.background},data-ink=${ad.color.ink},data-image=${ad.imageVersion != null ? '/admin/ads/' + ad.id + '/image?v=' + ad.imageVersion : null}"></div>
+             th:attr="data-title=${ad.title},data-subtitle=${ad.subtitle},data-full=${ad.fullScreen},data-badge=${ad.badge},data-background=${ad.color.background},data-ink=${ad.color.ink},data-image=(${ad.imageVersion != null} ? @{/admin/ads/{i}/image(i=${ad.id},v=${ad.imageVersion})} : null)"></div>
         <strong th:text="${ad.title}"></strong>
         <span class="text-muted" th:if="${superAdmin}" th:text="${ad.organization.name}"></span>
         <span th:with="places=${placements.get(ad.id)}">

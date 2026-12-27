@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 
 /** Estabelecimentos, vistos pelo dono do AdScreen. O SecurityConfig só deixa entrar o superadmin. */
 @Controller
-@RequestMapping("/admin/organizations")
+@RequestMapping("/platform/organizations")
 public class AdminOrganizationController {
 
     private final OrganizationService organizationService;
@@ -85,7 +85,7 @@ public class AdminOrganizationController {
                     token -> flash.addFlashAttribute("inviteLink", inviteLink(token, ownerEmail)),
                     () -> flash.addFlashAttribute("success",
                             "Estabelecimento cadastrado. O dono já tem conta e entra com ela."));
-            return "redirect:/admin/organizations/" + registration.organization().getId();
+            return "redirect:/platform/organizations/" + registration.organization().getId();
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("name", name);
@@ -117,7 +117,7 @@ public class AdminOrganizationController {
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/admin/organizations/" + id;
+        return "redirect:/platform/organizations/" + id;
     }
 
     @PostMapping("/{id}/owners/{userId}/invite")
@@ -133,7 +133,7 @@ public class AdminOrganizationController {
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/admin/organizations/" + id;
+        return "redirect:/platform/organizations/" + id;
     }
 
     private Organization find(UUID id) {

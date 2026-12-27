@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>TV — ad-screen</title>
+  <title>TV — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
   <link rel="stylesheet" th:href="@{/css/ad.css}"/>
 </head>
@@ -25,7 +26,7 @@
       <li th:each="p, it : ${playlist}" th:classappend="${!p.enabled} ? 'is-off'"
           th:with="url=@{/admin/screens/{s}/placements/{p}(s=${screen.id},p=${p.id})}">
         <div class="ad-preview"
-             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-full=${p.ad.fullScreen},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=${p.ad.imageVersion != null ? '/admin/ads/' + p.ad.id + '/image?v=' + p.ad.imageVersion : null}"></div>
+             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-full=${p.ad.fullScreen},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=(${p.ad.imageVersion != null} ? @{/admin/ads/{i}/image(i=${p.ad.id},v=${p.ad.imageVersion})} : null)"></div>
         <span class="playlist-name">
           <strong th:text="${p.ad.title}"></strong>
           <span class="text-muted" th:if="${p.thirdParty}" th:text="'Anúncio de ' + ${p.ad.organization.name}"></span>

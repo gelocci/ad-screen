@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Estabelecimento — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
@@ -38,7 +39,7 @@
       </script>
     </div>
 
-    <form class="admin-form mb-2" method="post" th:action="@{/admin/organizations/{id}(id=${organization.id})}">
+    <form class="admin-form mb-2" method="post" th:action="@{/platform/organizations/{id}(id=${organization.id})}">
       <div class="form-group">
         <label for="name">Nome</label>
         <input id="name" name="name" maxlength="100" required th:value="${organization.name}"/>
@@ -59,7 +60,7 @@
         <span class="badge" th:classappend="${o.hasAccess()} ? 'badge-active' : 'badge-pending'"
               th:text="${o.hasAccess()} ? 'Já tem acesso' : 'Ainda não entrou'"></span>
         <form method="post" th:unless="${o.superAdmin or (centralLogin and o.hasAccess())}"
-              th:action="@{/admin/organizations/{id}/owners/{u}/invite(id=${organization.id},u=${o.id})}">
+              th:action="@{/platform/organizations/{id}/owners/{u}/invite(id=${organization.id},u=${o.id})}">
           <button class="btn btn-sm btn-secondary" th:text="${o.hasAccess()} ? 'Link para trocar a senha' : 'Gerar link de acesso'"></button>
         </form>
       </li>

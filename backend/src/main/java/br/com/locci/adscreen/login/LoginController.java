@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,7 +28,18 @@ public class LoginController {
 
     @GetMapping("/login")
     public String page(@RequestParam(required = false) String redirect, Authentication person) {
-        return person == null ? "login" : "redirect:" + localOrAdmin(redirect);
+        return person == null ? "login" : "redirect:" + localOr(redirect, "/admin");
+    }
+
+    /** Entrada de quem administra o AdScreen. Quem está com conta de cliente pode trocar de conta aqui. */
+    @GetMapping("/platform/login")
+    public String platform(@RequestParam(required = false) String redirect, Authentication person, Model model) {
+        boolean alreadyIn = person != null && person.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_SUPERADMIN".equals(a.getAuthority()));
+        if (alreadyIn) return "redirect:" + localOr(redirect, "/platform");
+        if (centralLogin.enabled()) return "redirect:/login/start?redirect=/platform";
+        model.addAttribute("platform", true);
+        return "login";
     }
 
     /** Vai ao Gelocci Auth. "new" abre a tela de criar conta; "email" já vem escrito nela. */
@@ -39,7 +51,7 @@ public class LoginController {
         if (!centralLogin.enabled()) {
             return "redirect:/login";
         }
-        request.getSession().setAttribute(CentralLoginHandler.TARGET, localOrAdmin(redirect));
+        request.getSession().setAttribute(CentralLoginHandler.TARGET, localOr(redirect, "/admin"));
         var start = UriComponentsBuilder.fromPath("/oauth2/authorization/" + CentralLoginConfig.REGISTRATION);
         if (createAccount != null) start.queryParam("new", "1");
         if (email == null) return "redirect:" + start.toUriString();
@@ -59,9 +71,9 @@ public class LoginController {
     }
 
     /** Só páginas deste site: "//outro.com" e "/\outro.com" o navegador trata como endereço externo. */
-    private static String localOrAdmin(String path) {
+    private static String localOr(String path, String otherwise) {
         boolean local = path != null && path.startsWith("/") && !path.startsWith("//")
                 && path.chars().noneMatch(c -> c == '\\' || c < ' ');
-        return local ? path : "/admin";
+        return local ? path : otherwise;
     }
 }

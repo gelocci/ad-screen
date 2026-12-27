@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Estabelecimentos — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
@@ -15,7 +16,7 @@
         <h1>Estabelecimentos</h1>
         <p>Quem usa o AdScreen e quantas TVs você habilitou para cada um.</p>
       </div>
-      <a class="btn btn-primary" th:href="@{/admin/organizations/new}">Cadastrar estabelecimento</a>
+      <a class="btn btn-primary" th:href="@{/platform/organizations/new}">Cadastrar estabelecimento</a>
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
@@ -25,7 +26,7 @@
         <thead><tr><th>Nome</th><th>TVs ativadas</th><th>Desde</th></tr></thead>
         <tbody>
           <tr th:each="org : ${organizations}">
-            <td><a th:href="@{/admin/organizations/{id}(id=${org.id})}" th:text="${org.name}"></a></td>
+            <td><a th:href="@{/platform/organizations/{id}(id=${org.id})}" th:text="${org.name}"></a></td>
             <td th:text="${(used.get(org.id) ?: 0) + ' de ' + org.screenLimit}"></td>
             <td th:text="${#temporals.format(org.createdAt, 'dd/MM/yyyy')}"></td>
           </tr>

@@ -31,6 +31,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -92,7 +93,7 @@ class DoisPapeisTest {
         ativa(dono(), "Pronto!");
         assertNull(ativa(dono(), "já estão em uso").getOrganization());
 
-        mvc.perform(post("/admin/organizations/{id}", mercado.organization().getId()).with(adscreen())
+        mvc.perform(post("/platform/organizations/{id}", mercado.organization().getId()).with(adscreen())
                 .param("name", "Mercadinho São José").param("screenLimit", "3")).andExpect(status().isFound());
         assertNotNull(ativa(dono(), "Pronto!").getOrganization());
     }
@@ -152,13 +153,13 @@ class DoisPapeisTest {
     void estabelecimentosSaoSoDoAdscreen() throws Exception {
         UUID id = mercado.organization().getId();
         UUID donoId = appUserService.findByEmail(email).getId();
-        mvc.perform(get("/admin/organizations").with(dono())).andExpect(status().isForbidden());
-        mvc.perform(get("/admin/organizations/{id}", id).with(dono())).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/organizations/{id}", id).with(dono()).param("name", "x").param("screenLimit", "99"))
+        mvc.perform(get("/platform/organizations").with(dono())).andExpect(status().isForbidden());
+        mvc.perform(get("/platform/organizations/{id}", id).with(dono())).andExpect(status().isForbidden());
+        mvc.perform(post("/platform/organizations/{id}", id).with(dono()).param("name", "x").param("screenLimit", "99"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/admin/organizations/{id}/owners/{u}/invite", id, donoId).with(dono()))
+        mvc.perform(post("/platform/organizations/{id}/owners/{u}/invite", id, donoId).with(dono()))
                 .andExpect(status().isForbidden());
-        for (String url : new String[]{"/admin/organizations", "/admin/organizations/new", "/admin/organizations/" + id}) {
+        for (String url : new String[]{"/platform/organizations", "/platform/organizations/new", "/platform/organizations/" + id}) {
             mvc.perform(get(url).with(adscreen())).andExpect(status().isOk());
         }
         mvc.perform(get("/admin").with(dono())).andExpect(status().isOk())
@@ -208,6 +209,27 @@ class DoisPapeisTest {
         assertThrows(IllegalArgumentException.class, () -> establishmentService.register(nome, 1, "Eu", "admin@locci.com.br"));
         assertThrows(IllegalArgumentException.class, () -> establishmentService.register(nome, -1, "Ana", "ana@teste.example"));
         assertTrue(organizationService.findAll().stream().noneMatch(o -> o.getName().equals(nome)));
+    }
+
+    @Test
+    void plataformaEClientesTemEnderecosSeparados() throws Exception {
+        mvc.perform(get("/platform")).andExpect(redirectedUrl("/platform/login?redirect=%2Fplatform"));
+        mvc.perform(get("/platform/login")).andExpect(status().isOk());
+        mvc.perform(get("/favicon.ico")).andExpect(status().isOk());
+        for (String url : new String[]{"/platform", "/platform/ads", "/platform/users", "/platform/screens", "/platform/points"}) {
+            mvc.perform(get(url).with(dono())).andExpect(status().isForbidden());
+            mvc.perform(get(url).with(adscreen())).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("href=\"/platform/organizations\"")))
+                    .andExpect(content().string(not(containsString("=\"/admin"))));
+        }
+        mvc.perform(post("/platform/users").with(dono())).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/screens?x=1").with(adscreen())).andExpect(redirectedUrl("/platform/screens?x=1"));
+        mvc.perform(get("/admin").with(dono())).andExpect(content().string(not(containsString("/platform"))));
+        // um redirecionamento do painel em comum continua na plataforma
+        mvc.perform(post("/platform/screens/{id}/release", ativa(dono(), "").getId()).with(adscreen()))
+                .andExpect(redirectedUrl("/platform/organizations/" + mercado.organization().getId()));
+        mvc.perform(post("/platform/users").with(adscreen()).param("name", "x").param("email", "x")
+                .param("organizationId", "x").param("role", "OWNER")).andExpect(redirectedUrl("/platform/users/new"));
     }
 
     @Test
