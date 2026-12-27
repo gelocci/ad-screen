@@ -85,8 +85,16 @@
             <span class="text-muted">Com o dia, a TV mostra uma folha de calendário.</span>
           </div>
           <p class="text-muted" data-formats="CLOCK">
-            Mostra a hora, o dia e o tempo dos próximos dias. A cidade é a que você escolher em cada TV.
-            Aqui o tempo é um exemplo.
+            Mostra a hora e o dia e, nas TVs com a cidade escolhida, a temperatura e os próximos dias.
+            <th:block th:if="${weatherCity != null}">Aqui o tempo é um exemplo.</th:block>
+          </p>
+          <p class="notice" data-formats="CLOCK" th:unless="${weatherOn}">
+            A temperatura ainda não está ligada no AdScreen, então a TV mostra só a hora e o dia.
+          </p>
+          <p class="notice" data-formats="CLOCK" th:if="${weatherOn and !#lists.isEmpty(screensWithoutCity)}">
+            Falta a cidade para a temperatura aparecer:
+            <th:block th:each="s, it : ${screensWithoutCity}"><a th:href="@{/admin/screens/{s}(s=${s.id})} + '#city'"
+              th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.
           </p>
           <div class="form-group" data-formats="NEWS" role="group" aria-labelledby="topics-label">
             <label id="topics-label">Assuntos</label>
@@ -176,7 +184,7 @@
 
       <section>
         <h2>Como fica na TV</h2>
-        <div id="live" class="ad-preview"></div>
+        <div id="live" class="ad-preview" th:data-city="${weatherCity}"></div>
 
         <th:block th:if="${ad != null}">
           <h2 id="tvs">TVs</h2>

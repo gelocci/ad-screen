@@ -34,7 +34,7 @@
     <ol class="playlist">
       <li th:each="p, it : ${playlist}" th:classappend="${!p.enabled} ? 'is-off'"
           th:with="url=@{/admin/screens/{s}/placements/{p}(s=${screen.id},p=${p.id})}">
-        <div class="ad-preview" th:data-ad="${@adPreviews.json(p.ad)}"></div>
+        <div class="ad-preview" th:data-ad="${@adPreviews.json(p.ad)}" th:data-city="${weatherOn ? screen.city : null}"></div>
         <span class="playlist-name">
           <strong th:text="${p.ad.title}"></strong>
           <span class="text-muted" th:if="${p.thirdParty}" th:text="'Anúncio de ' + ${p.ad.organization.name}"></span>
@@ -74,6 +74,7 @@
                th:data-search="@{/admin/cities}" th:value="${screen.city}"/>
         <datalist id="cities"></datalist>
         <span class="text-muted">Digite e escolha na lista. Sem a cidade, a TV mostra hora e dia, mas não o tempo.</span>
+        <span class="text-muted" th:unless="${weatherOn}">A temperatura ainda não está ligada no AdScreen.</span>
       </div>
       <div class="form-group">
         <label for="layout">Como a tela se divide</label>
@@ -120,7 +121,7 @@
       </div>
       <span class="text-muted">Abaixo, os anúncios e o tempo são exemplos.</span>
       <div class="transition-demo">
-        <div id="transition-demo" class="ad-preview" th:data-store="${screen.organization.name}"></div>
+        <div id="transition-demo" class="ad-preview" th:data-weather="${weatherOn}" th:data-store="${screen.organization.name}"></div>
         <button type="button" id="transition-play" class="btn btn-sm btn-secondary">Ver de novo</button>
       </div>
       <label class="check">
