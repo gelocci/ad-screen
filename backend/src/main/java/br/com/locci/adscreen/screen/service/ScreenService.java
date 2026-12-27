@@ -4,9 +4,11 @@ import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.screen.entity.ScreenTerm;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.entity.Wall;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
+import br.com.locci.adscreen.screen.repository.ScreenTermRepository;
 import br.com.locci.adscreen.weather.Cities;
 import br.com.locci.adscreen.weather.City;
 import org.springframework.stereotype.Service;
@@ -14,13 +16,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 @Service
 @Transactional
@@ -33,14 +39,17 @@ public class ScreenService {
     private final OrganizationRepository organizationRepository;
     private final Cities cities;
     private final WallService wallService;
+    private final ScreenTermRepository termRepository;
 
     public ScreenService(
             ScreenRepository screenRepository,
             OrganizationRepository organizationRepository,
             Cities cities,
-            WallService wallService
+            WallService wallService,
+            ScreenTermRepository termRepository
     ) {
         this.wallService = wallService;
+        this.termRepository = termRepository;
         this.cities = cities;
         this.screenRepository = screenRepository;
         this.organizationRepository = organizationRepository;
@@ -111,13 +120,17 @@ public class ScreenService {
         Screen screen = Screen.create("TV", null);
         apply(screen, r);
         boolean taken = number < 1 || screenRepository.findNumbers(organizationId).contains(number);
-        screen.enroll(organization, taken ? nextNumber(organizationId, 0) : number);
+        int own = taken ? nextNumber(organizationId, 0) : number;
+        var term = vacantTerm(organizationId, own);
+        screen.enroll(organization, own);
         screen.activate();
-        return screenRepository.save(screen);
+        Screen saved = screenRepository.saveAndFlush(screen); // o tempo pago aponta para ela
+        term.ifPresent(t -> t.assignTo(saved.getId()));
+        return saved;
     }
 
-    /** Ativa TVs cadastradas. Só com pontos livres para todas. */
-    public void activate(UUID organizationId, Collection<UUID> screenIds) {
+    /** Ativa TVs cadastradas que acabaram de ser pagas, até paidUntil. Nulo quando não há prazo. */
+    public void activate(UUID organizationId, Collection<UUID> screenIds, LocalDate paidUntil) {
         lock(organizationId);
         if (screenIds.size() > freePoints(organizationId)) {
             throw new IllegalArgumentException("Faltam pontos para ativar essas TVs.");
@@ -127,6 +140,19 @@ public class ScreenService {
             throw new IllegalArgumentException("Uma dessas TVs já foi ativada ou excluída. Confira a lista.");
         }
         drafts.forEach(Screen::activate);
+        Iterator<ScreenTerm> bought = termRepository.findFree(organizationId).stream().filter(t -> t.getPaidUntil().equals(paidUntil)).iterator();
+        drafts.stream().takeWhile(s -> bought.hasNext()).forEach(s -> bought.next().assignTo(s.getId()));
+    }
+
+    /** O tempo pago da vaga com este número, se ela tiver prazo. Chamar antes de a TV ocupar a vaga. */
+    private Optional<ScreenTerm> vacantTerm(UUID organizationId, int number) {
+        Set<Integer> taken = new HashSet<>(screenRepository.findNumbers(organizationId));
+        int before = (int) IntStream.range(1, number).filter(n -> !taken.contains(n)).count();
+        return termRepository.findFree(organizationId).stream().skip(before).findFirst();
+    }
+
+    private void freeTerm(UUID screenId) {
+        termRepository.findByScreenId(screenId).ifPresent(term -> term.assignTo(null));
     }
 
     /** As cadastradas que faltam pagar. */
@@ -194,6 +220,7 @@ public class ScreenService {
             delete(screenId); // não há aparelho para voltar ao QR code
             return;
         }
+        freeTerm(screenId);
         leaveWall(screenId);
         screenRepository.deletePlacements(screenId);
         screenRepository.deleteSignal(screenId);
@@ -226,8 +253,12 @@ public class ScreenService {
         }
 
         if (!alreadyThere) {
+            freeTerm(screenId);
             leaveWall(screenId);
-            screen.assignOrganization(organization, nextNumber(organizationId, 0));
+            int number = nextNumber(organizationId, 0);
+            var term = vacantTerm(organizationId, number);
+            screen.assignOrganization(organization, number);
+            term.ifPresent(t -> t.assignTo(screenId));
         }
         return screenRepository.save(screen);
     }
@@ -255,6 +286,7 @@ public class ScreenService {
         }
         organizationRepository.findForUpdate(organization.getId());
 
+        termRepository.findByScreenId(oldId).ifPresent(term -> term.assignTo(newId));
         int number = old.getNumber();
         boolean awaiting = old.isAwaitingDevice();
         Wall wall = old.getWall();

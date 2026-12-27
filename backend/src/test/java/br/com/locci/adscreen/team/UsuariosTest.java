@@ -2,6 +2,7 @@ package br.com.locci.adscreen.team;
 
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.points.entity.PeriodDiscounts;
 import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.user.entity.Access;
 import br.com.locci.adscreen.user.entity.AppUser;
@@ -243,12 +244,12 @@ class UsuariosTest {
     @Test
     void oLimiteSomaTudoQueAPessoaContratou() {
         AppUser lucia = pessoa("Lúcia", 10000, Permission.POINTS);
-        pointService.changeOwnPricing(padaria.getId(), 4000, 100, 0);
+        pointService.changeOwnPricing(padaria.getId(), 4000, 100, 0, PeriodDiscounts.UNSET);
         int tem = organizationService.findById(padaria.getId()).getScreenLimit();
-        pointService.contract(padaria.getId(), lucia.getEmail(), tem, 2);
+        pointService.contract(padaria.getId(), lucia.getEmail(), tem, 2, 1);
         assertTrue(assertThrows(IllegalArgumentException.class,
-                () -> pointService.contract(padaria.getId(), lucia.getEmail(), tem + 2, 1)).getMessage().contains("R$ 100,00"));
-        pointService.contract(padaria.getId(), bia.getEmail(), tem + 2, 5);
+                () -> pointService.contract(padaria.getId(), lucia.getEmail(), tem + 2, 1, 1)).getMessage().contains("R$ 100,00"));
+        pointService.contract(padaria.getId(), bia.getEmail(), tem + 2, 5, 1);
         assertEquals(tem + 7, organizationService.findById(padaria.getId()).getScreenLimit());
     }
 

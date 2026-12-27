@@ -5,7 +5,9 @@ import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.EstablishmentService;
 import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.points.controller.PriceExample;
 import br.com.locci.adscreen.points.entity.OrganizationPricing;
+import br.com.locci.adscreen.points.entity.PeriodDiscounts;
 import br.com.locci.adscreen.points.service.Money;
 import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.Screen;
@@ -117,7 +119,9 @@ public class AdminOrganizationController {
         model.addAttribute("standardPrice", Money.format(standard.getMonthlyCents()));
         model.addAttribute("own", own);
         model.addAttribute("ownPrice", Money.toInput(own.getMonthlyCents()));
-        model.addAttribute("monthly", Money.format(standard.with(own).monthlyFor(organization.getScreenLimit())));
+        var effective = standard.with(own);
+        model.addAttribute("every", effective.getDiscountEvery());
+        model.addAttribute("examples", PriceExample.of(effective));
         model.addAttribute("owners", organizationUserService.findByOrganizationIdFetchUser(id).stream()
                 .filter(link -> link.isAdministrator())
                 .map(link -> link.getUser())
@@ -143,10 +147,11 @@ public class AdminOrganizationController {
     @PostMapping("/{id}/pricing")
     public String pricing(@PathVariable UUID id, @RequestParam String price,
                           @RequestParam(required = false) Integer discountEvery,
-                          @RequestParam(required = false) Integer discountPercent, RedirectAttributes flash) {
+                          @RequestParam(required = false) Integer discountPercent,
+                          @ModelAttribute PeriodDiscounts periods, RedirectAttributes flash) {
         find(id);
         try {
-            pointService.changeOwnPricing(id, Money.parse(price), discountEvery, discountPercent);
+            pointService.changeOwnPricing(id, Money.parse(price), discountEvery, discountPercent, periods);
             flash.addFlashAttribute("success", "Preço salvo. O dono já vê o novo valor.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

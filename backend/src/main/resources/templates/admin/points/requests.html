@@ -20,24 +20,8 @@
     <form class="admin-form mb-2" method="post" th:action="@{/platform/points/pricing}">
       <h2>Preço padrão</h2>
       <p class="text-muted">Vale para quem não tem preço próprio. Para combinar um valor com alguém, abra o <a th:href="@{/platform/organizations}">estabelecimento</a>.</p>
-      <div class="form-group">
-        <label for="price">Preço por ponto, por mês (R$)</label>
-        <input id="price" name="price" inputmode="decimal" placeholder="49,90" th:value="${price}"/>
-        <span class="text-muted">Em branco, o site mostra "a combinar".</span>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="discountEvery">Desconto a cada (pontos)</label>
-          <input id="discountEvery" name="discountEvery" type="number" min="2" max="100" required
-                 th:value="${pricing.discountEvery}"/>
-        </div>
-        <div class="form-group">
-          <label for="discountPercent">Desconto (%)</label>
-          <input id="discountPercent" name="discountPercent" type="number" min="0" max="100" required
-                 th:value="${pricing.discountPercent}"/>
-        </div>
-      </div>
-      <p class="text-muted">O desconto vale para cada grupo completo. A cada 3, quem tem 7 pontos ganha desconto em 6.</p>
+      <th:block th:replace="~{admin/points/fragments :: tariff(${price}, ${pricing}, null, null)}"></th:block>
+      <table th:replace="~{admin/points/fragments :: examples(${examples}, ${pricing.discountEvery})}"></table>
       <div class="actions"><button class="btn btn-primary">Salvar preço</button></div>
     </form>
 

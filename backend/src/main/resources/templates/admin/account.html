@@ -21,27 +21,13 @@
     </th:block>
     <div class="tv-edit account">
       <div th:if="${seesBill}">
-        <section class="tv-box tv-quote">
-          <h2>Você paga por mês</h2>
-          <th:block th:if="${bill.total != null}">
-            <strong class="account-total" th:text="${bill.total}"></strong>
-            <dl th:if="${bill.points > 0}">
-              <div><dt th:text="${(bill.points == 1 ? '1 TV contratada' : bill.points + ' TVs contratadas') + ', ' + bill.each + ' cada'}"></dt><dd th:text="${bill.full}"></dd></div>
-              <div th:if="${bill.discount != null}"><dt th:text="${'Desconto em ' + bill.discounted + ' TVs'}"></dt><dd th:text="${'- ' + bill.discount}"></dd></div>
-              <div><dt><strong>Total por mês</strong></dt><dd><strong th:text="${bill.total}"></strong></dd></div>
-            </dl>
-          </th:block>
-          <p th:if="${bill.total == null}">O preço é a combinar com a gente.</p>
-          <p><strong>Etapa de demonstração:</strong> nada é cobrado por enquanto.</p>
-        </section>
         <section class="tv-box">
           <h2>Suas TVs</h2>
-          <p th:if="${list.unpaid > 0 and list.unpaid == list.inactive}">As inativas não custam nada. Você só paga quando ativar.</p>
           <ul class="account-list" th:unless="${#lists.isEmpty(list.cards)}">
             <li th:each="card : ${list.cards}" th:with="s=${card.entry?.screen}">
               <span th:replace="~{admin/fragments/screen :: number(${card.number})}"></span>
-              <span><strong th:text="${s == null ? 'TV ' + card.number : s.name}"></strong><th:block th:text="${s?.place}"></th:block></span>
-              <strong th:if="${s != null and !s.draft and bill.each != null}" th:text="${bill.each}"></strong>
+              <span><strong th:text="${s == null ? 'TV ' + card.number : s.name}"></strong><th:block th:text="${s?.place}"></th:block>
+                <strong class="tv-due" th:if="${card.due != null}" th:text="${card.due}"></strong></span>
               <th:block th:if="${card.inactive}">
                 <span class="badge badge-inactive">Inativa</span>
                 <a class="btn btn-secondary" th:if="${venueManager or !card.paid}" th:href="@{${card.link}}" th:aria-label="${'Ativar a ' + card.name}">Ativar</a>
@@ -61,7 +47,7 @@
               <th:block th:replace="~{:: use(${c.id}, ${c.inUse}, ${c.label})}"/>
             </li>
             <li>
-              <span><strong>Pix</strong>Um código novo a cada mês</span>
+              <span><strong>Pix</strong></span>
               <th:block th:replace="~{:: use('PIX', ${pixInUse}, 'Pix')}"/>
             </li>
           </ul>
@@ -83,7 +69,7 @@
           <ul class="account-list" th:unless="${#lists.isEmpty(payments)}">
             <li th:each="p : ${payments}">
               <span><strong th:text="${#temporals.format(p.when, 'dd/MM/yyyy')}"></strong><th:block
-                th:text="${(p.screens == 1 ? 'Mais 1 TV' : 'Mais ' + p.screens + ' TVs') + ', ' + p.with}"></th:block></span>
+                th:text="${p.what}"></th:block></span>
               <strong th:text="${p.amount}"></strong>
               <span class="badge badge-inactive">Demonstração</span>
             </li>

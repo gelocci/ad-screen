@@ -22,6 +22,9 @@ public class OrganizationPricing {
     @Column(name = "discount_percent")
     private Integer discountPercent;
 
+    @Embedded
+    private PeriodDiscounts periods;
+
     protected OrganizationPricing() {
     }
 
@@ -29,14 +32,18 @@ public class OrganizationPricing {
         this.organizationId = organizationId;
     }
 
-    public void change(Integer monthlyCents, Integer discountEvery, Integer discountPercent) {
+    public void change(Integer monthlyCents, Integer discountEvery, Integer discountPercent, PeriodDiscounts periods) {
         this.monthlyCents = monthlyCents;
         this.discountEvery = discountEvery;
         this.discountPercent = discountPercent;
+        this.periods = periods;
     }
 
     public UUID getOrganizationId() { return organizationId; }
     public Integer getMonthlyCents() { return monthlyCents; }
     public Integer getDiscountEvery() { return discountEvery; }
     public Integer getDiscountPercent() { return discountPercent; }
+
+    /** O Hibernate devolve nulo quando todas as colunas estão vazias. */
+    public PeriodDiscounts getPeriods() { return periods == null ? PeriodDiscounts.UNSET : periods; }
 }

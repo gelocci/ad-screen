@@ -6,6 +6,7 @@ import br.com.locci.adscreen.ad.service.AdDraft;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.points.entity.PeriodDiscounts;
 import br.com.locci.adscreen.points.entity.PointPricing;
 import br.com.locci.adscreen.points.service.Money;
 import br.com.locci.adscreen.points.service.PointService;
@@ -45,6 +46,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 class SelfServiceTest {
 
+    static final PeriodDiscounts PRAZOS = new PeriodDiscounts(0, 5, 10, 15);
+
     @Autowired WebApplicationContext context;
     @Autowired PointService pointService;
     @Autowired OrganizationService organizationService;
@@ -62,12 +65,12 @@ class SelfServiceTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         email = UUID.randomUUID() + "@teste.example";
         precoAntes = pointService.pricing();
-        pointService.changePricing(5000, 3, 10);
+        pointService.changePricing(5000, 3, 10, PRAZOS);
     }
 
     @AfterEach
     void devolvePreco() {
-        pointService.changePricing(precoAntes.getMonthlyCents(), precoAntes.getDiscountEvery(), precoAntes.getDiscountPercent());
+        pointService.changePricing(precoAntes.getMonthlyCents(), precoAntes.getDiscountEvery(), precoAntes.getDiscountPercent(), precoAntes.getPeriods());
     }
 
     private RequestPostProcessor dono() { return user(email).roles("USER"); }
@@ -79,7 +82,7 @@ class SelfServiceTest {
                 .andExpect(redirectedUrl("/admin"));
         Organization org = organizationAccessService.findOrganizationsByUserEmail(email).get(0);
         assertEquals(0, liberados(org));
-        if (pontos > 0) pointService.contract(org.getId(), email, 0, pontos);
+        if (pontos > 0) pointService.contract(org.getId(), email, 0, pontos, 1);
         return org;
     }
 
@@ -90,13 +93,19 @@ class SelfServiceTest {
     @Test
     void descontoValeParaCadaGrupoCompleto() {
         PointPricing p = pointService.pricing();
-        assertEquals(5000, p.monthlyFor(1));
-        assertEquals(10000, p.monthlyFor(2));
-        assertEquals(13500, p.monthlyFor(3));
-        assertEquals(18500, p.monthlyFor(4));
-        assertEquals(32000, p.monthlyFor(7));
-        pointService.changePricing(null, 3, 10);
-        assertNull(pointService.pricing().monthlyFor(3));
+        assertEquals(5000, p.priceFor(1, 1).total());
+        assertEquals(10000, p.priceFor(2, 1).total());
+        assertEquals(13500, p.priceFor(3, 1).total());
+        assertEquals(18500, p.priceFor(4, 1).total());
+        assertEquals(32000, p.priceFor(7, 1).total());
+        // os dois descontos somam: 10% + 15% de R$ 1.800,00
+        assertEquals(new PointPricing.Price(180000, 18000, 27000), p.priceFor(3, 12));
+        assertEquals(135000, p.priceFor(3, 12).total());
+        assertThrows(IllegalArgumentException.class, () -> p.priceFor(1, 2));
+        pointService.changePricing(5000, 3, 60, new PeriodDiscounts(50, 0, 0, 0));
+        assertEquals(0, pointService.pricing().priceFor(3, 1).total()); // nunca negativo
+        pointService.changePricing(null, 3, 10, PRAZOS);
+        assertNull(pointService.pricing().priceFor(3, 1));
     }
 
     @Test
@@ -118,10 +127,10 @@ class SelfServiceTest {
                 .getOrganization());
 
         // mais um ponto: 4 no total
-        pointService.contract(org.getId(), email, 3, 1);
+        pointService.contract(org.getId(), email, 3, 1, 1);
         assertEquals(4, liberados(org));
         mvc.perform(get("/admin/points").with(dono())).andExpect(redirectedUrl("/admin/screens"));
-        mvc.perform(get("/admin/account").with(dono())).andExpect(content().string(containsString("R$ 185,00")));
+        mvc.perform(get("/admin/account").with(dono())).andExpect(content().string(containsString("Vence em ")));
         mvc.perform(get("/platform/points").with(adscreen())).andExpect(content().string(containsString("Pet Shop")));
 
         mvc.perform(post("/platform/points/pricing").with(dono())
@@ -133,15 +142,14 @@ class SelfServiceTest {
     void cadaEstabelecimentoPodeTerOSeuPreco() throws Exception {
         Organization org = cadastra(3);
         combina(adscreen(), org, "30,00", "", "").andExpect(redirectedUrl("/platform/organizations/" + org.getId()));
-        assertEquals(8100, pointService.pricingFor(org.getId()).monthlyFor(3)); // desconto padrão, preço dele
-        assertEquals(13500, pointService.pricing().monthlyFor(3)); // o padrão não muda
-        mvc.perform(get("/admin/account").with(dono())).andExpect(content().string(containsString("R$ 81,00")));
+        assertEquals(8100, pointService.pricingFor(org.getId()).priceFor(3, 1).total()); // desconto padrão, preço dele
+        assertEquals(13500, pointService.pricing().priceFor(3, 1).total()); // o padrão não muda
         mvc.perform(get("/platform/organizations").with(adscreen()))
                 .andExpect(content().string(containsString("(só dele)")));
         mvc.perform(get("/platform/organizations/{id}", org.getId()).with(adscreen()))
                 .andExpect(content().string(containsString("R$ 81,00")));
 
-        assertEquals(12000 - 900, pointService.contract(org.getId(), 3, 1).getQuotedCents());
+        assertEquals(8550, pointService.contract(org.getId(), 3, 1, 3).getQuotedCents());
 
         // valor fora do limite não grava, e o dono não muda o próprio preço
         combina(adscreen(), org, "30,00", "1", "");
@@ -152,10 +160,29 @@ class SelfServiceTest {
 
         // desconto zero é dele; em branco volta ao padrão
         combina(adscreen(), org, "", "", "0");
-        assertEquals(15000, pointService.pricingFor(org.getId()).monthlyFor(3));
+        assertEquals(15000, pointService.pricingFor(org.getId()).priceFor(3, 1).total());
         combina(adscreen(), org, "", "", "");
         assertTrue(pointService.ownPricing(org.getId()).isEmpty());
-        assertEquals(13500, pointService.pricingFor(org.getId()).monthlyFor(3));
+
+        // o desconto por tempo também pode ser só dele
+        mvc.perform(post("/platform/organizations/{id}/pricing", org.getId()).with(adscreen()).param("price", "")
+                .param("discountEvery", "").param("discountPercent", "").param("month1", "").param("months3", "").param("months6", "").param("months12", "20"));
+        assertEquals(new PeriodDiscounts(0, 5, 10, 20), pointService.pricingFor(org.getId()).getPeriods());
+        combina(adscreen(), org, "", "", "");
+        assertTrue(pointService.ownPricing(org.getId()).isEmpty());
+        assertEquals(13500, pointService.pricingFor(org.getId()).priceFor(3, 1).total());
+    }
+
+    @Test
+    void aPlataformaMudaATarifaPadrao() throws Exception {
+        mvc.perform(post("/platform/points/pricing").with(adscreen()).param("price", "40,00").param("discountEvery", "4").param("discountPercent", "20")
+                .param("month1", "0").param("months3", "7").param("months6", "8").param("months12", "9")).andExpect(flash().attributeExists("success"));
+        assertEquals(new PeriodDiscounts(0, 7, 8, 9), pointService.pricing().getPeriods());
+        mvc.perform(get("/platform/points").with(adscreen())).andExpect(content().string(containsString("4 TVs")))
+                .andExpect(content().string(containsString("R$ 1.363,20"))); // 4 TVs por 12 meses, menos 29%
+        mvc.perform(post("/platform/points/pricing").with(adscreen()).param("price", "40,00").param("discountEvery", "4").param("discountPercent", "20")
+                .param("month1", "0").param("months3", "101").param("months6", "8").param("months12", "9")).andExpect(flash().attributeExists("error"));
+        assertEquals(7, pointService.pricing().getPeriods().months3());
     }
 
     @Test
@@ -176,7 +203,7 @@ class SelfServiceTest {
         Organization org = cadastra(0);
         var cliques = IntStream.range(0, 6).mapToObj(i -> (Callable<Object>) () -> {
             try {
-                return pointService.contract(org.getId(), 0, 2);
+                return pointService.contract(org.getId(), 0, 2, 1);
             } catch (IllegalArgumentException e) {
                 return e;
             }

@@ -22,22 +22,27 @@ public class PointPricing {
     @Column(name = "discount_percent", nullable = false)
     private int discountPercent;
 
+    @Embedded
+    private PeriodDiscounts periods;
+
     protected PointPricing() {
     }
 
-    public void change(Integer monthlyCents, int discountEvery, int discountPercent) {
+    public void change(Integer monthlyCents, int discountEvery, int discountPercent, PeriodDiscounts periods) {
         if (monthlyCents != null && (monthlyCents < 1 || monthlyCents > 10_000_000)) {
-            throw new IllegalArgumentException("Confira o preço por ponto.");
+            throw new IllegalArgumentException("Confira o preço por TV.");
         }
         if (discountEvery < 2 || discountEvery > 100) {
-            throw new IllegalArgumentException("O desconto pode valer a cada 2 a 100 pontos.");
+            throw new IllegalArgumentException("O desconto pode valer a cada 2 a 100 TVs.");
         }
         if (discountPercent < 0 || discountPercent > 100) {
             throw new IllegalArgumentException("O desconto vai de 0 a 100%.");
         }
+        periods.requireComplete();
         this.monthlyCents = monthlyCents;
         this.discountEvery = discountEvery;
         this.discountPercent = discountPercent;
+        this.periods = periods;
     }
 
     /** O preço que vale para um estabelecimento: o combinado com ele e, no que faltar, o padrão. Não vai para o banco. */
@@ -45,24 +50,34 @@ public class PointPricing {
         PointPricing result = new PointPricing();
         result.change(own.getMonthlyCents() == null ? monthlyCents : own.getMonthlyCents(),
                 own.getDiscountEvery() == null ? discountEvery : own.getDiscountEvery(),
-                own.getDiscountPercent() == null ? discountPercent : own.getDiscountPercent());
+                own.getDiscountPercent() == null ? discountPercent : own.getDiscountPercent(), own.getPeriods().orElse(periods));
         return result;
     }
 
+    /** Em centavos. Os dois descontos somam. */
+    public record Price(long full, long byScreens, long byTime) {
+        public long total() {
+            return Math.max(0, full - byScreens - byTime);
+        }
+    }
+
     /**
-     * Mensalidade em centavos, ou null sem preço definido. O desconto vale para cada grupo completo:
-     * a cada 3, com 7 pontos, 6 têm desconto e 1 sai pelo preço cheio.
+     * O que se paga à vista, ou null sem preço definido. O desconto por número de TVs vale para cada grupo completo:
+     * a cada 3, com 7 TVs, 6 têm desconto. O desconto por tempo vale para todas.
      */
-    public Long monthlyFor(int points) {
+    public Price priceFor(int screens, int months) {
+        int periodPercent = periods.percent(months);
         if (monthlyCents == null) {
             return null;
         }
-        long discounted = points - points % discountEvery;
-        long discount = Math.round(discounted * monthlyCents * discountPercent / 100.0);
-        return (long) points * monthlyCents - discount;
+        long each = (long) monthlyCents * months;
+        return new Price(screens * each,
+                Math.round((screens - screens % discountEvery) * each * discountPercent / 100.0),
+                Math.round(screens * each * periodPercent / 100.0));
     }
 
     public Integer getMonthlyCents() { return monthlyCents; }
     public int getDiscountEvery() { return discountEvery; }
     public int getDiscountPercent() { return discountPercent; }
+    public PeriodDiscounts getPeriods() { return periods; }
 }

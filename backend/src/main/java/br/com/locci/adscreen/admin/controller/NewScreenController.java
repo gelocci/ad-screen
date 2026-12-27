@@ -144,12 +144,13 @@ public class NewScreenController {
     @PostMapping("/activate")
     public String activate(@RequestParam UUID organizationId, @RequestParam int points,
                            @RequestParam(name = "screens", required = false) Set<UUID> chosen,
+                           @RequestParam(required = false) Integer months,
                            @RequestParam(required = false) String payment, @RequestParam(required = false) Sample sample,
                            Authentication auth, RedirectAttributes flash) {
         context.requireAny(auth, organizationId, Permission.SCREENS, Permission.POINTS);
         Set<UUID> screens = chosen == null ? Set.of() : chosen;
         try {
-            checkoutService.activate(organizationId, auth.getName(), context.isAdministrator(auth, organizationId), points, screens, payment, sample);
+            checkoutService.activate(organizationId, auth.getName(), context.isAdministrator(auth, organizationId), points, screens, months, payment, sample);
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
             flash.addAttribute("screens", screens.toArray());

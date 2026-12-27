@@ -6,11 +6,10 @@ import br.com.locci.adscreen.auth.service.AuthCookies;
 import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.points.entity.PaymentCard.Sample;
-import br.com.locci.adscreen.points.entity.PointPricing;
+import br.com.locci.adscreen.points.entity.PeriodDiscounts;
 import br.com.locci.adscreen.points.entity.PointRequest;
 import br.com.locci.adscreen.points.service.CheckoutService;
 import br.com.locci.adscreen.points.service.Money;
-import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.user.service.OwnAccountService;
 import br.com.locci.adscreen.user.entity.Permission;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,7 +25,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
 
-/** Minha conta: quanto o estabelecimento paga, para quem contrata, a forma de pagamento, para os administradores, e os dados da própria pessoa. */
+/** Minha conta: as TVs e quando vencem, para quem contrata, a forma de pagamento, para os administradores, e os dados da própria pessoa. */
 @Controller
 @RequestMapping("/admin/account")
 public class AccountController {
@@ -34,18 +33,16 @@ public class AccountController {
     private static final String PAGE = "redirect:/admin/account";
 
     private final AdminContextService context;
-    private final PointService pointService;
     private final CheckoutService checkoutService;
     private final DashboardService dashboardService;
     private final OwnAccountService ownAccount;
     private final CentralLogin centralLogin;
     private final AuthCookies cookies;
 
-    public AccountController(AdminContextService context, PointService pointService, CheckoutService checkoutService,
+    public AccountController(AdminContextService context, CheckoutService checkoutService,
                              DashboardService dashboardService, OwnAccountService ownAccount, CentralLogin centralLogin,
                              AuthCookies cookies) {
         this.context = context;
-        this.pointService = pointService;
         this.checkoutService = checkoutService;
         this.dashboardService = dashboardService;
         this.ownAccount = ownAccount;
@@ -53,23 +50,13 @@ public class AccountController {
         this.cookies = cookies;
     }
 
-    /** A conta do mês. Os valores são nulos quando o preço é a combinar. */
-    public record Bill(int points, String each, String full, String discount, int discounted, String total) {
-        static Bill of(int points, PointPricing pricing) {
-            if (pricing.getMonthlyCents() == null) {
-                return new Bill(points, null, null, null, 0, null);
-            }
-            long full = (long) points * pricing.getMonthlyCents();
-            long total = pricing.monthlyFor(points);
-            return new Bill(points, Money.format(pricing.getMonthlyCents()), Money.format(full),
-                    total == full ? null : Money.format(full - total), points - points % pricing.getDiscountEvery(), Money.format(total));
-        }
-    }
-
-    public record Payment(LocalDateTime when, String with, String amount, int screens) {
+    /** what: "3 TVs, 6 meses, Pix". */
+    public record Payment(LocalDateTime when, String what, String amount) {
         static Payment of(PointRequest r) {
-            return new Payment(LocalDateTime.ofInstant(r.getCreatedAt(), ZoneId.of("America/Sao_Paulo")), r.getPaidWith(),
-                    Money.format(r.getAddedCents()), r.getQuantity());
+            return new Payment(LocalDateTime.ofInstant(r.getCreatedAt(), ZoneId.of("America/Sao_Paulo")),
+                    (r.getQuantity() == 1 ? "1 TV, " : r.getQuantity() + " TVs, ")
+                            + (r.getMonths() == null ? "" : PeriodDiscounts.label(r.getMonths()) + ", ") + r.getPaidWith(),
+                    Money.format(r.getAddedCents()));
         }
     }
 
@@ -84,7 +71,6 @@ public class AccountController {
         model.addAttribute("administrator", administrator);
         model.addAttribute("seesBill", seesBill);
         if (seesBill) {
-            model.addAttribute("bill", Bill.of(org.getScreenLimit(), pointService.pricingFor(org.getId())));
             model.addAttribute("list", dashboardService.screensOf(org));
             model.addAttribute("venueManager", context.can(auth, org.getId(), Permission.SCREENS));
         }
