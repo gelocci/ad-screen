@@ -163,6 +163,51 @@ class FormatosTest {
         return mvc.perform(get(endereco).cookie(new Cookie("screenId", tv.getId().toString())));
     }
 
+    private static Map<String, String> livre(String fundo, String... pecas) {
+        return Map.of("format", "FREE", "title", "Meu desenho",
+                "art", "{\"background\":\"" + fundo + "\",\"pieces\":[" + String.join(",", pecas) + "]}");
+    }
+
+    private static String peca(String campos) {
+        return "{\"x\":5,\"y\":5,\"w\":40,\"h\":20," + campos + "}";
+    }
+
+    @Test
+    void formatoLivre() throws Exception {
+        String texto = peca("\"kind\":\"TEXT\",\"text\":\"Bora <b>treinar</b>\",\"size\":6,\"color\":\"#FFD21A\"");
+        recusa(livre("#0a4fe0"), "pelo menos um texto");
+        recusa(livre("red;x", texto), "Escolha uma cor");
+        recusa(livre("#0a4fe0", peca("\"kind\":\"TEXT\",\"text\":\" \",\"size\":6,\"color\":\"#ffffff\"")), "1 a 200");
+        recusa(livre("#0a4fe0", peca("\"kind\":\"PHOTO\",\"photo\":\"new-1\"")), "não chegou");
+        recusa(livre("#0a4fe0", texto, "null"), "Não consegui ler");
+        recusa(Map.of("format", "FREE", "title", "x", "art", "{"), "Não consegui ler");
+        recusa(Map.of("format", "FREE", "title", "x"), "Não consegui ler");
+
+        String foto = peca("\"kind\":\"PHOTO\",\"photo\":\"new-1\",\"round\":3");
+        envia(multipart("/admin/ads").file(foto("photos")).param("photoKeys", "new-1"), livre("#0A4FE0", foto, texto))
+                .andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        String id = ad.getArt().pieces().getFirst().photo();
+        adService.place(ad.getId(), tv.getId(), 10);
+        String endereco = "/tv/ads/" + ad.getId() + "/photos/" + id;
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].background").value("#0a4fe0"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].photo").value(endereco))
+                .andExpect(jsonPath("$.slides[0].art.pieces[1].text").value("Bora <b>treinar</b>"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[1].align").value("LEFT"));
+        naTv(endereco).andExpect(status().isOk());
+        mvc.perform(get("/admin/ads/{id}/photos/{p}", ad.getId(), id).with(donoDe(novaLoja()))).andExpect(status().isForbidden());
+
+        // a foto de outro anúncio não entra neste
+        String alheia = peca("\"kind\":\"PHOTO\",\"photo\":\"" + id + "\"");
+        envia(post("/admin/ads"), livre("#0a4fe0", alheia)).andExpect(flash().attribute("error", containsString("não chegou")));
+        // salvar com a mesma foto a mantém, e tirar a foto do desenho a apaga
+        envia(post("/admin/ads/{id}", ad.getId()), livre("#0a4fe0", alheia)).andExpect(flash().attributeExists("success"));
+        naTv(endereco).andExpect(status().isOk());
+        envia(post("/admin/ads/{id}", ad.getId()), livre("#0a4fe0", texto)).andExpect(flash().attributeExists("success"));
+        naTv(endereco).andExpect(status().isNotFound());
+        adService.delete(ad.getId());
+    }
+
     @Test
     void precoGigante() throws Exception {
         recusa(Map.of("format", "PRICE", "title", "Pão de queijo"), "Escreva o preço");

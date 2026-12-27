@@ -189,6 +189,12 @@ public class AdminAdController {
         return AdImageResponse.ofItem(adService.findItemImage(id, itemId));
     }
 
+    @GetMapping("/{id}/photos/{photoId}")
+    public ResponseEntity<byte[]> artPhoto(@PathVariable UUID id, @PathVariable UUID photoId, Authentication auth) {
+        requireAdViewer(auth, id);
+        return AdImageResponse.ofArt(adService.findArtPhoto(id, photoId));
+    }
+
     private void requireAdViewer(Authentication auth, UUID id) {
         List<UUID> mine = context.getUserOrganizations(auth).stream().map(Organization::getId).toList();
         boolean allowed = context.isSuperAdmin(auth)

@@ -216,6 +216,13 @@ public class TvController {
                 ? AdImageResponse.ofItem(adService.findItemImage(adId, itemId)) : ResponseEntity.notFound().build();
     }
 
+    @GetMapping("/ads/{adId}/photos/{photoId}")
+    public ResponseEntity<byte[]> artPhoto(@PathVariable UUID adId, @PathVariable UUID photoId,
+                                           @CookieValue(name = "screenId", required = false) String screenId) {
+        return isOnScreen(adId, screenId)
+                ? AdImageResponse.ofArt(adService.findArtPhoto(adId, photoId)) : ResponseEntity.notFound().build();
+    }
+
     private boolean isOnScreen(UUID adId, String screenId) {
         return pairedScreen(screenId)
                 .map(s -> adService.playlist(wallService.leadOf(s).getId()).stream().anyMatch(p -> p.getAd().getId().equals(adId)))

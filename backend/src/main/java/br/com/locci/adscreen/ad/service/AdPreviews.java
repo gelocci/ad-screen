@@ -56,6 +56,11 @@ public class AdPreviews {
                 : mapper.writeValueAsString(agendaService.week(organizationId, LocalDate.now(BRASILIA)));
     }
 
+    /** O desenho do formato livre, com o id de cada foto. */
+    public String art(Ad ad) {
+        return mapper.writeValueAsString(ad.getArt());
+    }
+
     /** A primeira notícia do assunto, para a prévia do formulário. */
     public String news(Edition.Topic topic) {
         return mapper.writeValueAsString(NewsService.first(topic));
