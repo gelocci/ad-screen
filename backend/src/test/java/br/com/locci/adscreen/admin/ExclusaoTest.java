@@ -2,6 +2,7 @@ package br.com.locci.adscreen.admin;
 
 import br.com.locci.adscreen.activation.service.ActivationSessionService;
 import br.com.locci.adscreen.ad.entity.AdColor;
+import br.com.locci.adscreen.ad.service.AdDraft;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.EstablishmentService;
@@ -9,6 +10,7 @@ import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.service.ScreenService;
+import br.com.locci.adscreen.user.entity.AppUser;
 import br.com.locci.adscreen.user.repository.AppUserRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +25,9 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -76,9 +80,9 @@ class ExclusaoTest {
         Screen tvDele = tvEm(soDele);
         Screen tvDoMercado = tvEm(mercado);
         screenService.configure(tvDoMercado.getId(), "TV", true, Transition.FADE);
-        var anuncioDele = adService.create(soDele, "Jornal", null, null, AdColor.YELLOW, false, null);
+        var anuncioDele = adService.create(soDele, AdDraft.text("Jornal", AdColor.YELLOW));
         var foraDeCasa = adService.place(anuncioDele.getId(), tvDoMercado.getId(), 10);
-        var anuncioDoMercado = adService.create(mercado, "Pastel", null, null, AdColor.YELLOW, false, null);
+        var anuncioDoMercado = adService.create(mercado, AdDraft.text("Pastel", AdColor.YELLOW));
         String excluir = "/platform/organizations/" + soDele.getId() + "/delete";
 
         mvc.perform(get("/platform/organizations/{id}", soDele.getId()).with(adscreen()))
@@ -96,6 +100,18 @@ class ExclusaoTest {
         assertTrue(existe("screen", tvDoMercado.getId()));
         assertTrue(existe("ad", anuncioDoMercado.getId()));
         assertTrue(users.existsByEmail("admin@locci.com.br"));
+    }
+
+    @Test
+    void listaDeUsuariosMostraOsEstabelecimentos() throws Exception {
+        users.save(AppUser.create("Sem local", UUID.randomUUID() + "@teste.example", "!"));
+        mvc.perform(get("/platform/users").with(adscreen())).andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("href=\"/platform/organizations/" + padaria.getId() + "\""),
+                        containsString("href=\"/platform/organizations/" + mercado.getId() + "\""),
+                        containsString("Administra o AdScreen"), containsString("Nenhum"))));
+        mvc.perform(get("/admin/users").with(user(donoDosDois).roles("USER"))).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("/platform/"))));
     }
 
     @Test
