@@ -53,8 +53,15 @@ public class AdService {
     }
 
     private Ad fill(Ad target, AdDraft draft) {
+        boolean priced = draft.format() == AdFormat.PRICE || draft.format() == AdFormat.FLASH;
         target.update(draft.format(), draft.title(), draft.subtitle(), draft.badge(), draft.color(),
-                draft.format() == AdFormat.PRICE ? Money.parse(draft.price()) : null);
+                priced ? Money.parse(draft.price()) : null);
+        switch (draft.format()) {
+            case FLASH -> target.updateFlash(Money.parse(draft.details().oldPrice()), draft.details().endsAt());
+            case QR -> target.updateLink(draft.details().link());
+            case NOTICE -> target.updateEventDate(draft.details().eventDate());
+            default -> { }
+        }
         List<AdDraft.Item> typedItems = fillItems(target, draft);
         // anúncio novo: o save devolve outra instância, que é a que o banco acompanha
         Ad ad = adRepository.saveAndFlush(target);

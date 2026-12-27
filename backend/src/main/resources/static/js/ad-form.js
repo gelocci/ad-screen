@@ -23,11 +23,11 @@
     form.querySelectorAll('[data-formats], [data-item]').forEach(el => { el.hidden = hiddenByFormat(el); });
     form.querySelectorAll('[data-formats] input').forEach(el => { el.disabled = hiddenByFormat(el); });
 
-    const nameOnly = format === 'IMAGE' || format === 'SHOWCASE';
+    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK'].includes(format);
     document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : 'Título';
     document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
-    image.required = format === 'IMAGE' && !image.dataset.saved;
-    form.price.required = format === 'PRICE';
+    image.required = (format === 'IMAGE' || format === 'PHOTO') && !image.dataset.saved;
+    form.price.required = format === 'PRICE' || format === 'FLASH';
     items.forEach((item, i) => {
       const used = i < maxItems && (i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
       field(item, 'name').required = field(item, 'price').required = !!used;
@@ -44,6 +44,32 @@
     return Number(whole.replace(/\./g, '')).toLocaleString('pt-BR') + ',' + (cents || '').padEnd(2, '0');
   }
 
+  // O QR code vem do servidor, um pouco depois de a pessoa parar de digitar.
+  let qr = null;
+  let qrLink = null;
+  let search;
+  function refreshQr() {
+    const link = form.link.value.trim();
+    if (link === qrLink) return;
+    qrLink = link;
+    clearTimeout(search);
+    search = setTimeout(async () => {
+      const answer = await fetch(form.link.dataset.qr + '?link=' + encodeURIComponent(link));
+      if (link !== qrLink) return;
+      qr = answer.status === 200 ? await answer.json() : null;
+      refresh();
+    }, 250);
+  }
+
+  function calendar(value) {
+    if (!value) return {};
+    const date = new Date(value + 'T12:00');
+    return {
+      day: date.getDate() === 1 ? '1º' : String(date.getDate()),
+      month: date.toLocaleDateString('pt-BR', { month: 'long' })
+    };
+  }
+
   function photoOf(input, remove) {
     return chosen.get(input) || (remove && remove.checked && !remove.disabled ? null : input.dataset.saved);
   }
@@ -53,6 +79,7 @@
     const format = choice.value;
     const maxItems = Number(choice.dataset.maxItems);
     applyFormat(format, maxItems);
+    if (format === 'QR') refreshQr();
     const color = form.querySelector('[name=color]:checked');
     const filled = items.slice(0, maxItems)
       .filter((item, i) => i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
@@ -65,6 +92,10 @@
       ink: color.dataset.ink,
       image: photoOf(image, document.getElementById('removeImage')),
       price: price(form.price.value),
+      oldPrice: form.oldPrice.value.trim() ? price(form.oldPrice.value) : null,
+      endsAt: form.endsAt.value ? Date.parse(form.endsAt.value + 'Z') : null,
+      qr,
+      ...calendar(form.eventDate.value),
       items: filled.map((item, i) => {
         const own = colorOf(SHOWCASE[(SHOWCASE.indexOf(color.value) + i) % SHOWCASE.length]);
         return {

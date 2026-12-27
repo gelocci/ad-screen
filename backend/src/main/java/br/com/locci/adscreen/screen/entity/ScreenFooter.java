@@ -3,7 +3,12 @@ package br.com.locci.adscreen.screen.entity;
 /** O que fica fixo embaixo dos anúncios. */
 public enum ScreenFooter {
     NONE("Sem rodapé"),
-    INFO("Hora, dia e temperatura");
+    INFO("Hora, dia e temperatura"),
+    TICKER("Frases correndo"),
+    STORE("Dados da loja"),
+    FORECAST("Previsão dos próximos dias"),
+    /** Só aparece quando há outro anúncio para mostrar. */
+    NEXT("A seguir, com o próximo anúncio");
 
     private final String label;
 

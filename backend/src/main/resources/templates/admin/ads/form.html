@@ -45,7 +45,7 @@
             <label for="title" id="title-label">Título</label>
             <input id="title" name="title" maxlength="60" required th:value="${ad?.title}"/>
           </div>
-          <div class="form-group" data-formats="TEXT PRICE TABLE">
+          <div class="form-group" data-formats="TEXT PRICE TABLE PHOTO FLASH QR NOTICE">
             <label for="subtitle">Texto de apoio</label>
             <input id="subtitle" name="subtitle" maxlength="90" th:value="${ad?.subtitle}"/>
           </div>
@@ -53,11 +53,36 @@
             <label for="badge">Destaque, como preço ou desconto</label>
             <input id="badge" name="badge" maxlength="24" th:value="${ad?.badge}"/>
           </div>
-          <div class="form-group" data-formats="PRICE">
+          <div class="form-group" data-formats="PRICE FLASH">
             <label for="price">Preço em reais</label>
             <input id="price" name="price" inputmode="decimal" maxlength="12" placeholder="12,90"
                    data-price th:value="${ad?.priceCents == null ? '' : @adPreviews.price(ad.priceCents)}"/>
           </div>
+          <div class="form-group" data-formats="FLASH">
+            <label for="oldPrice">Preço de antes (opcional)</label>
+            <input id="oldPrice" name="oldPrice" inputmode="decimal" maxlength="12" placeholder="19,90"
+                   data-price th:value="${ad?.oldPriceCents == null ? '' : @adPreviews.price(ad.oldPriceCents)}"/>
+          </div>
+          <div class="form-group" data-formats="FLASH">
+            <label for="endsAt">Quando a oferta acaba</label>
+            <input id="endsAt" name="endsAt" type="datetime-local" required
+                   th:value="${ad?.endsAt == null ? '' : #strings.substring(ad.endsAt, 0, 16)}"/>
+            <span class="text-muted">A TV mostra a contagem e tira o anúncio do ar nessa hora.</span>
+          </div>
+          <div class="form-group" data-formats="QR">
+            <label for="link">Endereço que o QR code abre</label>
+            <input id="link" name="link" inputmode="url" maxlength="300" required placeholder="www.sualoja.com.br"
+                   th:data-qr="@{/admin/qr}" th:value="${ad?.link}"/>
+          </div>
+          <div class="form-group" data-formats="NOTICE">
+            <label for="eventDate">Dia do aviso (opcional)</label>
+            <input id="eventDate" name="eventDate" type="date" th:value="${ad?.eventDate}"/>
+            <span class="text-muted">Com o dia, a TV mostra uma folha de calendário.</span>
+          </div>
+          <p class="text-muted" data-formats="CLOCK">
+            Mostra a hora, o dia e o tempo dos próximos dias. A cidade é a que você escolher em cada TV.
+            Aqui o tempo é um exemplo.
+          </p>
           <div class="form-group" data-formats="TABLE SHOWCASE" role="group" aria-labelledby="items-label">
             <label id="items-label">Produtos</label>
             <div class="ad-item" th:each="n : ${#numbers.sequence(0, 5)}" data-item
@@ -92,7 +117,7 @@
               </label>
             </div>
           </div>
-          <div data-formats="TEXT PRICE IMAGE">
+          <div data-formats="TEXT PRICE IMAGE PHOTO FLASH">
             <div class="form-group">
               <label for="image" id="image-label">Foto (JPG ou PNG, até 5 MB)</label>
               <input id="image" name="image" type="file" accept="image/jpeg,image/png" data-photo="1920"
@@ -100,7 +125,7 @@
               <span class="text-muted" data-formats="IMAGE">Deitada, em 1920 x 1080, ela preenche a TV inteira.
                 Em outro tamanho, ou com o rodapé ligado, aparece inteira, com a cor escolhida em volta.</span>
             </div>
-            <label class="check" data-formats="TEXT PRICE" th:if="${ad?.imageVersion != null}">
+            <label class="check" data-formats="TEXT PRICE FLASH" th:if="${ad?.imageVersion != null}">
               <input id="removeImage" type="checkbox" data-remove name="removeImage" value="true"/> Tirar a foto atual
             </label>
           </div>

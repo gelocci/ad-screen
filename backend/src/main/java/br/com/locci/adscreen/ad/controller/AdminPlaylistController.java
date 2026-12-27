@@ -5,8 +5,10 @@ import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
+import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.service.ScreenService;
+import br.com.locci.adscreen.screen.service.ScreenSettings;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -44,6 +46,7 @@ public class AdminPlaylistController {
         model.addAttribute("screen", screenService.findById(screenId));
         model.addAttribute("canEdit", context.canEdit(auth, organizationId));
         model.addAttribute("venueManager", context.isVenueManager(auth, organizationId));
+        model.addAttribute("layouts", ScreenLayout.values());
         model.addAttribute("footers", ScreenFooter.values());
         model.addAttribute("transitions", Transition.values());
         model.addAttribute("playlist", adService.playlistForManagement(screenId));
@@ -56,11 +59,17 @@ public class AdminPlaylistController {
                             @RequestParam Transition transition,
                             @RequestParam(defaultValue = "NONE") ScreenFooter footer,
                             @RequestParam(required = false) String city,
+                            @RequestParam(defaultValue = "SINGLE") ScreenLayout layout,
+                            @RequestParam(required = false) String columnText,
+                            @RequestParam(required = false) String columnLink,
+                            @RequestParam(required = false) String ticker,
+                            @RequestParam(required = false) String storeHours,
+                            @RequestParam(required = false) String storeContact,
                             Authentication auth, RedirectAttributes flash) {
         context.requireVenueManager(auth, organizationOf(screenId));
         try {
-            screenService.changeFooter(screenId, footer, city);
-            screenService.configure(screenId, name, acceptsThirdParty, transition);
+            screenService.configure(screenId, new ScreenSettings(name, acceptsThirdParty, transition, city, layout,
+                    columnText, columnLink, footer, ticker, storeHours, storeContact));
             flash.addFlashAttribute("success", "TV atualizada.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

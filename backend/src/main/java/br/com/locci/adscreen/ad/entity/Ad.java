@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.ad.entity;
 
+import br.com.locci.adscreen.qr.Links;
 import br.com.locci.adscreen.common.entity.BaseAuditableEntity;
 import br.com.locci.adscreen.organization.entity.Organization;
 
@@ -7,6 +8,9 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -46,9 +50,25 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "format", nullable = false, length = 20)
     private AdFormat format;
 
-    /** Só no preço gigante. */
+    /** No preço gigante e na oferta relâmpago. */
     @Column(name = "price_cents")
     private Integer priceCents;
+
+    /** O "de" da oferta relâmpago. */
+    @Column(name = "old_price_cents")
+    private Integer oldPriceCents;
+
+    /** Fim da oferta relâmpago, na hora do relógio da loja. */
+    @Column(name = "ends_at")
+    private LocalDateTime endsAt;
+
+    /** Para onde o QR code leva. */
+    @Column(name = "link", length = 300)
+    private String link;
+
+    /** O dia que aparece no calendário do aviso. */
+    @Column(name = "event_date")
+    private LocalDate eventDate;
 
     /** Sobe a cada alteração. Garante que updated_at mude também quando só um produto mudou. */
     @Column(name = "revision", nullable = false)
@@ -82,11 +102,43 @@ public class Ad extends BaseAuditableEntity {
             throw new IllegalArgumentException("Escolha uma cor.");
         }
         this.color = color;
-        if (format == AdFormat.PRICE && priceCents == null) {
+        boolean priced = format == AdFormat.PRICE || format == AdFormat.FLASH;
+        if (priced && priceCents == null) {
             throw new IllegalArgumentException("Escreva o preço.");
         }
-        this.priceCents = format == AdFormat.PRICE ? validPrice(priceCents) : null;
+        this.priceCents = priced ? validPrice(priceCents) : null;
+        this.oldPriceCents = null;
+        this.endsAt = null;
+        this.link = null;
+        this.eventDate = null;
         this.revision++;
+    }
+
+    public void updateFlash(Integer oldPriceCents, LocalDateTime endsAt) {
+        if (oldPriceCents != null && validPrice(oldPriceCents) <= priceCents) {
+            throw new IllegalArgumentException("O preço antigo precisa ser maior que o da oferta.");
+        }
+        // no Acre, o último lugar do país onde essa hora chega
+        if (endsAt == null || endsAt.isBefore(LocalDateTime.now(ZoneId.of("America/Rio_Branco")))) {
+            throw new IllegalArgumentException("Escolha quando a oferta acaba, de agora em diante.");
+        }
+        this.oldPriceCents = oldPriceCents;
+        this.endsAt = endsAt;
+    }
+
+    public void updateLink(String link) {
+        this.link = Links.normalize(link);
+        if (this.link == null) {
+            throw new IllegalArgumentException("Escreva o endereço que o QR code abre.");
+        }
+    }
+
+    public void updateEventDate(LocalDate eventDate) {
+        this.eventDate = eventDate;
+    }
+
+    public boolean hasEnded(LocalDateTime now) {
+        return endsAt != null && !now.isBefore(endsAt);
     }
 
     /** Reaproveita o produto de mesmo id, para a foto dele continuar. */
@@ -152,13 +204,17 @@ public class Ad extends BaseAuditableEntity {
         if (format.getMaxItems() > 0 && items.isEmpty()) {
             throw new IllegalArgumentException("Coloque pelo menos um produto.");
         }
-        if (format == AdFormat.IMAGE && imageVersion == null) {
+        if ((format == AdFormat.IMAGE || format == AdFormat.PHOTO) && imageVersion == null) {
             throw new IllegalArgumentException("Envie a imagem que vai ocupar a tela.");
         }
     }
 
     public AdFormat getFormat() { return format; }
     public Integer getPriceCents() { return priceCents; }
+    public Integer getOldPriceCents() { return oldPriceCents; }
+    public LocalDateTime getEndsAt() { return endsAt; }
+    public String getLink() { return link; }
+    public LocalDate getEventDate() { return eventDate; }
     public List<AdItem> getItems() { return items; }
     public UUID getId() { return id; }
     public Organization getOrganization() { return organization; }

@@ -1,10 +1,12 @@
 package br.com.locci.adscreen.screen.entity;
 
+import br.com.locci.adscreen.qr.Links;
 import br.com.locci.adscreen.common.entity.BaseAuditableEntity;
 import br.com.locci.adscreen.organization.entity.Organization;
 import jakarta.persistence.*;
 
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "screen")
@@ -40,7 +42,28 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "footer", nullable = false, length = 20)
     private ScreenFooter footer;
 
-    /** "Campinas, SP". Dá a temperatura e o fuso do rodapé. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "layout", nullable = false, length = 20)
+    private ScreenLayout layout;
+
+    /** O QR code da coluna é opcional. */
+    @Column(name = "column_text", length = 40)
+    private String columnText;
+
+    @Column(name = "column_link", length = 300)
+    private String columnLink;
+
+    /** Uma frase por linha. */
+    @Column(name = "ticker", length = 400)
+    private String ticker;
+
+    @Column(name = "store_hours", length = 40)
+    private String storeHours;
+
+    @Column(name = "store_contact", length = 30)
+    private String storeContact;
+
+    /** "Campinas, SP". Dá o tempo e o fuso da TV. */
     @Column(name = "city", length = 80)
     private String city;
 
@@ -58,6 +81,7 @@ public class Screen extends BaseAuditableEntity {
         screen.status = ScreenStatus.PENDING;
         screen.transition = Transition.FADE;
         screen.footer = ScreenFooter.NONE;
+        screen.layout = ScreenLayout.SINGLE;
         return screen;
     }
 
@@ -75,6 +99,12 @@ public class Screen extends BaseAuditableEntity {
         this.status = ScreenStatus.PENDING;
         this.acceptsThirdParty = false;
         this.transition = Transition.FADE;
+        this.layout = ScreenLayout.SINGLE;
+        this.columnText = null;
+        this.columnLink = null;
+        this.ticker = null;
+        this.storeHours = null;
+        this.storeContact = null;
         this.footer = ScreenFooter.NONE;
         this.city = null;
     }
@@ -92,9 +122,66 @@ public class Screen extends BaseAuditableEntity {
         this.transition = transition;
     }
 
-    public void changeFooter(final ScreenFooter footer, final String city) {
-        this.footer = footer;
+    public void changeCity(final String city) {
         this.city = city;
+    }
+
+    /** O link sem texto ganha um texto padrão, para a pessoa saber o que fazer com o código. */
+    public void changeLayout(final ScreenLayout layout, final String columnText, final String columnLink) {
+        this.layout = layout;
+        this.columnLink = Links.normalize(columnLink);
+        String text = optional(columnText, 40, "O texto da coluna");
+        this.columnText = text == null && this.columnLink != null ? "Aponte a câmera" : text;
+    }
+
+    public void changeFooter(final ScreenFooter footer, final String ticker, final String storeHours,
+                             final String storeContact) {
+        String phrases = ticker == null ? null : ticker.lines().map(String::strip).filter(l -> !l.isEmpty())
+                .collect(Collectors.joining("\n"));
+        this.ticker = optional(phrases, 400, "O texto das frases");
+        this.storeHours = optional(storeHours, 40, "O horário");
+        this.storeContact = optional(storeContact, 30, "O contato");
+        if (footer == ScreenFooter.TICKER && this.ticker == null) {
+            throw new IllegalArgumentException("Escreva pelo menos uma frase para o rodapé.");
+        }
+        if (footer == ScreenFooter.FORECAST && city == null) {
+            throw new IllegalArgumentException("Escolha a cidade da loja para mostrar a previsão.");
+        }
+        this.footer = footer;
+    }
+
+    private static String optional(final String text, final int max, final String field) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        if (text.strip().length() > max) {
+            throw new IllegalArgumentException(field + " pode ter no máximo " + max + " caracteres.");
+        }
+        return text.strip();
+    }
+
+    public ScreenLayout getLayout() {
+        return layout;
+    }
+
+    public String getColumnText() {
+        return columnText;
+    }
+
+    public String getColumnLink() {
+        return columnLink;
+    }
+
+    public String getTicker() {
+        return ticker;
+    }
+
+    public String getStoreHours() {
+        return storeHours;
+    }
+
+    public String getStoreContact() {
+        return storeContact;
     }
 
     public ScreenFooter getFooter() {
