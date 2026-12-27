@@ -306,7 +306,7 @@ var Ad = (function () {
     el.className = 'ad-slide' + (hasFooter ? ' ad-slide-short' : '');
     for (var i = 0; i < ads.length; i++) {
       var cell = part(el, 'ad-cell' + (ads.length > 1 ? ' ad-cell-half' : hasColumn ? ' ad-cell-main' : ''));
-      cell.style.left = i * 50 + 'em';
+      cell.style.left = i * 50 + '%';
       cell.appendChild(draw(ads[i], live, ads.length > 1 ? 'ad-half' : hasFooter && !hasColumn ? 'ad-short' : ''));
     }
     return el;
@@ -463,7 +463,7 @@ var Ad = (function () {
   // Duas metades iguais, cada uma mais larga que a tela: a animação anda uma metade e recomeça sem emenda.
   function drawTicker(el, phrases) {
     var letters = phrases.join('').length + phrases.length * 5;
-    var times = Math.ceil(60 / letters);
+    var times = Math.ceil(90 / letters);
     var belt = part(el, 'ad-ticker');
     for (var i = 0; i < times * 2 * phrases.length; i++) {
       part(belt, 'ad-ticker-phrase', phrases[i % phrases.length]);

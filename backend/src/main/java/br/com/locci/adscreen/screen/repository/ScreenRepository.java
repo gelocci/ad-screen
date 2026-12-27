@@ -26,6 +26,13 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
     """)
     List<Screen> findAvailableFor(UUID organizationId);
 
+    @Query("""
+        select s from Screen s join fetch s.organization o
+        where s.status = br.com.locci.adscreen.screen.entity.ScreenStatus.ACTIVE
+        order by o.name, s.name
+    """)
+    List<Screen> findAllActive();
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from AdPlacement p where p.screen.id = :screenId")
     void deletePlacements(UUID screenId);

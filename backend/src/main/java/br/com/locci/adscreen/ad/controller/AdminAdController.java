@@ -71,7 +71,9 @@ public class AdminAdController {
         Organization org = context.fillContext(auth, request, response, model);
         // o superadmin cria anúncios em nome de qualquer cliente
         model.addAttribute("canEdit", org == null || context.canEdit(auth, org.getId()));
-        model.addAttribute("organizations", org == null ? organizationService.findAll() : List.of(org));
+        List<Organization> organizations = org == null ? organizationService.findAll() : List.of(org);
+        model.addAttribute("organizations", organizations);
+        model.addAttribute("ownScreens", adService.screensOf(organizations));
         fillChoices(model, List.of());
         fillWeather(model, org == null ? List.of() : screenService.findByOrganizationIdAndStatus(org.getId(), ScreenStatus.ACTIVE));
         return "admin/ads/form";
@@ -81,13 +83,16 @@ public class AdminAdController {
     public String create(
             @RequestParam UUID organizationId,
             @ModelAttribute AdForm form,
+            @RequestParam(defaultValue = "") List<UUID> screens,
+            @RequestParam(defaultValue = "10") int seconds,
             Authentication auth,
             RedirectAttributes flash
     ) throws IOException {
         context.requireEditor(auth, organizationId);
         try {
-            Ad ad = adService.create(organizationService.findById(organizationId), form.toDraft());
-            flash.addFlashAttribute("success", "Anúncio criado. Agora escolha em quais TVs ele passa.");
+            Ad ad = adService.create(organizationService.findById(organizationId), form.toDraft(), screens, seconds);
+            flash.addFlashAttribute("success", screens.isEmpty() ? "Anúncio criado."
+                    : "Anúncio criado. Ele aparece na TV em alguns segundos.");
             return "redirect:/admin/ads/" + ad.getId();
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

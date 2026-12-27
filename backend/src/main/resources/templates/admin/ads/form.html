@@ -18,6 +18,11 @@
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
+    <p class="notice" th:if="${ad != null and #lists.isEmpty(placements)}">
+      Este anúncio está fora do ar, porque não está em nenhuma TV.
+      <a href="#tvs" th:if="${canEdit and !#lists.isEmpty(availableScreens)}">Escolher a TV</a>
+    </p>
+
     <div class="ad-editor">
       <form id="ad-form" class="admin-form" method="post" enctype="multipart/form-data"
             th:action="${ad == null} ? @{/admin/ads} : @{/admin/ads/{id}(id=${ad?.id})}">
@@ -153,6 +158,20 @@
               <input id="removeImage" type="checkbox" data-remove name="removeImage" value="true"/> Tirar a foto atual
             </label>
           </div>
+          <div class="form-group" role="group" aria-labelledby="screens-label" th:if="${ad == null}">
+            <label id="screens-label">Em quais TVs ele passa</label>
+            <label class="check" th:each="s : ${ownScreens}" th:data-organization="${s.organization.id}">
+              <input type="checkbox" name="screens" th:value="${s.id}" checked/>
+              <span th:text="${s.placeName}"></span>
+            </label>
+            <span class="text-muted" id="no-screens" th:hidden="${!#lists.isEmpty(ownScreens)}">
+              Ainda não há TV ativada. O anúncio fica guardado, e você o coloca na TV depois.
+            </span>
+          </div>
+          <div class="form-group" id="seconds-group" th:if="${ad == null and !#lists.isEmpty(ownScreens)}">
+            <label for="seconds">Segundos na tela, de 4 a 60</label>
+            <input id="seconds" name="seconds" type="number" min="4" max="60" value="10" required/>
+          </div>
           <p class="text-muted" th:if="${ad != null}">
             Ao salvar uma mudança, as TVs de outros locais precisam aprovar o anúncio de novo.
           </p>
@@ -168,8 +187,7 @@
         <div id="live" class="ad-preview" th:data-city="${weatherCity}"></div>
 
         <th:block th:if="${ad != null}">
-          <h2>TVs</h2>
-          <p class="text-muted" th:if="${#lists.isEmpty(placements)}">Este anúncio ainda não está em nenhuma TV.</p>
+          <h2 id="tvs">TVs</h2>
           <ul class="places">
             <li th:each="p : ${placements}">
               <span>
