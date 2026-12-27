@@ -55,7 +55,6 @@ public class NewScreenController {
             model.addAttribute("typed", new ScreenRegistration(null, null, city, null, null));
         }
         model.addAttribute("drafts", screenService.drafts(org.getId()));
-        model.addAttribute("vacancies", screenService.vacancies(org.getId()));
         return "admin/screens/new";
     }
 
@@ -72,15 +71,11 @@ public class NewScreenController {
         try {
             Screen screen = screenService.enroll(organizationId, typed);
             if (then.equals("activate")) {
-                if (screen.isDraft()) {
-                    return "redirect:/admin/screens/activate";
-                }
-                flash.addFlashAttribute("activated", 1);
-                return "redirect:/admin/screens/connect";
+                return "redirect:/admin/screens/activate";
             }
             boolean another = then.equals("another");
-            flash.addFlashAttribute("success", screen.getName() + (screen.isDraft() ? " foi salva. " : " foi salva e já está paga. ")
-                    + (another ? "Pode cadastrar a próxima." : screen.isDraft() ? "Ative quando quiser." : "Falta ligar o aparelho."));
+            flash.addFlashAttribute("success", screen.getName() + " foi salva. "
+                    + (another ? "Pode cadastrar a próxima." : "Ative quando quiser."));
             return another ? "redirect:/admin/screens/new" : "redirect:/admin/screens";
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

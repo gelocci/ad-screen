@@ -36,19 +36,19 @@
         </section>
         <section class="tv-box">
           <h2>Suas TVs</h2>
-          <p>Só as já pagas entram na mensalidade.</p>
+          <p>As inativas não custam nada. Você só paga quando ativar.</p>
           <ul class="account-list" th:unless="${#lists.isEmpty(list.entries)}">
             <li th:each="e : ${list.entries}" th:with="s=${e.screen}">
               <span th:replace="~{admin/fragments/screen :: number(${s.number})}"></span>
               <span><strong th:text="${s.name}"></strong><th:block th:text="${s.place}"></th:block></span>
               <strong th:if="${!s.draft and bill.each != null}" th:text="${bill.each}"></strong>
               <th:block th:if="${s.draft}">
-                <span class="badge" th:classappend="${e.cssClass}" th:text="${e.label}"></span>
+                <span class="badge badge-inactive">Inativa</span>
                 <a class="btn btn-secondary" th:href="@{/admin/screens/activate(screens=${s.id})}">Ativar</a>
               </th:block>
             </li>
           </ul>
-          <p th:if="${list.vacant > 0}" th:text="${list.vacant == 1 ? 'Mais 1 TV já paga, que falta cadastrar. Você não paga de novo por ela.' : 'Mais ' + list.vacant + ' TVs já pagas, que falta cadastrar. Você não paga de novo por elas.'}"></p>
+          <p th:if="${list.freePoints > 0}" th:text="${list.freePoints == 1 ? 'Mais 1 vaga contratada, sem TV. Você pode usá-la sem pagar de novo.' : 'Mais ' + list.freePoints + ' vagas contratadas, sem TV. Você pode usá-las sem pagar de novo.'}"></p>
           <a class="btn btn-secondary" th:href="@{/admin/screens}">Ver as TVs</a>
         </section>
       </div>

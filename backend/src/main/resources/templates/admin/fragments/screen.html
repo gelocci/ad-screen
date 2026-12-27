@@ -8,7 +8,7 @@
     <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path
          th:attr="d=${state == 'OFF' ? 'M3 5h18v12H3zM8 21h8M4 3l16 18' : 'M3 5h18v12H3zM8 21h8'}"/></svg>
-    <span th:text="${e.problem ?: state == 'CLOSED' ? p.next : 'Entre um anúncio e outro'}"></span>
+    <span th:text="${p.problem ?: state == 'CLOSED' ? p.next : 'Entre um anúncio e outro'}"></span>
   </div>
   <div class="tv-big" th:if="${state != 'OFF' and state != 'WAITING' and state != 'DRAFT'}" th:classappend="${'tv-color-' + (e.screen.number - 1) % 6}">
     <strong th:text="${e.screen.number}"></strong><span th:text="${e.screen.name}"></span>

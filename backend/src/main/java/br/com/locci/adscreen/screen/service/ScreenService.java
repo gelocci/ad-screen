@@ -90,19 +90,15 @@ public class ScreenService {
         apply(findById(screenId), r);
     }
 
-    /** Cadastra. Com uma vaga já paga sobrando, a TV fica com ela e já nasce ativa. Sem vaga, não custa nada até ativar. */
+    /** Cadastra sem ativar: não ocupa ponto e não custa nada. */
     public Screen enroll(UUID organizationId, ScreenRegistration r) {
         Organization organization = lock(organizationId);
-        boolean paid = vacancies(organizationId) > 0;
-        if (!paid && drafts(organizationId).size() >= MAX_DRAFTS) {
+        if (screenRepository.countByOrganization_IdAndStatus(organizationId, ScreenStatus.INACTIVE) >= MAX_DRAFTS) {
             throw new IllegalArgumentException("Você já tem " + MAX_DRAFTS + " TVs por ativar. Ative ou exclua algumas antes.");
         }
         Screen screen = Screen.create("TV", null);
         apply(screen, r);
         screen.enroll(organization, nextNumber(organizationId));
-        if (paid) {
-            screen.activate();
-        }
         return screenRepository.save(screen);
     }
 
@@ -130,12 +126,6 @@ public class ScreenService {
     public int freePoints(UUID organizationId) {
         int points = organizationRepository.findById(organizationId).orElseThrow().getScreenLimit();
         return Math.max(0, points - (int) active(organizationId));
-    }
-
-    /** As vagas já pagas que sobram depois de atender as TVs cadastradas que faltam ativar. */
-    @Transactional(readOnly = true)
-    public int vacancies(UUID organizationId) {
-        return Math.max(0, freePoints(organizationId) - drafts(organizationId).size());
     }
 
     private long active(UUID organizationId) {
