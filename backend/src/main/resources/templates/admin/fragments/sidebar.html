@@ -17,6 +17,7 @@
     <a th:href="@{/admin/approvals}" th:if="${!superAdmin and @approvalsMenu.visible}"
        th:classappend="${active == 'approvals'} ? 'active'">Aprovações</a>
     <a th:href="@{/admin/screens}" th:classappend="${active == 'screens'} ? 'active'">TVs</a>
+    <a th:href="@{/admin/birthdays}" th:classappend="${active == 'birthdays'} ? 'active'">Aniversariantes</a>
     <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">Usuários</a>
   </nav>
   <div class="sidebar-footer">

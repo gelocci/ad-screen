@@ -1,9 +1,12 @@
 package br.com.locci.adscreen.ad.controller;
 
+import br.com.locci.adscreen.ad.entity.Ad;
+import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.ad.service.AdView;
 import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.agenda.AgendaService;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.qr.QrCode;
@@ -49,9 +52,12 @@ public class TvController {
     private final PlayerVersion version;
     private final WallService wallService;
     private final NewsService newsService;
+    private final AgendaService agendaService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
-                        PlayerVersion version, WallService wallService, NewsService newsService) {
+                        PlayerVersion version, WallService wallService, NewsService newsService,
+                        AgendaService agendaService) {
+        this.agendaService = agendaService;
         this.newsService = newsService;
         this.wallService = wallService;
         this.version = version;
@@ -64,10 +70,10 @@ public class TvController {
     /** O anúncio, quantos segundos ele fica e como ele entra: transition é nula quando a TV varia. */
     public record Slide(@JsonUnwrapped AdView ad, int seconds, String transition) {
 
-        static Slide of(AdPlacement placement) {
+        static Slide of(AdPlacement placement, AdView view) {
             Transition own = placement.getAd().getTransition();
             Transition transition = own != null ? own : placement.getScreen().getTransition();
-            return new Slide(AdView.of(placement.getAd(), "/tv/ads"), placement.getDurationSeconds(),
+            return new Slide(view, placement.getDurationSeconds(),
                     transition == null ? null : transition.getCssClass());
         }
     }
@@ -230,7 +236,14 @@ public class TvController {
         LocalDateTime now = now(screen).toLocalDateTime();
         return adService.playlist(screen.getId()).stream()
                 // no painel a oferta encerrada continua na lista, e cada TV a pula: tirar daqui mudaria o compasso
-                .filter(p -> screen.getWall() != null || !p.getAd().hasEnded(now)).map(Slide::of).toList();
+                .filter(p -> screen.getWall() != null || !p.getAd().hasEnded(now)).map(p -> Slide.of(p, view(p.getAd(), now.toLocalDate()))).toList();
+    }
+
+    /** Os aniversariantes mudam com o dia: vão na programação, que a TV pergunta a toda hora. */
+    private AdView view(Ad ad, LocalDate today) {
+        AdView view = AdView.of(ad, "/tv/ads");
+        return ad.getFormat() == AdFormat.BIRTHDAYS
+                ? view.withAgenda(agendaService.week(ad.getOrganization().getId(), today)) : view;
     }
 
     private Optional<Screen> pairedScreen(String cookie) {

@@ -26,7 +26,7 @@
     form.querySelectorAll('[data-formats], [data-item]').forEach(el => { el.hidden = hiddenByFormat(el); });
     form.querySelectorAll('[data-formats] input').forEach(el => { el.disabled = hiddenByFormat(el); });
 
-    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK', 'NEWS', 'FREE'].includes(format);
+    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK', 'NEWS', 'BIRTHDAYS', 'FREE'].includes(format);
     document.getElementById('color-group').hidden = format === 'FREE';
     document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : 'Título';
     document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
@@ -75,6 +75,15 @@
   function news() {
     const topic = form.querySelector('[name=topics]:checked') || form.querySelector('[name=topics]');
     return topic && topic.dataset.news ? JSON.parse(topic.dataset.news) : null;
+  }
+
+  // De exemplo, para quem ainda não tem ninguém nesta semana ver como fica.
+  const EXAMPLE = { week: [['Segunda', 11, 'Marina', 'Financeiro'], ['Hoje', 12, 'Caio', 'Tecnologia'], ['Sexta', 15, 'Rafael', 'Logística']]
+    .map(([weekday, day, name, note]) => ({ weekday, day, name, note, firstName: name, initials: name[0], today: weekday === 'Hoje' })) };
+
+  function agenda() {
+    const week = live.dataset.week ? JSON.parse(live.dataset.week) : EXAMPLE;
+    return week.week.length ? week : EXAMPLE;
   }
 
   function calendar(value) {
@@ -136,6 +145,7 @@
       eventDate: form.eventDate.value,
       qr,
       news: news(),
+      agenda: agenda(),
       items: filled.map(item => ({
         name: field(item, 'name').value,
         price: field(item, 'price').value,

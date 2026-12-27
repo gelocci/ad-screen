@@ -24,7 +24,7 @@
   var photos = {}; // no painel: as fotos da programação que já carregaram
   var drawn = {}; // o que o rodapé e a coluna mostram agora, para só redesenhar quando muda
   var edition = null; // as notícias: { version, until, topics }
-  var newsTurn = {}; // quantas notícias cada anúncio já mostrou
+  var turns = {}; // quantas notícias ou páginas cada anúncio já mostrou
   var clockShown = false; // o anúncio na tela já mostra a hora, então a coluna e o rodapé não repetem
   var teaser = null; // o que o rodapé mostra em "A seguir"
 
@@ -63,16 +63,23 @@
     return list;
   }
 
-  function nextNews(ad) {
-    if (ad.format !== 'NEWS') return null;
-    var list = newsOf(ad);
-    var shown = newsTurn[ad.id] || 0;
-    newsTurn[ad.id] = shown + 1;
+  // O que o anúncio mostra em cada vez que aparece: uma notícia ou uma página de aniversariantes.
+  function momentsOf(ad) {
+    return ad.format === 'NEWS' ? newsOf(ad) : ad.format === 'BIRTHDAYS' ? Ad.birthdayPages(ad) : [];
+  }
+
+  function nextMoment(ad) {
+    var list = momentsOf(ad);
+    if (!list.length) return null;
+    var shown = turns[ad.id] || 0;
+    turns[ad.id] = shown + 1;
     return list[shown % list.length];
   }
 
   function worthShowing(ad) {
-    return ad.format === 'NEWS' ? newsOf(ad).length > 0 : !ad.endsAt || ad.endsAt > clock();
+    if (ad.agenda && ad.agenda.until <= clock()) return false; // sem internet desde ontem
+    if (ad.format === 'NEWS' || ad.format === 'BIRTHDAYS') return momentsOf(ad).length > 0;
+    return !ad.endsAt || ad.endsAt > clock();
   }
 
   // Os próximos count anúncios que ainda valem, sem repetir, e a posição depois deles.
@@ -108,7 +115,7 @@
         var ad = group.ads[i];
         stay = Math.max(stay, ad.seconds);
         // imagem em tela cheia que não carregou: mantém o que está passando e segue adiante
-        if (!ad.fullScreen || loaded[ad.image]) ads.push(only(ad, loaded, nextNews(ad)));
+        if (!ad.fullScreen || loaded[ad.image]) ads.push(only(ad, loaded, nextMoment(ad)));
       }
       if (ads.length) put(ads, stay);
       timer = setTimeout(next, stay * 1000);
@@ -178,13 +185,13 @@
     if (total) timer = setTimeout(showTile, Math.ceil(playlist[slot].seconds * 1000 - left) + 1);
     var ad = total ? upcoming(slot, 1).ads[0] : null;
     if (!ad && !Ad.isInfoTile(wall)) return rest();
-    // cada volta da programação mostra a notícia seguinte, a mesma em todas as TVs
-    var list = ad && ad.format === 'NEWS' ? newsOf(ad) : [];
-    var news = list.length ? list[Math.floor(time / total) % list.length] : null;
+    // cada volta da programação mostra a notícia ou a página seguinte, a mesma em todas as TVs
+    var list = ad ? momentsOf(ad) : [];
+    var moment = list.length ? list[Math.floor(time / total) % list.length] : null;
     var now = live();
     var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
-    var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather, news && news.title]);
-    var missing = ad ? JSON.stringify(only(ad, photos, news)) : '';
+    var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather, moment, ad.agenda]);
+    var missing = ad ? JSON.stringify(only(ad, photos, moment)) : '';
     if (drawn.tile === key && drawn.photos === missing) return;
     var entering = drawn.tile !== key;
     drawn.tile = key;
@@ -193,7 +200,7 @@
     var old = stage.lastChild;
     // quantas trocas já houve desde sempre: o mesmo número, e a mesma transição, em todas as TVs do painel
     var enter = ad && (ad.transition || Ad.varied(Math.floor(time / total) * playlist.length + slot));
-    var el = Ad.tile(ad && only(ad, photos, news), now, wall, entering && old ? enter : '');
+    var el = Ad.tile(ad && only(ad, photos, moment), now, wall, entering && old ? enter : '');
     stage.appendChild(el);
     document.body.style.backgroundColor = ad ? ad.background : '';
     setTimeout(function () { if (old && old.parentNode) old.parentNode.removeChild(old); }, 900);
@@ -240,11 +247,12 @@
   }
 
   // o mesmo anúncio, sem as fotos que não carregaram e com a notícia da vez
-  function only(ad, loaded, news) {
+  function only(ad, loaded, moment) {
     var copy = {};
     for (var key in ad) copy[key] = ad[key];
     if (!loaded[ad.image]) copy.image = null;
-    copy.news = news;
+    copy.news = ad.format === 'NEWS' ? moment : null;
+    copy.page = ad.format === 'BIRTHDAYS' ? moment : null;
     copy.items = [];
     for (var i = 0; i < ad.items.length; i++) {
       var item = {};
