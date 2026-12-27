@@ -2,6 +2,7 @@ package br.com.locci.adscreen.ad.service;
 
 import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.ad.entity.Ad;
+import br.com.locci.adscreen.ad.entity.AdArt;
 import br.com.locci.adscreen.ad.entity.AdColor;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdItem;
@@ -24,7 +25,7 @@ import java.util.stream.IntStream;
 public record AdView(UUID id, AdFormat format, boolean fullScreen, String title, String subtitle, String badge,
                      String background, String ink, String image, String price, String oldPrice,
                      Long endsAt, QrCode qr, String day, String month, List<String> topics, News news,
-                     List<Item> items) {
+                     List<Item> items, AdArt art) {
 
     public record Item(UUID id, String name, String price, String detail, String code,
                        String background, String ink, String image) {
@@ -35,19 +36,20 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, String title,
         String base = ads + "/" + ad.getId();
         return new AdView(ad.getId(), ad.getFormat(), ad.getFormat() == AdFormat.IMAGE,
                 ad.getTitle(), ad.getSubtitle(), ad.getBadge(),
-                ad.getColor().getBackground(), ad.getColor().getInk(),
+                ad.getArt() == null ? ad.getColor().getBackground() : ad.getArt().background(), ad.getColor().getInk(),
                 image(base, ad.getImageVersion()), price(ad.getPriceCents()),
                 price(ad.getOldPriceCents()),
                 ad.getEndsAt() == null ? null : ad.getEndsAt().toInstant(ZoneOffset.UTC).toEpochMilli(),
                 ad.getLink() == null ? null : QrCode.of(ad.getLink()), day(ad.getEventDate()), month(ad.getEventDate()),
                 ad.getTopics(), null,
                 IntStream.range(0, ad.getItems().size())
-                        .mapToObj(i -> item(ad.getItems().get(i), ad.getColor().inShowcase(i), base)).toList());
+                        .mapToObj(i -> item(ad.getItems().get(i), ad.getColor().inShowcase(i), base)).toList(),
+                ad.getArt() == null ? null : ad.getArt().withAddresses(base + "/photos/"));
     }
 
     public AdView withNews(News news) {
         return new AdView(id, format, fullScreen, title, subtitle, badge, background, ink, image, price, oldPrice,
-                endsAt, qr, day, month, topics, news, items);
+                endsAt, qr, day, month, topics, news, items, art);
     }
 
     private static Item item(AdItem item, AdColor color, String base) {

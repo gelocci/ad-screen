@@ -9,6 +9,9 @@
   const SHOWCASE = ['BLUE', 'YELLOW', 'GREEN', 'ORANGE', 'PURPLE', 'RED'];
   const chosen = new Map(); // campo de foto -> endereço da foto recém-escolhida
 
+  const makeFree = document.getElementById('make-free');
+  const CAN_BE_FREE = ['TEXT', 'PRICE', 'TABLE', 'SHOWCASE', 'PHOTO', 'NOTICE'];
+
   const field = (item, name) => item.querySelector(`[data-field=${name}]`);
   const colorOf = name => form.querySelector(`[name=color][value=${name}]`).dataset;
 
@@ -23,7 +26,8 @@
     form.querySelectorAll('[data-formats], [data-item]').forEach(el => { el.hidden = hiddenByFormat(el); });
     form.querySelectorAll('[data-formats] input').forEach(el => { el.disabled = hiddenByFormat(el); });
 
-    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK', 'NEWS'].includes(format);
+    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK', 'NEWS', 'FREE'].includes(format);
+    document.getElementById('color-group').hidden = format === 'FREE';
     document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : 'Título';
     document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
     image.required = (format === 'IMAGE' || format === 'PHOTO') && !image.dataset.saved;
@@ -88,6 +92,9 @@
 
   // O anúncio que ad.js desenha. values tem os campos do formulário, e em image vai o endereço da foto.
   function toAd(values) {
+    if (values.format === 'FREE') {
+      return { format: 'FREE', background: values.free.background, ink: '#12123a', items: [], art: values.free };
+    }
     const color = colorOf(values.color);
     const { format } = values;
     return {
@@ -112,6 +119,8 @@
     const maxItems = Number(choice.dataset.maxItems);
     applyFormat(format, maxItems);
     if (format === 'QR') refreshQr();
+    if (makeFree) makeFree.hidden = !CAN_BE_FREE.includes(format);
+    if (FreeEditor.show(format === 'FREE')) return;
     const filled = items.slice(0, maxItems)
       .filter((item, i) => i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
     Ad.preview(live, toAd({
@@ -138,7 +147,7 @@
   }
 
   // Foto de celular vem enorme: reduz aqui. O canvas também acerta a rotação e descarta os dados de localização.
-  async function shrink(original, maxSide) {
+  async function shrink(original, maxSide, maxBytes = MAX_BYTES) {
     const url = URL.createObjectURL(original);
     try {
       const img = new Image();
@@ -151,7 +160,13 @@
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       const encode = type => new Promise(done => canvas.toBlob(done, type, 0.88));
       let blob = await encode(original.type === 'image/png' ? 'image/png' : 'image/jpeg');
-      if (blob.size > MAX_BYTES) blob = await encode('image/jpeg'); // PNG de foto passa do limite
+      if (blob.size > maxBytes) { // PNG de foto passa do limite, e JPG não tem fundo transparente
+        const paper = canvas.getContext('2d');
+        paper.globalCompositeOperation = 'destination-over';
+        paper.fillStyle = '#ffffff';
+        paper.fillRect(0, 0, canvas.width, canvas.height);
+        blob = await encode('image/jpeg');
+      }
       return new File([blob], 'foto', { type: blob.type });
     } finally {
       URL.revokeObjectURL(url);
@@ -200,6 +215,29 @@
     refresh();
   }));
 
+  FreeEditor.init({ shrink });
+  if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos);
+  form.addEventListener('submit', event => {
+    if (!FreeEditor.prepare(form)) event.preventDefault();
+  });
+
+  // Segura o envio enquanto as fotos do desenho não estão prontas.
+  async function openFree(source) {
+    const button = form.querySelector('.actions button');
+    button.disabled = ++working > 0;
+    try {
+      await FreeEditor.load(source);
+      form.querySelector('[name=format][value=FREE]').checked = true;
+    } finally {
+      button.disabled = --working > 0;
+    }
+    refresh();
+  }
+
+  if (makeFree) {
+    makeFree.addEventListener('click', () => openFree(FreeEditor.read(live.querySelector('.ad'))));
+  }
+
   // Modelos: a escolha fica no endereço (#gym-plan), para o botão Voltar do navegador levar à lista.
   const gallery = document.getElementById('gallery');
 
@@ -217,17 +255,18 @@
       setPhoto(el.querySelector('[data-photo]'), item.art);
     });
     setPhoto(image, template.art);
+    if (template.free) openFree(template.free);
     button.disabled = working > 0;
   }
 
   let current = null;
   function openChoice() {
     const id = location.hash.slice(1);
-    const template = Templates.find(id);
+    const template = id === 'livre' ? Templates.blankFree : Templates.find(id);
     const choosing = !template && id !== 'zero';
     gallery.hidden = !choosing;
     document.getElementById('editor').hidden = choosing;
-    document.getElementById('template-note').hidden = !template;
+    document.getElementById('template-note').hidden = !template || id === 'livre';
     document.querySelector('.admin-header h1').textContent = choosing ? 'Escolha um modelo' : 'Novo anúncio';
     if (choosing) return drawGallery();
     if (current !== id && template) fill(template);
@@ -269,7 +308,7 @@
 
   function drawCards() {
     cards.filter(c => !c.card.hidden).forEach(({ box, template }) => Ad.preview(box, toAd({
-      ...template, qr: sampleQr, image: Templates.artUrl(template.art),
+      ...template, qr: sampleQr, free: template.free && Templates.drawable(template.free), image: Templates.artUrl(template.art),
       items: template.items.map(item => ({ ...item, image: Templates.artUrl(item.art) }))
     })));
   }

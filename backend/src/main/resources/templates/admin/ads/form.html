@@ -27,6 +27,11 @@
       <p class="text-muted">Escolha um modelo e troque o texto, o preço e a foto pelos seus. Os preços são exemplos.</p>
       <div class="chips" role="group" aria-label="Tipo de negócio"></div>
       <div class="ad-grid">
+        <a class="ad-card" href="#livre">
+          <div class="ad-blank" aria-hidden="true">✥</div>
+          <strong>Formato livre</strong>
+          <span class="text-muted">Você arrasta textos, fotos e cores para onde quiser</span>
+        </a>
         <a class="ad-card" href="#zero" id="from-scratch">
           <div class="ad-blank" aria-hidden="true">+</div>
           <strong>Começar do zero</strong>
@@ -150,7 +155,7 @@
             </div>
             <span class="text-muted" data-formats="SHOWCASE">O código aparece como "Peça o 27". É opcional, assim como a foto.</span>
           </div>
-          <div class="form-group" role="radiogroup" aria-labelledby="color-label">
+          <div class="form-group" id="color-group" role="radiogroup" aria-labelledby="color-label">
             <label id="color-label">Cor</label>
             <div class="swatches">
               <label th:each="c, it : ${colors}" th:title="${c.label}">
@@ -207,7 +212,49 @@
 
       <section>
         <h2>Como fica na TV</h2>
-        <div id="live" class="ad-preview" th:data-city="${weatherCity}"></div>
+        <div class="free-stage">
+          <div id="live" class="ad-preview" th:data-city="${weatherCity}"
+               th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
+          <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
+        </div>
+        <button type="button" id="make-free" class="btn btn-sm btn-secondary" th:if="${canEdit}" hidden>Mudar tudo de lugar neste anúncio</button>
+        <div id="free-panel" class="free-panel" hidden>
+          <div class="free-row">
+            <button type="button" id="free-add-text" class="btn btn-sm btn-secondary">+ Texto</button>
+            <button type="button" id="free-add-photo" class="btn btn-sm btn-secondary">+ Foto</button>
+            <button type="button" id="free-add-box" class="btn btn-sm btn-secondary">+ Caixa de cor</button>
+            <button type="button" id="free-undo" class="btn btn-sm btn-secondary">Desfazer</button>
+            <input id="free-file" type="file" accept="image/jpeg,image/png" hidden/>
+          </div>
+          <div class="free-row"><span>Fundo</span><div id="free-background" class="free-colors"></div></div>
+          <p id="free-message" class="free-message" role="status"></p>
+          <p id="free-hint" class="text-muted">Toque em uma peça para escolher. Arraste para mover e puxe as bolinhas para mudar o tamanho.</p>
+          <div id="free-piece" class="free-piece" hidden>
+            <div id="free-text-fields" class="free-piece-text">
+              <textarea id="free-text" rows="2" maxlength="200" aria-label="Texto"></textarea>
+              <div class="free-row">
+                <label for="free-size">Tamanho</label>
+                <input id="free-size" type="range" min="1.5" max="30" step="0.1"/>
+                <button type="button" id="free-bold" class="btn btn-sm btn-secondary">Negrito</button>
+                <button type="button" data-align="LEFT" class="btn btn-sm btn-secondary">Esquerda</button>
+                <button type="button" data-align="CENTER" class="btn btn-sm btn-secondary">Centro</button>
+                <button type="button" data-align="RIGHT" class="btn btn-sm btn-secondary">Direita</button>
+              </div>
+            </div>
+            <div class="free-row" id="free-color-field"><span>Cor</span><div id="free-color" class="free-colors"></div></div>
+            <div class="free-row" id="free-round-field">
+              <label for="free-round">Cantos redondos</label>
+              <input id="free-round" type="range" min="0" max="30" step="0.5"/>
+            </div>
+            <div class="free-row">
+              <button type="button" id="free-replace" class="btn btn-sm btn-secondary">Trocar foto</button>
+              <button type="button" id="free-front" class="btn btn-sm btn-secondary">Para a frente</button>
+              <button type="button" id="free-back" class="btn btn-sm btn-secondary">Para trás</button>
+              <button type="button" id="free-copy" class="btn btn-sm btn-secondary">Duplicar</button>
+              <button type="button" id="free-delete" class="btn btn-sm btn-danger">Excluir</button>
+            </div>
+          </div>
+        </div>
 
         <th:block th:if="${ad != null}">
           <h2 id="tvs">TVs</h2>
@@ -253,6 +300,7 @@
 </div>
 <script th:src="@{/js/ad.js}"></script>
 <script th:src="@{/js/templates.js}"></script>
+<script th:src="@{/js/free-editor.js}"></script>
 <script th:src="@{/js/ad-form.js}"></script>
 </body>
 </html>

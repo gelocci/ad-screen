@@ -11,7 +11,9 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Os campos de admin/ads/form.html. */
@@ -19,7 +21,7 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
                      List<Item> items, MultipartFile image, Boolean removeImage, String oldPrice,
                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endsAt, String link,
                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDate,
-                     List<String> topics, Transition transition) {
+                     List<String> topics, Transition transition, String art, List<String> photoKeys, List<MultipartFile> photos) {
 
     public record Item(UUID id, String name, String price, String detail, String code, MultipartFile image,
                        Boolean removeImage) {
@@ -37,7 +39,21 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
         }
         return new AdDraft(format == null ? AdFormat.TEXT : format, title, subtitle, badge, color, price, drafts,
                 bytes(image), Boolean.TRUE.equals(removeImage), transition,
-                new AdDraft.Details(oldPrice, endsAt, link, eventDate, topics == null ? List.of() : topics));
+                new AdDraft.Details(oldPrice, endsAt, link, eventDate, topics == null ? List.of() : topics,
+                        new AdDraft.Free(art, newPhotos())));
+    }
+
+    private Map<String, byte[]> newPhotos() throws IOException {
+        Map<String, byte[]> result = new HashMap<>();
+        if (photoKeys != null && photos != null) {
+            for (int i = 0; i < Math.min(photoKeys.size(), photos.size()); i++) {
+                byte[] data = bytes(photos.get(i));
+                if (data != null) {
+                    result.put(photoKeys.get(i), data);
+                }
+            }
+        }
+        return result;
     }
 
     private static byte[] bytes(MultipartFile file) throws IOException {
