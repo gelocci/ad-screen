@@ -51,6 +51,10 @@
         <div class="label">TVs esperando ativação</div>
         <div class="value" th:text="${pendingScreens}">0</div>
       </div>
+      <a class="summary-card" th:if="${superAdmin}" th:href="@{/platform/messages}">
+        <div class="label">Mensagens para responder</div>
+        <div class="value" th:text="${waitingMessages}">0</div>
+      </a>
       <div class="summary-card" th:unless="${superAdmin}">
         <div class="label">Seus pontos</div>
         <div class="value" th:text="${currentOrg?.screenLimit}">0</div>

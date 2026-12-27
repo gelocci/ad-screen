@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Segura robôs nas portas abertas: login, cadastro, criação de senha e telas novas de ativação.
+ * Segura robôs nas portas abertas: login, cadastro, criação de senha, fale conosco e telas novas de ativação.
  * Conta por endereço de rede, na memória, porque o AdScreen roda em um processo só.
  */
 @Component
@@ -31,6 +31,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         LOGIN(20, Duration.ofMinutes(5)),
         INVITE(20, Duration.ofMinutes(5)),
         REGISTER(10, Duration.ofHours(1)),
+        CONTACT(10, Duration.ofHours(1)),
         NEW_SCREEN(60, Duration.ofHours(1));
 
         final int limit;
@@ -85,6 +86,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 case "/auth/login" -> Door.LOGIN;
                 case "/invite" -> Door.INVITE;
                 case "/register", "/register/company" -> Door.REGISTER;
+                case "/contact" -> Door.CONTACT;
                 default -> null;
             };
         }

@@ -26,7 +26,7 @@
       <div class="form-group">
         <label for="email">E-mail</label>
         <input type="email" id="email" name="email" autocomplete="off" required/>
-        <span class="text-muted" th:if="${centralLogin}">A pessoa entra com a conta gelocci deste e-mail.</span>
+        <span class="text-muted" th:if="${centralLogin}">A pessoa entra com a conta deste e-mail.</span>
       </div>
       <div class="form-group" th:unless="${centralLogin}">
         <label for="password">Senha</label>

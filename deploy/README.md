@@ -41,6 +41,7 @@ mesmo `up -d` acima.
 | `/login`, `/logout` | entrar e sair, pelo Gelocci Auth |
 | `/activate` | a TV abre este e mostra o QR code; o celular cai em `/pair` |
 | `/tv` | a TV passando os anúncios |
+| `/contact` | fale conosco; as mensagens chegam em `/platform/messages` |
 | `/invite` | link em que o dono cria a senha, só quando o login central está desligado |
 | `/admin` | painel dos estabelecimentos |
 | `/platform`, `/platform/login` | painel de quem administra o AdScreen |
