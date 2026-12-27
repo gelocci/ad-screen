@@ -373,12 +373,13 @@ var Ad = (function () {
     return el;
   }
 
-  // Hora, tempo e o QR code, nas partes que existirem.
+  // Hora, tempo e o QR code, nas partes que existirem. content.bare: sem a hora e o tempo, que já estão no anúncio.
   function column(live, content, hasFooter) {
     var el = document.createElement('div');
     el.className = 'ad-column-side' + (hasFooter ? ' ad-column-side-short' : '');
     var extra = content.text || content.qr;
-    var total = 3 + (hasWeather(live) ? 2.5 : 0) + (extra ? 4 : 0);
+    var weathered = hasWeather(live) && !content.bare;
+    var total = (content.bare ? 0 : 3) + (weathered ? 2.5 : 0) + (extra ? 4 : 0);
     var top = 0;
     function block(className, weight) {
       var box = part(el, 'ad-side ' + className);
@@ -387,11 +388,13 @@ var Ad = (function () {
       top += weight / total * 100;
       return part(box, 'ad-side-content');
     }
-    var now = block('ad-side-now', 3);
-    part(now, 'ad-side-time ad-live-time', time(live.clock));
-    part(now, 'ad-side-text', day(live.clock));
-    part(now, 'ad-side-text', date(live.clock));
-    if (hasWeather(live)) {
+    if (!content.bare) {
+      var now = block('ad-side-now', 3);
+      part(now, 'ad-side-time ad-live-time', time(live.clock));
+      part(now, 'ad-side-text', day(live.clock));
+      part(now, 'ad-side-text', date(live.clock));
+    }
+    if (weathered) {
       var weather = block('ad-side-weather', 2.5);
       icon(weather, 'ad-side-icon', live.icon);
       part(weather, 'ad-side-temperature', live.temperature + '°');
