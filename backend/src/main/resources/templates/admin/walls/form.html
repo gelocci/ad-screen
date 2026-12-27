@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Painel de TVs — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1>Montar painel</h1>
+      <p>Várias TVs lado a lado, passando juntas.</p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <div class="ad-editor">
+      <form id="wall-form" class="admin-form" method="post" th:action="@{/admin/walls}">
+        <input type="hidden" name="organizationId" th:value="${organization.id}"/>
+        <div class="form-group">
+          <label for="name">Nome do painel</label>
+          <input id="name" name="name" maxlength="60" required placeholder="Painel da entrada"/>
+        </div>
+        <div class="form-group" role="radiogroup" aria-labelledby="shape-label">
+          <label id="shape-label">Como as TVs estão na parede</label>
+          <div class="format format-wide">
+            <label th:each="s, it : ${shapes}">
+              <input type="radio" name="shape" th:value="${s}" th:checked="${it.first}" th:data-size="${s.size}"
+                     th:data-columns="${s.columns}" th:data-rows="${s.rows}"/>
+              <span th:text="${s.label}"></span>
+            </label>
+          </div>
+        </div>
+        <div data-when="MIXED">
+          <div class="form-group">
+            <label for="infoLink">QR code da última TV (opcional se houver recado)</label>
+            <input id="infoLink" name="infoLink" inputmode="url" maxlength="300" placeholder="www.sualoja.com.br"
+                   th:data-qr="@{/admin/qr}"/>
+          </div>
+          <div class="form-group">
+            <label for="infoText">Recado da última TV</label>
+            <input id="infoText" name="infoText" maxlength="60" placeholder="Peça pelo celular"/>
+          </div>
+        </div>
+        <div class="form-group" role="group" aria-labelledby="screens-label">
+          <label id="screens-label">Quais TVs</label>
+          <label class="check" th:each="s : ${screens}">
+            <input type="checkbox" name="screens" th:value="${s.id}"/> <span th:text="${s.name}"></span>
+          </label>
+          <p class="text-muted" th:if="${#lists.isEmpty(screens)}">
+            Nenhuma TV livre. Ative as TVs lendo o QR code de cada uma e volte aqui.
+          </p>
+          <span class="text-muted">O painel usa a programação da primeira TV marcada. A ordem na parede vem no próximo passo.</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary">Continuar</button>
+          <a class="btn btn-secondary" th:href="@{/admin/screens}">Voltar</a>
+        </div>
+      </form>
+      <section>
+        <h2>Como fica na parede</h2>
+        <div id="wall-preview" class="wall"></div>
+        <p class="text-muted">O anúncio é um exemplo.</p>
+      </section>
+    </div>
+  </main>
+</div>
+<script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/wall.js}"></script>
+</body>
+</html>

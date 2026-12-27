@@ -67,6 +67,14 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "city", length = 80)
     private String city;
 
+    /** Nulo quando a TV passa sozinha. */
+    @ManyToOne
+    @JoinColumn(name = "wall_id")
+    private Wall wall;
+
+    @Column(name = "wall_position")
+    private Integer wallPosition;
+
     protected Screen() {}
 
     public static Screen create(final String name, final String description) {
@@ -107,6 +115,39 @@ public class Screen extends BaseAuditableEntity {
         this.storeContact = null;
         this.footer = ScreenFooter.NONE;
         this.city = null;
+    }
+
+    public void joinWall(final Wall wall, final int position) {
+        this.wall = wall;
+        this.wallPosition = position;
+    }
+
+    public void leaveWall() {
+        this.wall = null;
+        this.wallPosition = null;
+    }
+
+    public Wall getWall() {
+        return wall;
+    }
+
+    public Integer getWallPosition() {
+        return wallPosition;
+    }
+
+    /** O número que a TV mostra enquanto o painel é montado. */
+    public Integer getWallNumber() {
+        return wallPosition == null ? null : wallPosition + 1;
+    }
+
+    /** Está em um painel e passa a programação de outra TV. */
+    public boolean isFollower() {
+        return wall != null && !wall.getLeadScreenId().equals(id);
+    }
+
+    /** Onde um anúncio colocado nesta TV aparece: no painel inteiro ou só nela. */
+    public String getPlaceName() {
+        return wall == null ? name : wall.getName();
     }
 
     public void rename(final String name) {

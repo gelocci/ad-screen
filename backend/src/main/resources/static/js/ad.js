@@ -28,19 +28,20 @@ var Ad = (function () {
 
   /*
    * Os campos de ad vêm de AdView.java e os de live, do TvController: { clock, city, temperature, icon, forecast }.
-   * shape: 'ad-short' com rodapé embaixo, 'ad-half' em meia tela ou nada.
+   * shape: 'ad-short' com rodapé embaixo, 'ad-half' em meia tela, 'ad-wall' dividido em duas fileiras de TVs ou nada.
    */
   function draw(ad, live, shape) {
     var el = document.createElement('div');
     el.className = 'ad' + (shape ? ' ' + shape : '');
     var half = shape === 'ad-half';
+    var wall = shape === 'ad-wall';
     color(el, ad.background, ad.ink);
     if (ad.format === 'IMAGE') {
       if (ad.image) photo(el, 'ad-full', ad.image);
     } else if (ad.format === 'PRICE') {
-      drawPrice(el, ad, half);
+      drawPrice(el, ad, half, wall);
     } else if (ad.format === 'TABLE') {
-      drawTable(el, ad);
+      drawTable(el, ad, wall);
     } else if (ad.format === 'SHOWCASE') {
       drawShowcase(el, ad, half);
     } else if (ad.format === 'PHOTO') {
@@ -69,7 +70,7 @@ var Ad = (function () {
     if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
   }
 
-  function drawPrice(el, ad, half) {
+  function drawPrice(el, ad, half, wall) {
     el.className += ' ad-price-tag' + (ad.image ? ' ad-with-photo' : '');
     if (ad.image) photo(el, 'ad-photo', ad.image);
     var head = part(el, 'ad-price-head');
@@ -81,26 +82,28 @@ var Ad = (function () {
     var letters = pieces[0].replace(/\./g, '').length * 0.62 + pieces[0].split('.').length * 0.25 + 0.6;
     var lines = ad.title.length > 36 ? 3 : ad.title.length > 18 || (ad.subtitle || '').length > 34 ? 2 : 1;
     price.style.fontSize = (half ? Math.min(60 / letters, ad.image ? 17 : 26)
-      : Math.min((ad.image ? 50 : 88) / letters, 36 - lines * 6)) + 'em';
+      : Math.min((ad.image ? 50 : 88) / letters, wall ? 22 : 36 - lines * 6)) + 'em';
     part(price, 'ad-price-currency', 'R$');
     part(price, 'ad-price-whole', pieces[0]);
     part(price, 'ad-price-cents', ',' + pieces[1]);
   }
 
-  function drawTable(el, ad) {
+  function drawTable(el, ad, wall) {
     el.className += ' ad-table';
     var side = part(el, 'ad-table-side');
     var text = part(side, 'ad-text');
     part(text, 'ad-title' + titleSize(ad.title), ad.title);
     if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
     var rows = part(part(el, 'ad-table-body'), 'ad-table-rows');
-    rows.style.height = Math.min(100, ad.items.length * 21) + '%';
+    // número par de linhas no painel, para a moldura do meio passar entre duas
+    var places = ad.items.length + (wall ? ad.items.length % 2 : 0);
+    rows.style.height = Math.min(100, places * 21) + '%';
     var small = ad.items.length > 4;
     for (var i = 0; i < ad.items.length; i++) {
       var item = ad.items[i];
       var row = part(rows, 'ad-row');
-      row.style.top = i * 100 / ad.items.length + '%';
-      row.style.height = 100 / ad.items.length + '%';
+      row.style.top = i * 100 / places + '%';
+      row.style.height = 100 / places + '%';
       var line = part(row, 'ad-row-line');
       var priceSize = small ? 4.2 : 4.8;
       part(line, 'ad-row-price', item.price).style.fontSize = priceSize + 'em';
@@ -289,6 +292,67 @@ var Ad = (function () {
     return el;
   }
 
+  // A arte inteira do painel fica atrás das molduras, e cada TV mostra o pedaço dela.
+  function piece(el, ad, live, wall, columns) {
+    var width = columns * 100 + (columns - 1) * wall.gap;
+    var height = wall.rows * 56.25 + (wall.rows - 1) * wall.gap;
+    var art = part(el, 'ad-art');
+    art.style.left = -(wall.position % wall.columns) * (100 + wall.gap) + 'em';
+    art.style.top = -Math.floor(wall.position / wall.columns) * (56.25 + wall.gap) + 'em';
+    art.style.width = width + 'em';
+    art.style.height = height + 'em';
+    var whole = draw(ad, live, 'ad-wall');
+    if (columns > 2) whole.className += ' ad-wide';
+    whole.style.fontSize = height / 56.25 + 'em';
+    art.appendChild(whole);
+    return art;
+  }
+
+  // A TV de informações do painel misto: em cima a hora, embaixo o QR code ou o recado.
+  function isInfoTile(wall) { return wall.shape === 'MIXED' && wall.position % wall.columns === 2; }
+
+  function infoAd(wall) {
+    return wall.position < wall.columns ? { format: 'CLOCK', background: '#0a4fe0', ink: '#ffffff' }
+      : { format: wall.qr ? 'QR' : 'NOTICE', title: wall.text, qr: wall.qr, background: '#ffd21a', ink: '#12123a' };
+  }
+
+  // O que uma TV do painel mostra. wall vem de TvController.WallTile. A transição corre pela arte inteira.
+  function tile(ad, live, wall, transition) {
+    var el = document.createElement('div');
+    el.className = 'ad-slide';
+    var art;
+    if (isInfoTile(wall)) {
+      art = part(el, 'ad-art ad-art-whole');
+      art.appendChild(draw(infoAd(wall), live));
+    } else if (wall.shape === 'ROW' || wall.shape === 'STANDING') {
+      // a vitrine dá um produto para cada TV; os outros formatos se repetem nas três
+      if (ad.format === 'SHOWCASE') ad = oneProduct(ad, wall.position);
+      var standing = wall.shape === 'STANDING';
+      var box = standing ? part(el, 'ad-standing' + (wall.turnedLeft ? ' ad-standing-left' : '')) : el;
+      art = part(box, 'ad-art ad-art-whole');
+      art.appendChild(draw(ad, live, standing ? 'ad-half' : ''));
+    } else {
+      art = piece(el, ad, live, wall, wall.shape === 'MIXED' ? 2 : wall.columns);
+    }
+    if (transition) art.className += ' ' + transition;
+    return el;
+  }
+
+  function oneProduct(ad, position) {
+    var item = ad.items[position % ad.items.length];
+    return { format: 'SHOWCASE', title: ad.title, background: item.background, ink: item.ink, items: [item] };
+  }
+
+  function number(n) {
+    var el = document.createElement('div');
+    var colors = [['#d8141c', '#fff'], ['#0a4fe0', '#fff'], ['#ffd21a', '#12123a'], ['#0b7a3c', '#fff'],
+      ['#6a1fe0', '#fff'], ['#ff8a00', '#12123a']];
+    el.className = 'ad-slide ad-number';
+    color(el, colors[(n - 1) % 6][0], colors[(n - 1) % 6][1]);
+    part(el, '', String(n));
+    return el;
+  }
+
   // Hora, tempo e o QR code, nas partes que existirem.
   function column(live, content, hasFooter) {
     var el = document.createElement('div');
@@ -438,7 +502,7 @@ var Ad = (function () {
   previews();
   window.addEventListener('resize', previews);
   return {
-    slide: slide, column: column, footer: footer, teaser: teaser, tick: tick, images: images,
+    slide: slide, tile: tile, isInfoTile: isInfoTile, number: number, column: column, footer: footer, teaser: teaser, tick: tick, images: images,
     preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

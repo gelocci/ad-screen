@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Painel de TVs — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1 th:text="${wall.name}"></h1>
+      <p th:text="${wall.shape.label}"></p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <div class="ad-editor">
+      <form id="assemble" class="admin-form" method="post" th:unless="${wall.ready}"
+            th:action="@{/admin/walls/{id}/assemble(id=${wall.id})}"
+            th:data-columns="${wall.shape.columns}" th:data-size="${wall.shape.size}">
+        <h2>Diga onde está cada TV</h2>
+        <p>Cada TV mostra um número grande, em até 15 segundos. Toque nos números na ordem da parede,
+          da esquerda para a direita e de cima para baixo.</p>
+        <div id="slots" class="wall-slots" th:style="'grid-template-columns: repeat(' + ${wall.shape.columns} + ', 1fr)'"></div>
+        <p id="question" aria-live="polite"></p>
+        <div class="wall-keys">
+          <button type="button" th:each="s : ${screens}" th:data-number="${s.wallNumber}" th:text="${s.wallNumber}"
+                  th:aria-label="${'TV que mostra o número ' + s.wallNumber}"></button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="done" disabled>Pronto</button>
+          <button type="button" class="btn btn-secondary" id="restart">Começar de novo</button>
+        </div>
+      </form>
+
+      <form id="wall-form" class="admin-form" method="post" th:if="${wall.ready}" th:action="@{/admin/walls/{id}(id=${wall.id})}">
+        <input type="hidden" name="shape" th:value="${wall.shape}" th:data-size="${wall.shape.size}"
+               th:data-columns="${wall.shape.columns}" th:data-rows="${wall.shape.rows}"/>
+        <div class="form-group">
+          <label for="name">Nome do painel</label>
+          <input id="name" name="name" maxlength="60" required th:value="${wall.name}"/>
+        </div>
+        <div class="form-group" th:if="${wall.shape.name() != 'ROW' and wall.shape.name() != 'STANDING'}">
+          <label for="gap">Moldura entre as telas</label>
+          <select id="gap" name="gap">
+            <option value="0" th:selected="${wall.gap == 0}">Sem moldura</option>
+            <option value="2" th:selected="${wall.gap == 2}">Fina</option>
+            <option value="5" th:selected="${wall.gap == 5}">Grossa</option>
+          </select>
+          <span class="text-muted">O desenho continua por trás da moldura, como em uma janela.</span>
+        </div>
+        <label class="check" th:if="${wall.shape.name() == 'STANDING'}">
+          <input type="checkbox" name="turnedLeft" value="true" th:checked="${wall.turnedLeft}"/>
+          O anúncio está de cabeça para baixo: virar
+        </label>
+        <th:block th:if="${wall.shape.name() == 'MIXED'}">
+          <div class="form-group">
+            <label for="infoLink">QR code da última TV</label>
+            <input id="infoLink" name="infoLink" inputmode="url" maxlength="300" th:data-qr="@{/admin/qr}"
+                   th:value="${wall.infoLink}"/>
+          </div>
+          <div class="form-group">
+            <label for="infoText">Recado da última TV</label>
+            <input id="infoText" name="infoText" maxlength="60" th:value="${wall.infoText}"/>
+          </div>
+        </th:block>
+        <div class="actions">
+          <button class="btn btn-primary">Salvar</button>
+          <a class="btn btn-secondary" th:href="@{/admin/screens/{s}(s=${wall.leadScreenId})}">Programação do painel</a>
+        </div>
+      </form>
+
+      <section>
+        <th:block th:if="${wall.ready}">
+          <h2>Como fica na parede</h2>
+          <div id="wall-preview" class="wall"></div>
+          <p class="text-muted">O anúncio é um exemplo. Os seus entram pela programação do painel.</p>
+        </th:block>
+        <h2>TVs do painel</h2>
+        <ol class="steps"><li th:each="s : ${screens}" th:text="${s.name}"></li></ol>
+        <form class="mt-2" method="post" th:if="${wall.ready}" th:action="@{/admin/walls/{id}/reassemble(id=${wall.id})}">
+          <button class="btn btn-sm btn-secondary">Mudar a ordem das TVs</button>
+        </form>
+        <form class="mt-2" method="post" th:action="@{/admin/walls/{id}/delete(id=${wall.id})}"
+              onsubmit="return confirm('Desfazer este painel? Cada TV volta à própria programação.')">
+          <button class="btn btn-sm btn-secondary">Desfazer painel</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+<script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/wall.js}"></script>
+</body>
+</html>

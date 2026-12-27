@@ -18,6 +18,9 @@
   var current = 0; // onde começou o slide atual
   var turn = 0; // cada troca invalida os temporizadores da anterior
   var timer;
+  var assembling;
+  var wall = null; // o lugar desta TV no painel, se ela estiver em um
+  var photos = {}; // no painel: as fotos da programação que já carregaram
   var drawn = {}; // o que o rodapé e a coluna mostram agora, para só redesenhar quando muda
   var teaser = null; // o que o rodapé mostra em "A seguir"
 
@@ -26,11 +29,16 @@
       Math.min(window.innerWidth / 100, window.innerHeight / 56.25) + 'px';
   }
 
-  function clock() { return new Date().getTime() + clockAhead; }
+  // não anda para trás nem pula quando a TV acerta o próprio relógio
+  function ticks() {
+    return window.performance && performance.now ? performance.now() : new Date().getTime();
+  }
+
+  function clock() { return ticks() + clockAhead; }
 
   // sem internet há muito tempo, o tempo da cidade já não vale
   function live() {
-    var fresh = info && Math.abs(new Date().getTime() - infoAt) < MAX_AGE_MS;
+    var fresh = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS;
     return fresh ? { clock: clock(), city: info.city, temperature: info.temperature, icon: info.icon, forecast: info.forecast }
       : { clock: clock() };
   }
@@ -90,6 +98,108 @@
     setTimeout(function () { show(loaded); }, 8000);
   }
 
+  function start() {
+    clearInterval(assembling);
+    if (!wall) return next();
+    clearTimeout(timer);
+    turn++;
+    drawn.tile = null;
+    idle.style.display = 'none';
+    if (wall.number) { // o painel está sendo montado: volta logo para ver se já acabou
+      stage.innerHTML = '';
+      stage.appendChild(Ad.number(wall.number));
+      assembling = setInterval(refreshPlaylist, 3000);
+      return;
+    }
+    photos = {};
+    for (var i = 0; i < playlist.length; i++) preload(Ad.images(playlist[i]), turn);
+    syncClock(showTile);
+  }
+
+  function preload(urls, mine) {
+    function load(url) {
+      var photo = new Image();
+      photo.onload = function () {
+        if (mine !== turn) return;
+        photos[url] = true;
+        showTile();
+      };
+      photo.src = url;
+    }
+    for (var i = 0; i < urls.length; i++) load(urls[i]);
+  }
+
+  /*
+   * No painel ninguém espera pelo vizinho: a hora do servidor diz qual anúncio passa agora e quando ele acaba,
+   * e todas as TVs fazem a mesma conta.
+   */
+  function showTile() {
+    clearTimeout(timer);
+    var total = 0;
+    for (var i = 0; i < playlist.length; i++) total += playlist[i].seconds * 1000;
+    if (!total && !Ad.isInfoTile(wall)) return rest();
+    var left = clock() % total;
+    var slot = 0;
+    while (total && left >= playlist[slot].seconds * 1000) left -= playlist[slot++].seconds * 1000;
+    if (total) timer = setTimeout(showTile, Math.ceil(playlist[slot].seconds * 1000 - left) + 1);
+    var ad = total ? upcoming(slot, 1).ads[0] : null;
+    if (!ad && !Ad.isInfoTile(wall)) return rest();
+    var now = live();
+    var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
+    var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather]);
+    var missing = ad ? JSON.stringify(only(ad, photos)) : '';
+    if (drawn.tile === key && drawn.photos === missing) return;
+    var entering = drawn.tile !== key;
+    drawn.tile = key;
+    drawn.photos = missing;
+    idle.style.display = 'none';
+    var old = stage.lastChild;
+    var el = Ad.tile(ad && only(ad, photos), now, wall, entering && old ? transition : '');
+    stage.appendChild(el);
+    document.body.style.backgroundColor = ad ? ad.background : '';
+    setTimeout(function () { if (old && old.parentNode) old.parentNode.removeChild(old); }, 900);
+  }
+
+  function rest() {
+    drawn.tile = null;
+    stage.innerHTML = '';
+    idle.style.display = '';
+  }
+
+  /*
+   * Pergunta a hora algumas vezes e fica com a resposta mais rápida, que é a que menos erra.
+   * Repete de tempos em tempos, porque o relógio de cada TV anda em um passo um pouco diferente.
+   */
+  function syncClock(then) {
+    var mine = turn;
+    var best = Infinity;
+    var asked = 0;
+    function ask() {
+      if (mine !== turn) return;
+      var sent = ticks();
+      var request = new XMLHttpRequest();
+      request.open('GET', '/tv/time');
+      request.timeout = 5000;
+      request.onload = function () {
+        var trip = ticks() - sent;
+        if (mine === turn && request.status === 200 && trip < best) {
+          best = trip;
+          clockAhead = Number(request.responseText) + trip / 2 - ticks();
+        }
+        again();
+      };
+      request.onerror = request.ontimeout = again;
+      request.send();
+    }
+    function again() {
+      if (mine !== turn) return;
+      if (++asked < 8) return setTimeout(ask, 100);
+      then();
+      setTimeout(function () { if (mine === turn) syncClock(showTile); }, 5 * 60000);
+    }
+    ask();
+  }
+
   // o mesmo anúncio, sem as fotos que não carregaram
   function only(ad, loaded) {
     var copy = {};
@@ -121,7 +231,7 @@
 
   // Coluna e rodapé, que não saem na troca de anúncio.
   function showFixed() {
-    var on = info && idle.style.display === 'none';
+    var on = info && !wall && idle.style.display === 'none';
     var now = live();
     var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
     redraw(side, on && info.column && [info.column, !!info.footer, weather], function () {
@@ -170,13 +280,13 @@
     }
     if (version && info.version !== version) return window.location.reload();
     version = info.version;
-    infoAt = new Date().getTime();
-    clockAhead = info.clock - infoAt;
+    infoAt = ticks();
+    if (!wall) clockAhead = info.clock - infoAt;
     // ligar ou desligar o rodapé ou a coluna muda o tamanho do anúncio
     var shape = !!info.footer + ' ' + !!info.column;
     var changed = shape !== lastShape;
     lastShape = shape;
-    if (changed && playlist.length) {
+    if (changed && playlist.length && !wall) {
       index = current;
       next();
     } else {
@@ -201,13 +311,14 @@
           var data = JSON.parse(request.responseText);
           playlist = data.slides;
           columns = data.columns;
+          wall = data.wall;
           transition = data.transition;
         } catch (e) {
           return;
         }
         signature = request.responseText;
         index = 0;
-        next();
+        start();
       }
     };
     // sem internet, continua passando a última programação
@@ -224,6 +335,7 @@
   refresh();
   setInterval(refresh, REFRESH_MS);
   setInterval(function () {
+    if (wall && !wall.number && drawn.tile) showTile(); // o tempo da cidade pode ter mudado
     showFixed();
     Ad.tick(document, clock());
   }, 1000);

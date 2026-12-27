@@ -149,7 +149,7 @@
           <ul class="places">
             <li th:each="p : ${placements}">
               <span>
-                <strong th:text="${p.screen.name}"></strong>
+                <strong th:text="${p.screen.placeName}"></strong>
                 <span class="text-muted" th:text="${p.screen.organization?.name}"></span>
               </span>
               <span class="badge" th:classappend="${p.status.cssClass}" th:text="${p.status.label}"></span>
@@ -165,7 +165,7 @@
             <label>TV
               <select name="screenId" required>
                 <option th:each="s : ${availableScreens}" th:value="${s.id}"
-                        th:text="${s.organization.name + ' · ' + s.name}"></option>
+                        th:text="${s.organization.name + ' · ' + s.placeName}"></option>
               </select>
             </label>
             <label>Segundos

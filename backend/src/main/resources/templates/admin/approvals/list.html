@@ -24,7 +24,7 @@
         <div class="ad-preview" th:data-ad="${@adPreviews.json(p.ad)}"></div>
         <strong th:text="${p.ad.title}"></strong>
         <span class="text-muted"
-              th:text="${p.ad.organization.name + ' quer passar em ' + p.screen.name + ', ' + p.durationSeconds + ' segundos por vez'}"></span>
+              th:text="${p.ad.organization.name + ' quer passar em ' + p.screen.placeName + ', ' + p.durationSeconds + ' segundos por vez'}"></span>
         <form method="post" class="decision" th:action="@{/admin/approvals/{id}(id=${p.id})}">
           <input type="hidden" name="seen" th:value="${p.ad.updatedAt}"/>
           <button class="btn btn-approve" name="approve" value="true">Aprovar</button>
