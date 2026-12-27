@@ -42,6 +42,7 @@ class EnderecoDaOrganizacaoTest {
     @Autowired OrganizationAddress address;
     @Autowired OrganizationService organizationService;
     @Autowired AppUserService appUserService;
+    @Autowired br.com.locci.adscreen.user.repository.AppUserRepository users;
     @Autowired OrganizationUserService organizationUserService;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired br.com.locci.adscreen.auth.service.JwtService jwtService;
@@ -77,6 +78,28 @@ class EnderecoDaOrganizacaoTest {
     private static RequestPostProcessor principal() { return em("adscreen.test"); }
     private static RequestPostProcessor como(AppUser u) { return user(u.getEmail()).roles("USER"); }
     private static String url(Organization o, String path) { return "https://" + o.getSlug() + ".adscreen.test" + path; }
+
+    @Test
+    void quemAdministraOAdScreenTambemPodeTerOrganizacao() throws Exception {
+        AppUser chefe = pessoa(padaria);
+        chefe.makeSuperAdmin();
+        users.save(chefe);
+        var sessao = new jakarta.servlet.http.Cookie("access_token", jwtService.generateAccessToken(chefe.getEmail()));
+        mvc.perform(get("/admin").with(principal()).cookie(sessao)).andExpect(redirectedUrl("/choose"));
+        mvc.perform(get("/choose").with(principal()).cookie(sessao)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/platform\"")))
+                .andExpect(content().string(containsString(url(padaria, "/"))));
+        mvc.perform(get("/platform").with(principal()).cookie(sessao)).andExpect(status().isOk());
+        // no endereço da organização vale o que a pessoa é nela, e só nas dela
+        mvc.perform(get("/users").with(em(padaria)).cookie(sessao)).andExpect(status().isOk());
+        mvc.perform(get("/users").with(em(farmacia)).cookie(sessao)).andExpect(status().isForbidden());
+
+        AppUser soAdministra = pessoa();
+        soAdministra.makeSuperAdmin();
+        users.save(soAdministra);
+        mvc.perform(get("/choose").with(principal()).with(user(soAdministra.getEmail()).roles("SUPERADMIN")))
+                .andExpect(redirectedUrl("/platform"));
+    }
 
     @Test
     void oPainelFicaNaRaizComLinksCurtos() throws Exception {

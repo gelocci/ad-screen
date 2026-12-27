@@ -13,7 +13,7 @@
     <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
     <th:block th:if="${refused == null}">
       <h1>Onde você quer entrar?</h1>
-      <p class="text-muted" th:text="${'Sua conta está em ' + #lists.size(choices) + ' organizações.'}"></p>
+      <p class="text-muted" th:text="${'Sua conta está em ' + #lists.size(choices) + (#lists.size(choices) == 1 ? ' organização' : ' organizações') + (platform ? ' e administra o AdScreen.' : '.')}"></p>
     </th:block>
     <th:block th:unless="${refused == null}">
       <h1>Sua conta não entra aqui</h1>
@@ -24,6 +24,12 @@
         <span class="team-face" aria-hidden="true" th:classappend="${'tv-color-' + s.index % 6}"
               th:text="${#strings.toUpperCase(#strings.substring(o.name, 0, 1))}"></span>
         <span><strong th:text="${o.name}"></strong><span><span th:text="${o.slug}"></span><span th:text="${'.' + domain}"></span></span></span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+      <a th:if="${platform}" th:href="@{/platform}">
+        <img th:src="@{/img/logo-escuro.svg}" alt="" width="44" height="41"/>
+        <span><strong>Administrar o AdScreen</strong><span>Todas as organizações, TVs e mensagens</span></span>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </a>

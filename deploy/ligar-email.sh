@@ -47,5 +47,8 @@ MAIL_USER=resend
 MAIL_PASSWORD=$chave
 MAIL_FROM=adscreen@$dominio
 FIM
+# sem a versão, o deploy automático acharia que falta instalar e subiria tudo de novo
+APP_VERSAO="$(git rev-parse --short HEAD) de $(date -d @"$(git log -1 --format=%ct)" '+%d/%m %H:%M')"
+export APP_VERSAO
 docker compose -f docker-compose.prod.yml --env-file .env up -d
 echo "Pronto. Os convites saem de adscreen@$dominio. Para testar, convide alguém em Usuários."

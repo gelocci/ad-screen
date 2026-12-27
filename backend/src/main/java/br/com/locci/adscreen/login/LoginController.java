@@ -33,10 +33,15 @@ public class LoginController {
     }
 
     @GetMapping("/login")
-    public String page(@RequestParam(required = false) String redirect, Authentication person, Model model,
+    public String page(@RequestParam(required = false) String redirect, @RequestParam(required = false) String error,
+                       Authentication person, Model model,
                        HttpServletRequest request, HttpServletResponse response) {
         String target = address.safeTarget(redirect, "/admin");
         model.addAttribute("target", target);
+        if (person == null && centralLogin.enabled() && error == null) {
+            return "redirect:" + UriComponentsBuilder.fromPath("/login/start").queryParam("redirect", "{r}")
+                    .encode().buildAndExpand(target).toUriString();
+        }
         if (person == null) return "login";
         if (address.enabled()) session.share(person.getName(), request, response);
         return "redirect:" + target;
@@ -82,7 +87,7 @@ public class LoginController {
         }
         cookies.clear(request, response);
         if (login && !centralLogin.enabled()) return "redirect:" + address.main() + "/login";
-        String home = address.main() + "/";
+        String home = address.main() + (login ? "/login" : "/");
         return "redirect:" + (centralLogin.enabled() ? centralLogin.logoutUrl(home, idToken) : address.enabled() ? home : "/");
     }
 }
