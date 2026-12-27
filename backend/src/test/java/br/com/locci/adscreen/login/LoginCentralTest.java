@@ -82,6 +82,8 @@ class LoginCentralTest {
     @Test
     void entradaVaiAoGelocciAuthComPkce() throws Exception {
         mvc.perform(get("/admin")).andExpect(redirectedUrl("/login/start?redirect=%2Fadmin"));
+        mvc.perform(get("/platform/login")).andExpect(redirectedUrl("/login/start?redirect=/platform"));
+        mvc.perform(get("/platform/ads")).andExpect(redirectedUrl("/login/start?redirect=%2Fplatform%2Fads"));
         mvc.perform(get("/register")).andExpect(redirectedUrl("/login/start?new=1&redirect=/register"));
         mvc.perform(get("/oauth2/authorization/gelocci").param("new", "1").param("email", email))
                 .andExpect(header().string("Location", allOf(

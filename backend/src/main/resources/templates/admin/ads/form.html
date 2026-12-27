@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Anúncio — ad-screen</title>
+  <title>Anúncio — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
   <link rel="stylesheet" th:href="@{/css/ad.css}"/>
 </head>
@@ -82,7 +83,7 @@
       <section>
         <h2>Como fica na TV</h2>
         <div id="live" class="ad-preview"
-             th:data-saved-image="${ad?.imageVersion != null ? '/admin/ads/' + ad.id + '/image?v=' + ad.imageVersion : null}"></div>
+             th:data-saved-image="(${ad?.imageVersion != null} ? @{/admin/ads/{i}/image(i=${ad?.id},v=${ad?.imageVersion})} : null)"></div>
 
         <th:block th:if="${ad != null}">
           <h2>TVs</h2>

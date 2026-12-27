@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @Controller
-@RequestMapping("/admin/screens")
+@RequestMapping({"/admin/screens", "/platform/screens"})
 public class AdminScreenController {
 
     private final ScreenService screenService;

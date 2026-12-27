@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Cadastrar estabelecimento — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
@@ -16,7 +17,7 @@
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
-    <form class="admin-form" method="post" th:action="@{/admin/organizations}">
+    <form class="admin-form" method="post" th:action="@{/platform/organizations}">
       <div class="form-group">
         <label for="name">Nome do estabelecimento</label>
         <input id="name" name="name" maxlength="100" autocomplete="off" required th:value="${name}"/>
@@ -38,7 +39,7 @@
       <p class="text-muted">Depois de salvar, você recebe um link para mandar ao dono. Por ele, o dono cria a própria senha.</p>
       <div class="actions">
         <button class="btn btn-primary">Cadastrar</button>
-        <a th:href="@{/admin/organizations}" class="btn btn-secondary">Cancelar</a>
+        <a th:href="@{/platform/organizations}" class="btn btn-secondary">Cancelar</a>
       </div>
     </form>
   </main>

@@ -4,6 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Pontos e preço — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
@@ -16,7 +17,7 @@
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
-    <form class="admin-form mb-2" method="post" th:action="@{/admin/point-requests/pricing}">
+    <form class="admin-form mb-2" method="post" th:action="@{/platform/points/pricing}">
       <h2>Preço</h2>
       <div class="form-group">
         <label for="price">Preço por ponto, por mês (R$)</label>
@@ -43,7 +44,7 @@
     <p th:if="${#lists.isEmpty(requests)}" class="empty">Nenhuma ainda.</p>
     <ul class="places">
       <li th:each="r : ${requests}">
-        <a th:href="@{/admin/organizations/{id}(id=${r.organizationId})}"><strong th:text="${r.organization}"></strong></a>
+        <a th:href="@{/platform/organizations/{id}(id=${r.organizationId})}"><strong th:text="${r.organization}"></strong></a>
         <span class="text-muted" th:text="${'Mais ' + r.quantity + (r.quantity == 1 ? ' ponto' : ' pontos') + ' em ' + #temporals.format(r.when, 'dd/MM/yyyy') + '. Tem ' + r.current + ' hoje.'}"></span>
       </li>
     </ul>

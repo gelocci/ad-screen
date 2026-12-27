@@ -114,11 +114,11 @@ class SelfServiceTest {
         contrata(dono(), org, 3, 1).andExpect(redirectedUrl("/admin/points"));
         assertEquals(4, liberados(org));
         mvc.perform(get("/admin/points").with(dono())).andExpect(content().string(containsString("R$ 185,00")));
-        mvc.perform(get("/admin/point-requests").with(adscreen())).andExpect(content().string(containsString("Pet Shop")));
+        mvc.perform(get("/platform/points").with(adscreen())).andExpect(content().string(containsString("Pet Shop")));
 
         String outro = UUID.randomUUID() + "@teste.example";
         contrata(user(outro).roles("USER"), org, 4, 1).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/point-requests/pricing").with(dono())
+        mvc.perform(post("/platform/points/pricing").with(dono())
                 .param("price", "1").param("discountEvery", "3").param("discountPercent", "0")).andExpect(status().isForbidden());
         assertEquals(4, liberados(org));
     }

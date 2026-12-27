@@ -16,7 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.UUID;
 
 @Controller
-@RequestMapping("/admin/approvals")
+@RequestMapping({"/admin/approvals", "/platform/approvals"})
 public class AdminApprovalController {
 
     private final AdService adService;

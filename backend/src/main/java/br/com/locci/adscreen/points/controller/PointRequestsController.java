@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /** Lado do AdScreen: definir o preço e acompanhar as contratações. O SecurityConfig só deixa entrar o superadmin. */
 @Controller
-@RequestMapping("/admin/point-requests")
+@RequestMapping("/platform/points")
 public class PointRequestsController {
 
     public record Row(UUID organizationId, String organization, int current, int quantity, LocalDateTime when) {
@@ -53,6 +53,6 @@ public class PointRequestsController {
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/admin/point-requests";
+        return "redirect:/platform/points";
     }
 }

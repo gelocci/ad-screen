@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Controller
-@RequestMapping("/admin/ads")
+@RequestMapping({"/admin/ads", "/platform/ads"})
 public class AdminAdController {
 
     private final AdService adService;

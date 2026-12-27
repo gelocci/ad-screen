@@ -5,9 +5,9 @@
   <div class="brand"><img th:src="@{/img/logo-claro.svg}" alt="" width="34" height="32"/> AdScreen</div>
   <nav>
     <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">Dashboard</a>
-    <a th:href="@{/admin/organizations}" th:if="${superAdmin}"
+    <a th:href="@{/platform/organizations}" th:if="${superAdmin}"
        th:classappend="${active == 'organizations'} ? 'active'">Estabelecimentos</a>
-    <a th:href="@{/admin/point-requests}" th:if="${superAdmin}"
+    <a th:href="@{/platform/points}" th:if="${superAdmin}"
        th:classappend="${active == 'points'} ? 'active'">Pontos e preço</a>
     <a th:href="@{/admin/points}" th:unless="${superAdmin}"
        th:classappend="${active == 'points'} ? 'active'">Meus pontos</a>

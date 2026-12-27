@@ -21,7 +21,7 @@ import java.util.UUID;
 
 /** Programação de uma TV. */
 @Controller
-@RequestMapping("/admin/screens/{screenId}")
+@RequestMapping({"/admin/screens/{screenId}", "/platform/screens/{screenId}"})
 public class AdminPlaylistController {
 
     private final AdService adService;
@@ -72,7 +72,7 @@ public class AdminPlaylistController {
         }
         screenService.release(screenId);
         flash.addFlashAttribute("success", "TV desativada. Ela voltou a mostrar o QR code e a vaga está livre.");
-        return context.isSuperAdmin(auth) ? "redirect:/admin/organizations/" + organizationId : "redirect:/admin/screens";
+        return context.isSuperAdmin(auth) ? "redirect:/platform/organizations/" + organizationId : "redirect:/admin/screens";
     }
 
     @PostMapping("/placements/{placementId}")

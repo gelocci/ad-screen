@@ -22,7 +22,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 @Controller
-@RequestMapping("/admin/users")
+@RequestMapping({"/admin/users", "/platform/users"})
 public class AdminUserController {
 
     private final AppUserService appUserService;

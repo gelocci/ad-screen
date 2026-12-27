@@ -31,9 +31,6 @@ public class PointsController {
     @GetMapping
     public String page(Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
         Organization org = context.fillContext(auth, request, response, model);
-        if (org == null) {
-            return "redirect:/admin/point-requests";
-        }
         var pricing = pointService.pricing();
         model.addAttribute("pricing", pricing);
         model.addAttribute("pointPrice", Money.format(pricing.getMonthlyCents()));

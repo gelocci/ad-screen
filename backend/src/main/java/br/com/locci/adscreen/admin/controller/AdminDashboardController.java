@@ -18,7 +18,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.List;
 
 @Controller
-@RequestMapping("/admin")
+@RequestMapping({"/admin", "/platform"})
 public class AdminDashboardController {
 
     private final OrganizationRepository organizationRepository;
