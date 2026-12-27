@@ -1,5 +1,9 @@
 package br.com.locci.adscreen.organization.repository;
 
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
+import java.util.List;
 import br.com.locci.adscreen.organization.entity.Organization;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -13,4 +17,11 @@ public interface OrganizationRepository extends JpaRepository<Organization, UUID
     boolean existsBySlug(String slug);
 
     long countBy();
+
+    List<Organization> findAllByOrderByName();
+
+    /** Segura a linha até o fim da transação, para duas ativações ao mesmo tempo não passarem do limite. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from Organization o where o.id = :id")
+    Optional<Organization> findForUpdate(UUID id);
 }

@@ -63,7 +63,9 @@ class AnunciosTest {
 
     private Organization novaOrganizacao() {
         String slug = "org-" + UUID.randomUUID();
-        return organizationService.create(Organization.create(slug, slug));
+        Organization org = Organization.create(slug, slug);
+        org.changeScreenLimit(5);
+        return organizationService.create(org);
     }
 
     private AppUser novoUsuario(Organization org, OrganizationUserRole role) {

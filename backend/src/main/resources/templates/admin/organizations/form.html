@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Nova organização — ad-screen</title>
+  <title>Cadastrar estabelecimento — AdScreen</title>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
@@ -11,19 +11,33 @@
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('organizations')}"></aside>
   <main class="admin-main">
     <div class="admin-header">
-      <h1>Nova organização</h1>
-      <p>Preencha os dados para cadastrar uma nova organização.</p>
+      <h1>Cadastrar estabelecimento</h1>
+      <p>Farmácia, mercadinho, padaria: quem vai ter TVs com o AdScreen.</p>
     </div>
-
-    <div th:if="${error}" class="alert alert-danger mb-2" th:text="${error}"></div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
     <form class="admin-form" method="post" th:action="@{/admin/organizations}">
       <div class="form-group">
-        <label for="name">Nome</label>
-        <input type="text" id="name" name="name" autocomplete="off" required/>
+        <label for="name">Nome do estabelecimento</label>
+        <input id="name" name="name" maxlength="100" autocomplete="off" required th:value="${name}"/>
       </div>
+      <div class="form-group">
+        <label for="screenLimit">TVs habilitadas</label>
+        <input id="screenLimit" name="screenLimit" type="number" min="0" max="500" required
+               th:value="${screenLimit ?: 1}"/>
+      </div>
+      <div class="form-group">
+        <label for="ownerName">Nome do dono</label>
+        <input id="ownerName" name="ownerName" maxlength="255" autocomplete="off" required th:value="${ownerName}"/>
+      </div>
+      <div class="form-group">
+        <label for="ownerEmail">E-mail do dono</label>
+        <input id="ownerEmail" name="ownerEmail" type="email" maxlength="255" autocomplete="off" required
+               th:value="${ownerEmail}"/>
+      </div>
+      <p class="text-muted">Depois de salvar, você recebe um link para mandar ao dono. Por ele, o dono cria a própria senha.</p>
       <div class="actions">
-        <button type="submit" class="btn btn-primary">Salvar</button>
+        <button class="btn btn-primary">Cadastrar</button>
         <a th:href="@{/admin/organizations}" class="btn btn-secondary">Cancelar</a>
       </div>
     </form>

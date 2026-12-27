@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.screen.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
@@ -21,6 +22,10 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
         order by o.name, s.name
     """)
     List<Screen> findAvailableFor(UUID organizationId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from AdPlacement p where p.screen.id = :screenId")
+    void deletePlacements(UUID screenId);
 
     long countBy();
 

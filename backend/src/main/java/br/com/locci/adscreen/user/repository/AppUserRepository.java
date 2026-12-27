@@ -10,6 +10,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 
     Optional<AppUser> findByEmail(String email);
 
+    Optional<AppUser> findByInviteHash(String inviteHash);
+
     boolean existsByEmail(String email);
 
     long countBy();

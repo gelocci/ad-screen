@@ -58,14 +58,7 @@ public class RegisterController {
         }
 
         try {
-            String slug = request.organizationName()
-                    .toLowerCase()
-                    .replaceAll("[^a-z0-9]+", "-")
-                    .replaceAll("^-|-$", "");
-
-            Organization organization = organizationService.create(
-                    Organization.create(request.organizationName(), slug)
-            );
+            Organization organization = organizationService.createNamed(request.organizationName());
 
             AppUser user = appUserService.create(
                     AppUser.create(request.name(), request.email(),

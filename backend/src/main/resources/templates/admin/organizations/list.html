@@ -3,66 +3,31 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Organizações — ad-screen</title>
+  <title>Estabelecimentos — AdScreen</title>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('organizations')}"></aside>
   <main class="admin-main">
-
-    <div th:if="${!superAdmin and userOrgs != null and #lists.size(userOrgs) > 1}"
-         style="margin-bottom: 24px;">
-      <form method="get" th:action="@{/admin/org/switch}">
-        <label style="font-size:13px; color:#6b7280; margin-right:8px;">Organização:</label>
-        <select name="orgId" onchange="this.form.submit()"
-                style="padding:6px 10px; border-radius:8px; border:1px solid #e5e7eb; font-size:14px;">
-          <option th:each="org : ${userOrgs}"
-                  th:value="${org.id}"
-                  th:text="${org.name}"
-                  th:selected="${currentOrg != null and org.id == currentOrg.id}">
-          </option>
-        </select>
-      </form>
-    </div>
-
-    <div class="admin-header">
-      <h1>Organizações</h1>
-      <p>Gerencie as organizações do sistema.</p>
-    </div>
-
-    <div th:if="${success}" class="alert alert-success mb-2" th:text="${success}"></div>
-    <div th:if="${error}" class="alert alert-danger mb-2" th:text="${error}"></div>
-
-    <div class="table-wrapper">
-      <div class="table-toolbar">
-        <h2>Lista de organizações</h2>
-        <a th:if="${superAdmin}" th:href="@{/admin/organizations/new}"
-           class="btn btn-primary btn-sm">Nova organização</a>
+    <div class="admin-header header-with-action">
+      <div>
+        <h1>Estabelecimentos</h1>
+        <p>Quem usa o AdScreen e quantas TVs você habilitou para cada um.</p>
       </div>
+      <a class="btn btn-primary" th:href="@{/admin/organizations/new}">Cadastrar estabelecimento</a>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <p th:if="${#lists.isEmpty(organizations)}" class="empty">Nenhum estabelecimento ainda.</p>
+    <div class="table-wrapper" th:unless="${#lists.isEmpty(organizations)}">
       <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Slug</th>
-            <th>Status</th>
-            <th>Criado em</th>
-          </tr>
-        </thead>
+        <thead><tr><th>Nome</th><th>TVs ativadas</th><th>Desde</th></tr></thead>
         <tbody>
           <tr th:each="org : ${organizations}">
-            <td th:text="${org.name}"></td>
-            <td th:text="${org.slug}"></td>
-            <td>
-              <span class="badge"
-                    th:classappend="${org.active} ? 'badge-active' : 'badge-inactive'"
-                    th:text="${org.active} ? 'Ativo' : 'Inativo'">
-              </span>
-            </td>
-            <td th:text="${#temporals.format(org.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
-          </tr>
-          <tr th:if="${#lists.isEmpty(organizations)}">
-            <td colspan="4" class="text-center text-muted">Nenhuma organização cadastrada.</td>
+            <td><a th:href="@{/admin/organizations/{id}(id=${org.id})}" th:text="${org.name}"></a></td>
+            <td th:text="${(used.get(org.id) ?: 0) + ' de ' + org.screenLimit}"></td>
+            <td th:text="${#temporals.format(org.createdAt, 'dd/MM/yyyy')}"></td>
           </tr>
         </tbody>
       </table>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Estabelecimento — AdScreen</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('organizations')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1 th:text="${organization.name}"></h1>
+      <p th:text="${#lists.size(screens) + ' de ' + organization.screenLimit + ' TVs ativadas'}"></p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <div th:if="${inviteLink}" class="alert alert-success mb-2 invite">
+      <p><strong>Mande este link ao dono.</strong> Por ele, o dono cria a senha e entra. Vale 7 dias e só aparece agora.</p>
+      <div class="invite-link">
+        <input id="invite" readonly aria-label="Link de acesso" th:value="${inviteLink}"/>
+        <button type="button" class="btn btn-primary" onclick="copyInvite(this)">Copiar</button>
+      </div>
+      <script>
+        async function copyInvite(button) {
+          const input = document.getElementById('invite');
+          input.select();
+          try {
+            await navigator.clipboard.writeText(input.value);
+          } catch (e) { // fora de https o navegador não libera a área de transferência
+            document.execCommand('copy');
+          }
+          button.textContent = 'Copiado';
+        }
+      </script>
+    </div>
+
+    <form class="admin-form mb-2" method="post" th:action="@{/admin/organizations/{id}(id=${organization.id})}">
+      <div class="form-group">
+        <label for="name">Nome</label>
+        <input id="name" name="name" maxlength="100" required th:value="${organization.name}"/>
+      </div>
+      <div class="form-group">
+        <label for="screenLimit">TVs habilitadas</label>
+        <input id="screenLimit" name="screenLimit" type="number" min="0" max="500" required
+               th:value="${organization.screenLimit}"/>
+      </div>
+      <div class="actions"><button class="btn btn-primary">Salvar</button></div>
+    </form>
+
+    <h2>Dono</h2>
+    <p class="text-muted" th:if="${#lists.isEmpty(owners)}">Sem dono cadastrado.</p>
+    <ul class="places">
+      <li th:each="o : ${owners}">
+        <span><strong th:text="${o.name}"></strong> <span class="text-muted" th:text="${o.email}"></span></span>
+        <span class="badge" th:classappend="${o.locked} ? 'badge-pending' : 'badge-active'"
+              th:text="${o.locked} ? 'Ainda não criou a senha' : 'Já tem acesso'"></span>
+        <form method="post" th:unless="${o.superAdmin}"
+              th:action="@{/admin/organizations/{id}/owners/{u}/invite(id=${organization.id},u=${o.id})}">
+          <button class="btn btn-sm btn-secondary" th:text="${o.locked} ? 'Gerar novo link' : 'Link para trocar a senha'"></button>
+        </form>
+      </li>
+    </ul>
+
+    <h2>TVs</h2>
+    <p class="text-muted" th:if="${#lists.isEmpty(screens)}">Nenhuma ativada ainda. Quem ativa é o dono, lendo o QR code da TV.</p>
+    <ul class="places">
+      <li th:each="s : ${screens}">
+        <a th:href="@{/admin/screens/{id}(id=${s.id})}" th:text="${s.name}"></a>
+        <form method="post" th:action="@{/admin/screens/{id}/release(id=${s.id})}"
+              onsubmit="return confirm('Desativar esta TV? A programação dela é apagada.')">
+          <button class="btn btn-sm btn-secondary">Desativar</button>
+        </form>
+      </li>
+    </ul>
+  </main>
+</div>
+</body>
+</html>

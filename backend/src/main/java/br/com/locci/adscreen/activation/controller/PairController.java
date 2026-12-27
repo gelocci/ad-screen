@@ -28,7 +28,7 @@ public class PairController {
                        Model model) {
 
         model.addAttribute("activationToken", token);
-        model.addAttribute("pageTitle", "Parear tela");
+        model.addAttribute("pageTitle", "Ativar TV");
 
         try {
             ActivationSession session = pairingService.getSession(token);
@@ -47,11 +47,12 @@ public class PairController {
     @PostMapping("/pair/confirm")
     public String confirm(@RequestParam String token,
                           @RequestParam(required = false) UUID organizationId,
+                          @RequestParam(required = false) String screenName,
                           Authentication auth,
                           Model model) {
 
         model.addAttribute("activationToken", token);
-        model.addAttribute("pageTitle", "Parear tela");
+        model.addAttribute("pageTitle", "Ativar TV");
 
         try {
             ActivationSession session = pairingService.getSession(token);
@@ -61,9 +62,9 @@ public class PairController {
 
             UUID resolvedOrg = pairingService.resolveOrganization(organizationId, orgs);
 
-            session = pairingService.confirm(token, resolvedOrg);
+            session = pairingService.confirm(token, resolvedOrg, screenName);
 
-            model.addAttribute("success", "Ativação realizada com sucesso.");
+            model.addAttribute("success", "Pronto! A TV começa sozinha em alguns segundos.");
             return render(model, session, orgs);
 
         } catch (Exception e) {
@@ -76,7 +77,7 @@ public class PairController {
                           ActivationSession session,
                           List<Organization> orgs) {
 
-        model.addAttribute("pageTitle", "Parear tela");
+        model.addAttribute("pageTitle", "Ativar TV");
         model.addAttribute("status", session.getStatus().name());
         model.addAttribute("activationCode", session.getActivationCode());
         model.addAttribute("expiresAt", session.getExpiresAt());
@@ -90,12 +91,12 @@ public class PairController {
 
         if (session.getStatus() == ActivationSessionStatus.EXPIRED
                 && model.getAttribute("error") == null) {
-            model.addAttribute("error", "Token expirado.");
+            model.addAttribute("error", "Este código venceu. Leia o QR code que está agora na TV.");
         }
 
         if (session.getStatus() == ActivationSessionStatus.CONFIRMED
                 && model.getAttribute("success") == null) {
-            model.addAttribute("success", "Esta tela já foi ativada.");
+            model.addAttribute("success", "Esta TV já foi ativada.");
         }
 
         return "pair/pair";

@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.activation.service;
 
+import br.com.locci.adscreen.user.entity.OrganizationUserRole;
 import br.com.locci.adscreen.activation.entity.ActivationSession;
 import br.com.locci.adscreen.activation.entity.ActivationSessionStatus;
 import br.com.locci.adscreen.organization.entity.Organization;
@@ -47,10 +48,12 @@ public class PairingService {
 
     @Transactional(readOnly = true)
     public List<Organization> getUserOrganizations(String email) {
-        List<Organization> orgs = organizationAccessService.findOrganizationsByUserEmail(email);
+        // só quem responde pelo local liga TVs nele
+        List<Organization> orgs = organizationAccessService.findOrganizationsByUserEmail(
+                email, OrganizationUserRole.OWNER, OrganizationUserRole.ADMIN);
 
         if (orgs.isEmpty()) {
-            throw new IllegalArgumentException("Usuário sem organização vinculada.");
+            throw new IllegalArgumentException("Entre com a conta do dono do estabelecimento para ativar a TV.");
         }
 
         return orgs;
@@ -64,22 +67,26 @@ public class PairingService {
         }
 
         if (requested == null) {
-            throw new IllegalArgumentException("Selecione uma organização.");
+            throw new IllegalArgumentException("Escolha o estabelecimento.");
         }
 
         boolean valid = orgs.stream()
                 .anyMatch(o -> o.getId().equals(requested));
 
         if (!valid) {
-            throw new IllegalArgumentException("Organização inválida.");
+            throw new IllegalArgumentException("Estabelecimento inválido.");
         }
 
         return requested;
     }
 
-    public ActivationSession confirm(String token, UUID organizationId) {
+    public ActivationSession confirm(String token, UUID organizationId, String screenName) {
         ActivationSession session = activationSessionService.confirmByToken(token);
-        screenService.assignOrganization(session.getScreen().getId(), organizationId);
+        UUID screenId = session.getScreen().getId();
+        screenService.assignOrganization(screenId, organizationId);
+        if (screenName != null && !screenName.isBlank()) {
+            screenService.configure(screenId, screenName, false);
+        }
         return session;
     }
 }

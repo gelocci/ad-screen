@@ -18,7 +18,8 @@
 
     <hr class="divider"/>
 
-    <div th:if="${success}" class="alert alert-success mb-2" th:text="${success}"></div>
+    <div th:if="${param.senha}" class="alert alert-success mb-2" role="status">Senha criada. Agora é só entrar.</div>
+    <div th:if="${param.success}" class="alert alert-success mb-2" role="status">Conta criada. Agora é só entrar.</div>
     <div id="error-msg" class="alert alert-danger mb-2" style="display:none;">
       Usuário ou senha inválidos.
     </div>
@@ -39,7 +40,7 @@
 
     <hr class="divider"/>
 
-    <a th:href="@{/activate}" class="btn btn-secondary w-full">Ativar dispositivo</a>
+    <a th:href="@{/activate}" class="btn btn-secondary w-full">Este aparelho é a TV</a>
 
     <div class="text-center mt-2">
       <a th:href="@{/register}" style="font-size: 14px; color: #6b7280;">
@@ -52,7 +53,9 @@
 
 <script>
   const params = new URLSearchParams(window.location.search);
-  const redirect = params.get('redirect');
+  // só volta para páginas deste site
+  const target = new URL(params.get('redirect') || '/admin', window.location.origin);
+  const redirect = target.origin === window.location.origin ? target.href : '/admin';
 
   document.getElementById('btn-login').addEventListener('click', async () => {
     const email    = document.getElementById('email').value;
@@ -69,14 +72,7 @@
       });
 
       if (response.ok) {
-        const data = await response.json();
-        if (redirect) {
-          window.location.href = redirect;
-        } else if (data.globalRole === 'SUPERADMIN') {
-          window.location.href = '/admin';
-        } else {
-          window.location.href = '/admin';
-        }
+        window.location.href = redirect;
       } else {
         errorMsg.style.display = 'block';
       }

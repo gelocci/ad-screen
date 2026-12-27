@@ -61,11 +61,26 @@ public class ScreenService {
         findById(screenId).configure(name, acceptsThirdParty);
     }
 
+    /** Libera a vaga da TV. Os anúncios saem da programação dela. */
+    public void release(UUID screenId) {
+        screenRepository.deletePlacements(screenId);
+        findById(screenId).release();
+    }
+
     public Screen assignOrganization(UUID screenId, UUID organizationId) {
         Screen screen = findById(screenId);
 
-        Organization organization = organizationRepository.findById(organizationId)
-                .orElseThrow(() -> new IllegalArgumentException("Organização não encontrada."));
+        Organization organization = organizationRepository.findForUpdate(organizationId)
+                .orElseThrow(() -> new IllegalArgumentException("Estabelecimento não encontrado."));
+
+        boolean alreadyThere = screen.getOrganization() != null
+                && screen.getOrganization().getId().equals(organizationId);
+        if (!alreadyThere && screenRepository.countByOrganization_Id(organizationId) >= organization.getScreenLimit()) {
+            throw new IllegalArgumentException(organization.getScreenLimit() == 0
+                    ? "Nenhuma TV foi habilitada para " + organization.getName() + ". Fale com o AdScreen."
+                    : "As TVs habilitadas para " + organization.getName() + " já estão em uso ("
+                        + organization.getScreenLimit() + "). Desative uma ou peça mais ao AdScreen.");
+        }
 
         screen.assignOrganization(organization);
         return screenRepository.save(screen);

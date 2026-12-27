@@ -40,6 +40,13 @@ public class OrganizationAccessService {
                 .findFirst();
     }
 
+    public List<Organization> findOrganizationsByUserEmail(String email, OrganizationUserRole... roles) {
+        return organizationUserRepository.findByUserEmailFetchOrganization(email).stream()
+                .filter(link -> List.of(roles).contains(link.getRole()))
+                .map(OrganizationUser::getOrganization)
+                .toList();
+    }
+
     public List<Organization> findOrganizationsByUserEmail(String email) {
         List<OrganizationUser> links = organizationUserRepository.findByUserEmailFetchOrganization(email);
 

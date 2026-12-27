@@ -61,6 +61,12 @@
       </p>
       <div class="actions"><button class="btn btn-primary">Salvar</button></div>
     </form>
+    <form th:if="${venueManager or superAdmin}" class="mt-2" method="post"
+          th:action="@{/admin/screens/{s}/release(s=${screen.id})}"
+          onsubmit="return confirm('Desativar esta TV? A programação dela é apagada.')">
+      <button class="btn btn-sm btn-secondary">Desativar esta TV</button>
+      <span class="text-muted">Ela volta a mostrar o QR code e libera a vaga.</span>
+    </form>
   </main>
 </div>
 <script th:src="@{/js/ad.js}"></script>

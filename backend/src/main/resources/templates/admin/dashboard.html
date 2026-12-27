@@ -35,7 +35,7 @@
 
     <div class="summary-grid">
       <div class="summary-card" th:if="${superAdmin}">
-        <div class="label">Organizações</div>
+        <div class="label">Estabelecimentos</div>
         <div class="value" th:text="${totalOrganizations}">0</div>
       </div>
       <div class="summary-card" th:if="${superAdmin}">
@@ -46,10 +46,25 @@
         <div class="label">TVs ativas</div>
         <div class="value" th:text="${activeScreens}">0</div>
       </div>
-      <div class="summary-card">
-        <div class="label">TVs pendentes</div>
+      <div class="summary-card" th:if="${superAdmin}">
+        <div class="label">TVs esperando ativação</div>
         <div class="value" th:text="${pendingScreens}">0</div>
       </div>
+      <div class="summary-card" th:unless="${superAdmin}">
+        <div class="label">TVs habilitadas</div>
+        <div class="value" th:text="${currentOrg?.screenLimit}">0</div>
+      </div>
+    </div>
+
+    <div class="admin-form" th:if="${!superAdmin and canActivate}">
+      <h2>Ativar uma TV</h2>
+      <ol class="steps" th:if="${activeScreens < currentOrg.screenLimit}">
+        <li>No navegador da TV, abra <strong th:text="${activateUrl}"></strong></li>
+        <li>Leia com o celular o QR code que aparece.</li>
+        <li>Dê um nome à TV e confirme. Ela começa sozinha.</li>
+      </ol>
+      <p class="text-muted" th:unless="${activeScreens < currentOrg.screenLimit}"
+         th:text="${currentOrg.screenLimit == 0 ? 'Nenhuma TV foi habilitada para você ainda. Fale com o AdScreen.' : 'Todas as suas TVs habilitadas já estão ativas. Para ter mais uma, fale com o AdScreen.'}"></p>
     </div>
   </main>
 </div>

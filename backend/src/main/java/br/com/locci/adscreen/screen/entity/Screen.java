@@ -55,6 +55,13 @@ public class Screen extends BaseAuditableEntity {
         }
     }
 
+    /** Volta a ser uma TV sem dono: ela mostra o QR code de novo. */
+    public void release() {
+        this.organization = null;
+        this.status = ScreenStatus.PENDING;
+        this.acceptsThirdParty = false;
+    }
+
     public void configure(final String name, final boolean acceptsThirdParty) {
         if (name == null || name.isBlank() || name.strip().length() > 60) {
             throw new IllegalArgumentException("Dê um nome de até 60 caracteres para a TV.");

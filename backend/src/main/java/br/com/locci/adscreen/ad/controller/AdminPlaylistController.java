@@ -60,6 +60,18 @@ public class AdminPlaylistController {
         return "redirect:/admin/screens/" + screenId;
     }
 
+    /** O dono do local ou o AdScreen. */
+    @PostMapping("/release")
+    public String release(@PathVariable UUID screenId, Authentication auth, RedirectAttributes flash) {
+        UUID organizationId = organizationOf(screenId);
+        if (!context.isSuperAdmin(auth)) {
+            context.requireVenueManager(auth, organizationId);
+        }
+        screenService.release(screenId);
+        flash.addFlashAttribute("success", "TV desativada. Ela voltou a mostrar o QR code e a vaga está livre.");
+        return context.isSuperAdmin(auth) ? "redirect:/admin/organizations/" + organizationId : "redirect:/admin/screens";
+    }
+
     @PostMapping("/placements/{placementId}")
     public String change(@PathVariable UUID screenId, @PathVariable UUID placementId, @RequestParam String action,
                          @RequestParam(defaultValue = "0") int seconds, Authentication auth, RedirectAttributes flash) {
