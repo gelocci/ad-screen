@@ -35,6 +35,7 @@
               <span><strong th:text="${s.name}"></strong><span th:if="${s.place != null}" th:text="${s.place}"></span></span>
             </label>
           </div>
+          <a class="btn btn-secondary" th:if="${canRegister}" th:href="@{/admin/screens/new(screens=${marked})}">Cadastrar outra TV</a>
         </fieldset>
         <fieldset class="tv-box" id="period" th:if="${quote.priced}">
           <legend>Por quanto tempo?</legend>
@@ -93,7 +94,6 @@
           <p th:unless="${quote.priced}">O preço é a combinar com a gente. Você não paga nada agora.</p>
           <p id="ask" hidden>Para contratar mais TVs, peça a um administrador da organização.</p>
           <button class="btn btn-primary" id="confirm">Continuar</button>
-          <a class="btn btn-secondary" th:href="@{/admin/screens}">Pagar depois</a>
         </section>
       </div>
     </form>

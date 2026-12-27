@@ -64,13 +64,12 @@ public class NewScreenController {
         return "admin/screens/new";
     }
 
-    /** then: "pay", "another" ou "list". Com slot, "pay" vai direto ao QR code. */
+    /** Segue para o pagamento. Com slot, a vaga já está paga e segue para o QR code. */
     @PostMapping("/new")
     public String register(@RequestParam UUID organizationId, @RequestParam String name,
                            @RequestParam(required = false) String place, @RequestParam(required = false) String city,
                            @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime opensAt,
                            @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime closesAt,
-                           @RequestParam(defaultValue = "pay") String then,
                            @RequestParam(name = "screens", required = false) Set<UUID> earlier,
                            @RequestParam(required = false) Integer slot,
                            Authentication auth, RedirectAttributes flash) {
@@ -80,25 +79,13 @@ public class NewScreenController {
         try {
             if (slot != null) {
                 Screen screen = screenService.enrollPaid(organizationId, slot, typed);
-                if (then.equals("list")) {
-                    flash.addFlashAttribute("success", screen.getName() + " foi salva.");
-                    return "redirect:/admin/screens";
-                }
                 flash.addAttribute("screens", screen.getId());
                 return "redirect:/admin/screens/connect";
             }
             Screen screen = screenService.enroll(organizationId, typed);
-            if (then.equals("list")) {
-                flash.addFlashAttribute("success", screen.getName() + " foi salva. Pague quando quiser para ativar.");
-                return "redirect:/admin/screens";
-            }
             together.add(screen.getId());
             flash.addAttribute("screens", together.toArray());
-            if (!then.equals("another")) {
-                return "redirect:/admin/screens/activate";
-            }
-            flash.addFlashAttribute("success", screen.getName() + " foi salva. Pode cadastrar a próxima.");
-            return "redirect:/admin/screens/new";
+            return "redirect:/admin/screens/activate";
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
             flash.addFlashAttribute("typed", typed);
@@ -131,6 +118,7 @@ public class NewScreenController {
         model.addAttribute("quote", checkoutService.quote(org.getId(), drafts.size()));
         boolean administrator = context.isAdministrator(auth, org.getId());
         model.addAttribute("administrator", administrator);
+        model.addAttribute("canRegister", context.can(auth, org.getId(), Permission.SCREENS));
         model.addAttribute("canContract", context.can(auth, org.getId(), Permission.POINTS));
         model.addAttribute("companyCard", checkoutService.companyCard(org.getId()).isPresent());
         model.addAttribute("pixInUse", checkoutService.isPixInUse(org.getId()));
