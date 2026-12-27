@@ -80,7 +80,7 @@
             <p>Você paga agora <strong class="tv-price" id="now"></strong></p>
           </th:block>
           <p th:unless="${quote.priced}">O preço é a combinar com a gente. Você não paga nada agora.</p>
-          <p th:if="${quote.freePoints > 0}" th:text="${quote.freePoints == 1 ? 'Você já tem 1 TV paga e livre.' : 'Você já tem ' + quote.freePoints + ' TVs pagas e livres.'}"></p>
+          <p th:if="${quote.freePoints > 0}" th:text="${quote.freePoints == 1 ? 'Você já tem 1 TV contratada e sem uso. Ela entra primeiro.' : 'Você já tem ' + quote.freePoints + ' TVs contratadas e sem uso. Elas entram primeiro.'}"></p>
           <p id="ask" hidden>Para contratar mais TVs, peça a um administrador da organização.</p>
           <button class="btn btn-primary" id="confirm">Ativar</button>
         </section>

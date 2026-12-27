@@ -4,8 +4,6 @@ import br.com.locci.adscreen.activation.service.ActivationSessionService;
 import br.com.locci.adscreen.ad.entity.AdColor;
 import br.com.locci.adscreen.ad.service.AdDraft;
 import br.com.locci.adscreen.ad.service.AdService;
-import br.com.locci.adscreen.admin.service.DashboardService;
-import br.com.locci.adscreen.admin.service.DashboardService.ScreenList;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.points.entity.PaymentCard;
@@ -57,7 +55,6 @@ class AtivarEPagarTest {
     @Autowired ActivationSessionService sessions;
     @Autowired ScreenService screenService;
     @Autowired AdService adService;
-    @Autowired DashboardService dashboardService;
     @Autowired PointService pointService;
     @Autowired CheckoutService checkoutService;
     @Autowired PasswordEncoder passwordEncoder;
@@ -125,7 +122,7 @@ class AtivarEPagarTest {
         salva(dono, "Caixa", "activate").andExpect(redirectedUrl("/admin/screens/activate"));
         assertEquals(0, pontos());
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Fachada"),
-                containsString("Corredor"), containsString("Falta pagar"), containsString("Pagar e ativar as 3"))));
+                containsString("Corredor"), containsString("Inativa"), containsString("Ativar as 3"))));
         mvc.perform(get("/admin").with(dono)).andExpect(content().string(allOf(containsString("faltam ativar"),
                 containsString("Fachada, Corredor, Caixa"), not(containsString("Pontos")))));
         mvc.perform(get("/admin/screens/" + screenService.drafts(loja.getId()).getFirst().getId()).with(dono))
@@ -154,7 +151,7 @@ class AtivarEPagarTest {
                 containsString("Visa final 4242"), containsString("Outro cartão"), containsString("R$ 107,73"))));
         // 3 x 39,90 menos 10%
         mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("R$ 107,73"),
-                containsString("R$ 11,97"), containsString("Mais 3 TVs, Visa final 4242"), containsString("Falta pagar"))));
+                containsString("R$ 11,97"), containsString("Mais 3 TVs, Visa final 4242"), containsString("Inativa"))));
 
         ativa(dono, 3, 0, "PIX", d).andExpect(redirectedUrl("/admin/screens/connect"));
         assertFalse(checkoutService.cards(loja.getId()).getFirst().isInUse());
@@ -167,7 +164,7 @@ class AtivarEPagarTest {
     @Test
     void semEscolherDireitoNadaMuda() throws Exception {
         Screen a = cadastra("A");
-        Screen deOutra = screenService.enroll(novaLoja(0).getId(), new ScreenRegistration("X", null, null, null, null));
+        Screen deOutra = screenService.enroll(novaLoja(1).getId(), new ScreenRegistration("X", null, null, null, null));
         ativa(dono, 0, 0, "PIX").andExpect(flash().attribute("error", containsString("pelo menos uma")));
         ativa(dono, 0, 0, "", a).andExpect(flash().attribute("error", containsString("como pagar")));
         ativa(dono, 0, 0, UUID.randomUUID().toString(), a).andExpect(flash().attribute("error", containsString("como pagar")));
@@ -211,37 +208,15 @@ class AtivarEPagarTest {
     }
 
     @Test
-    void asJaPagasAparecemNaListaENaoPassamPeloPagamento() throws Exception {
-        jdbc.update("update organization set screen_limit = 5 where id = ?", loja.getId());
-        ScreenList lista = lista();
-        assertEquals(List.of(1, 2, 3), lista.cards().stream().map(DashboardService.Card::number).toList());
-        assertEquals(2, lista.hiddenVacancies());
-        mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("5 TVs contratadas"),
-                containsString("já paga, falta cadastrar"), containsString("Mais 2 TVs já pagas"), containsString("Todas (<span>5</span>)"))));
-        mvc.perform(get("/admin/screens/new").with(dono)).andExpect(content().string(allOf(
-                containsString("Você tem 5 TVs já pagas"), containsString("Salvar e ligar o aparelho"))));
-
-        salva(dono, "Um", "activate").andExpect(redirectedUrl("/admin/screens/connect")).andExpect(flash().attribute("activated", 1));
-        salva(dono, "Dois", "list").andExpect(flash().attribute("success", containsString("já está paga")));
-        for (String nome : List.of("Três", "Quatro", "Cinco")) salva(dono, nome, "list");
-        assertEquals(0, lista().vacant());
-        salva(dono, "Seis", "activate").andExpect(redirectedUrl("/admin/screens/activate")); // esta falta pagar
-        assertEquals("Falta pagar", lista().entries().getLast().label());
-        assertEquals(5, pontos());
-        assertTrue(checkoutService.payments(loja.getId()).isEmpty());
-        mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(containsString("Hoje, com 5 TVs")));
-
-        // a vaga que abre fica para quem já está cadastrada, e a lista não mostra a mesma vaga duas vezes
-        Screen um = lista().entries().getFirst().screen();
-        mvc.perform(post("/admin/screens/{id}/delete", um.getId()).with(dono));
-        assertEquals(0, lista().vacant());
-        assertEquals("Já paga", lista().entries().getLast().label());
-        mvc.perform(get("/admin/screens/" + lista().entries().getLast().screen().getId()).with(dono))
-                .andExpect(content().string(containsString("você já tem uma vaga paga para ela")));
-        salva(dono, "Sete", "activate").andExpect(redirectedUrl("/admin/screens/activate"));
+    void comVagaSobrandoATvTambemNasceInativaEAAtivacaoMostraOQueJaEstaPago() throws Exception {
+        jdbc.update("update organization set screen_limit = 3 where id = ?", loja.getId());
+        salva(dono, "Um", "activate").andExpect(redirectedUrl("/admin/screens/activate"));
+        assertEquals(1, screenService.drafts(loja.getId()).size());
+        mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Inativa: falta ativar"),
+                containsString("Você só paga quando ativar"), not(containsString("já contratadas")))));
+        mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
+                containsString("Hoje, com 3 TVs"), containsString("3 TVs contratadas e sem uso"))));
     }
-
-    private ScreenList lista() { return dashboardService.screensOf(organizationService.findById(loja.getId())); }
 
     @Test
     void oAparelhoAssumeATvQueEsperava() throws Exception {
