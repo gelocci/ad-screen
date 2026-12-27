@@ -161,6 +161,27 @@
     refresh();
   }));
 
+  // Quem cuida de vários clientes vê só as TVs do cliente escolhido.
+  const client = document.getElementById('organizationId');
+  function showScreens() {
+    const all = [...form.querySelectorAll('[data-organization]')];
+    all.forEach(el => {
+      el.hidden = el.dataset.organization !== client.value;
+      el.querySelector('input').disabled = el.hidden;
+    });
+    const none = !!client.value && all.every(el => el.hidden);
+    document.getElementById('no-screens').hidden = !none;
+    const group = document.getElementById('seconds-group');
+    if (group) {
+      group.hidden = all.every(el => el.hidden);
+      form.seconds.disabled = group.hidden;
+    }
+  }
+  if (client) {
+    client.addEventListener('change', showScreens);
+    showScreens();
+  }
+
   form.addEventListener('input', refresh);
   window.addEventListener('resize', refresh);
   refresh();
