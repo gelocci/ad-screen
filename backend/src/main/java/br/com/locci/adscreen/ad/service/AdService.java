@@ -144,6 +144,9 @@ public class AdService {
         if (placementRepository.existsByAd_IdAndScreen_Id(adId, screenId)) {
             throw new IllegalArgumentException("Este anúncio já está nessa TV.");
         }
+        if (screen.isFollower()) {
+            throw new IllegalArgumentException("Essa TV está em um painel. Coloque o anúncio no painel.");
+        }
         AdPlacement placement = AdPlacement.create(ad, screen, seconds, placementRepository.lastPosition(screenId) + 1);
         if (placement.isThirdParty() && !screen.isOpenToThirdParty()) {
             throw new IllegalArgumentException("Essa TV não aceita anúncios de fora.");
@@ -239,7 +242,7 @@ public class AdService {
         Set<UUID> used = new HashSet<>();
         placementsOf(ad.getId()).forEach(p -> used.add(p.getScreen().getId()));
         return screenRepository.findAvailableFor(ad.getOrganization().getId()).stream()
-                .filter(s -> !used.contains(s.getId()))
+                .filter(s -> !used.contains(s.getId()) && !s.isFollower())
                 .toList();
     }
 }

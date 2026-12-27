@@ -35,6 +35,22 @@
 
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
+    <section class="walls" th:if="${walls != null}">
+      <h2>Painéis de várias TVs</h2>
+      <ul class="places" th:unless="${#lists.isEmpty(walls)}">
+        <li th:each="w : ${walls}">
+          <span>
+            <strong th:text="${w.name}"></strong>
+            <span class="text-muted" th:text="${w.shape.label}"></span>
+          </span>
+          <span class="badge badge-pending" th:unless="${w.ready}">Falta montar</span>
+          <a class="btn btn-sm btn-secondary" th:if="${venueManager}" th:href="@{/admin/walls/{id}(id=${w.id})}">Abrir</a>
+        </li>
+      </ul>
+      <p class="text-muted" th:if="${#lists.isEmpty(walls)}">Junte 3, 4 ou 6 TVs para passarem um anúncio só.</p>
+      <a class="btn btn-secondary" th:if="${venueManager}" th:href="@{/admin/walls/new}">Montar painel</a>
+    </section>
+
     <div class="table-wrapper">
       <div class="table-toolbar">
         <h2>Lista de TVs</h2>
@@ -58,6 +74,7 @@
             <td>
               <a th:if="${screen.organization != null}" th:href="@{/admin/screens/{id}(id=${screen.id})}"
                  th:text="${screen.name}"></a>
+              <span class="text-muted" th:if="${screen.wall != null}" th:text="${'no painel ' + screen.wall.name}"></span>
               <span th:unless="${screen.organization != null}" th:text="${screen.name}"></span>
             </td>
             <td th:if="${superAdmin}"

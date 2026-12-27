@@ -271,6 +271,44 @@
 .ad-cell .ad { width: 100%; height: 100%; }
 .ad-cell-main .ad, .ad-cell-half .ad { font-size: .7em; }
 
+/* Painel de várias TVs */
+.ad-art { position: absolute; overflow: hidden; }
+.ad-art-whole { top: 0; left: 0; width: 100%; height: 100%; }
+.ad-art .ad { width: 100%; height: 100%; }
+.ad-standing { position: absolute; top: 50%; left: 50%; width: 56.25em; height: 100em; margin: -50em 0 0 -28.125em; -webkit-transform: rotate(-90deg); transform: rotate(-90deg); }
+.ad-standing-left { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+.ad-standing .ad { font-size: .7875em; }
+.ad-number { text-align: center; font-family: Lexend, Arial, sans-serif; font-weight: 800; line-height: 1; }
+.ad-number > div { font-size: 45em; line-height: 1.25; }
+
+/* Duas fileiras: a moldura passa no meio da altura, então cada texto fica inteiro em uma delas. */
+.ad-wall .ad-text { top: 0; height: 100%; -webkit-transform: none; transform: none; }
+.ad-wall .ad-text > div { position: absolute; left: 0; }
+.ad-wall .ad-text .ad-title { right: 0; font-size: 9em; bottom: 3.35em; }
+.ad-wall .ad-text .ad-title-medium { font-size: 7em; bottom: 4.35em; }
+.ad-wall .ad-text .ad-title-long { font-size: 5.4em; bottom: 5.5em; }
+.ad-wall .ad-text .ad-subtitle { top: 10.2em; right: 0; margin: 0; }
+.ad-wall.ad-notice .ad-text .ad-subtitle { top: 8.5em; }
+.ad-wall .ad-text .ad-badge { bottom: 1.4em; margin: 0; font-size: 4em; }
+.ad-wall .ad-price-box { bottom: 2em; }
+.ad-wide .ad-photo, .ad-wide.ad-price-tag .ad-photo, .ad-wide.ad-flash .ad-photo { width: 78em; }
+.ad-wall .ad-table-side .ad-title { font-size: 6em; bottom: 5em; }
+.ad-wall .ad-table-side .ad-title-medium { font-size: 4.6em; bottom: 6.5em; }
+.ad-wall .ad-table-side .ad-title-long { font-size: 3.6em; bottom: 8.3em; }
+.ad-wall .ad-table-side .ad-subtitle { top: 11.6em; }
+.ad-wall .ad-column-text, .ad-wall.ad-showcase-1 .ad-column-text, .ad-wall.ad-showcase-plain .ad-column-text { top: 54%; bottom: auto; -webkit-transform: none; transform: none; }
+.ad-wall.ad-showcase-1 .ad-column-name { font-size: 5em; }
+.ad-wall .ad-flash-box { bottom: 1.6em; -webkit-transform: scale(.86); transform: scale(.86); -webkit-transform-origin: 0 100%; transform-origin: 0 100%; }
+.ad-wall .ad-qr-card { top: auto; bottom: 2em; width: 24em; height: 24em; margin: 0; padding: 2em; border-radius: 2em; }
+.ad-wall .ad-calendar { top: 2.2em; width: 24em; height: 24em; margin: 0; border-radius: 2em; }
+.ad-wall .ad-calendar-month { font-size: 3em; }
+.ad-wall .ad-calendar-day { font-size: 14em; line-height: 1.32; }
+.ad-wall.ad-notice-dated .ad-text { left: 34em; width: 62em; }
+.ad-wall .ad-clock-box { top: 2em; }
+.ad-wall .ad-clock-time { font-size: 18em; }
+.ad-wall.ad-clock-plain .ad-clock-box { -webkit-transform: none; transform: none; }
+.ad-wall.ad-clock-plain .ad-clock-time { font-size: 20em; }
+
 /* Coluna */
 .ad-column-side { position: absolute; top: 0; left: 70em; width: 30em; height: 56.25em; overflow: hidden; font-family: Lexend, Arial, sans-serif; line-height: 1.2; color: #fff; }
 .ad-column-side-short { height: 46.25em; }

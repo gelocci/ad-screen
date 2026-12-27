@@ -3,6 +3,7 @@ package br.com.locci.adscreen.admin.controller;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.screen.service.ScreenService;
+import br.com.locci.adscreen.screen.service.WallService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
@@ -23,11 +24,14 @@ public class AdminScreenController {
 
     private final ScreenService screenService;
     private final AdminContextService adminContextService;
+    private final WallService wallService;
 
     public AdminScreenController(
             ScreenService screenService,
-            AdminContextService adminContextService
+            AdminContextService adminContextService,
+            WallService wallService
     ) {
+        this.wallService = wallService;
         this.screenService = screenService;
         this.adminContextService = adminContextService;
     }
@@ -49,6 +53,8 @@ public class AdminScreenController {
                     authentication, request, response);
             model.addAttribute("currentOrg", currentOrg);
             model.addAttribute("userOrgs", adminContextService.getUserOrganizations(authentication));
+            model.addAttribute("walls", wallService.findByOrganization(currentOrg.getId()));
+            model.addAttribute("venueManager", adminContextService.isVenueManager(authentication, currentOrg.getId()));
             model.addAttribute("screens",
                     screenService.findByOrganizationId(currentOrg.getId()));
         }

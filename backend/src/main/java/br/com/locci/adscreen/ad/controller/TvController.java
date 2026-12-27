@@ -8,7 +8,10 @@ import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.screen.entity.Wall;
+import br.com.locci.adscreen.screen.entity.WallShape;
 import br.com.locci.adscreen.screen.service.ScreenService;
+import br.com.locci.adscreen.screen.service.WallService;
 import br.com.locci.adscreen.weather.Cities;
 import br.com.locci.adscreen.weather.City;
 import br.com.locci.adscreen.weather.WeatherService;
@@ -41,9 +44,11 @@ public class TvController {
     private final Cities cities;
     private final WeatherService weatherService;
     private final PlayerVersion version;
+    private final WallService wallService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
-                        PlayerVersion version) {
+                        PlayerVersion version, WallService wallService) {
+        this.wallService = wallService;
         this.version = version;
         this.cities = cities;
         this.weatherService = weatherService;
@@ -79,8 +84,20 @@ public class TvController {
     public record Footer(ScreenFooter kind, List<String> phrases, String store, String hours, String contact) {
     }
 
-    /** columns: quantos anúncios aparecem lado a lado. */
-    public record Playlist(String transition, int columns, List<Slide> slides) {
+    /** O lugar desta TV no painel. number só vem enquanto ele está sendo montado. */
+    public record WallTile(Integer number, WallShape shape, int columns, int rows, int position, int gap,
+                           boolean turnedLeft, String text, QrCode qr) {
+
+        static WallTile of(Screen screen) {
+            Wall w = screen.getWall();
+            return w == null ? null : new WallTile(w.isReady() ? null : screen.getWallNumber(), w.getShape(),
+                    w.getShape().getColumns(), w.getShape().getRows(), screen.getWallPosition(), w.getGap(),
+                    w.isTurnedLeft(), w.getInfoText(), w.getInfoLink() == null ? null : QrCode.of(w.getInfoLink()));
+        }
+    }
+
+    /** columns: quantos anúncios aparecem lado a lado. wall: nulo quando a TV passa sozinha. */
+    public record Playlist(String transition, int columns, WallTile wall, List<Slide> slides) {
     }
 
     @GetMapping
@@ -97,9 +114,7 @@ public class TvController {
     @ResponseBody
     public ResponseEntity<Playlist> playlist(@CookieValue(name = "screenId", required = false) String screenId) {
         return pairedScreen(screenId)
-                .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                        .body(new Playlist(s.getTransition().getCssClass(),
-                                s.getLayout() == ScreenLayout.DOUBLE ? 2 : 1, slides(s))))
+                .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(playlist(s)))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
     }
 
@@ -111,14 +126,36 @@ public class TvController {
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
     }
 
-    private Info info(Screen screen) {
+    /** Só a hora, para as TVs do painel acertarem o compasso com mais precisão que o /info. */
+    @GetMapping("/time")
+    @ResponseBody
+    public ResponseEntity<Long> time(@CookieValue(name = "screenId", required = false) String screenId) {
+        return pairedScreen(screenId)
+                .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(clock(now(wallService.leadOf(s)))))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
+    }
+
+    private Playlist playlist(Screen own) {
+        Screen screen = wallService.leadOf(own);
+        return new Playlist(screen.getTransition().getCssClass(), screen.getLayout() == ScreenLayout.DOUBLE ? 2 : 1,
+                WallTile.of(own), slides(screen));
+    }
+
+    private static long clock(ZonedDateTime now) {
+        return now.toInstant().toEpochMilli() + now.getOffset().getTotalSeconds() * 1000L;
+    }
+
+    /** No painel, as TVs usam a cidade da que manda na programação, e não têm coluna nem rodapé. */
+    private Info info(Screen own) {
+        Screen screen = wallService.leadOf(own);
+        boolean alone = own.getWall() == null;
         City city = cities.find(screen.getCity()).orElse(null);
         ZonedDateTime now = now(screen);
-        long clock = now.toInstant().toEpochMilli() + now.getOffset().getTotalSeconds() * 1000L;
         Weather weather = city == null ? null : weatherService.now(city).orElse(null);
-        return new Info(version.get(), clock, city == null ? null : city.name(),
+        return new Info(version.get(), clock(now), city == null ? null : city.name(),
                 weather == null ? null : weather.temperature(), weather == null ? null : weather.icon(),
-                weather == null ? List.of() : forecast(weather, now.toLocalDate()), column(screen), footer(screen));
+                weather == null ? List.of() : forecast(weather, now.toLocalDate()), 
+                alone ? column(screen) : null, alone ? footer(screen) : null);
     }
 
     private static List<Forecast> forecast(Weather weather, LocalDate today) {
@@ -157,7 +194,7 @@ public class TvController {
 
     private boolean isOnScreen(UUID adId, String screenId) {
         return pairedScreen(screenId)
-                .map(s -> adService.playlist(s.getId()).stream().anyMatch(p -> p.getAd().getId().equals(adId)))
+                .map(s -> adService.playlist(wallService.leadOf(s).getId()).stream().anyMatch(p -> p.getAd().getId().equals(adId)))
                 .orElse(false);
     }
 
@@ -166,7 +203,9 @@ public class TvController {
             return List.of();
         }
         LocalDateTime now = now(screen).toLocalDateTime();
-        return adService.playlist(screen.getId()).stream().filter(p -> !p.getAd().hasEnded(now)).map(Slide::of).toList();
+        return adService.playlist(screen.getId()).stream()
+                // no painel a oferta encerrada continua na lista, e cada TV a pula: tirar daqui mudaria o compasso
+                .filter(p -> screen.getWall() != null || !p.getAd().hasEnded(now)).map(Slide::of).toList();
     }
 
     private Optional<Screen> pairedScreen(String cookie) {

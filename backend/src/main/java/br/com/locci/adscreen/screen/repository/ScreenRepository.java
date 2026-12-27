@@ -16,6 +16,8 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
 
     List<Screen> findByOrganization_IdAndStatus(UUID organizationId, ScreenStatus status);
 
+    List<Screen> findByWall_IdOrderByWallPosition(UUID wallId);
+
     @Query("""
         select s from Screen s join fetch s.organization o
         where s.status = br.com.locci.adscreen.screen.entity.ScreenStatus.ACTIVE

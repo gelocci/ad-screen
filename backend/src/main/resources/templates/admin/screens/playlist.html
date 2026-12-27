@@ -18,6 +18,15 @@
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
+    <p class="notice" th:if="${screen.wall != null}">
+      <th:block th:if="${!screen.follower}">O que está aqui passa no painel
+        <a th:href="@{/admin/walls/{w}(w=${screen.wall.id})}" th:text="${screen.wall.name}"></a> inteiro.
+        No painel, a divisão da tela e o rodapé ficam desligados.</th:block>
+      <th:block th:if="${screen.follower}">Esta TV está no painel
+        <a th:href="@{/admin/walls/{w}(w=${screen.wall.id})}" th:text="${screen.wall.name}"></a> e passa a
+        <a th:href="@{/admin/screens/{s}(s=${screen.wall.leadScreenId})}">programação do painel</a>.
+        A lista abaixo volta a valer se o painel for desfeito.</th:block>
+    </p>
     <h2>Programação</h2>
     <p th:if="${#lists.isEmpty(playlist)}" class="empty">
       Nada passando. Abra um <a th:href="@{/admin/ads}">anúncio</a> e coloque nesta TV.

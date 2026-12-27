@@ -32,7 +32,7 @@
         <span th:with="places=${placements.get(ad.id)}">
           <span class="text-muted" th:if="${#lists.isEmpty(places)}">Em nenhuma TV</span>
           <span class="badge" th:each="p : ${places}" th:classappend="${p.status.cssClass}"
-                th:text="${p.screen.name + ': ' + p.status.label}"></span>
+                th:text="${p.screen.placeName + ': ' + p.status.label}"></span>
         </span>
       </a>
     </div>

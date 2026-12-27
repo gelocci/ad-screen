@@ -5,6 +5,7 @@ import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.Transition;
+import br.com.locci.adscreen.screen.entity.Wall;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
 import br.com.locci.adscreen.weather.Cities;
 import br.com.locci.adscreen.weather.City;
@@ -23,12 +24,15 @@ public class ScreenService {
     private final ScreenRepository screenRepository;
     private final OrganizationRepository organizationRepository;
     private final Cities cities;
+    private final WallService wallService;
 
     public ScreenService(
             ScreenRepository screenRepository,
             OrganizationRepository organizationRepository,
-            Cities cities
+            Cities cities,
+            WallService wallService
     ) {
+        this.wallService = wallService;
         this.cities = cities;
         this.screenRepository = screenRepository;
         this.organizationRepository = organizationRepository;
@@ -91,14 +95,24 @@ public class ScreenService {
                 () -> new IllegalArgumentException("Não achei essa cidade. Escolha uma da lista, como Campinas, SP."));
     }
 
+    /** O painel fica incompleto sem uma das TVs, então ele se desfaz. */
+    private void leaveWall(UUID screenId) {
+        Wall wall = findById(screenId).getWall();
+        if (wall != null) {
+            wallService.dissolve(wall.getId());
+        }
+    }
+
     /** Libera a vaga da TV. Os anúncios saem da programação dela. */
     public void release(UUID screenId) {
+        leaveWall(screenId);
         screenRepository.deletePlacements(screenId);
         findById(screenId).release();
     }
 
     /** Apaga a TV e a programação dela. Se o aparelho ainda estiver ligado, ele volta como uma TV nova, com QR code. */
     public void delete(UUID screenId) {
+        leaveWall(screenId);
         screenRepository.deleteWithEverything(findById(screenId).getId());
     }
 
@@ -122,6 +136,9 @@ public class ScreenService {
                         + organization.getScreenLimit() + "). Contrate mais ou desative uma TV.");
         }
 
+        if (!alreadyThere) {
+            leaveWall(screenId);
+        }
         screen.assignOrganization(organization);
         return screenRepository.save(screen);
     }
