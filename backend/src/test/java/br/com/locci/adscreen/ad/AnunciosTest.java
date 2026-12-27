@@ -121,6 +121,24 @@ class AnunciosTest {
     }
 
     @Test
+    void criarOAnuncioJaColocaNasTvsMarcadas() throws Exception {
+        Screen deOutro = novaTv(anunciante);
+        mvc.perform(get("/admin/ads/new").with(como(donoDoLocal))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"" + tv.getId() + "\"")))
+                .andExpect(content().string(not(containsString(deOutro.getId().toString()))));
+        var novo = post("/admin/ads").with(como(donoDoLocal)).param("organizationId", local.getId().toString())
+                .param("format", "TEXT").param("title", "Pão quente").param("color", "RED");
+        mvc.perform(novo.param("screens", tv.getId().toString()).param("seconds", "8"))
+                .andExpect(status().is3xxRedirection());
+        esperaNaTv(1);
+        // a TV de outro dono não recebe, e o anúncio também não fica pela metade
+        mvc.perform(post("/admin/ads").with(como(donoDoLocal)).param("organizationId", local.getId().toString())
+                .param("format", "TEXT").param("title", "Intruso").param("color", "RED")
+                .param("screens", deOutro.getId().toString())).andExpect(status().is3xxRedirection());
+        assertEquals(1, adService.findByOrganization(local.getId()).size());
+    }
+
+    @Test
     void anuncioDeForaSoPassaDepoisQueOLocalAprova() throws Exception {
         AdPlacement pedido = pedido();
         esperaNaTv(0);

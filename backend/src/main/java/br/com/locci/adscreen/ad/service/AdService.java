@@ -46,6 +46,13 @@ public class AdService {
         return fill(Ad.create(organization), draft);
     }
 
+    /** Cria e já coloca nas TVs escolhidas. Se uma delas não puder receber, nada é criado. */
+    public Ad create(Organization organization, AdDraft draft, List<UUID> screenIds, int seconds) {
+        Ad ad = create(organization, draft);
+        screenIds.forEach(screenId -> place(ad.getId(), screenId, seconds));
+        return ad;
+    }
+
     /** Alterar o anúncio devolve para aprovação os que estão em TVs de outras organizações. */
     public void update(UUID id, AdDraft draft) {
         fill(findAd(id), draft);
@@ -234,6 +241,16 @@ public class AdService {
     @Transactional(readOnly = true)
     public List<AdPlacement> playlist(UUID screenId) {
         return playlistForManagement(screenId).stream().filter(AdPlacement::isEnabled).toList();
+    }
+
+    /** TVs dos próprios clientes em que um anúncio novo pode entrar. No painel, só a que manda na programação. */
+    @Transactional(readOnly = true)
+    public List<Screen> screensOf(List<Organization> organizations) {
+        Set<UUID> ids = new HashSet<>();
+        organizations.forEach(o -> ids.add(o.getId()));
+        return screenRepository.findAllActive().stream()
+                .filter(s -> ids.contains(s.getOrganization().getId()) && !s.isFollower())
+                .toList();
     }
 
     /** TVs onde o anúncio ainda pode entrar: as da própria organização e as abertas a terceiros. */
