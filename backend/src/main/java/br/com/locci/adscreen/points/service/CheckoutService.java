@@ -123,13 +123,14 @@ public class CheckoutService {
         Integer months = order.months();
         PointPricing pricing = pointService.pricingFor(organizationId);
         PointRequest request = pointService.contract(organizationId, buyerEmail, order.points(), fresh.size(), months, renewed);
-        if (pricing.getMonthlyCents() != null) {
+        boolean priced = pricing.getMonthlyCents() != null;
+        if (priced) {
             request.paid(administrator ? choose(organization, order.payment(), order.sample()) : companyPayment(organizationId, order.payment()));
         }
         if (!fresh.isEmpty()) {
-            screenService.activate(organizationId, fresh, request.getMonths() == null ? null : PointService.paidUntil(months));
+            screenService.activate(organizationId, fresh, PointService.paidUntil(request.getMonths()));
         }
-        if (administrator && request.getMonths() != null) {
+        if (administrator && priced) {
             UUID card = order.automatic() ? cardInUse(organizationId).map(PaymentCard::getId).orElse(null) : null;
             termRepository.findByOrganizationIdAndScreenIdIn(organizationId, order.screens()).forEach(term -> term.renewWith(card));
         }

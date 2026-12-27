@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 public interface ScreenTermRepository extends JpaRepository<ScreenTerm, UUID> {
 
@@ -22,6 +23,11 @@ public interface ScreenTermRepository extends JpaRepository<ScreenTerm, UUID> {
     List<UUID> findOrganizationIds();
 
     long countByOrganizationId(UUID organizationId);
+
+    /** Vagas novas, a contar de hoje. */
+    default void grant(UUID organizationId, int quantity, int months) {
+        saveAll(Stream.generate(() -> new ScreenTerm(organizationId, months)).limit(quantity).toList());
+    }
 
     /** Os tempos pagos que nenhuma TV está usando, na ordem em que as próximas TVs os recebem. */
     default List<ScreenTerm> findFree(UUID organizationId) {
