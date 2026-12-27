@@ -12,28 +12,11 @@
   <main class="admin-main">
     <div class="admin-header">
       <h1>Pontos e preço</h1>
-      <p>Pedidos feitos pelos próprios estabelecimentos. Liberar aumenta as TVs que eles podem ativar.</p>
+      <p>Os estabelecimentos contratam sozinhos, e os pontos valem na hora.</p>
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
-    <h2>Pedidos</h2>
-    <p th:if="${#lists.isEmpty(requests)}" class="empty">Nenhum pedido esperando.</p>
-    <ul class="places">
-      <li th:each="r : ${requests}">
-        <span>
-          <a th:href="@{/admin/organizations/{id}(id=${r.organizationId})}"><strong th:text="${r.organization}"></strong></a><br/>
-          <span class="text-muted"
-                th:text="${'Tem ' + r.current + ' e quer mais ' + r.quantity + '. Mensalidade mostrada: ' + r.quote}"></span>
-        </span>
-        <form method="post" class="decision" th:action="@{/admin/point-requests/{id}(id=${r.id})}">
-          <input type="hidden" name="quantity" th:value="${r.quantity}"/>
-          <button class="btn btn-sm btn-approve" name="approve" value="true">Liberar</button>
-          <button class="btn btn-sm btn-secondary" name="approve" value="false">Recusar</button>
-        </form>
-      </li>
-    </ul>
-
-    <form class="admin-form" method="post" th:action="@{/admin/point-requests/pricing}">
+    <form class="admin-form mb-2" method="post" th:action="@{/admin/point-requests/pricing}">
       <h2>Preço</h2>
       <div class="form-group">
         <label for="price">Preço por ponto, por mês (R$)</label>
@@ -55,6 +38,15 @@
       <p class="text-muted">O desconto vale para cada grupo completo. A cada 3, quem tem 7 pontos ganha desconto em 6.</p>
       <div class="actions"><button class="btn btn-primary">Salvar preço</button></div>
     </form>
+
+    <h2>Últimas contratações</h2>
+    <p th:if="${#lists.isEmpty(requests)}" class="empty">Nenhuma ainda.</p>
+    <ul class="places">
+      <li th:each="r : ${requests}">
+        <a th:href="@{/admin/organizations/{id}(id=${r.organizationId})}"><strong th:text="${r.organization}"></strong></a>
+        <span class="text-muted" th:text="${'Mais ' + r.quantity + (r.quantity == 1 ? ' ponto' : ' pontos') + ' em ' + #temporals.format(r.when, 'dd/MM/yyyy') + '. Tem ' + r.current + ' hoje.'}"></span>
+      </li>
+    </ul>
   </main>
 </div>
 </body>

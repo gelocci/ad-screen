@@ -15,7 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.UUID;
 
-/** Lado do estabelecimento: ver os pontos que tem e pedir mais. */
+/** Lado do estabelecimento: ver os pontos que tem e contratar mais. */
 @Controller
 @RequestMapping("/admin/points")
 public class PointsController {
@@ -38,33 +38,21 @@ public class PointsController {
         model.addAttribute("pricing", pricing);
         model.addAttribute("pointPrice", Money.format(pricing.getMonthlyCents()));
         model.addAttribute("monthly", Money.format(pricing.monthlyFor(org.getScreenLimit())));
-        model.addAttribute("canRequest", context.isVenueManager(auth, org.getId()));
-        pointService.latestFor(org.getId()).ifPresent(latest -> {
-            model.addAttribute("latest", latest);
-            model.addAttribute("latestQuote", Money.format(latest.getQuotedCents()));
-        });
+        model.addAttribute("canContract", context.isVenueManager(auth, org.getId()));
         model.addAttribute("maxQuantity", PointRequest.MAX_QUANTITY);
         return "admin/points/mine";
     }
 
     @PostMapping
-    public String request(@RequestParam UUID organizationId, @RequestParam int quantity,
+    public String contract(@RequestParam UUID organizationId, @RequestParam int current, @RequestParam int quantity,
                           Authentication auth, RedirectAttributes flash) {
         context.requireVenueManager(auth, organizationId);
         try {
-            pointService.request(organizationId, quantity);
-            flash.addFlashAttribute("success", "Pedido enviado. Os pontos entram assim que o AdScreen liberar.");
+            pointService.contract(organizationId, current, quantity);
+            flash.addFlashAttribute("success", "Pronto! Já pode ativar as TVs.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/admin/points";
-    }
-
-    @PostMapping("/cancel")
-    public String cancel(@RequestParam UUID organizationId, Authentication auth, RedirectAttributes flash) {
-        context.requireVenueManager(auth, organizationId);
-        pointService.cancel(organizationId);
-        flash.addFlashAttribute("success", "Pedido cancelado.");
         return "redirect:/admin/points";
     }
 }

@@ -5,7 +5,6 @@ import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.points.entity.PointPricing;
-import br.com.locci.adscreen.points.entity.PointRequest;
 import br.com.locci.adscreen.points.service.Money;
 import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.Screen;
@@ -19,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -104,35 +104,36 @@ class SelfServiceTest {
     }
 
     @Test
-    void empresaSeCadastraEPontosEntramQuandoLiberados() throws Exception {
+    void pontosValemNaHoraSemNinguemLiberar() throws Exception {
         Organization org = cadastra(3);
-        PointRequest pedido = pointService.latestFor(org.getId()).orElseThrow();
-        assertEquals(13500, pedido.getQuotedCents());
-        assertEquals(0, liberados(org));
-
-        mvc.perform(post("/admin/point-requests/{id}", pedido.getId()).with(dono())
-                .param("approve", "true").param("quantity", "3")).andExpect(status().isForbidden());
-        mvc.perform(post("/admin/point-requests/pricing").with(dono())
-                .param("price", "1").param("discountEvery", "3").param("discountPercent", "0")).andExpect(status().isForbidden());
-        mvc.perform(get("/admin/point-requests").with(adscreen())).andExpect(content().string(containsString("Pet Shop")));
-        mvc.perform(post("/admin/point-requests/{id}", pedido.getId()).with(adscreen())
-                .param("approve", "true").param("quantity", "3")).andExpect(status().isFound());
         assertEquals(3, liberados(org));
+        assertNotNull(screenService.assignOrganization(screenService.createPending("TV", null).getId(), org.getId())
+                .getOrganization());
 
         // mais um ponto: 4 no total
-        mvc.perform(post("/admin/points").with(dono()).param("organizationId", org.getId().toString())
-                .param("quantity", "1")).andExpect(status().isFound());
-        assertEquals(18500, pointService.latestFor(org.getId()).orElseThrow().getQuotedCents());
+        contrata(dono(), org, 3, 1).andExpect(redirectedUrl("/admin/points"));
+        assertEquals(4, liberados(org));
         mvc.perform(get("/admin/points").with(dono())).andExpect(content().string(containsString("R$ 185,00")));
+        mvc.perform(get("/admin/point-requests").with(adscreen())).andExpect(content().string(containsString("Pet Shop")));
+
+        String outro = UUID.randomUUID() + "@teste.example";
+        contrata(user(outro).roles("USER"), org, 4, 1).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/point-requests/pricing").with(dono())
+                .param("price", "1").param("discountEvery", "3").param("discountPercent", "0")).andExpect(status().isForbidden());
+        assertEquals(4, liberados(org));
+    }
+
+    private ResultActions contrata(RequestPostProcessor quem, Organization org, int vistos, int mais) throws Exception {
+        return mvc.perform(post("/admin/points").with(quem).param("organizationId", org.getId().toString())
+                .param("current", String.valueOf(vistos)).param("quantity", String.valueOf(mais)));
     }
 
     @Test
-    void cliqueDuploNaoLiberaEmDobro() throws Exception {
-        Organization org = cadastra(2);
-        UUID pedido = pointService.latestFor(org.getId()).orElseThrow().getId();
+    void cliqueDuploNaoContrataEmDobro() throws Exception {
+        Organization org = cadastra(0);
         var cliques = IntStream.range(0, 6).mapToObj(i -> (Callable<Object>) () -> {
             try {
-                return pointService.approve(pedido, 2);
+                return pointService.contract(org.getId(), 0, 2);
             } catch (IllegalArgumentException e) {
                 return e;
             }
@@ -141,22 +142,6 @@ class SelfServiceTest {
             for (var f : pool.invokeAll(cliques)) f.get();
         }
         assertEquals(2, liberados(org));
-    }
-
-    @Test
-    void pedidoTrocadoOuCanceladoNaoELiberado() throws Exception {
-        Organization org = cadastra(1);
-        UUID antigo = pointService.latestFor(org.getId()).orElseThrow().getId();
-        UUID novo = pointService.request(org.getId(), 5).getId();
-        assertThrows(IllegalArgumentException.class, () -> pointService.approve(antigo, 1));
-        assertThrows(IllegalArgumentException.class, () -> pointService.approve(novo, 1));
-        pointService.cancel(org.getId());
-        assertThrows(IllegalArgumentException.class, () -> pointService.approve(novo, 5));
-        assertEquals(0, liberados(org));
-
-        String outro = UUID.randomUUID() + "@teste.example";
-        mvc.perform(post("/admin/points").with(user(outro).roles("USER"))
-                .param("organizationId", org.getId().toString()).param("quantity", "1")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -177,7 +162,6 @@ class SelfServiceTest {
     @Test
     void imagemPropriaETransicaoChegamNaTv() throws Exception {
         Organization org = cadastra(1);
-        pointService.approve(pointService.latestFor(org.getId()).orElseThrow().getId(), 1);
         Screen tv = screenService.assignOrganization(screenService.createPending("TV", null).getId(), org.getId());
 
         assertThrows(IllegalArgumentException.class,
