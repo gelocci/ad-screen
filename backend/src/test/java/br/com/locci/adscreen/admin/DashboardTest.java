@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
@@ -105,6 +106,9 @@ class DashboardTest {
 
     @Test
     void contaNovaMostraAsMesmasSecoes() throws Exception {
+        mvc.perform(get("/admin").with(dono)).andExpect(content().string(allOf(containsString("5 TVs estão inativas"),
+                containsString("Ativar a TV 5"), not(containsString("Você ainda não tem TV")))));
+        jdbc.update("update organization set screen_limit = 0 where id = ?", loja.getId());
         mvc.perform(get("/admin").with(dono)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Precisa de você")))
                 .andExpect(content().string(containsString("Você ainda não tem TV")))
@@ -139,7 +143,7 @@ class DashboardTest {
         calada(caixa, "3 days");
         assertEquals(State.OFF, lugar("Caixa").state());
         assertTrue(lugar("Caixa").problem().matches("Sem sinal desde \\d\\d/\\d\\d, às? \\d+h\\d*"), lugar("Caixa").problem());
-        assertEquals("1 no ar, 2 com problema", dashboard().counts().getFirst().detail());
+        assertEquals("1 no ar, 2 com problema, 2 inativas", dashboard().counts().getFirst().detail());
         mvc.perform(get("/admin").with(dono)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("A TV Caixa está fora do ar")));
 
@@ -173,12 +177,12 @@ class DashboardTest {
         wallService.assemble(wall.getId(), List.of(1, 2, 3));
         for (Screen tv : tvs) avisa(tv, pao, 204);
         assertEquals(1, dashboard().places().size());
-        assertEquals("todas no ar", dashboard().counts().getFirst().detail());
+        assertEquals("3 no ar, 2 inativas", dashboard().counts().getFirst().detail());
 
         calada(tvs.get(1), "10 minutes");
         assertEquals("1 das 3 TVs está sem sinal", lugar("Parede").problem());
         assertEquals("Pão", lugar("Parede").ad().getTitle());
-        assertEquals("2 no ar, 1 com problema", dashboard().counts().getFirst().detail());
+        assertEquals("2 no ar, 1 com problema, 2 inativas", dashboard().counts().getFirst().detail());
         mvc.perform(get("/admin").with(dono)).andExpect(content().string(containsString("O painel Parede está incompleto")));
     }
 

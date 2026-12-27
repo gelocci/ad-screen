@@ -36,16 +36,15 @@
         </section>
         <section class="tv-box">
           <h2>Suas TVs</h2>
-          <p th:if="${list.freePoints == 0}">As inativas não custam nada. Você só paga quando ativar.</p>
+          <p th:if="${list.unpaid > 0 and list.unpaid == list.inactive}">As inativas não custam nada. Você só paga quando ativar.</p>
           <ul class="account-list" th:unless="${#lists.isEmpty(list.cards)}">
             <li th:each="card : ${list.cards}" th:with="s=${card.entry?.screen}">
               <span th:replace="~{admin/fragments/screen :: number(${card.number})}"></span>
               <span><strong th:text="${s == null ? 'TV ' + card.number : s.name}"></strong><th:block th:text="${s?.place}"></th:block></span>
               <strong th:if="${s != null and !s.draft and bill.each != null}" th:text="${bill.each}"></strong>
-              <th:block th:if="${s == null or s.draft}">
+              <th:block th:if="${card.inactive}">
                 <span class="badge badge-inactive">Inativa</span>
-                <a class="btn btn-secondary" th:if="${s != null}" th:href="@{/admin/screens/activate(screens=${s.id})}">Ativar</a>
-                <a class="btn btn-secondary" th:if="${s == null and venueManager}" th:href="@{/admin/screens/new}" th:aria-label="${'Ativar a TV ' + card.number}">Ativar</a>
+                <a class="btn btn-secondary" th:if="${venueManager or !card.paid}" th:href="@{${card.link}}" th:aria-label="${'Ativar a ' + card.name}">Ativar</a>
               </th:block>
             </li>
           </ul>

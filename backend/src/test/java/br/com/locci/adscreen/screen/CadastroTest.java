@@ -172,7 +172,7 @@ class CadastroTest {
         var painel = dashboardService.of(organizationService.findById(loja.getId()));
         assertEquals(State.CLOSED, painel.places().getFirst().state());
         assertNull(painel.places().getFirst().problem());
-        assertEquals("fora do horário", painel.counts().getFirst().detail());
+        assertEquals("0 no ar, 1 fora do horário, 2 inativas", painel.counts().getFirst().detail());
         for (String url : new String[]{"/admin", "/admin/screens", "/admin/screens/" + tv.getId()}) {
             mvc.perform(get(url).with(dono)).andExpect(content().string(allOf(containsString("Fora do horário"),
                     not(containsString("está fora do ar")))));

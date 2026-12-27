@@ -2,7 +2,7 @@
 setInterval(async () => {
   if (document.hidden) return;
   try {
-    const answer = await fetch(location.pathname, { credentials: 'same-origin' });
+    const answer = await fetch(location.pathname + location.search, { credentials: 'same-origin' });
     if (answer.redirected && new URL(answer.url).pathname.endsWith('/screens')) return location.assign(answer.url);
     if (!answer.ok || answer.redirected) return;
     const page = new DOMParser().parseFromString(await answer.text(), 'text/html');

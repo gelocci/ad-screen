@@ -16,7 +16,7 @@
       <div>
         <h1>TVs</h1>
         <p th:text="${currentOrg.name + (list.active == 0 ? '' : '. ' + (list.active == 1 ? '1 TV ativa' : list.active + ' TVs ativas')
-          + (list.freePoints == 0 ? '' : ' de ' + (list.active + list.freePoints) + (list.active + list.freePoints == 1 ? ' contratada' : ' contratadas'))
+          + (list.paid == list.active ? '' : ' de ' + list.paid + (list.paid == 1 ? ' contratada' : ' contratadas'))
           + (monthly == null or !canContract ? '' : ', ' + monthly + ' por mês'))}"></p>
       </div>
       <div class="dash-actions">
@@ -34,7 +34,7 @@
       As que estão sem sinal não aparecem.
     </p>
 
-    <div class="dash-row tv-drafts" th:if="${list.count('draft') > 0 and (venueManager or canContract)}" th:with="n=${list.count('draft')}">
+    <div class="dash-row tv-drafts" th:if="${list.unpaid > 0 and (venueManager or canContract)}" th:with="n=${list.unpaid}">
       <div><strong th:text="${n == 1 ? '1 TV cadastrada está inativa.' : n + ' TVs cadastradas estão inativas.'}"></strong>
         <th:block th:text="${n == 1 ? 'Ative para ela passar os seus anúncios.' : 'Dá para ativar todas de uma vez, com um pagamento só.'}"></th:block></div>
       <a class="btn btn-primary" th:href="@{/admin/screens/activate}" th:text="${n == 1 ? 'Ativar' : 'Ativar as ' + n}"></a>
@@ -42,8 +42,8 @@
 
     <div class="chips" id="tv-filter" th:with="total=${#lists.size(list.cards)}" th:if="${#lists.size(list.cards) > 1}">
       <button type="button" data-group="" aria-pressed="true">Todas (<span th:text="${total}"></span>)</button>
-      <button type="button" th:each="g : ${ {'live', 'trouble', 'draft', 'waiting', 'closed'} }" th:with="n=${g == 'draft' ? list.inactive : list.count(g)}" th:if="${(g == 'draft' ? list.inactive : list.count(g)) > 0}" th:data-group="${g}" aria-pressed="false">
-        <th:block th:text="${g == 'live' ? 'No ar' : g == 'trouble' ? 'Com problema' : g == 'draft' ? 'Inativas' : g == 'waiting' ? 'Falta ligar' : 'Fora do horário'}"></th:block>
+      <button type="button" th:each="g : ${ {'live', 'trouble', 'draft', 'closed'} }" th:with="n=${g == 'draft' ? list.inactive : list.count(g)}" th:if="${(g == 'draft' ? list.inactive : list.count(g)) > 0}" th:data-group="${g}" aria-pressed="false">
+        <th:block th:text="${g == 'live' ? 'No ar' : g == 'trouble' ? 'Com problema' : g == 'draft' ? 'Inativas' : 'Fora do horário'}"></th:block>
         (<span th:text="${n}"></span>)</button>
     </div>
 
@@ -62,7 +62,7 @@
             <span class="badge badge-inactive">Inativa</span>
           </div>
           <div class="tv-actions" th:if="${venueManager}">
-            <a class="btn btn-primary" th:href="@{/admin/screens/new}" th:aria-label="${'Ativar a TV ' + card.number}">Ativar</a>
+            <a class="btn btn-primary" th:href="@{${card.link}}" th:aria-label="${'Ativar a TV ' + card.number}">Ativar</a>
           </div>
         </article>
         <th:block th:if="${card.entry != null}" th:with="e=${card.entry}">
@@ -83,8 +83,7 @@
             <ol th:replace="~{admin/fragments/screen :: help(${s.name})}"></ol>
           </details>
           <div class="tv-actions">
-            <a class="btn btn-primary" th:if="${state == 'WAITING' and venueManager}" th:href="@{/admin/screens/connect}">Ligar o aparelho</a>
-            <a class="btn btn-primary" th:if="${state == 'DRAFT' and (venueManager or canContract)}" th:href="@{/admin/screens/activate(screens=${s.id})}">Ativar</a>
+            <a class="btn btn-primary" th:if="${card.inactive and (venueManager or (!card.paid and canContract))}" th:href="@{${card.link}}" th:aria-label="${'Ativar a ' + s.name}">Ativar</a>
             <a class="btn btn-secondary" th:unless="${state == 'DRAFT' or (state == 'WAITING' and venueManager)}" th:href="@{/admin/screens/{id}/ads(id=${s.id})}"
                th:text="${state == 'EMPTY' and canEdit ? 'Colocar anúncio' : 'Ver anúncios'}"></a>
             <th:block th:if="${venueManager}">

@@ -43,9 +43,9 @@
           </form>
         </section>
         <section class="tv-box" th:if="${venueManager and state == 'WAITING'}">
-          <h2>Falta ligar o aparelho</h2>
-          <p>O cadastro está pronto, e você já pode escolher os anúncios. Falta ler o QR code na TV.</p>
-          <a class="btn btn-primary" th:href="@{/admin/screens/connect}">Ligar o aparelho</a>
+          <h2>Falta ativar</h2>
+          <p>Já está paga. Falta ler o QR code na TV.</p>
+          <a class="btn btn-primary" th:href="@{/admin/screens/connect(screens=${s.id})}">Ativar esta TV</a>
         </section>
         <section class="tv-box" th:if="${(venueManager or canContract) and state == 'DRAFT'}">
           <h2>Falta ativar</h2>

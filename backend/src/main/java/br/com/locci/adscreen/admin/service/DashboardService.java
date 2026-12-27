@@ -45,7 +45,9 @@ public class DashboardService {
         this.cities = cities;
     }
 
-    public record Dashboard(List<Count> counts, List<Place> places, List<Ending> ending, int ads, List<Screen> drafts) {
+    /** inactive são as TVs por ativar: as que faltam pagar e as pagas sem aparelho ou sem cadastro. */
+    public record Dashboard(List<Count> counts, List<Place> places, List<Ending> ending, int ads, List<Screen> drafts,
+                            List<Card> inactive) {
     }
 
     public record Count(String kind, String label, long value, String detail, String link) {
@@ -63,7 +65,7 @@ public class DashboardService {
         ASSEMBLING("Falta montar", "badge-pending"),
         CLOSED("Fora do horário", "badge-inactive"),
         DRAFT("Inativa", "badge-inactive"),
-        WAITING("Falta ligar", "badge-pending"),
+        WAITING("Inativa", "badge-inactive"),
         OFF("Fora do ar", "badge-expired");
 
         private final String label;
@@ -82,7 +84,8 @@ public class DashboardService {
     }
 
     public Dashboard of(Organization organization) {
-        List<Screen> screens = screenRepository.findByOrganization_IdAndStatus(organization.getId(), ScreenStatus.ACTIVE);
+        List<Screen> screens = screenRepository.findByOrganization_IdAndStatus(organization.getId(), ScreenStatus.ACTIVE)
+                .stream().filter(s -> !s.isAwaitingDevice()).toList();
         Map<UUID, ScreenSignal> signals = signalRepository.findAllById(screens.stream().map(Screen::getId).toList())
                 .stream().collect(Collectors.toMap(ScreenSignal::getScreenId, s -> s));
         List<Ad> ads = adService.findByOrganization(organization.getId());
@@ -91,24 +94,23 @@ public class DashboardService {
         List<Place> places = new ArrayList<>();
         int working = 0;
         int resting = 0;
-        int waiting = 0;
         for (List<Screen> together : byPlace(screens)) {
             Place place = place(together.getFirst(), together, signals);
             places.add(place);
-            if (place.state() == State.WAITING) waiting++;
             if (place.state() == State.CLOSED) resting += together.size();
             if (place.state() == State.ON || place.state() == State.PARTLY) {
                 working += (int) together.stream().filter(s -> isLive(signals.get(s.getId()))).count();
             }
         }
         List<Screen> drafts = drafts(organization);
-        int total = screens.size() + drafts.size();
+        List<Card> inactive = screensOf(organization).cards().stream().filter(Card::inactive).toList();
+        int total = screens.size() + inactive.size();
         long users = userRepository.countByIdOrganizationId(organization.getId());
         return new Dashboard(List.of(
-                new Count("screens", "TVs", total, screensDetail(total, working, resting, waiting, drafts.size()), "/admin/screens"),
+                new Count("screens", "TVs", total, screensDetail(total, working, resting, inactive.size()), "/admin/screens"),
                 new Count("ads", "Anúncios", ads.size(), adsDetail(ads.size(), ending.size()), "/admin/ads"),
                 new Count("users", "Usuários", users, users == 1 ? "só você" : "com acesso ao painel", "/admin/users")
-        ), places, ending, ads.size(), drafts);
+        ), places, ending, ads.size(), drafts, inactive);
     }
 
     private List<Screen> drafts(Organization organization) {
@@ -116,16 +118,15 @@ public class DashboardService {
                 .sorted(Comparator.comparing(Screen::getNumber)).toList();
     }
 
-    private static String screensDetail(int total, int working, int resting, int waiting, int drafts) {
+    private static String screensDetail(int total, int working, int resting, int inactive) {
         if (total == 0) return "nenhuma cadastrada";
         if (working == total) return total == 1 ? "no ar" : "todas no ar";
         if (resting == total) return "fora do horário";
-        if (drafts == total) return total == 1 ? "falta ativar" : "faltam ativar";
-        int troubled = total - working - resting - waiting - drafts;
+        if (inactive == total) return total == 1 ? "inativa" : "inativas";
+        int troubled = total - working - resting - inactive;
         return working + " no ar" + (resting == 0 ? "" : ", " + resting + " fora do horário")
                 + (troubled == 0 ? "" : ", " + troubled + " com problema")
-                + (waiting == 0 ? "" : ", " + waiting + " para ligar")
-                + (drafts == 0 ? "" : ", " + drafts + " para ativar");
+                + (inactive == 0 ? "" : ", " + inactive + (inactive == 1 ? " inativa" : " inativas"));
     }
 
     /** O menu TVs: uma por uma, mesmo as de um painel. */
@@ -135,23 +136,27 @@ public class DashboardService {
         public List<Card> cards() {
             SortedMap<Integer, Card> cards = new TreeMap<>();
             entries.forEach(e -> cards.put(e.screen().getNumber(), new Card(e.screen().getNumber(), e)));
-            for (int number = 1, missing = vacant(); missing > 0; number++) {
+            for (int number = 1, missing = freePoints; missing > 0; number++) {
                 if (cards.putIfAbsent(number, new Card(number, null)) == null) missing--;
             }
             return List.copyOf(cards.values());
         }
 
-        /** As contratadas que sobram depois das cadastradas que faltam ativar. */
-        private int vacant() {
-            return Math.max(0, freePoints - (int) count("draft"));
-        }
-
         public long inactive() {
-            return count("draft") + vacant();
+            return entries.size() - active() + freePoints;
         }
 
         public long active() {
-            return entries.stream().filter(e -> !e.screen().isDraft()).count();
+            return entries.stream().filter(e -> !e.screen().isAwaitingDevice()).count();
+        }
+
+        /** As cadastradas que faltam pagar. */
+        public long unpaid() {
+            return entries.stream().filter(e -> e.screen().isDraft()).count();
+        }
+
+        public long paid() {
+            return entries.size() - unpaid() + freePoints;
         }
 
         public long count(String group) {
@@ -159,8 +164,26 @@ public class DashboardService {
         }
     }
 
-    /** entry é nulo quando a TV está contratada e falta cadastrar. */
+    /** entry é nulo quando a vaga está paga e falta cadastrar a TV. */
     public record Card(int number, Entry entry) {
+
+        public boolean inactive() {
+            return entry == null || entry.screen().isAwaitingDevice();
+        }
+
+        public boolean paid() {
+            return entry == null || !entry.screen().isDraft();
+        }
+
+        /** Onde ela é ativada. A paga nunca passa pelo pagamento. */
+        public String link() {
+            return entry == null ? "/admin/screens/new?slot=" + number
+                    : "/admin/screens/" + (paid() ? "connect" : "activate") + "?screens=" + entry.screen().getId();
+        }
+
+        public String name() {
+            return entry == null ? "TV " + number : entry.screen().getName();
+        }
     }
 
     public record Entry(Screen screen, Place now) {
@@ -168,8 +191,7 @@ public class DashboardService {
         /** O filtro da lista em que ela aparece. */
         public String group() {
             return switch (now.state()) {
-                case DRAFT -> "draft";
-                case WAITING -> "waiting";
+                case DRAFT, WAITING -> "draft";
                 case CLOSED -> "closed";
                 default -> now.problem() == null ? "live" : "trouble";
             };
@@ -224,7 +246,7 @@ public class DashboardService {
             problem = "Inativa: falta ativar";
         } else if (lead.isAwaitingDevice()) {
             state = State.WAITING;
-            problem = "Falta ligar o aparelho";
+            problem = "Inativa: falta ativar";
         } else if (!assembling && lead.isClosedAt(now.toLocalTime())) {
             state = State.CLOSED; // muita loja desliga a TV da tomada ao fechar: sem sinal, aqui, não é problema
         } else if (live.isEmpty()) {

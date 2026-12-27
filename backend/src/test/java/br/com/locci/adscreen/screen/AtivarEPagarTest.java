@@ -104,9 +104,9 @@ class AtivarEPagarTest {
                 .param("name", nome).param("place", "Porta").param("city", "Campinas, SP").param("then", depois));
     }
 
-    private ResultActions ativa(RequestPostProcessor quem, int pontos, int livres, String pagamento, Screen... tvs) throws Exception {
+    private ResultActions ativa(RequestPostProcessor quem, int pontos, String pagamento, Screen... tvs) throws Exception {
         var pedido = post("/admin/screens/activate").with(quem).param("organizationId", loja.getId().toString())
-                .param("points", "" + pontos).param("freePoints", "" + livres).param("payment", pagamento).param("sample", "VISA");
+                .param("points", "" + pontos).param("payment", pagamento).param("sample", "VISA");
         for (Screen tv : tvs) pedido.param("screens", tv.getId().toString());
         return mvc.perform(pedido);
     }
@@ -123,7 +123,7 @@ class AtivarEPagarTest {
         assertEquals(0, pontos());
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Fachada"),
                 containsString("Corredor"), containsString("Inativa"), containsString("Ativar as 3"))));
-        mvc.perform(get("/admin").with(dono)).andExpect(content().string(allOf(containsString("faltam ativar"),
+        mvc.perform(get("/admin").with(dono)).andExpect(content().string(allOf(containsString("inativas"),
                 containsString("Fachada, Corredor, Caixa"), not(containsString("Pontos")))));
         mvc.perform(get("/admin/screens/" + screenService.drafts(loja.getId()).getFirst().getId()).with(dono))
                 .andExpect(content().string(containsString("Ativar esta TV")));
@@ -138,7 +138,7 @@ class AtivarEPagarTest {
     @Test
     void pagaVariasDeUmaVezEOCartaoFicaSalvo() throws Exception {
         Screen a = cadastra("A"), b = cadastra("B"), c = cadastra("C"), d = cadastra("D");
-        ativa(dono, 0, 0, "NEW_CARD", a, b, c).andExpect(redirectedUrl("/admin/screens/connect"));
+        ativa(dono, 0, "NEW_CARD", a, b, c).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
         assertEquals(3, pontos());
         assertFalse(atual(a).isDraft());
         assertTrue(atual(d).isDraft());
@@ -153,7 +153,7 @@ class AtivarEPagarTest {
         mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("R$ 107,73"),
                 containsString("R$ 11,97"), containsString("Mais 3 TVs, Visa final 4242"), containsString("Inativa"))));
 
-        ativa(dono, 3, 0, "PIX", d).andExpect(redirectedUrl("/admin/screens/connect"));
+        ativa(dono, 3, "PIX", d).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
         assertFalse(checkoutService.cards(loja.getId()).getFirst().isInUse());
         cadastra("E");
         mvc.perform(get("/admin/screens/activate").with(dono)) // vem marcado o que está em uso
@@ -165,11 +165,11 @@ class AtivarEPagarTest {
     void semEscolherDireitoNadaMuda() throws Exception {
         Screen a = cadastra("A");
         Screen deOutra = screenService.enroll(novaLoja(1).getId(), new ScreenRegistration("X", null, null, null, null));
-        ativa(dono, 0, 0, "PIX").andExpect(flash().attribute("error", containsString("pelo menos uma")));
-        ativa(dono, 0, 0, "", a).andExpect(flash().attribute("error", containsString("como pagar")));
-        ativa(dono, 0, 0, UUID.randomUUID().toString(), a).andExpect(flash().attribute("error", containsString("como pagar")));
-        ativa(dono, 5, 5, "PIX", a).andExpect(flash().attribute("error", containsString("mudaram")));
-        ativa(dono, 0, 0, "PIX", a, deOutra).andExpect(flash().attribute("error", containsString("já foi ativada")));
+        ativa(dono, 0, "PIX").andExpect(flash().attribute("error", containsString("pelo menos uma")));
+        ativa(dono, 0, "", a).andExpect(flash().attribute("error", containsString("como pagar")));
+        ativa(dono, 0, UUID.randomUUID().toString(), a).andExpect(flash().attribute("error", containsString("como pagar")));
+        ativa(dono, 5, "PIX", a).andExpect(flash().attribute("error", containsString("mudaram")));
+        ativa(dono, 0, "PIX", a, deOutra).andExpect(flash().attribute("error", containsString("já foi ativada")));
         assertEquals(0, pontos());
         assertTrue(atual(a).isDraft());
         assertTrue(atual(deOutra).isDraft());
@@ -180,7 +180,7 @@ class AtivarEPagarTest {
     void cliqueDuploPagaUmaVez() throws Exception {
         Screen a = cadastra("A");
         var cliques = IntStream.range(0, 5).mapToObj(i -> (Callable<Integer>) () ->
-                ativa(dono, 0, 0, "PIX", a).andReturn().getFlashMap().containsKey("activated") ? 1 : 0).toList();
+                ativa(dono, 0, "PIX", a).andReturn().getFlashMap().containsKey("activated") ? 1 : 0).toList();
         int ok = 0;
         try (var pool = Executors.newFixedThreadPool(5)) {
             for (var f : pool.invokeAll(cliques)) ok += f.get();
@@ -191,40 +191,73 @@ class AtivarEPagarTest {
     }
 
     @Test
-    void vagaLivreNaoPagaDeNovoEPrecoACombinarNaoPedePagamento() throws Exception {
+    void vagaLivreNaoServeParaATvNovaEPrecoACombinarNaoPedePagamento() throws Exception {
         Screen a = cadastra("A"), b = cadastra("B");
-        ativa(dono, 0, 0, "PIX", a);
+        ativa(dono, 0, "PIX", a);
         mvc.perform(post("/admin/screens/{id}/delete", a.getId()).with(dono)).andExpect(flash().attribute("success", containsString("já está paga")));
-        ativa(dono, 1, 1, "", b).andExpect(redirectedUrl("/admin/screens/connect"));
-        assertEquals(1, pontos());
+        ativa(dono, 1, "", b).andExpect(flash().attribute("error", containsString("como pagar"))); // a vaga paga não é desta
+        ativa(dono, 1, "PIX", b).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
+        assertEquals(2, pontos());
 
         pointService.changePricing(null, 3, 10);
         Screen c = cadastra("C");
         mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
                 containsString("a combinar"), not(containsString("Como você quer pagar?")))));
-        ativa(dono, 1, 0, "", c).andExpect(redirectedUrl("/admin/screens/connect"));
-        assertEquals(2, pontos());
+        ativa(dono, 2, "", c).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
+        assertEquals(3, pontos());
         mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(containsString("a combinar")));
     }
 
+    /** Os cinco estados: por pagar, paga sem aparelho, no ar, paga e excluída, e a vaga nova quando já há pagas. */
     @Test
-    void comVagaSobrandoATvTambemNasceInativaEAAtivacaoMostraOQueJaEstaPago() throws Exception {
-        jdbc.update("update organization set screen_limit = 3 where id = ?", loja.getId());
-        salva(dono, "Um", "pay").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
-        assertEquals(1, screenService.drafts(loja.getId()).size());
-        mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Inativa: falta ativar"),
-                containsString("Você só paga quando ativar"), not(containsString("já contratadas")))));
-        // as contratadas que ninguém cadastrou também aparecem, inativas
-        mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("TV 2"), containsString("TV 3"),
-                not(containsString("TV 4")), containsString("Ativar a TV 2"), matchesPattern("(?s).*Inativas\\s*\\(<span>3</span>\\).*"))));
-        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("TV 2"), containsString("Ativar a TV 3"))));
-        mvc.perform(get("/admin/screens/activate").with(dono)).andExpect(content().string(allOf(
-                containsString("Hoje, com 3 TVs"), containsString("3 TVs contratadas e sem uso"),
-                containsString("Como você quer pagar?"))));
-        // nada a pagar agora, mas a forma de pagamento escolhida vale para a mensalidade
-        ativa(dono, 3, 3, "NEW_CARD", screenService.drafts(loja.getId()).getFirst()).andExpect(redirectedUrl("/admin/screens/connect"));
-        assertTrue(checkoutService.cards(loja.getId()).getFirst().isInUse());
-        assertTrue(checkoutService.payments(loja.getId()).isEmpty());
+    void tvPagaNuncaAbreOPagamentoEATvNovaSempreAbre() throws Exception {
+        jdbc.update("update organization set screen_limit = 2 where id = ?", loja.getId()); // duas vagas pagas, sem cadastro
+        for (String pagina : List.of("/admin/screens", "/admin", "/admin/account")) {
+            mvc.perform(get(pagina).with(dono)).andExpect(content().string(allOf(containsString("Ativar a TV 1"),
+                    containsString("/admin/screens/new?slot=2"), not(containsString("Ativar a TV 3")))));
+        }
+        mvc.perform(get("/admin/screens/new?slot=2").with(dono)).andExpect(content().string(allOf(
+                containsString("Continuar para o QR code"), not(containsString("Continuar para o pagamento")))));
+        ocupa(dono, 2, "Balcão").andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
+        Screen balcao = screenService.findByOrganizationId(loja.getId()).getFirst();
+        assertEquals(2, balcao.getNumber());
+        assertFalse(balcao.isDraft());
+
+        // paga sem aparelho: inativa nas três páginas, e Ativar abre o QR code dela
+        for (String pagina : List.of("/admin/screens", "/admin", "/admin/account")) {
+            mvc.perform(get(pagina).with(dono)).andExpect(content().string(allOf(containsString("Ativar a Balcão"), containsString("Inativa"),
+                    containsString("/admin/screens/connect?screens=" + balcao.getId()), not(containsString("/admin/screens/activate")))));
+        }
+        mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(matchesPattern("(?s).*Inativas\\s*\\(<span>2</span>\\).*")));
+        mvc.perform(get("/admin/screens/connect").param("screens", balcao.getId().toString()).with(dono)).andExpect(content().string(containsString("Balcão")));
+
+        // a TV nova não toma a vaga paga nem o número dela, e passa pelo pagamento
+        salva(dono, "Nova", "pay").andExpect(redirectedUrlPattern("/admin/screens/activate?screens=*"));
+        Screen nova = screenService.drafts(loja.getId()).getFirst();
+        assertEquals(3, nova.getNumber());
+        mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(allOf(containsString("Ativar a TV 1"),
+                containsString("/admin/screens/activate?screens=" + nova.getId()))));
+        ativa(dono, 2, "PIX", nova).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
+        assertEquals(3, pontos());
+        assertEquals(1, screenService.freePoints(loja.getId()));
+
+        // excluir devolve a vaga paga, e outra TV entra nela sem pagar
+        mvc.perform(post("/admin/screens/{id}/delete", nova.getId()).with(dono));
+        mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(containsString("/admin/screens/new?slot=3")));
+        ocupa(dono, 3, "Outra").andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
+        ocupa(dono, 1, "Última").andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
+        assertEquals(1, checkoutService.payments(loja.getId()).size());
+        assertEquals(3, pontos());
+
+        // sem vaga paga, o endereço da vaga não cadastra nada de graça
+        ocupa(dono, 4, "De graça").andExpect(flash().attributeExists("error"));
+        mvc.perform(get("/admin/screens/new?slot=4").with(dono)).andExpect(redirectedUrl("/admin/screens"));
+        assertEquals(3, screenService.findByOrganizationId(loja.getId()).size());
+    }
+
+    private ResultActions ocupa(RequestPostProcessor quem, int vaga, String nome) throws Exception {
+        return mvc.perform(post("/admin/screens/new").with(quem).param("organizationId", loja.getId().toString())
+                .param("name", nome).param("slot", "" + vaga).param("then", "pay"));
     }
 
     @Test
@@ -245,7 +278,7 @@ class AtivarEPagarTest {
     void oAparelhoAssumeATvQueEsperava() throws Exception {
         Screen a = cadastra("Fachada");
         cadastra("Corredor");
-        ativa(dono, 0, 0, "PIX", a);
+        ativa(dono, 0, "PIX", a);
         adService.place(adService.create(loja, AdDraft.text("Pão", AdColor.RED)).getId(), a.getId(), 10);
         Screen aparelho = screenService.createPending("Tela", null);
         String token = sessions.createPending(aparelho.getId()).getToken();
@@ -272,14 +305,14 @@ class AtivarEPagarTest {
 
         for (RequestPostProcessor quem : List.of(anuncios, contrata, deFora)) salva(quem, "X", "list").andExpect(status().isForbidden());
         salva(tvs, "C", "list").andExpect(redirectedUrl("/admin/screens"));
-        for (RequestPostProcessor quem : List.of(tvs, anuncios, deFora)) ativa(quem, 0, 0, "PIX", a).andExpect(status().isForbidden());
+        for (RequestPostProcessor quem : List.of(tvs, anuncios, deFora)) ativa(quem, 0, "PIX", a).andExpect(status().isForbidden());
         assertEquals(0, pontos());
 
         // quem contrata usa o cartão da empresa sem ver qual é, e não troca o cartão
         mvc.perform(get("/admin/screens/activate").with(contrata)).andExpect(content().string(allOf(
                 containsString("Cartão da empresa"), not(containsString("7117")))));
-        ativa(contrata, 0, 0, "NEW_CARD", a).andExpect(flash().attribute("error", containsString("como pagar")));
-        ativa(contrata, 0, 0, "COMPANY_CARD", a).andExpect(redirectedUrl("/admin/screens/connect"));
+        ativa(contrata, 0, "NEW_CARD", a).andExpect(flash().attribute("error", containsString("como pagar")));
+        ativa(contrata, 0, "COMPANY_CARD", a).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
         mvc.perform(get("/admin/account").with(contrata)).andExpect(content().string(allOf(
                 containsString("Você paga por mês"), not(containsString("7117")), not(containsString("Formas de pagamento")))));
         mvc.perform(get("/admin/account").with(anuncios)).andExpect(content().string(allOf(
@@ -292,7 +325,7 @@ class AtivarEPagarTest {
 
         // o limite por mês vale aqui também
         jdbc.update("update organization_user set monthly_limit_cents = 5000 where organization_id = ? and permissions = 'POINTS'", loja.getId());
-        ativa(contrata, 1, 0, "PIX", b).andExpect(flash().attribute("error", containsString("Seu limite")));
+        ativa(contrata, 1, "PIX", b).andExpect(flash().attribute("error", containsString("Seu limite")));
         assertEquals(1, pontos());
     }
 
