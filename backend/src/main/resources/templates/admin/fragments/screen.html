@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<body>
+<!--/* O que está na tela da TV agora. e: DashboardService.Entry */-->
+<div class="tv-now" th:fragment="now(e)" th:with="p=${e.now},state=${e.now.state.name()}">
+  <div class="ad-preview" th:if="${p.ad != null}" th:data-ad="${@adPreviews.json(p.ad)}" th:data-city="${p.city}"></div>
+  <div class="dash-screen" th:if="${p.ad == null}">
+    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path
+         th:attr="d=${state == 'OFF' ? 'M3 5h18v12H3zM8 21h8M4 3l16 18' : 'M3 5h18v12H3zM8 21h8'}"/></svg>
+    <span th:text="${p.problem ?: state == 'CLOSED' ? p.next : 'Entre um anúncio e outro'}"></span>
+  </div>
+  <div class="tv-big" th:if="${state != 'OFF'}" th:classappend="${'tv-color-' + (e.screen.number - 1) % 6}">
+    <strong th:text="${e.screen.number}"></strong><span th:text="${e.screen.name}"></span>
+  </div>
+</div>
+
+<span class="tv-number" th:fragment="number(n)" th:classappend="${'tv-color-' + (n - 1) % 6}" th:text="${n}"></span>
+
+<span class="tv-place" th:fragment="place(s)" th:if="${s.place != null or s.city != null}">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 10h.01"/></svg>
+  <span th:text="${s.place == null ? s.city : s.city == null ? s.place : s.place + ', ' + s.city}"></span>
+</span>
+
+<!--/* Excluir com confirmação. O conteúdo do botão vem de quem chama. */-->
+<form th:fragment="delete(s, content, look)" method="post" th:action="@{/admin/screens/{id}/delete(id=${s.id})}"
+      th:data-confirm="${'Excluir a TV ' + s.name + '? A programação dela vai junto e o ponto fica livre. '
+        + (s.wall == null ? '' : 'O painel ' + s.wall.name + ' também se desfaz. ') + 'Não tem volta.'}"
+      onsubmit="return confirm(this.dataset.confirm)">
+  <button th:class="${look}" th:title="${'Excluir ' + s.name}" th:aria-label="${'Excluir ' + s.name}"><th:block th:replace="${content}"/></button>
+</form>
+
+<!--/* O que fazer com uma TV sem sinal. */-->
+<ol class="steps" th:fragment="help(name)">
+  <li>Veja se a TV está ligada e se a internet dela funciona.</li>
+  <li>No navegador da TV, abra <strong th:text="${activateUrl}"></strong>. Os anúncios voltam sozinhos.</li>
+  <li>Se aparecer um QR code, leia com o celular e escolha <strong th:text="${'No lugar de ' + name}"></strong>. Os anúncios continuam os mesmos.</li>
+</ol>
+</body>
+</html>

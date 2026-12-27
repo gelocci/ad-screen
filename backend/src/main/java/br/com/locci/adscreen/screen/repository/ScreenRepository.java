@@ -37,6 +37,17 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
     @Query("delete from AdPlacement p where p.screen.id = :screenId")
     void deletePlacements(UUID screenId);
 
+    @Query("select s.number from Screen s where s.organization.id = :organizationId")
+    List<Integer> findNumbers(UUID organizationId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update AdPlacement p set p.screen = :to where p.screen = :from")
+    void movePlacements(Screen from, Screen to);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = "update wall set lead_screen_id = :to where lead_screen_id = :from")
+    void moveWallLead(UUID from, UUID to);
+
     /** O próximo dono não vê desde quando ela estava sem sinal. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from ScreenSignal s where s.screenId = :screenId")

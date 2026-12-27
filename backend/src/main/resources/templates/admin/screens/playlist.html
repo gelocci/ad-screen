@@ -10,11 +10,11 @@
 </head>
 <body>
 <div class="admin-layout">
-  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('ads')}"></aside>
   <main class="admin-main">
     <div class="admin-header">
-      <h1 th:text="${screen.name}"></h1>
-      <p th:text="'TV de ' + ${screen.organization.name}"></p>
+      <h1 th:text="${'Anúncios da TV ' + screen.name}"></h1>
+      <p><a th:href="@{/admin/screens/{id}(id=${screen.id})}">Cadastro desta TV</a></p>
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
@@ -24,7 +24,7 @@
         No painel, a divisão da tela e o rodapé ficam desligados.</th:block>
       <th:block th:if="${screen.follower}">Esta TV está no painel
         <a th:href="@{/admin/walls/{w}(w=${screen.wall.id})}" th:text="${screen.wall.name}"></a> e passa a
-        <a th:href="@{/admin/screens/{s}(s=${screen.wall.leadScreenId})}">programação do painel</a>.
+        <a th:href="@{/admin/screens/{s}/ads(s=${screen.wall.leadScreenId})}">programação do painel</a>.
         A lista abaixo volta a valer se o painel for desfeito.</th:block>
     </p>
     <h2>Programação</h2>
@@ -55,12 +55,8 @@
     </ol>
 
     <form th:if="${venueManager}" class="admin-form" method="post"
-          th:action="@{/admin/screens/{s}(s=${screen.id})}">
-      <h2>Sobre esta TV</h2>
-      <div class="form-group">
-        <label for="name">Nome</label>
-        <input id="name" name="name" maxlength="60" required th:value="${screen.name}"/>
-      </div>
+          th:action="@{/admin/screens/{s}/ads(s=${screen.id})}">
+      <h2>Aparência</h2>
       <div class="form-group">
         <label for="transition">Transição entre os anúncios</label>
         <select id="transition" name="transition">
@@ -69,14 +65,6 @@
                   th:selected="${t == screen.transition}"></option>
         </select>
         <span class="text-muted">O anúncio que tem transição própria usa a dele.</span>
-      </div>
-      <div class="form-group">
-        <label for="city">Cidade da loja</label>
-        <input id="city" name="city" list="cities" autocomplete="off" maxlength="80" placeholder="Campinas, SP"
-               th:data-search="@{/admin/cities}" th:value="${screen.city}"/>
-        <datalist id="cities"></datalist>
-        <span class="text-muted">Digite e escolha na lista. Sem a cidade, a TV mostra hora e dia, mas não o tempo.</span>
-        <span class="text-muted" th:unless="${weatherOn}">A temperatura ainda não está ligada no AdScreen.</span>
       </div>
       <div class="form-group">
         <label for="layout">Como a tela se divide</label>
@@ -104,6 +92,10 @@
                   th:selected="${f == screen.footer}"></option>
         </select>
       </div>
+      <p class="text-muted" th:if="${screen.city == null}">
+        Para mostrar o tempo e a previsão, <a th:href="@{/admin/screens/{id}(id=${screen.id})} + '#city'">escolha a cidade desta TV</a>.
+      </p>
+      <span class="text-muted" th:unless="${weatherOn}">A temperatura ainda não está ligada no AdScreen.</span>
       <div class="form-group" data-for="footer" data-when="TICKER">
         <label for="ticker">Frases, uma por linha</label>
         <textarea id="ticker" name="ticker" rows="4" maxlength="400"
@@ -123,16 +115,10 @@
       </div>
       <span class="text-muted">Abaixo, os anúncios e o tempo são exemplos.</span>
       <div class="transition-demo">
-        <div id="transition-demo" class="ad-preview" th:data-weather="${weatherOn}" th:data-store="${screen.organization.name}"></div>
+        <div id="transition-demo" class="ad-preview" th:data-weather="${weatherOn}" th:data-city="${screen.city}" th:data-store="${screen.organization.name}"></div>
         <button type="button" id="transition-play" class="btn btn-sm btn-secondary">Ver de novo</button>
       </div>
       <div class="actions"><button class="btn btn-primary">Salvar</button></div>
-    </form>
-    <form th:if="${venueManager or superAdmin}" class="mt-2" method="post"
-          th:action="@{/admin/screens/{s}/release(s=${screen.id})}"
-          onsubmit="return confirm('Desativar esta TV? A programação dela é apagada.')">
-      <button class="btn btn-sm btn-secondary">Desativar esta TV</button>
-      <span class="text-muted">Ela volta a mostrar o QR code e libera a vaga.</span>
     </form>
   </main>
 </div>

@@ -5,6 +5,8 @@ import br.com.locci.adscreen.common.entity.BaseAuditableEntity;
 import br.com.locci.adscreen.organization.entity.Organization;
 import jakarta.persistence.*;
 
+import java.time.Instant;
+import java.time.LocalTime;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -79,6 +81,25 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "wall_position")
     private Integer wallPosition;
 
+    /** Onde ela está na loja: "Atrás do balcão". */
+    @Column(name = "place", length = 60)
+    private String place;
+
+    /** O número dela no estabelecimento, para a pessoa saber qual é qual. Nulo enquanto a TV não tem dono. */
+    @Column(name = "number")
+    private Integer number;
+
+    /** Fora do horário a tela fica preta. Os dois são nulos quando ela passa anúncios o tempo todo. */
+    @Column(name = "opens_at")
+    private LocalTime opensAt;
+
+    @Column(name = "closes_at")
+    private LocalTime closesAt;
+
+    /** Até quando ela mostra o número na tela. */
+    @Column(name = "identify_until")
+    private Instant identifyUntil;
+
     protected Screen() {}
 
     public static Screen create(final String name, final String description) {
@@ -97,8 +118,9 @@ public class Screen extends BaseAuditableEntity {
         return screen;
     }
 
-    public void assignOrganization(final Organization organization) {
+    public void assignOrganization(final Organization organization, final int number) {
         this.organization = organization;
+        this.number = number;
 
         if (this.status == ScreenStatus.PENDING) {
             this.status = ScreenStatus.ACTIVE;
@@ -119,6 +141,31 @@ public class Screen extends BaseAuditableEntity {
         this.storeContact = null;
         this.footer = ScreenFooter.NONE;
         this.city = null;
+        this.place = null;
+        this.number = null;
+        this.opensAt = null;
+        this.closesAt = null;
+        this.identifyUntil = null;
+    }
+
+    /** Copia o cadastro e a aparência de outra TV. O número e o painel ficam com quem troca o aparelho. */
+    public void copySettingsFrom(final Screen other) {
+        this.name = other.name;
+        this.description = other.description;
+        this.acceptsThirdParty = other.acceptsThirdParty;
+        this.transition = other.transition;
+        this.varyTransition = other.varyTransition;
+        this.footer = other.footer;
+        this.layout = other.layout;
+        this.columnText = other.columnText;
+        this.columnLink = other.columnLink;
+        this.ticker = other.ticker;
+        this.storeHours = other.storeHours;
+        this.storeContact = other.storeContact;
+        this.city = other.city;
+        this.place = other.place;
+        this.opensAt = other.opensAt;
+        this.closesAt = other.closesAt;
     }
 
     public void joinWall(final Wall wall, final int position) {
@@ -167,13 +214,42 @@ public class Screen extends BaseAuditableEntity {
         changeTransition(transition);
     }
 
-    private void changeTransition(final Transition transition) {
-        this.varyTransition = transition == null;
-        this.transition = transition == null ? Transition.FADE : transition;
+    public void locate(final String place, final String city) {
+        if (city == null && footer == ScreenFooter.FORECAST) {
+            throw new IllegalArgumentException("O rodapé desta TV mostra a previsão do tempo, que precisa da cidade.");
+        }
+        this.place = optional(place, 60, "O lugar");
+        this.city = city;
     }
 
-    public void changeCity(final String city) {
-        this.city = city;
+    /** Sem os dois, ela passa anúncios o tempo todo. O fim pode ser no dia seguinte: das 18h às 2h. */
+    public void changeHours(final LocalTime opensAt, final LocalTime closesAt) {
+        if ((opensAt == null) != (closesAt == null)) {
+            throw new IllegalArgumentException("Preencha os dois horários, ou deixe os dois em branco.");
+        }
+        if (opensAt != null && opensAt.equals(closesAt)) {
+            throw new IllegalArgumentException("Os dois horários são iguais. Para a TV não apagar, deixe os dois em branco.");
+        }
+        this.opensAt = opensAt;
+        this.closesAt = closesAt;
+    }
+
+    public boolean isClosedAt(final LocalTime time) {
+        if (opensAt == null) {
+            return false;
+        }
+        boolean beforeOpening = time.isBefore(opensAt);
+        boolean afterClosing = !time.isBefore(closesAt);
+        return opensAt.isBefore(closesAt) ? beforeOpening || afterClosing : beforeOpening && afterClosing;
+    }
+
+    public void identifyUntil(final Instant until) {
+        this.identifyUntil = until;
+    }
+
+    public void changeTransition(final Transition transition) {
+        this.varyTransition = transition == null;
+        this.transition = transition == null ? Transition.FADE : transition;
     }
 
     /** O link sem texto ganha um texto padrão, para a pessoa saber o que fazer com o código. */
@@ -236,6 +312,26 @@ public class Screen extends BaseAuditableEntity {
 
     public ScreenFooter getFooter() {
         return footer;
+    }
+
+    public String getPlace() {
+        return place;
+    }
+
+    public Integer getNumber() {
+        return number;
+    }
+
+    public LocalTime getOpensAt() {
+        return opensAt;
+    }
+
+    public LocalTime getClosesAt() {
+        return closesAt;
+    }
+
+    public Instant getIdentifyUntil() {
+        return identifyUntil;
     }
 
     public String getCity() {

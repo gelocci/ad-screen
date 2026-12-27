@@ -57,3 +57,7 @@ body {
 .panel .qr { width: 17em; max-width: 100%; margin: 1em 0; border-radius: 1em; background: #fff; }
 .panel-logo { margin-bottom: 1.2em; font-weight: 700; }
 .panel-logo img { height: 2em; margin-right: .3em; vertical-align: middle; }
+
+/* O número da TV ou a tela preta, por cima de tudo. */
+#cover { display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; overflow: hidden; background: #000; cursor: none; }
+#cover .ad-slide { top: 0; left: 0; width: 100%; height: 100%; }

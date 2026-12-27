@@ -219,8 +219,8 @@ class SelfServiceTest {
                         new AdDraft(AdFormat.IMAGE, "Banner", null, null, AdColor.BLUE, null, List.of(), null, true, null, AdDraft.Details.NONE)));
         adService.place(banner, tv.getId(), 10);
 
-        mvc.perform(post("/admin/screens/{id}", tv.getId()).with(dono())
-                .param("name", "TV da vitrine").param("transition", "ARCHES")).andExpect(status().isFound());
+        mvc.perform(post("/admin/screens/{id}/ads", tv.getId()).with(dono())
+                .param("transition", "ARCHES")).andExpect(status().isFound());
         assertEquals(Transition.ARCHES, screenService.findById(tv.getId()).getTransition());
         mvc.perform(get("/tv/playlist").cookie(new Cookie("screenId", tv.getId().toString())))
                 .andExpect(jsonPath("$.slides[0].transition").value("ad-enter-arches"))

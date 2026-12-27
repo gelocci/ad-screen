@@ -4,11 +4,15 @@ import br.com.locci.adscreen.user.entity.OrganizationUserRole;
 import br.com.locci.adscreen.activation.entity.ActivationSession;
 import br.com.locci.adscreen.activation.entity.ActivationSessionStatus;
 import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.screen.service.ScreenRegistration;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.user.service.OrganizationAccessService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -80,13 +84,31 @@ public class PairingService {
         return requested;
     }
 
-    public ActivationSession confirm(String token, UUID organizationId, String screenName) {
+    /** O que a pessoa preenche no celular. replaces: a TV que este aparelho substitui, ou nulo quando ela é nova. */
+    public record Answer(UUID organizationId, UUID replaces, String name, String place, String city) {
+    }
+
+    /** As TVs em que o aparelho pode entrar no lugar. */
+    @Transactional(readOnly = true)
+    public List<Screen> replaceable(List<Organization> orgs) {
+        return orgs.stream().flatMap(o -> screenService.findByOrganizationIdAndStatus(o.getId(), ScreenStatus.ACTIVE).stream()
+                .sorted(Comparator.comparing(Screen::getNumber))).toList();
+    }
+
+    public ActivationSession confirm(String token, Answer answer, List<Organization> orgs) {
         ActivationSession session = activationSessionService.confirmByToken(token);
         UUID screenId = session.getScreen().getId();
-        screenService.assignOrganization(screenId, organizationId);
-        if (screenName != null && !screenName.isBlank()) {
-            screenService.rename(screenId, screenName);
+        if (answer.replaces() != null) {
+            if (replaceable(orgs).stream().noneMatch(s -> s.getId().equals(answer.replaces()))) {
+                throw new IllegalArgumentException("Essa TV não está mais ativa. Leia o QR code de novo.");
+            }
+            screenService.replaceDevice(answer.replaces(), screenId);
+            return activationSessionService.findByToken(token);
         }
+        Screen screen = screenService.assignOrganization(screenId, resolveOrganization(answer.organizationId(), orgs));
+        boolean named = answer.name() != null && !answer.name().isBlank();
+        screenService.register(screenId, new ScreenRegistration(named ? answer.name() : screen.getName(),
+                answer.place(), answer.city(), screen.getOpensAt(), screen.getClosesAt()));
         return session;
     }
 }

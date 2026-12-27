@@ -30,6 +30,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -85,7 +87,20 @@ public class TvController {
      * clock é a hora do local em milissegundos, para a TV ler como UTC: o relógio dela pode estar errado.
      */
     public record Info(String version, long clock, String city, Integer temperature, String icon, List<Forecast> forecast,
-                       Column column, Footer footer, String news) {
+                       Column column, Footer footer, String news, Hours hours) {
+    }
+
+    /** Em minutos do dia, na hora do local. Fora deles a tela fica preta. */
+    public record Hours(int opens, int closes) {
+
+        static Hours of(Screen screen) {
+            return screen.getOpensAt() == null ? null : new Hours(screen.getOpensAt().toSecondOfDay() / 60,
+                    screen.getClosesAt().toSecondOfDay() / 60);
+        }
+    }
+
+    /** O que a TV mostra quando a pessoa quer saber qual é qual, e por quantos milissegundos ainda. */
+    public record Identity(int number, String name, String place, String city, long left) {
     }
 
     public record Forecast(String day, int high, int low, String icon) {
@@ -149,6 +164,17 @@ public class TvController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    /** Fora do /info porque a pessoa está olhando para a TV e não quer esperar. Sem nada para mostrar, 204. */
+    @GetMapping("/identity")
+    @ResponseBody
+    public ResponseEntity<Identity> identity(@CookieValue(name = "screenId", required = false) String screenId) {
+        return pairedScreen(screenId).filter(s -> s.getIdentifyUntil() != null).map(s -> new Identity(s.getNumber(),
+                        s.getName(), s.getPlace(), s.getCity(), Duration.between(Instant.now(), s.getIdentifyUntil()).toMillis()))
+                .filter(i -> i.left() > 0)
+                .map(i -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(i))
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
     /** Só a hora, para as TVs do painel acertarem o compasso com mais precisão que o /info. */
     @GetMapping("/time")
     @ResponseBody
@@ -179,7 +205,7 @@ public class TvController {
                 weather == null ? null : weather.temperature(), weather == null ? null : weather.icon(),
                 weather == null ? List.of() : forecast(weather, now.toLocalDate()),
                 alone ? column(screen) : null, alone ? footer(screen) : null,
-                newsService.latest().map(Edition::version).orElse(null));
+                newsService.latest().map(Edition::version).orElse(null), Hours.of(screen));
     }
 
     private static List<Forecast> forecast(Weather weather, LocalDate today) {

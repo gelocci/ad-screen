@@ -10,7 +10,7 @@
 </head>
 <body>
 <div class="admin-layout">
-  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('ads')}"></aside>
   <main class="admin-main">
     <div class="admin-header">
       <h1>Montar painel</h1>
@@ -58,7 +58,7 @@
         </div>
         <div class="actions">
           <button class="btn btn-primary">Continuar</button>
-          <a class="btn btn-secondary" th:href="@{/admin/screens}">Voltar</a>
+          <a class="btn btn-secondary" th:href="@{/admin/ads}">Voltar</a>
         </div>
       </form>
       <section>
