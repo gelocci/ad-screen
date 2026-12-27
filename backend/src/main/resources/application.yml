@@ -66,6 +66,7 @@ app:
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
   admin:
+    email: ${ADMIN_EMAIL:admin@locci.com.br}
     password: ${ADMIN_PASSWORD:}
   jwt:
     secret: ${JWT_SECRET}
