@@ -67,6 +67,16 @@ public class ActivationSessionService {
                 .orElseThrow(() -> new IllegalArgumentException("Sessão de ativação não encontrada."));
     }
 
+    /** Marca como vencida a sessão pendente que passou do prazo, para a TV trocar o QR code. */
+    public ActivationSession findByTokenExpiringIfNeeded(String token) {
+        ActivationSession session = findByToken(token);
+        if (session.getStatus() == ActivationSessionStatus.PENDING && isExpired(session)) {
+            session.expire();
+            return repository.save(session);
+        }
+        return session;
+    }
+
     @Transactional(readOnly = true)
     public Optional<ActivationSession> findOptionalByToken(String token) {
         return repository.findByToken(token);

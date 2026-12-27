@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.config;
 
+import org.springframework.http.HttpMethod;
 import br.com.locci.adscreen.auth.filter.JwtAuthFilter;
 import br.com.locci.adscreen.user.service.DatabaseUserDetailsService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -52,7 +53,16 @@ public class SecurityConfig {
                     "/actuator/info",
                     "/register"
                 ).permitAll()
+                .requestMatchers(HttpMethod.POST, "/admin/organizations").hasRole("SUPERADMIN")
+                .requestMatchers("/admin/organizations/new").hasRole("SUPERADMIN")
                 .requestMatchers("/admin/**").authenticated()
+                // API usada só pela administração da plataforma; as telas dos clientes não passam por aqui
+                .requestMatchers(
+                    "/organizations/**",
+                    "/users/**",
+                    "/screens/**",
+                    "/activation-sessions/**"
+                ).hasRole("SUPERADMIN")
                 .anyRequest().authenticated()
             )
             .exceptionHandling(ex -> ex

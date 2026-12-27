@@ -45,6 +45,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
                 if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+                    if (!userDetails.isEnabled()) {
+                        throw new UsernameNotFoundException("Usuário desativado.");
+                    }
 
                     UsernamePasswordAuthenticationToken auth =
                             new UsernamePasswordAuthenticationToken(
@@ -57,7 +60,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             } catch (UsernameNotFoundException e) {
-                // token válido mas usuário não existe mais no banco
+                // token válido mas usuário não existe mais no banco ou foi desativado
                 // limpa o cookie inválido
                 clearCookie(response, "access_token");
                 clearCookie(response, "refresh_token");

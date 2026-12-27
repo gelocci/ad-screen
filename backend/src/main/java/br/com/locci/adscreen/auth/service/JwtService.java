@@ -22,6 +22,10 @@ public class JwtService {
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.access-token-expiration}") long accessTokenExpiration
     ) {
+        if (secret.startsWith("troque-por")) {
+            throw new IllegalStateException(
+                    "JWT_SECRET ainda é o valor de exemplo. Gere um com: openssl rand -base64 32");
+        }
         this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.accessTokenExpiration = accessTokenExpiration;
     }

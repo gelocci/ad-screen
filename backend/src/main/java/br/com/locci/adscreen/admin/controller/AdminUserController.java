@@ -100,6 +100,7 @@ public class AdminUserController {
             @RequestParam String password,
             @RequestParam String organizationId,
             @RequestParam OrganizationUserRole role,
+            Authentication authentication,
             RedirectAttributes redirectAttributes
     ) {
         if (name == null || name.isBlank()) {
@@ -116,6 +117,11 @@ public class AdminUserController {
         }
 
         try {
+            if (!adminContextService.canGrantRole(authentication, UUID.fromString(organizationId), role)) {
+                redirectAttributes.addFlashAttribute("error",
+                        "Você não tem permissão para criar este usuário nesta organização.");
+                return "redirect:/admin/users/new";
+            }
             AppUser user = appUserService.create(
                     AppUser.create(name, email, passwordEncoder.encode(password))
             );

@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.admin.service;
 
+import br.com.locci.adscreen.user.entity.OrganizationUserRole;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.user.entity.AppUser;
 import br.com.locci.adscreen.user.service.AppUserService;
@@ -42,6 +43,18 @@ public class AdminContextService {
 
     public List<Organization> getUserOrganizations(Authentication authentication) {
         return organizationAccessService.findOrganizationsByUserEmail(authentication.getName());
+    }
+
+    /**
+     * Superadmin concede qualquer papel. Na própria organização, OWNER concede qualquer papel
+     * e ADMIN concede todos menos OWNER. EDITOR e VIEWER não criam usuários.
+     */
+    public boolean canGrantRole(Authentication authentication, UUID organizationId, OrganizationUserRole role) {
+        if (isSuperAdmin(authentication)) return true;
+        return organizationAccessService.findRole(authentication.getName(), organizationId)
+                .map(own -> own == OrganizationUserRole.OWNER
+                        || (own == OrganizationUserRole.ADMIN && role != OrganizationUserRole.OWNER))
+                .orElse(false);
     }
 
     public Optional<UUID> getCurrentOrgId(HttpServletRequest request) {
