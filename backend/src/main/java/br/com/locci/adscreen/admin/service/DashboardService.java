@@ -1,0 +1,217 @@
+package br.com.locci.adscreen.admin.service;
+
+import br.com.locci.adscreen.ad.entity.Ad;
+import br.com.locci.adscreen.ad.entity.AdPlacement;
+import br.com.locci.adscreen.ad.service.AdService;
+import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.entity.ScreenLayout;
+import br.com.locci.adscreen.screen.entity.ScreenSignal;
+import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.screen.repository.ScreenRepository;
+import br.com.locci.adscreen.screen.repository.ScreenSignalRepository;
+import br.com.locci.adscreen.user.repository.OrganizationUserRepository;
+import br.com.locci.adscreen.weather.Cities;
+import br.com.locci.adscreen.weather.City;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/** O que o estabelecimento vê ao entrar: as quantidades, o que precisa dele, o que está passando e o que acaba logo. */
+@Service
+@Transactional(readOnly = true)
+public class DashboardService {
+
+    private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
+    private static final int SOON_DAYS = 7;
+
+    private final ScreenRepository screenRepository;
+    private final ScreenSignalRepository signalRepository;
+    private final OrganizationUserRepository userRepository;
+    private final AdService adService;
+    private final Cities cities;
+
+    public DashboardService(ScreenRepository screenRepository, ScreenSignalRepository signalRepository,
+                            OrganizationUserRepository userRepository, AdService adService, Cities cities) {
+        this.screenRepository = screenRepository;
+        this.signalRepository = signalRepository;
+        this.userRepository = userRepository;
+        this.adService = adService;
+        this.cities = cities;
+    }
+
+    public record Dashboard(List<Count> counts, List<Place> places, List<Ending> ending, int points, int freePoints,
+                            int ads) {
+    }
+
+    public record Count(String kind, String label, long value, String detail, String link) {
+    }
+
+    /** Uma TV sozinha ou um painel inteiro. ad é nulo quando não há nada na tela. */
+    public record Place(String name, String link, boolean wall, State state, String problem, Ad ad, String city,
+                        String next) {
+    }
+
+    public enum State {
+        ON("No ar", "badge-active"),
+        PARTLY("Falta TV", "badge-pending"),
+        EMPTY("Sem anúncio", "badge-pending"),
+        ASSEMBLING("Falta montar", "badge-pending"),
+        OFF("Fora do ar", "badge-expired");
+
+        private final String label;
+        private final String cssClass;
+
+        State(String label, String cssClass) {
+            this.label = label;
+            this.cssClass = cssClass;
+        }
+
+        public String getLabel() { return label; }
+        public String getCssClass() { return cssClass; }
+    }
+
+    public record Ending(Ad ad, String when) {
+    }
+
+    public Dashboard of(Organization organization) {
+        List<Screen> screens = screenRepository.findByOrganization_IdAndStatus(organization.getId(), ScreenStatus.ACTIVE);
+        Map<UUID, ScreenSignal> signals = signalRepository.findAllById(screens.stream().map(Screen::getId).toList())
+                .stream().collect(Collectors.toMap(ScreenSignal::getScreenId, s -> s));
+        List<Ad> ads = adService.findByOrganization(organization.getId());
+        List<Ending> ending = ending(ads);
+
+        List<Place> places = new ArrayList<>();
+        int working = 0;
+        for (List<Screen> together : byPlace(screens)) {
+            Place place = place(together, signals);
+            places.add(place);
+            if (place.state() == State.ON || place.state() == State.PARTLY) {
+                working += (int) together.stream().filter(s -> isLive(signals.get(s.getId()))).count();
+            }
+        }
+        int points = organization.getScreenLimit();
+        int free = Math.max(0, points - (int) screenRepository.countByOrganization_Id(organization.getId()));
+        long users = userRepository.countByIdOrganizationId(organization.getId());
+        return new Dashboard(List.of(
+                new Count("screens", "TVs", screens.size(), screensDetail(screens.size(), working), "/admin/screens"),
+                new Count("points", "Pontos", points, pointsDetail(points, free), "/admin/points"),
+                new Count("ads", "Anúncios", ads.size(), adsDetail(ads.size(), ending.size()), "/admin/ads"),
+                new Count("users", "Usuários", users, users == 1 ? "só você" : "com acesso ao painel", "/admin/users")
+        ), places, ending, points, free, ads.size());
+    }
+
+    private static String screensDetail(int total, int working) {
+        if (total == 0) return "nenhuma ativa";
+        if (working == total) return total == 1 ? "no ar" : "todas no ar";
+        return working + " no ar, " + (total - working) + " com problema";
+    }
+
+    private static String adsDetail(int total, int ending) {
+        if (total == 0) return "nenhum criado";
+        return ending == 0 ? "nenhum acaba em breve" : ending == 1 ? "1 acaba em breve" : ending + " acabam em breve";
+    }
+
+    private static String pointsDetail(int total, int free) {
+        if (total == 0) return "nenhum contratado";
+        return free == 0 ? "todos em uso" : free == 1 ? "1 livre" : free + " livres";
+    }
+
+    /** As TVs de um painel ficam juntas, com a que manda na programação em primeiro. */
+    private static List<List<Screen>> byPlace(List<Screen> screens) {
+        Map<UUID, List<Screen>> places = new HashMap<>();
+        screens.forEach(s -> places.computeIfAbsent(s.getWall() == null ? s.getId() : s.getWall().getId(),
+                id -> new ArrayList<>()).add(s));
+        places.values().forEach(list -> list.sort(Comparator.comparing(Screen::isFollower)));
+        return places.values().stream()
+                .sorted(Comparator.comparing(list -> list.getFirst().getPlaceName(), String.CASE_INSENSITIVE_ORDER)).toList();
+    }
+
+    private Place place(List<Screen> screens, Map<UUID, ScreenSignal> signals) {
+        Screen lead = screens.getFirst();
+        boolean wall = lead.getWall() != null;
+        ZonedDateTime now = ZonedDateTime.now(cities.find(lead.getCity()).map(City::zone).orElse(BRASILIA));
+        List<Ad> playlist = adService.playlist(lead.getId()).stream().map(AdPlacement::getAd)
+                .filter(ad -> !ad.hasEnded(now.toLocalDateTime())).toList();
+        List<ScreenSignal> live = screens.stream().map(s -> signals.get(s.getId())).filter(DashboardService::isLive).toList();
+        int silent = screens.size() - live.size();
+
+        State state = State.ON;
+        String problem = null;
+        if (live.isEmpty()) {
+            state = State.OFF;
+            problem = screens.stream().map(s -> signals.get(s.getId())).filter(Objects::nonNull)
+                    .map(ScreenSignal::getSeenAt).max(Comparator.naturalOrder())
+                    .map(seen -> "Sem sinal desde " + since(seen.atZone(now.getZone()), now.toLocalDate()))
+                    .orElse("Ainda sem sinal");
+        } else if (wall && !lead.getWall().isReady()) {
+            state = State.ASSEMBLING;
+            problem = "Falta dizer onde está cada TV";
+        } else if (playlist.isEmpty()) {
+            state = State.EMPTY;
+            problem = "Nada na programação";
+        } else if (silent > 0) {
+            state = State.PARTLY;
+            problem = silent == 1 ? "1 das " + screens.size() + " TVs está sem sinal"
+                    : silent + " das " + screens.size() + " TVs estão sem sinal";
+        }
+
+        int shown = state != State.ON && state != State.PARTLY ? -1 : live.stream()
+                .sorted(Comparator.comparing(ScreenSignal::getSeenAt).reversed())
+                .mapToInt(signal -> position(playlist, signal.getAdId())).filter(i -> i >= 0).findFirst().orElse(-1);
+        String link = wall ? "/admin/walls/" + lead.getWall().getId() : "/admin/screens/" + lead.getId();
+        String next = shown < 0 || playlist.size() < 2 ? null
+                : (!wall && lead.getLayout() == ScreenLayout.DOUBLE ? "Ao lado: " : "A seguir: ")
+                    + playlist.get((shown + 1) % playlist.size()).getTitle();
+        return new Place(lead.getPlaceName(), link, wall, state, problem, shown < 0 ? null : playlist.get(shown),
+                lead.getCity(), next);
+    }
+
+    private static boolean isLive(ScreenSignal signal) {
+        return signal != null && signal.isLive(Instant.now());
+    }
+
+    private static int position(List<Ad> playlist, UUID adId) {
+        for (int i = 0; i < playlist.size(); i++) {
+            if (playlist.get(i).getId().equals(adId)) return i;
+        }
+        return -1;
+    }
+
+    /** Só a oferta relâmpago tem prazo. No horário de Brasília: um anúncio pode estar em TVs de várias cidades. */
+    private static List<Ending> ending(List<Ad> ads) {
+        LocalDateTime now = LocalDateTime.now(BRASILIA);
+        return ads.stream()
+                .filter(ad -> ad.getEndsAt() != null && !ad.hasEnded(now) && ad.getEndsAt().isBefore(now.plusDays(SOON_DAYS)))
+                .sorted(Comparator.comparing(Ad::getEndsAt))
+                .map(ad -> new Ending(ad, "Acaba " + until(ad.getEndsAt(), now.toLocalDate()))).toList();
+    }
+
+    private static String since(ZonedDateTime moment, LocalDate today) {
+        LocalDate day = moment.toLocalDate();
+        return day.equals(today) ? hour(moment.toLocalTime()) : (day.equals(today.minusDays(1)) ? "ontem" : date(day))
+                + at(moment.toLocalTime());
+    }
+
+    private static String until(LocalDateTime moment, LocalDate today) {
+        LocalDate day = moment.toLocalDate();
+        return (day.equals(today) ? "hoje" : day.equals(today.plusDays(1)) ? "amanhã" : "em " + date(day))
+                + at(moment.toLocalTime());
+    }
+
+    private static String date(LocalDate day) {
+        return day.format(DateTimeFormatter.ofPattern("dd/MM"));
+    }
+
+    private static String at(LocalTime time) {
+        return (time.getHour() < 2 ? ", à " : ", às ") + hour(time);
+    }
+
+    private static String hour(LocalTime time) {
+        return time.getHour() + "h" + (time.getMinute() == 0 ? "" : "%02d".formatted(time.getMinute()));
+    }
+}

@@ -255,7 +255,7 @@ public class AdService {
                 .toList();
     }
 
-    /** TVs onde o anúncio ainda pode entrar: as da própria organização e as abertas a terceiros. */
+    /** TVs do próprio estabelecimento onde o anúncio ainda não está. */
     @Transactional(readOnly = true)
     public List<Screen> screensAvailableFor(Ad ad) {
         Set<UUID> used = new HashSet<>();

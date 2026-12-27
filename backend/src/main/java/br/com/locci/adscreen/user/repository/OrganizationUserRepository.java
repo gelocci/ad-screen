@@ -14,6 +14,8 @@ public interface OrganizationUserRepository extends JpaRepository<OrganizationUs
 
     List<OrganizationUser> findByIdOrganizationId(UUID organizationId);
 
+    long countByIdOrganizationId(UUID organizationId);
+
     @Query("select ou from OrganizationUser ou join fetch ou.organization o order by o.name")
     List<OrganizationUser> findAllFetchOrganization();
 

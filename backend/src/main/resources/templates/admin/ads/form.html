@@ -195,9 +195,6 @@
             <label for="seconds">Segundos na tela, de 4 a 60</label>
             <input id="seconds" name="seconds" type="number" min="4" max="60" value="10" required/>
           </div>
-          <p class="text-muted" th:if="${ad != null}">
-            Ao salvar uma mudança, as TVs de outros locais precisam aprovar o anúncio de novo.
-          </p>
           <div class="actions" th:if="${canEdit}">
             <button class="btn btn-primary" th:text="${ad == null} ? 'Criar anúncio' : 'Salvar'"></button>
             <a class="btn btn-secondary" th:href="@{/admin/ads}">Voltar</a>
@@ -230,7 +227,7 @@
             <label>TV
               <select name="screenId" required>
                 <option th:each="s : ${availableScreens}" th:value="${s.id}"
-                        th:text="${s.organization.name + ' · ' + s.placeName}"></option>
+                        th:text="${s.placeName}"></option>
               </select>
             </label>
             <label>Segundos

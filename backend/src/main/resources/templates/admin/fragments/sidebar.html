@@ -2,8 +2,14 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
 <body>
 <aside class="admin-sidebar" th:fragment="sidebar(active)">
-  <div class="brand"><img th:src="@{/img/logo-claro.svg}" alt="" width="34" height="32"/> AdScreen</div>
-  <nav>
+  <div class="brand"><img th:src="@{/img/logo-claro.svg}" alt="" width="34" height="32"/> AdScreen
+    <button type="button" class="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="menu"
+            onclick="this.setAttribute('aria-expanded', this.closest('aside').classList.toggle('is-open'))">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+  <nav id="menu">
     <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">Dashboard</a>
     <a th:href="@{/platform/organizations}" th:if="${superAdmin}"
        th:classappend="${active == 'organizations'} ? 'active'">Estabelecimentos</a>
@@ -11,12 +17,10 @@
        th:classappend="${active == 'points'} ? 'active'">Pontos e preço</a>
     <a th:href="@{/platform/messages}" th:if="${superAdmin}"
        th:classappend="${active == 'messages'} ? 'active'">Mensagens</a>
+    <a th:href="@{/admin/screens}" th:classappend="${active == 'screens'} ? 'active'">TVs</a>
+    <a th:href="@{/admin/ads}" th:classappend="${active == 'ads'} ? 'active'">Anúncios</a>
     <a th:href="@{/admin/points}" th:unless="${superAdmin}"
        th:classappend="${active == 'points'} ? 'active'">Meus pontos</a>
-    <a th:href="@{/admin/ads}" th:classappend="${active == 'ads'} ? 'active'">Anúncios</a>
-    <a th:href="@{/admin/approvals}" th:if="${!superAdmin and @approvalsMenu.visible}"
-       th:classappend="${active == 'approvals'} ? 'active'">Aprovações</a>
-    <a th:href="@{/admin/screens}" th:classappend="${active == 'screens'} ? 'active'">TVs</a>
     <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">Usuários</a>
   </nav>
   <div class="sidebar-footer">

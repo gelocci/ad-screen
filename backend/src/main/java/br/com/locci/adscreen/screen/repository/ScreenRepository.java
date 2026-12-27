@@ -21,8 +21,8 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
     @Query("""
         select s from Screen s join fetch s.organization o
         where s.status = br.com.locci.adscreen.screen.entity.ScreenStatus.ACTIVE
-          and (o.id = :organizationId or s.acceptsThirdParty = true)
-        order by case when o.id = :organizationId then 0 else 1 end, o.name, s.name
+          and o.id = :organizationId
+        order by s.name
     """)
     List<Screen> findAvailableFor(UUID organizationId);
 
@@ -37,7 +37,10 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
     @Query("delete from AdPlacement p where p.screen.id = :screenId")
     void deletePlacements(UUID screenId);
 
-    boolean existsByOrganization_IdAndAcceptsThirdPartyTrue(UUID organizationId);
+    /** O próximo dono não vê desde quando ela estava sem sinal. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from ScreenSignal s where s.screenId = :screenId")
+    void deleteSignal(UUID screenId);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from Screen s where s.id = :screenId")

@@ -12,34 +12,17 @@
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('dashboard')}"></aside>
   <main class="admin-main">
 
-    <div th:if="${!superAdmin and userOrgs != null and #lists.size(userOrgs) > 1}"
-         style="margin-bottom: 24px;">
-      <form method="get" th:action="@{/admin/org/switch}">
-        <label style="font-size:13px; color:#6b7280; margin-right:8px;">Organização:</label>
-        <select name="orgId" onchange="this.form.submit()"
-                style="padding:6px 10px; border-radius:8px; border:1px solid #e5e7eb; font-size:14px;">
-          <option th:each="org : ${userOrgs}"
-                  th:value="${org.id}"
-                  th:text="${org.name}"
-                  th:selected="${currentOrg != null and org.id == currentOrg.id}">
-          </option>
-        </select>
-      </form>
-    </div>
-
     <div class="admin-header">
       <h1>Dashboard</h1>
-      <p th:text="${superAdmin} ? 'Visão geral do sistema.' : 'Visão geral de ' + ${currentOrg?.name}">
-        Visão geral do sistema.
-      </p>
+      <p>Visão geral do sistema.</p>
     </div>
 
     <div class="summary-grid">
-      <div class="summary-card" th:if="${superAdmin}">
+      <div class="summary-card">
         <div class="label">Estabelecimentos</div>
         <div class="value" th:text="${totalOrganizations}">0</div>
       </div>
-      <div class="summary-card" th:if="${superAdmin}">
+      <div class="summary-card">
         <div class="label">Usuários</div>
         <div class="value" th:text="${totalUsers}">0</div>
       </div>
@@ -47,31 +30,14 @@
         <div class="label">TVs ativas</div>
         <div class="value" th:text="${activeScreens}">0</div>
       </div>
-      <div class="summary-card" th:if="${superAdmin}">
+      <div class="summary-card">
         <div class="label">TVs esperando ativação</div>
         <div class="value" th:text="${pendingScreens}">0</div>
       </div>
-      <a class="summary-card" th:if="${superAdmin}" th:href="@{/platform/messages}">
+      <a class="summary-card" th:href="@{/platform/messages}">
         <div class="label">Mensagens para responder</div>
         <div class="value" th:text="${waitingMessages}">0</div>
       </a>
-      <div class="summary-card" th:unless="${superAdmin}">
-        <div class="label">Seus pontos</div>
-        <div class="value" th:text="${currentOrg?.screenLimit}">0</div>
-      </div>
-    </div>
-
-    <div class="admin-form" th:if="${!superAdmin and canActivate}">
-      <h2>Ativar uma TV</h2>
-      <ol class="steps" th:if="${activeScreens < currentOrg.screenLimit}">
-        <li>No navegador da TV, abra <strong th:text="${activateUrl}"></strong></li>
-        <li>Leia com o celular o QR code que aparece.</li>
-        <li>Dê um nome à TV e confirme. Ela começa sozinha.</li>
-      </ol>
-      <p class="text-muted" th:unless="${activeScreens < currentOrg.screenLimit}">
-        <span th:text="${currentOrg.screenLimit == 0 ? 'Você ainda não tem pontos.' : 'Todos os seus pontos já estão em uso.'}"></span>
-        <a th:href="@{/admin/points}">Contratar pontos</a>
-      </p>
     </div>
   </main>
 </div>

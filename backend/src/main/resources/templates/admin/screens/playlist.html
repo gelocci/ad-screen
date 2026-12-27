@@ -126,14 +126,6 @@
         <div id="transition-demo" class="ad-preview" th:data-weather="${weatherOn}" th:data-store="${screen.organization.name}"></div>
         <button type="button" id="transition-play" class="btn btn-sm btn-secondary">Ver de novo</button>
       </div>
-      <label class="check">
-        <input type="checkbox" name="acceptsThirdParty" value="true" th:checked="${screen.acceptsThirdParty}"/>
-        Aceitar pedidos de anunciantes de fora
-      </label>
-      <p class="text-muted">
-        A TV aparece para outros anunciantes, e cada anúncio espera a sua aprovação.
-        Desligar isso não tira os que você já aprovou.
-      </p>
       <div class="actions"><button class="btn btn-primary">Salvar</button></div>
     </form>
     <form th:if="${venueManager or superAdmin}" class="mt-2" method="post"
