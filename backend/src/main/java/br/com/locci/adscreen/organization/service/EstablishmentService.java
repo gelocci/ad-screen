@@ -1,11 +1,13 @@
 package br.com.locci.adscreen.organization.service;
 
+import br.com.locci.adscreen.ad.repository.AdRepository;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.screen.repository.ScreenRepository;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.user.entity.AppUser;
 import br.com.locci.adscreen.user.entity.OrganizationUserRole;
 import br.com.locci.adscreen.user.repository.AppUserRepository;
+import br.com.locci.adscreen.user.repository.OrganizationUserRepository;
 import br.com.locci.adscreen.user.service.InviteService;
 import br.com.locci.adscreen.user.service.OrganizationUserService;
 import org.springframework.stereotype.Service;
@@ -24,12 +26,18 @@ public class EstablishmentService {
     public record Registration(Organization organization, Optional<String> inviteToken) {
     }
 
+    /** O que some junto com o estabelecimento. */
+    public record Belongings(long screens, long ads, int accounts) {
+    }
+
     private final OrganizationService organizationService;
     private final OrganizationRepository organizationRepository;
     private final OrganizationUserService organizationUserService;
     private final AppUserRepository appUserRepository;
     private final ScreenRepository screenRepository;
     private final InviteService inviteService;
+    private final OrganizationUserRepository organizationUserRepository;
+    private final AdRepository adRepository;
 
     public EstablishmentService(
             OrganizationService organizationService,
@@ -37,7 +45,9 @@ public class EstablishmentService {
             OrganizationUserService organizationUserService,
             AppUserRepository appUserRepository,
             ScreenRepository screenRepository,
-            InviteService inviteService
+            InviteService inviteService,
+            OrganizationUserRepository organizationUserRepository,
+            AdRepository adRepository
     ) {
         this.organizationService = organizationService;
         this.organizationRepository = organizationRepository;
@@ -45,6 +55,8 @@ public class EstablishmentService {
         this.appUserRepository = appUserRepository;
         this.screenRepository = screenRepository;
         this.inviteService = inviteService;
+        this.organizationUserRepository = organizationUserRepository;
+        this.adRepository = adRepository;
     }
 
     public Registration register(String name, int screenLimit, String ownerName, String ownerEmail) {
@@ -69,6 +81,25 @@ public class EstablishmentService {
 
         return new Registration(organization,
                 owner.hasAccess() ? Optional.empty() : Optional.of(inviteService.createFor(owner.getId())));
+    }
+
+    @Transactional(readOnly = true)
+    public Belongings belongingsOf(UUID id) {
+        return new Belongings(screenRepository.countByOrganization_Id(id), adRepository.countByOrganization_Id(id),
+                organizationUserRepository.findUsersOnlyIn(id).size());
+    }
+
+    /** Não tem volta, por isso pede o nome escrito. */
+    public void delete(UUID id, String typedName) {
+        Organization organization = organizationRepository.findForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Estabelecimento não encontrado."));
+        if (typedName == null || !typedName.strip().equalsIgnoreCase(organization.getName().strip())) {
+            throw new IllegalArgumentException("O nome não confere. Nada foi excluído.");
+        }
+        var accounts = organizationUserRepository.findUsersOnlyIn(id);
+        screenRepository.deleteAllOf(id);
+        organizationRepository.deleteWithEverything(id);
+        appUserRepository.deleteAllByIdInBatch(accounts);
     }
 
     public void update(UUID id, String name, int screenLimit) {

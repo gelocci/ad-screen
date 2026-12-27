@@ -77,6 +77,22 @@
         </form>
       </li>
     </ul>
+
+    <h2>Excluir estabelecimento</h2>
+    <form class="admin-form" method="post" th:action="@{/platform/organizations/{id}/delete(id=${organization.id})}">
+      <p>Não tem volta. Vão junto:</p>
+      <ul>
+        <li th:text="${belongings.screens + (belongings.screens == 1 ? ' TV' : ' TVs') + ' e a programação'}"></li>
+        <li th:text="${belongings.ads + (belongings.ads == 1 ? ' anúncio' : ' anúncios') + ', com as fotos, também nas TVs de outros locais'}"></li>
+        <li th:text="${belongings.accounts + (belongings.accounts == 1 ? ' conta de usuário que só existe aqui' : ' contas de usuário que só existem aqui')}"></li>
+        <li>os pontos contratados</li>
+      </ul>
+      <div class="form-group">
+        <label for="typedName">Escreva <span th:text="${organization.name}"></span> para confirmar</label>
+        <input id="typedName" name="typedName" required autocomplete="off"/>
+      </div>
+      <div class="actions"><button class="btn btn-danger">Excluir para sempre</button></div>
+    </form>
   </main>
 </div>
 </body>

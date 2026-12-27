@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.organization.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Lock;
 import jakarta.persistence.LockModeType;
@@ -19,6 +20,11 @@ public interface OrganizationRepository extends JpaRepository<Organization, UUID
     long countBy();
 
     List<Organization> findAllByOrderByName();
+
+    /** Leva junto anúncios, contratações e vínculos (ON DELETE CASCADE). As TVs saem antes, por ScreenRepository. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Organization o where o.id = :id")
+    void deleteWithEverything(UUID id);
 
     /** Segura a linha até o fim da transação, para duas ativações ao mesmo tempo não passarem do limite. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

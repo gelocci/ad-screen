@@ -9,6 +9,8 @@ import br.com.locci.adscreen.screen.repository.ScreenRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
@@ -70,6 +72,16 @@ public class ScreenService {
     public void release(UUID screenId) {
         screenRepository.deletePlacements(screenId);
         findById(screenId).release();
+    }
+
+    /** Apaga a TV e a programação dela. Se o aparelho ainda estiver ligado, ele volta como uma TV nova, com QR code. */
+    public void delete(UUID screenId) {
+        screenRepository.deleteWithEverything(findById(screenId).getId());
+    }
+
+    /** Apaga as TVs que abriram o QR code, nunca foram ativadas e estão fechadas há mais de uma hora. */
+    public int deleteAbandoned() {
+        return screenRepository.deleteAbandoned(Instant.now().minus(1, ChronoUnit.HOURS));
     }
 
     public Screen assignOrganization(UUID screenId, UUID organizationId) {

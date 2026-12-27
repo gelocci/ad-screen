@@ -14,6 +14,16 @@ public interface OrganizationUserRepository extends JpaRepository<OrganizationUs
 
     List<OrganizationUser> findByIdOrganizationId(UUID organizationId);
 
+    /** Contas que só existem neste estabelecimento. Quem administra o AdScreen fica de fora. */
+    @Query("""
+        select ou.id.userId
+        from OrganizationUser ou
+        where ou.id.organizationId = :organizationId and ou.user.globalRole is null
+          and not exists (select other.id.userId from OrganizationUser other
+                          where other.id.userId = ou.id.userId and other.id.organizationId <> :organizationId)
+    """)
+    List<UUID> findUsersOnlyIn(UUID organizationId);
+
     @Query("""
         select ou
         from OrganizationUser ou

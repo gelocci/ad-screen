@@ -6,6 +6,7 @@ import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,6 +29,23 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
     void deletePlacements(UUID screenId);
 
     boolean existsByOrganization_IdAndAcceptsThirdPartyTrue(UUID organizationId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Screen s where s.id = :screenId")
+    void deleteWithEverything(UUID screenId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Screen s where s.organization.id = :organizationId")
+    void deleteAllOf(UUID organizationId);
+
+    /** TVs sem dono que não estão com o QR code na tela: a página aberta renova o código a cada 10 minutos. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+        delete from Screen s
+        where s.organization is null and s.createdAt < :before
+          and not exists (select a.id from ActivationSession a where a.screen = s and a.expiresAt > :before)
+    """)
+    int deleteAbandoned(Instant before);
 
     long countBy();
 

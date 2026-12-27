@@ -2,6 +2,7 @@ package br.com.locci.adscreen.activation.controller;
 
 import br.com.locci.adscreen.activation.dto.ActivationStatusResponse;
 import br.com.locci.adscreen.activation.entity.ActivationSession;
+import br.com.locci.adscreen.activation.entity.ActivationSessionStatus;
 import br.com.locci.adscreen.activation.service.ActivationSessionService;
 import br.com.locci.adscreen.activation.service.QrCodeService;
 import br.com.locci.adscreen.screen.entity.Screen;
@@ -67,8 +68,11 @@ public class ActivatePageController {
 
     @GetMapping("/activate/status")
     public ResponseEntity<ActivationStatusResponse> status(@RequestParam("token") String token) {
-        ActivationSession session = activationSessionService.findByTokenExpiringIfNeeded(token);
-        return ResponseEntity.ok(new ActivationStatusResponse(session.getStatus().name()));
+        // a TV pode ter sido excluída com o QR code na tela: como código vencido, a página recarrega e recomeça
+        String status = activationSessionService.findOptionalByToken(token)
+                .map(s -> activationSessionService.findByTokenExpiringIfNeeded(token).getStatus().name())
+                .orElse(ActivationSessionStatus.EXPIRED.name());
+        return ResponseEntity.ok(new ActivationStatusResponse(status));
     }
 
     private Screen resolveOrCreateScreen(HttpServletRequest request, HttpServletResponse response) {
