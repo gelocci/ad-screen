@@ -351,6 +351,9 @@
 .ad-side-credit { font-size: 1.3em; opacity: .8; }
 .ad-side-qr { float: left; width: 12.5em; height: 12.5em; }
 .ad-side-call { margin-left: 6.9em; font-size: 2em; font-weight: 700; overflow-wrap: break-word; word-wrap: break-word; }
+/* ao lado da hora, escura para não se juntar ao círculo da temperatura */
+.ad-column-side-bare .ad-side-link { background: #12123a; color: #fff; }
+.ad-column-side-bare .ad-side-qr { box-sizing: border-box; padding: .8em; border-radius: 1em; background: #fff; }
 .ad-side-plain .ad-side-call { margin: 0; font-size: 3.4em; text-align: center; }
 
 /* Rodapé fixo: os anúncios ficam mais baixos para ele caber. */
@@ -367,6 +370,8 @@
 .ad-short .ad-calendar-day { font-size: 18em; line-height: 1.42; }
 .ad-short .ad-clock-box { top: 4%; }
 .ad-short .ad-clock-time { font-size: 17em; }
+.ad-short.ad-clock-plain .ad-clock-box { top: 50%; }
+.ad-short.ad-clock-plain .ad-clock-time { font-size: 24em; }
 .ad-short .ad-clock-weather { top: -12em; }
 .ad-short .ad-clock-days { height: 12em; }
 .ad-footer {

@@ -376,7 +376,7 @@ var Ad = (function () {
   // Hora, tempo e o QR code, nas partes que existirem. content.bare: sem a hora e o tempo, que já estão no anúncio.
   function column(live, content, hasFooter) {
     var el = document.createElement('div');
-    el.className = 'ad-column-side' + (hasFooter ? ' ad-column-side-short' : '');
+    el.className = 'ad-column-side' + (hasFooter ? ' ad-column-side-short' : '') + (content.bare ? ' ad-column-side-bare' : '');
     var extra = content.text || content.qr;
     var weathered = hasWeather(live) && !content.bare;
     var total = (content.bare ? 0 : 3) + (weathered ? 2.5 : 0) + (extra ? 4 : 0);
