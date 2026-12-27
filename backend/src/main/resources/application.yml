@@ -45,3 +45,8 @@ app:
     secret: ${JWT_SECRET}
     access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}
     refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
+  agents:
+    # plataforma Agents; sem endereço ou chave, os recursos de IA não aparecem
+    url: ${AGENTS_URL:}
+    api-key: ${AGENTS_API_KEY:}
+    timeout: ${AGENTS_TIMEOUT:90s}
