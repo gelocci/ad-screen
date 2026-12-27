@@ -131,6 +131,25 @@ public class DashboardService {
     /** O menu TVs: uma por uma, mesmo as de um painel. */
     public record ScreenList(List<Entry> entries, int freePoints) {
 
+        /** Na ordem dos números. A contratada que ninguém cadastrou aparece no número que vai receber. */
+        public List<Card> cards() {
+            SortedMap<Integer, Card> cards = new TreeMap<>();
+            entries.forEach(e -> cards.put(e.screen().getNumber(), new Card(e.screen().getNumber(), e)));
+            for (int number = 1, missing = vacant(); missing > 0; number++) {
+                if (cards.putIfAbsent(number, new Card(number, null)) == null) missing--;
+            }
+            return List.copyOf(cards.values());
+        }
+
+        /** As contratadas que sobram depois das cadastradas que faltam ativar. */
+        private int vacant() {
+            return Math.max(0, freePoints - (int) count("draft"));
+        }
+
+        public long inactive() {
+            return count("draft") + vacant();
+        }
+
         public long active() {
             return entries.stream().filter(e -> !e.screen().isDraft()).count();
         }
@@ -138,6 +157,10 @@ public class DashboardService {
         public long count(String group) {
             return entries.stream().filter(e -> e.group().equals(group)).count();
         }
+    }
+
+    /** entry é nulo quando a TV está contratada e falta cadastrar. */
+    public record Card(int number, Entry entry) {
     }
 
     public record Entry(Screen screen, Place now) {

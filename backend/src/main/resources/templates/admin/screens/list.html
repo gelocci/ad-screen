@@ -35,21 +35,38 @@
     </p>
 
     <div class="dash-row tv-drafts" th:if="${list.count('draft') > 0 and (venueManager or canContract)}" th:with="n=${list.count('draft')}">
-      <div><strong th:text="${n == 1 ? '1 TV está inativa.' : n + ' TVs estão inativas.'}"></strong>
+      <div><strong th:text="${n == 1 ? '1 TV cadastrada está inativa.' : n + ' TVs cadastradas estão inativas.'}"></strong>
         <th:block th:text="${n == 1 ? 'Ative para ela passar os seus anúncios.' : 'Dá para ativar todas de uma vez, com um pagamento só.'}"></th:block></div>
       <a class="btn btn-primary" th:href="@{/admin/screens/activate}" th:text="${n == 1 ? 'Ativar' : 'Ativar as ' + n}"></a>
     </div>
 
-    <div class="chips" id="tv-filter" th:if="${#lists.size(list.entries) > 1}">
-      <button type="button" data-group="" aria-pressed="true">Todas (<span th:text="${#lists.size(list.entries)}"></span>)</button>
-      <button type="button" th:each="g : ${ {'live', 'trouble', 'draft', 'waiting', 'closed'} }" th:if="${list.count(g) > 0}" th:data-group="${g}" aria-pressed="false">
+    <div class="chips" id="tv-filter" th:with="total=${#lists.size(list.cards)}" th:if="${#lists.size(list.cards) > 1}">
+      <button type="button" data-group="" aria-pressed="true">Todas (<span th:text="${total}"></span>)</button>
+      <button type="button" th:each="g : ${ {'live', 'trouble', 'draft', 'waiting', 'closed'} }" th:with="n=${g == 'draft' ? list.inactive : list.count(g)}" th:if="${(g == 'draft' ? list.inactive : list.count(g)) > 0}" th:data-group="${g}" aria-pressed="false">
         <th:block th:text="${g == 'live' ? 'No ar' : g == 'trouble' ? 'Com problema' : g == 'draft' ? 'Inativas' : g == 'waiting' ? 'Falta ligar' : 'Fora do horário'}"></th:block>
-        (<span th:text="${list.count(g)}"></span>)</button>
+        (<span th:text="${n}"></span>)</button>
     </div>
 
     <section id="tv-list" aria-label="Lista de TVs" th:classappend="${identifying} ? 'is-identifying'">
       <div class="ad-grid">
-        <article class="ad-card dash-tv tv-card" th:each="e : ${list.entries}" th:with="s=${e.screen},p=${e.now},state=${e.now.state.name()}"
+        <th:block th:each="card : ${list.cards}">
+        <article class="ad-card dash-tv tv-card" th:if="${card.entry == null}" data-group="draft">
+          <div class="dash-screen">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8"/></svg>
+            <span>Inativa: falta ativar</span>
+          </div>
+          <div class="tv-title">
+            <span th:replace="~{admin/fragments/screen :: number(${card.number})}"></span>
+            <h2 th:text="${'TV ' + card.number}"></h2>
+            <span class="badge badge-inactive">Inativa</span>
+          </div>
+          <div class="tv-actions" th:if="${venueManager}">
+            <a class="btn btn-primary" th:href="@{/admin/screens/new}" th:aria-label="${'Ativar a TV ' + card.number}">Ativar</a>
+          </div>
+        </article>
+        <th:block th:if="${card.entry != null}" th:with="e=${card.entry}">
+        <article class="ad-card dash-tv tv-card" th:with="s=${e.screen},p=${e.now},state=${e.now.state.name()}"
                  th:data-group="${e.group()}">
           <div th:replace="~{admin/fragments/screen :: now(${e})}"></div>
           <div class="tv-title">
@@ -81,13 +98,15 @@
             </th:block>
           </div>
         </article>
+        </th:block>
+        </th:block>
         <a class="dash-more" th:if="${venueManager}" th:href="@{/admin/screens/new}">
           <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <strong th:text="${#lists.isEmpty(list.entries) ? 'Cadastrar uma TV' : 'Cadastrar mais uma TV'}"></strong>
+          <strong th:text="${#lists.isEmpty(list.cards) ? 'Cadastrar uma TV' : 'Cadastrar mais uma TV'}"></strong>
           <span>Você só paga quando ativar</span>
         </a>
-        <p class="empty" th:if="${#lists.isEmpty(list.entries) and !venueManager}">Nenhuma TV cadastrada ainda.</p>
+        <p class="empty" th:if="${#lists.isEmpty(list.cards) and !venueManager}">Nenhuma TV cadastrada ainda.</p>
       </div>
     </section>
   </main>

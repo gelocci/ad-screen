@@ -86,6 +86,7 @@ public class AccountController {
         if (seesBill) {
             model.addAttribute("bill", Bill.of(org.getScreenLimit(), pointService.pricingFor(org.getId())));
             model.addAttribute("list", dashboardService.screensOf(org));
+            model.addAttribute("venueManager", context.can(auth, org.getId(), Permission.SCREENS));
         }
         if (administrator) {
             model.addAttribute("cards", checkoutService.cards(org.getId()));
