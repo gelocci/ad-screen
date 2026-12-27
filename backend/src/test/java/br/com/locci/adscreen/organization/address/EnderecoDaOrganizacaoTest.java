@@ -211,10 +211,10 @@ class EnderecoDaOrganizacaoTest {
         mvc.perform(get("/register").with(principal())).andExpect(content().string(containsString(".adscreen.test")));
         confere(padaria.getSlug().toUpperCase()).andExpect(jsonPath("$.state").value("TAKEN"))
                 .andExpect(jsonPath("$.ideas[0]").value(padaria.getSlug() + "-2"));
-        confere("Admin").andExpect(jsonPath("$.state").value("REFUSED"));
+        confere("Admin").andExpect(jsonPath("$.state").value("REFUSED")).andExpect(jsonPath("$.ideas.length()").value(2));
         confere(" !! ").andExpect(jsonPath("$.state").value("EMPTY"));
         confere("São João & Cia").andExpect(jsonPath("$.slug").value("sao-joao-cia"));
-        for (String ruim : List.of(padaria.getSlug(), "admin", "a.b", "a b")) {
+        for (String ruim : List.of("", " ", padaria.getSlug(), "admin", "a.b", "a b")) {
             cadastra(email, ruim).andExpect(status().isOk()).andExpect(content().string(containsString("role=\"alert\"")));
         }
         var pronto = cadastra(email, livre).andExpect(redirectedUrl("/register/done")).andReturn();
@@ -267,5 +267,26 @@ class EnderecoDaOrganizacaoTest {
                 .andExpect(content().string(containsString("Peça um convite")));
         mvc.perform(post("/logout").param("login", "true").with(em(padaria)).with(como(vizinho)))
                 .andExpect(redirectedUrl("https://adscreen.test/login"));
+    }
+
+    @Test
+    void oMesmoEmailPodeTerVariasOrganizacoes() throws Exception {
+        String nova = "outra-" + UUID.randomUUID().toString().substring(0, 8);
+        // sem a senha da conta não cria nada, e o que foi digitado continua na tela
+        mvc.perform(post("/register").with(principal()).param("organizationName", "Outra").param("name", "Intrusa")
+                        .param("email", bia.getEmail()).param("password", "senha-errada").param("address", nova))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Este e-mail já tem conta. Digite a senha dela")))
+                .andExpect(content().string(containsString("value=\"" + nova + "\"")))
+                .andExpect(cookie().doesNotExist("access_token"));
+        confere(nova).andExpect(jsonPath("$.state").value("FREE"));
+        // com a senha, só o endereço repetido impede
+        cadastra(bia.getEmail(), padaria.getSlug()).andExpect(status().isOk())
+                .andExpect(content().string(containsString("já é de outra organização")));
+        cadastra(bia.getEmail().toUpperCase(), nova).andExpect(redirectedUrl("/register/done"));
+        AppUser depois = appUserService.findByEmail(bia.getEmail());
+        assertEquals("Teste", depois.getName());
+        assertTrue(passwordEncoder.matches(SENHA, depois.getPasswordHash()));
+        mvc.perform(get("/").with(em(nova + ".adscreen.test")).with(como(bia))).andExpect(status().isOk());
+        mvc.perform(get("/").with(em(padaria)).with(como(bia))).andExpect(status().isOk());
     }
 }

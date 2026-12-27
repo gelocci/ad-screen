@@ -4,6 +4,7 @@ import br.com.locci.adscreen.auth.service.SessionStarter;
 import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.onboarding.dto.CompanyRequest;
 import br.com.locci.adscreen.onboarding.dto.RegisterRequest;
+import br.com.locci.adscreen.onboarding.service.AccountExistsException;
 import br.com.locci.adscreen.onboarding.service.SignupService;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
@@ -67,9 +68,13 @@ public class RegisterController {
             return page(request, message(binding), model);
         }
         try {
+            requireAddress(request.address());
             Organization organization = signupService.signUp(request);
             session.start(request.email().strip().toLowerCase(Locale.ROOT), http, response);
             return finish(organization, "/admin", flash);
+        } catch (AccountExistsException e) {
+            model.addAttribute("hasAccount", true);
+            return page(request, e.getMessage(), model);
         } catch (IllegalArgumentException e) {
             return page(request, e.getMessage(), model);
         }
@@ -83,6 +88,7 @@ public class RegisterController {
             return page(typed, message(binding), model);
         }
         try {
+            requireAddress(request.address());
             return finish(signupService.signUp(request, person.getName()), "/admin/screens/new", flash);
         } catch (IllegalArgumentException e) {
             return page(typed, e.getMessage(), model);
@@ -103,6 +109,13 @@ public class RegisterController {
         flash.addFlashAttribute("domain", address.domain());
         flash.addFlashAttribute("panelUrl", address.of(organization) + "/");
         return "redirect:/register/done";
+    }
+
+    /** Sem ele o nome sairia com um final aleatório, que a pessoa não escolheu. */
+    private void requireAddress(String typed) {
+        if (address.enabled() && (typed == null || typed.isBlank())) {
+            throw new IllegalArgumentException("Falta o endereço do painel. Escreva um para continuar.");
+        }
     }
 
     private static String message(BindingResult binding) {

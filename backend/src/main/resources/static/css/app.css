@@ -768,7 +768,7 @@ a.dash-more { text-decoration: none; text-align: center; }
 .address-field { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .address-field input { flex: 1 1 150px; min-width: 0; padding: 12px 14px; border: 1px solid #8a93a1; border-radius: 10px; background: #fff; color: #083db0; font-size: 16px; font-weight: 700; }
 .address-box .is-free strong { color: #065f46; }
-.address-box .is-taken strong, .address-box .is-refused strong { color: #991b1b; }
+.address-box .is-missing strong, .address-box .is-taken strong, .address-box .is-refused strong { color: #991b1b; }
 .address-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
 .address-ideas button { min-height: 44px; padding: 0 14px; border: 1px solid #0a4fe0; border-radius: 99px; background: #fff; color: #083db0; font: inherit; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
 .address-done { margin: 20px 0; padding: 18px 14px; border-radius: 12px; background: #f1f5ff; font-size: 18px; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }

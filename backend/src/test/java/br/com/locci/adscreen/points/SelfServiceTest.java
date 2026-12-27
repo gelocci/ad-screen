@@ -192,11 +192,11 @@ class SelfServiceTest {
         cadastra(0);
         int antes = organizationService.findAll().size();
         mvc.perform(post("/register").param("organizationName", "Repetida").param("name", "Bia").param("email", email)
-                        .param("password", "senha-da-bia"))
+                        .param("password", "outra-senha"))
                 .andExpect(content().string(containsString("já tem conta")));
         mvc.perform(post("/register").param("organizationName", "Errada").param("name", "Bia")
                         .param("email", "x" + email).param("password", "senha-da-bia").param("address", "admin"))
-                .andExpect(status().isOk()).andExpect(content().string(containsString("não pode ser usado")));
+                .andExpect(status().isOk()).andExpect(content().string(containsString("é reservado")));
         assertFalse(appUserRepository.existsByEmail("x" + email));
         assertEquals(antes, organizationService.findAll().size());
     }
