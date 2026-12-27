@@ -18,7 +18,7 @@ public class AppUserService {
 
     public AppUser create(final AppUser appUser) {
         if (appUserRepository.existsByEmail(appUser.getEmail())) {
-            throw new IllegalArgumentException("User email already exists.");
+            throw new IllegalArgumentException("Este e-mail já tem conta. Entre com ela ou use outro.");
         }
 
         return appUserRepository.save(appUser);

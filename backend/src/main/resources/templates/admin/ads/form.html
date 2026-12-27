@@ -30,15 +30,22 @@
           </div>
           <input type="hidden" name="organizationId" th:if="${ad == null and #lists.size(organizations) == 1}"
                  th:value="${organizations[0].id}"/>
-          <div class="form-group">
-            <label for="title">Título</label>
-            <input id="title" name="title" maxlength="60" required th:value="${ad?.title}"/>
+          <div class="form-group" role="radiogroup" aria-labelledby="format-label">
+            <label id="format-label">Formato</label>
+            <div class="format">
+              <label><input type="radio" name="fullScreen" value="false" th:checked="${!(ad?.fullScreen ?: false)}"/> Montar aqui</label>
+              <label><input type="radio" name="fullScreen" value="true" th:checked="${ad?.fullScreen ?: false}"/> Minha imagem</label>
+            </div>
           </div>
           <div class="form-group">
+            <label for="title" id="title-label">Título</label>
+            <input id="title" name="title" maxlength="60" required th:value="${ad?.title}"/>
+          </div>
+          <div class="form-group" data-only-template>
             <label for="subtitle">Texto de apoio</label>
             <input id="subtitle" name="subtitle" maxlength="90" th:value="${ad?.subtitle}"/>
           </div>
-          <div class="form-group">
+          <div class="form-group" data-only-template>
             <label for="badge">Destaque, como preço ou desconto</label>
             <input id="badge" name="badge" maxlength="24" th:value="${ad?.badge}"/>
           </div>
@@ -54,10 +61,12 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="image">Foto (JPG ou PNG, até 5 MB)</label>
+            <label for="image" id="image-label">Foto (JPG ou PNG, até 5 MB)</label>
             <input id="image" name="image" type="file" accept="image/jpeg,image/png"/>
+            <span class="text-muted" id="image-help" hidden>Deitada, em 1920 x 1080, ela preenche a TV inteira.
+              Em outro tamanho aparece inteira, com a cor escolhida em volta.</span>
           </div>
-          <label class="check" th:if="${ad?.imageVersion != null}">
+          <label class="check" data-only-template th:if="${ad?.imageVersion != null}">
             <input id="removeImage" type="checkbox" name="removeImage" value="true"/> Tirar a foto atual
           </label>
           <p class="text-muted" th:if="${ad != null}">

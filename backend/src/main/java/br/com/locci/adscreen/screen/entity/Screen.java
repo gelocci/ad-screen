@@ -32,6 +32,10 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "accepts_third_party", nullable = false)
     private boolean acceptsThirdParty;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "transition", nullable = false, length = 20)
+    private Transition transition;
+
     protected Screen() {}
 
     public static Screen create(final String name, final String description) {
@@ -44,6 +48,7 @@ public class Screen extends BaseAuditableEntity {
         screen.name = name;
         screen.description = description;
         screen.status = ScreenStatus.PENDING;
+        screen.transition = Transition.FADE;
         return screen;
     }
 
@@ -60,14 +65,24 @@ public class Screen extends BaseAuditableEntity {
         this.organization = null;
         this.status = ScreenStatus.PENDING;
         this.acceptsThirdParty = false;
+        this.transition = Transition.FADE;
     }
 
-    public void configure(final String name, final boolean acceptsThirdParty) {
+    public void rename(final String name) {
         if (name == null || name.isBlank() || name.strip().length() > 60) {
             throw new IllegalArgumentException("Dê um nome de até 60 caracteres para a TV.");
         }
         this.name = name.strip();
+    }
+
+    public void configure(final String name, final boolean acceptsThirdParty, final Transition transition) {
+        rename(name);
         this.acceptsThirdParty = acceptsThirdParty;
+        this.transition = transition;
+    }
+
+    public Transition getTransition() {
+        return transition;
     }
 
     public boolean isAcceptsThirdParty() {

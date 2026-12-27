@@ -3,66 +3,57 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Criar conta — ad-screen</title>
+  <title>Cadastrar minha empresa — AdScreen</title>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
-<div class="activate-layout">
-  <div class="card" style="max-width: 420px;">
+<div class="activate-layout entry">
+  <div class="card card-login">
+    <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
+    <h1>Coloque sua TV para vender</h1>
+    <p class="text-muted">Cadastre a empresa, escolha os pontos e suba suas imagens.</p>
+    <div th:if="${error}" class="alert alert-danger mb-2" role="alert" th:text="${error}"></div>
 
-    <div class="text-center mb-2">
-      <span class="brand-label">ad-screen</span>
-      <h1 class="mt-2">Criar conta</h1>
-      <p class="text-muted">Preencha os dados para começar.</p>
-    </div>
-
-    <hr class="divider"/>
-
-    <div th:if="${error}" class="alert alert-danger mb-2" th:text="${error}"></div>
-    <div th:if="${success}" class="alert alert-success mb-2" th:text="${success}"></div>
-
-    <form method="post" th:action="@{/register}" autocomplete="off">
+    <form method="post" th:action="@{/register}">
       <div class="form-group">
-        <label for="organizationName">Nome da organização</label>
-        <input type="text" id="organizationName" name="organizationName"
-               th:value="${request?.organizationName()}"
-               autocomplete="organization" required/>
+        <label for="organizationName">Nome da empresa</label>
+        <input id="organizationName" name="organizationName" maxlength="100" autocomplete="organization" required
+               th:value="${request.organizationName()}"/>
       </div>
-
+      <div class="form-group">
+        <label for="points">Quantos pontos</label>
+        <input id="points" name="points" type="number" min="0" max="100" required th:value="${request.points()}"
+               data-points="1" th:data-price="${pricing.monthlyCents}"
+               th:data-every="${pricing.discountEvery}" th:data-percent="${pricing.discountPercent}" aria-describedby="points-help"/>
+        <span id="points-help" class="text-muted">
+        Cada ponto é uma TV. <span th:if="${pricing.monthlyCents != null}" th:text="${pointPrice + ' por mês cada.'}"></span>
+        <span th:if="${pricing.monthlyCents != null and pricing.discountPercent > 0}"
+              th:text="${'A cada ' + pricing.discountEvery + ' pontos, ' + pricing.discountPercent + '% de desconto neles.'}"></span>
+        <span th:if="${pricing.monthlyCents == null}">Preço a combinar.</span>
+        Se você só quer anunciar nas TVs dos outros, deixe 0.
+        </span>
+      </div>
+      <p id="points-total" class="points-total" aria-live="polite"></p>
       <div class="form-group">
         <label for="name">Seu nome</label>
-        <input type="text" id="name" name="name"
-               th:value="${request?.name()}"
-               autocomplete="name" required/>
+        <input id="name" name="name" maxlength="255" autocomplete="name" required th:value="${request.name()}"/>
       </div>
-
       <div class="form-group">
         <label for="email">E-mail</label>
-        <input type="email" id="email" name="email"
-               th:value="${request?.email()}"
-               autocomplete="username" required/>
+        <input type="email" id="email" name="email" maxlength="255" autocomplete="username" required
+               th:value="${request.email()}"/>
       </div>
-
       <div class="form-group">
         <label for="password">Senha</label>
-        <input type="password" id="password" name="password"
-               autocomplete="new-password" required/>
+        <input type="password" id="password" name="password" minlength="8" maxlength="72" autocomplete="new-password"
+               required aria-describedby="password-help"/>
+        <span id="password-help" class="text-muted">Pelo menos 8 caracteres.</span>
       </div>
-
-      <div class="actions">
-        <button type="submit" class="btn btn-primary w-full">Criar conta</button>
-      </div>
+      <button class="btn btn-primary w-full">Cadastrar empresa</button>
     </form>
-
-    <hr class="divider"/>
-
-    <div class="text-center">
-      <a th:href="@{/}" style="font-size: 14px; color: #6b7280;">
-        Já tem conta? Entrar
-      </a>
-    </div>
-
+    <p class="text-center"><a th:href="@{/}">Já tenho conta</a></p>
   </div>
 </div>
+<script th:src="@{/js/points.js}"></script>
 </body>
 </html>

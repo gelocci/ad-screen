@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Meus pontos — AdScreen</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('points')}"></aside>
+  <main class="admin-main">
+    <div th:replace="~{admin/fragments/sidebar :: orgSwitch}"></div>
+    <div class="admin-header">
+      <h1>Meus pontos</h1>
+      <p>Cada ponto é uma TV passando a sua programação.</p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="label">Pontos liberados</div>
+        <div class="value" th:text="${currentOrg.screenLimit}"></div>
+      </div>
+      <div class="summary-card" th:if="${pricing.monthlyCents != null and currentOrg.screenLimit > 0}">
+        <div class="label">Mensalidade de hoje</div>
+        <div class="value" th:text="${monthly}"></div>
+      </div>
+    </div>
+
+    <div class="admin-form mb-2" th:if="${latest != null and latest.status.name() == 'PENDING'}">
+      <h2 th:text="${latest.quantity == 1 ? 'Pedido de 1 ponto' : 'Pedido de ' + latest.quantity + ' pontos'}"></h2>
+      <p><span class="badge badge-pending">Esperando o AdScreen liberar</span></p>
+      <p class="text-muted" th:text="${'Mensalidade depois de liberar: ' + latestQuote}"></p>
+      <form method="post" th:action="@{/admin/points/cancel}" th:if="${canRequest}">
+        <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+        <button class="btn btn-sm btn-secondary">Cancelar pedido</button>
+      </form>
+    </div>
+    <p class="alert alert-danger mb-2" th:if="${latest != null and latest.status.name() == 'DECLINED'}">
+      O último pedido não foi liberado. Fale com o AdScreen ou peça de novo.
+    </p>
+
+    <form class="admin-form" method="post" th:action="@{/admin/points}"
+          th:if="${canRequest and (latest == null or latest.status.name() != 'PENDING')}">
+      <h2 th:text="${currentOrg.screenLimit == 0 ? 'Contrate seu primeiro ponto' : 'Contrate mais pontos'}"></h2>
+      <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+      <p class="text-muted">
+        <span th:if="${pricing.monthlyCents != null}" th:text="${pointPrice + ' por mês cada.'}"></span>
+        <span th:if="${pricing.monthlyCents != null and pricing.discountPercent > 0}"
+              th:text="${'A cada ' + pricing.discountEvery + ' pontos, ' + pricing.discountPercent + '% de desconto neles.'}"></span>
+        <span th:if="${pricing.monthlyCents == null}">Preço a combinar.</span>
+      </p>
+      <div class="form-group">
+        <label for="quantity">Quantos pontos a mais</label>
+        <input id="quantity" name="quantity" type="number" min="1" th:max="${maxQuantity}" value="1" required
+               data-points="1" th:data-price="${pricing.monthlyCents}"
+               th:data-every="${pricing.discountEvery}" th:data-percent="${pricing.discountPercent}"
+               th:data-current="${currentOrg.screenLimit}"/>
+      </div>
+      <p id="points-total" class="points-total" aria-live="polite"></p>
+      <button class="btn btn-primary">Pedir pontos</button>
+    </form>
+  </main>
+</div>
+<script th:src="@{/js/points.js}"></script>
+</body>
+</html>

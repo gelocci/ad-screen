@@ -11,9 +11,6 @@ body {
   top: -28.125em;
   left: -50em;
 }
-.ad-enter { -webkit-animation: ad-enter .8s ease-out; animation: ad-enter .8s ease-out; }
-@-webkit-keyframes ad-enter { from { opacity: 0; } }
-@keyframes ad-enter { from { opacity: 0; } }
 
 .arches {
   position: absolute;

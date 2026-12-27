@@ -85,7 +85,7 @@ public class PairingService {
         UUID screenId = session.getScreen().getId();
         screenService.assignOrganization(screenId, organizationId);
         if (screenName != null && !screenName.isBlank()) {
-            screenService.configure(screenId, screenName, false);
+            screenService.rename(screenId, screenName);
         }
         return session;
     }

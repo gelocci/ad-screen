@@ -7,8 +7,9 @@
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
-<div class="activate-layout">
+<div class="activate-layout entry">
   <div class="card card-login">
+    <div class="entry-logo"><img th:src="@{/img/logo-escuro.svg}" alt="" width="42" height="40"/> AdScreen</div>
     <th:block th:if="${valid}">
       <h1 th:text="'Olá, ' + ${name}"></h1>
       <p class="text-muted">Crie sua senha para entrar no AdScreen com <strong th:text="${email}"></strong>.</p>

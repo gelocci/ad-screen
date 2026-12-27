@@ -25,7 +25,7 @@
       <li th:each="p, it : ${playlist}" th:classappend="${!p.enabled} ? 'is-off'"
           th:with="url=@{/admin/screens/{s}/placements/{p}(s=${screen.id},p=${p.id})}">
         <div class="ad-preview"
-             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=${p.ad.imageVersion != null ? '/admin/ads/' + p.ad.id + '/image?v=' + p.ad.imageVersion : null}"></div>
+             th:attr="data-title=${p.ad.title},data-subtitle=${p.ad.subtitle},data-full=${p.ad.fullScreen},data-badge=${p.ad.badge},data-background=${p.ad.color.background},data-ink=${p.ad.color.ink},data-image=${p.ad.imageVersion != null ? '/admin/ads/' + p.ad.id + '/image?v=' + p.ad.imageVersion : null}"></div>
         <span class="playlist-name">
           <strong th:text="${p.ad.title}"></strong>
           <span class="text-muted" th:if="${p.thirdParty}" th:text="'Anúncio de ' + ${p.ad.organization.name}"></span>
@@ -51,6 +51,17 @@
         <label for="name">Nome</label>
         <input id="name" name="name" maxlength="60" required th:value="${screen.name}"/>
       </div>
+      <div class="form-group">
+        <label for="transition">Transição entre os anúncios</label>
+        <select id="transition" name="transition">
+          <option th:each="t : ${transitions}" th:value="${t}" th:text="${t.label}" th:data-css="${t.cssClass}"
+                  th:selected="${t == screen.transition}"></option>
+        </select>
+      </div>
+      <div class="transition-demo">
+        <div id="transition-demo" class="ad-preview"></div>
+        <button type="button" id="transition-play" class="btn btn-sm btn-secondary">Ver de novo</button>
+      </div>
       <label class="check">
         <input type="checkbox" name="acceptsThirdParty" value="true" th:checked="${screen.acceptsThirdParty}"/>
         Aceitar pedidos de anunciantes de fora
@@ -70,5 +81,6 @@
   </main>
 </div>
 <script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/transition-demo.js}"></script>
 </body>
 </html>

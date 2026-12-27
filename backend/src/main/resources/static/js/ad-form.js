@@ -4,14 +4,28 @@
   const file = document.getElementById('image');
   const remove = document.getElementById('removeImage');
   const MAX_SIDE = 1920;
+  const MAX_BYTES = 4.5 * 1024 * 1024;
   let chosen = null;
 
+  // na imagem própria, o título só identifica o anúncio no painel
+  function applyFormat(full) {
+    form.querySelectorAll('[data-only-template]').forEach(el => { el.hidden = full; });
+    if (full && remove) remove.checked = false;
+    document.getElementById('title-label').textContent = full ? 'Nome do anúncio (não aparece na TV)' : 'Título';
+    document.getElementById('image-label').textContent = full ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
+    document.getElementById('image-help').hidden = !full;
+    file.required = full && !live.dataset.savedImage;
+  }
+
   function refresh() {
+    const full = form.querySelector('[name=fullScreen]:checked').value === 'true';
+    applyFormat(full);
     const color = form.querySelector('[name=color]:checked');
     Ad.preview(live, {
-      title: form.title.value || 'Seu título aqui',
-      subtitle: form.subtitle.value,
-      badge: form.badge.value,
+      fullScreen: full,
+      title: (!full && form.title.value) || (full ? 'Escolha a imagem' : 'Seu título aqui'),
+      subtitle: full ? '' : form.subtitle.value,
+      badge: full ? '' : form.badge.value,
       background: color.dataset.background,
       ink: color.dataset.ink,
       image: chosen || (remove && remove.checked ? null : live.dataset.savedImage)
@@ -30,9 +44,10 @@
       canvas.width = Math.round(img.naturalWidth * scale);
       canvas.height = Math.round(img.naturalHeight * scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      const type = original.type === 'image/png' ? 'image/png' : 'image/jpeg';
-      const blob = await new Promise(done => canvas.toBlob(done, type, 0.88));
-      return new File([blob], 'foto', { type });
+      const encode = type => new Promise(done => canvas.toBlob(done, type, 0.88));
+      let blob = await encode(original.type === 'image/png' ? 'image/png' : 'image/jpeg');
+      if (blob.size > MAX_BYTES) blob = await encode('image/jpeg'); // PNG de foto passa do limite
+      return new File([blob], 'foto', { type: blob.type });
     } finally {
       URL.revokeObjectURL(url);
     }

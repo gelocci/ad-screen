@@ -8,9 +8,15 @@ var Ad = (function () {
     return el;
   }
 
-  // ad: { title, subtitle, badge, background, ink, image }
+  // ad: { title, subtitle, badge, background, ink, image, fullScreen }
   function draw(ad) {
     var el = document.createElement('div');
+    if (ad.fullScreen && ad.image) {
+      el.className = 'ad';
+      el.style.backgroundColor = ad.background;
+      part(el, 'ad-full').style.backgroundImage = 'url("' + ad.image + '")';
+      return el;
+    }
     el.className = 'ad' + (ad.image ? ' ad-with-photo' : '');
     el.style.backgroundColor = ad.background;
     el.style.color = ad.ink;
@@ -45,7 +51,8 @@ var Ad = (function () {
         badge: b.getAttribute('data-badge'),
         background: b.getAttribute('data-background'),
         ink: b.getAttribute('data-ink'),
-        image: b.getAttribute('data-image')
+        image: b.getAttribute('data-image'),
+        fullScreen: b.getAttribute('data-full') === 'true'
       });
     }
   }

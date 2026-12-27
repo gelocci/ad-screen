@@ -101,7 +101,7 @@ class DoisPapeisTest {
     void desativarLiberaAVagaEVoltaParaOQrCode() throws Exception {
         Screen tv = ativa(dono(), "Pronto!");
         ativa(dono(), "Pronto!");
-        adService.place(adService.create(mercado.organization(), "Oferta", null, null, AdColor.RED, null).getId(),
+        adService.place(adService.create(mercado.organization(), "Oferta", null, null, AdColor.RED, false, null).getId(),
                 tv.getId(), 10);
         mvc.perform(post("/admin/screens/{id}/release", tv.getId()).with(dono())).andExpect(status().isFound());
         mvc.perform(get("/tv/playlist").cookie(new Cookie("screenId", tv.getId().toString())))
@@ -214,7 +214,7 @@ class DoisPapeisTest {
     void cadastroAbertoNaoGanhaTv() throws Exception {
         String novo = UUID.randomUUID() + "@teste.example";
         mvc.perform(post("/register").param("organizationName", "Loja Nova").param("name", "Bia")
-                .param("email", novo).param("password", "senha-da-bia")).andExpect(status().isFound());
+                .param("email", novo).param("password", "senha-da-bia").param("points", "2")).andExpect(status().isFound());
         ativa(user(novo).roles("USER"), "Nenhuma TV foi habilitada");
     }
 }

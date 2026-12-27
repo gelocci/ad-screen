@@ -35,18 +35,23 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "image_version")
     private UUID imageVersion;
 
+    /** A foto ocupa a tela toda, e o título serve só para identificar o anúncio no painel. */
+    @Column(name = "full_screen", nullable = false)
+    private boolean fullScreen;
+
     protected Ad() {
     }
 
-    public static Ad create(Organization organization, String title, String subtitle, String badge, AdColor color) {
+    public static Ad create(Organization organization, String title, String subtitle, String badge, AdColor color,
+                            boolean fullScreen) {
         Ad ad = new Ad();
         ad.id = UUID.randomUUID();
         ad.organization = organization;
-        ad.update(title, subtitle, badge, color);
+        ad.update(title, subtitle, badge, color, fullScreen);
         return ad;
     }
 
-    public void update(String title, String subtitle, String badge, AdColor color) {
+    public void update(String title, String subtitle, String badge, AdColor color, boolean fullScreen) {
         this.title = required(title);
         this.subtitle = optional(subtitle, 90, "O texto de apoio");
         this.badge = optional(badge, 24, "O destaque");
@@ -54,6 +59,7 @@ public class Ad extends BaseAuditableEntity {
             throw new IllegalArgumentException("Escolha uma cor.");
         }
         this.color = color;
+        this.fullScreen = fullScreen;
     }
 
     private static String required(String title) {
@@ -83,6 +89,14 @@ public class Ad extends BaseAuditableEntity {
         this.imageVersion = null;
     }
 
+    /** Conferido depois de guardar ou tirar a foto. */
+    public void requireImageIfFullScreen() {
+        if (fullScreen && imageVersion == null) {
+            throw new IllegalArgumentException("Envie a imagem que vai ocupar a tela.");
+        }
+    }
+
+    public boolean isFullScreen() { return fullScreen; }
     public UUID getId() { return id; }
     public Organization getOrganization() { return organization; }
     public String getTitle() { return title; }

@@ -7,6 +7,10 @@
     <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">Dashboard</a>
     <a th:href="@{/admin/organizations}" th:if="${superAdmin}"
        th:classappend="${active == 'organizations'} ? 'active'">Estabelecimentos</a>
+    <a th:href="@{/admin/point-requests}" th:if="${superAdmin}"
+       th:classappend="${active == 'points'} ? 'active'">Pontos e preço</a>
+    <a th:href="@{/admin/points}" th:unless="${superAdmin}"
+       th:classappend="${active == 'points'} ? 'active'">Meus pontos</a>
     <a th:href="@{/admin/ads}" th:classappend="${active == 'ads'} ? 'active'">Anúncios</a>
     <a th:href="@{/admin/approvals}" th:classappend="${active == 'approvals'} ? 'active'">Aprovações</a>
     <a th:href="@{/admin/screens}" th:classappend="${active == 'screens'} ? 'active'">TVs</a>

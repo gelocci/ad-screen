@@ -55,7 +55,7 @@ public class SecurityConfig {
                     "/register",
                     "/convite"
                 ).permitAll()
-                .requestMatchers("/admin/organizations/**").hasRole("SUPERADMIN")
+                .requestMatchers("/admin/organizations/**", "/admin/point-requests/**").hasRole("SUPERADMIN")
                 .requestMatchers("/admin/**").authenticated()
                 // API usada só pela administração da plataforma; as telas dos clientes não passam por aqui
                 .requestMatchers(

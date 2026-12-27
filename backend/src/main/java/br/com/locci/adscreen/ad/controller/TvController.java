@@ -31,15 +31,18 @@ public class TvController {
     }
 
     public record Slide(String title, String subtitle, String badge, String background, String ink,
-                        String image, int seconds) {
+                        String image, boolean fullScreen, int seconds) {
 
         static Slide of(AdPlacement placement) {
             Ad ad = placement.getAd();
             return new Slide(ad.getTitle(), ad.getSubtitle(), ad.getBadge(),
                     ad.getColor().getBackground(), ad.getColor().getInk(),
                     ad.getImageVersion() == null ? null : "/tv/ads/" + ad.getId() + "/image?v=" + ad.getImageVersion(),
-                    placement.getDurationSeconds());
+                    ad.isFullScreen(), placement.getDurationSeconds());
         }
+    }
+
+    public record Playlist(String transition, List<Slide> slides) {
     }
 
     @GetMapping
@@ -54,10 +57,10 @@ public class TvController {
 
     @GetMapping("/playlist")
     @ResponseBody
-    public ResponseEntity<List<Slide>> playlist(@CookieValue(name = "screenId", required = false) String screenId) {
+    public ResponseEntity<Playlist> playlist(@CookieValue(name = "screenId", required = false) String screenId) {
         return pairedScreen(screenId)
                 .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                        .body(slides(s)))
+                        .body(new Playlist(s.getTransition().getCssClass(), slides(s))))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
     }
 

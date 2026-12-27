@@ -4,6 +4,7 @@ import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.entity.Transition;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -42,6 +43,7 @@ public class AdminPlaylistController {
         model.addAttribute("screen", screenService.findById(screenId));
         model.addAttribute("canEdit", context.canEdit(auth, organizationId));
         model.addAttribute("venueManager", context.isVenueManager(auth, organizationId));
+        model.addAttribute("transitions", Transition.values());
         model.addAttribute("playlist", adService.playlistForManagement(screenId));
         return "admin/screens/playlist";
     }
@@ -49,10 +51,11 @@ public class AdminPlaylistController {
     @PostMapping
     public String configure(@PathVariable UUID screenId, @RequestParam String name,
                             @RequestParam(defaultValue = "false") boolean acceptsThirdParty,
+                            @RequestParam Transition transition,
                             Authentication auth, RedirectAttributes flash) {
         context.requireVenueManager(auth, organizationOf(screenId));
         try {
-            screenService.configure(screenId, name, acceptsThirdParty);
+            screenService.configure(screenId, name, acceptsThirdParty, transition);
             flash.addFlashAttribute("success", "TV atualizada.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

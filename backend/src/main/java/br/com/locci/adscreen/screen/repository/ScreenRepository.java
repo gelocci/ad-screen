@@ -19,7 +19,7 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
         select s from Screen s join fetch s.organization o
         where s.status = br.com.locci.adscreen.screen.entity.ScreenStatus.ACTIVE
           and (o.id = :organizationId or s.acceptsThirdParty = true)
-        order by o.name, s.name
+        order by case when o.id = :organizationId then 0 else 1 end, o.name, s.name
     """)
     List<Screen> findAvailableFor(UUID organizationId);
 

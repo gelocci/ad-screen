@@ -67,6 +67,7 @@ public class AdminAdController {
             @RequestParam(required = false) String subtitle,
             @RequestParam(required = false) String badge,
             @RequestParam AdColor color,
+            @RequestParam(defaultValue = "false") boolean fullScreen,
             @RequestParam(required = false) MultipartFile image,
             Authentication auth,
             RedirectAttributes flash
@@ -74,7 +75,7 @@ public class AdminAdController {
         context.requireEditor(auth, organizationId);
         try {
             Ad ad = adService.create(organizationService.findById(organizationId),
-                    title, subtitle, badge, color, bytes(image));
+                    title, subtitle, badge, color, fullScreen, bytes(image));
             flash.addFlashAttribute("success", "Anúncio criado. Agora escolha em quais TVs ele passa.");
             return "redirect:/admin/ads/" + ad.getId();
         } catch (IllegalArgumentException e) {
@@ -104,6 +105,7 @@ public class AdminAdController {
             @RequestParam(required = false) String subtitle,
             @RequestParam(required = false) String badge,
             @RequestParam AdColor color,
+            @RequestParam(defaultValue = "false") boolean fullScreen,
             @RequestParam(required = false) MultipartFile image,
             @RequestParam(defaultValue = "false") boolean removeImage,
             Authentication auth,
@@ -111,7 +113,7 @@ public class AdminAdController {
     ) throws IOException {
         requireAdEditor(auth, id);
         try {
-            adService.update(id, title, subtitle, badge, color, bytes(image), removeImage);
+            adService.update(id, title, subtitle, badge, color, fullScreen, bytes(image), removeImage);
             flash.addFlashAttribute("success", "Anúncio salvo.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
