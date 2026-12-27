@@ -48,8 +48,12 @@ Para desligar: apague `ORGANIZATION_DOMAIN` de `deploy/.env` e rode o `up -d` ac
 ## Convite de usuário por e-mail
 
 Sem configurar nada, o painel mostra o link do convite para copiar ou mandar pelo WhatsApp. Para o AdScreen mandar
-sozinho, preencha em `deploy/.env` os dados do serviço de e-mail (SMTP com STARTTLS) e rode o `up -d` acima:
-`MAIL_HOST`, `MAIL_PORT` (587 se faltar), `MAIL_USER`, `MAIL_PASSWORD` e `MAIL_FROM` (o endereço que aparece como remetente).
+sozinho, com a mesma conta do Resend que o Digest usa, rode uma vez `bash ~/ad-screen/deploy/ligar-email.sh`. O convite
+sai de `adscreen@` no domínio do remetente do Digest.
+
+Com outro serviço, preencha em `deploy/.env` os dados dele (SMTP com STARTTLS) e rode o `up -d` acima: `MAIL_HOST`,
+`MAIL_PORT` (587 se faltar), `MAIL_USER`, `MAIL_PASSWORD` e `MAIL_FROM` (o endereço que aparece como remetente). Para
+desligar, deixe `MAIL_HOST` em branco.
 
 ## Endereços
 
