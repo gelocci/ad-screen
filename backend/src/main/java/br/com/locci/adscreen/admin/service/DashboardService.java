@@ -4,6 +4,7 @@ import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.ScreenSignal;
@@ -35,14 +36,17 @@ public class DashboardService {
     private final OrganizationUserRepository userRepository;
     private final AdService adService;
     private final Cities cities;
+    private final PointService pointService;
 
     public DashboardService(ScreenRepository screenRepository, ScreenSignalRepository signalRepository,
-                            OrganizationUserRepository userRepository, AdService adService, Cities cities) {
+                            OrganizationUserRepository userRepository, AdService adService, Cities cities,
+                            PointService pointService) {
         this.screenRepository = screenRepository;
         this.signalRepository = signalRepository;
         this.userRepository = userRepository;
         this.adService = adService;
         this.cities = cities;
+        this.pointService = pointService;
     }
 
     public record Dashboard(List<Count> counts, List<Place> places, List<Ending> ending, int ads, List<Screen> drafts) {
@@ -128,24 +132,68 @@ public class DashboardService {
                 + (drafts == 0 ? "" : ", " + drafts + " para ativar");
     }
 
-    /** O menu TVs: uma por uma, mesmo as de um painel. */
-    public record ScreenList(List<Entry> entries, int freePoints) {
+    /** O menu TVs: uma por uma, mesmo as de um painel. contracted conta as já pagas, com ou sem TV cadastrada. */
+    public record ScreenList(List<Entry> entries, int contracted, int vacant) {
+
+        private static final int SHOWN_VACANCIES = 3;
+
+        /** Na ordem dos números. As já pagas que faltam cadastrar ficam nos números que vão receber. */
+        public List<Card> cards() {
+            SortedMap<Integer, Card> cards = new TreeMap<>();
+            entries.forEach(e -> cards.put(e.screen().getNumber(), new Card(e.screen().getNumber(), e)));
+            int missing = vacant - hiddenVacancies();
+            for (int number = 1; missing > 0; number++) {
+                if (cards.putIfAbsent(number, new Card(number, null)) == null) missing--;
+            }
+            return List.copyOf(cards.values());
+        }
+
+        public int hiddenVacancies() {
+            return Math.max(0, vacant - SHOWN_VACANCIES);
+        }
+
+        public int total() {
+            return entries.size() + vacant;
+        }
 
         public long active() {
             return entries.stream().filter(e -> !e.screen().isDraft()).count();
         }
 
         public long count(String group) {
-            return entries.stream().filter(e -> e.group().equals(group)).count();
+            return group.equals("vacant") ? vacant : entries.stream().filter(e -> e.group().equals(group)).count();
         }
     }
 
-    public record Entry(Screen screen, Place now) {
+    /** entry é nulo quando a TV está paga e falta cadastrar. */
+    public record Card(int number, Entry entry) {
+    }
+
+    /** paid e priced só dizem algo de uma TV que falta ativar: se já há uma vaga paga para ela, e se há preço. */
+    public record Entry(Screen screen, Place now, boolean paid, boolean priced) {
+
+        private boolean owes() {
+            return now.state() == State.DRAFT && priced && !paid;
+        }
+
+        public String label() {
+            return now.state() != State.DRAFT ? now.state().getLabel() : paid ? "Já paga" : owes() ? "Falta pagar" : "Não ativada";
+        }
+
+        public String cssClass() {
+            return now.state() != State.DRAFT ? now.state().getCssClass()
+                    : paid ? "badge-active" : owes() ? "badge-pending" : "badge-inactive";
+        }
+
+        public String problem() {
+            return now.state() != State.DRAFT ? now.problem()
+                    : "Inativa: " + (paid ? "já paga, falta ativar" : owes() ? "cadastrada, falta pagar" : "cadastrada, falta ativar");
+        }
 
         /** O filtro da lista em que ela aparece. */
         public String group() {
             return switch (now.state()) {
-                case DRAFT -> "draft";
+                case DRAFT -> owes() ? "unpaid" : "draft";
                 case WAITING -> "waiting";
                 case CLOSED -> "closed";
                 default -> now.problem() == null ? "live" : "trouble";
@@ -154,20 +202,28 @@ public class DashboardService {
     }
 
     public ScreenList screensOf(Organization organization) {
-        // as que faltam ativar ou ligar vêm primeiro
-        List<Screen> screens = Stream.concat(drafts(organization).stream(),
-                screenRepository.findByOrganization_IdAndStatus(organization.getId(), ScreenStatus.ACTIVE).stream()
-                        .sorted(Comparator.comparing(Screen::isAwaitingDevice).reversed().thenComparing(Screen::getNumber))).toList();
-        int active = (int) screens.stream().filter(s -> !s.isDraft()).count();
-        return new ScreenList(screens.stream().map(this::entry).toList(), Math.max(0, organization.getScreenLimit() - active));
+        List<Screen> active = screenRepository.findByOrganization_IdAndStatus(organization.getId(), ScreenStatus.ACTIVE);
+        List<Screen> drafts = drafts(organization);
+        int free = Math.max(0, organization.getScreenLimit() - active.size());
+        boolean priced = pointService.pricingFor(organization.getId()).getMonthlyCents() != null;
+        // as vagas livres são primeiro das que já estão cadastradas
+        Set<Screen> paid = drafts.stream().limit(free).collect(Collectors.toSet());
+        List<Entry> entries = Stream.concat(active.stream(), drafts.stream()).sorted(Comparator.comparing(Screen::getNumber))
+                .map(s -> entry(s, paid.contains(s), priced)).toList();
+        return new ScreenList(entries, Math.max(organization.getScreenLimit(), active.size()), free - paid.size());
     }
 
     public Entry entry(Screen screen) {
+        return screen.isDraft() ? screensOf(screen.getOrganization()).entries().stream()
+                .filter(e -> e.screen().getId().equals(screen.getId())).findFirst().orElseThrow() : entry(screen, false, false);
+    }
+
+    private Entry entry(Screen screen, boolean paid, boolean priced) {
         Screen lead = screen.isFollower()
                 ? screenRepository.findById(screen.getWall().getLeadScreenId()).orElse(screen) : screen;
         Map<UUID, ScreenSignal> signals = signalRepository.findById(screen.getId())
                 .map(s -> Map.of(s.getScreenId(), s)).orElse(Map.of());
-        return new Entry(screen, place(lead, List.of(screen), signals));
+        return new Entry(screen, place(lead, List.of(screen), signals), paid, priced);
     }
 
     private static String adsDetail(int total, int ending) {

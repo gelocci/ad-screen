@@ -29,7 +29,7 @@
               <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
               <th:block th:replace="~{admin/fragments/screen :: fields(${typed})}"/>
               <div class="dash-actions">
-                <button class="btn btn-primary" name="then" value="activate">Salvar e ativar</button>
+                <button class="btn btn-primary" name="then" value="activate" th:text="${vacancies > 0 ? 'Salvar e ligar o aparelho' : 'Salvar e ativar'}"></button>
                 <button class="btn btn-secondary" name="then" value="another">Salvar e cadastrar outra</button>
                 <button class="btn btn-secondary" name="then" value="list">Só salvar</button>
               </div>
@@ -38,7 +38,11 @@
         </section>
       </div>
       <div>
-        <section class="tv-box">
+        <section class="tv-box" th:if="${vacancies > 0}">
+          <h2 th:text="${vacancies == 1 ? 'Esta TV já está paga' : 'Você tem ' + vacancies + ' TVs já pagas'}"></h2>
+          <p>Ao salvar, você não paga nada de novo. Só falta ligar o aparelho.</p>
+        </section>
+        <section class="tv-box" th:unless="${vacancies > 0 and #lists.isEmpty(drafts)}">
           <h2>Cadastradas, por ativar</h2>
           <p>Cadastrar é de graça. Você só paga quando ativar.</p>
           <ul class="tv-names" th:unless="${#lists.isEmpty(drafts)}">

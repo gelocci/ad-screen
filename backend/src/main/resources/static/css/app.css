@@ -798,6 +798,9 @@ fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 
 .tv-quote .btn:disabled { opacity: .5; cursor: default; }
 .tv-drafts { border: 2px solid #0a4fe0; }
 .dash-dot-new { background: #0a4fe0; }
+.tv-vacant { background: #eef0f3; color: #374151; }
+div.dash-more { cursor: default; text-align: center; }
+div.dash-more:hover { border-color: #b6bdc8; }
 .tv-names { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 0; list-style: none; }
 .tv-names li { display: flex; gap: 8px; align-items: center; }
 .sidebar-footer a.who { flex: 1; padding: 8px 10px; margin-left: -10px; border-radius: 10px; text-decoration: none; }
