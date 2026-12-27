@@ -2,7 +2,7 @@ package br.com.locci.adscreen.points.entity;
 
 import jakarta.persistence.*;
 
-/** Linha única. Um ponto é uma TV. */
+/** Preço padrão, em linha única. Um ponto é uma TV. */
 @Entity
 @Table(name = "point_pricing")
 public class PointPricing {
@@ -38,6 +38,15 @@ public class PointPricing {
         this.monthlyCents = monthlyCents;
         this.discountEvery = discountEvery;
         this.discountPercent = discountPercent;
+    }
+
+    /** O preço que vale para um estabelecimento: o combinado com ele e, no que faltar, o padrão. Não vai para o banco. */
+    public PointPricing with(OrganizationPricing own) {
+        PointPricing result = new PointPricing();
+        result.change(own.getMonthlyCents() == null ? monthlyCents : own.getMonthlyCents(),
+                own.getDiscountEvery() == null ? discountEvery : own.getDiscountEvery(),
+                own.getDiscountPercent() == null ? discountPercent : own.getDiscountPercent());
+        return result;
     }
 
     /**

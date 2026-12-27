@@ -26,6 +26,8 @@ spring:
 
   flyway:
     enabled: true
+    # pull requests paralelos reservam números diferentes e podem ser juntados em qualquer ordem
+    out-of-order: true
 
 server:
   # atrás do Caddy: endereço e https reais vêm nos cabeçalhos X-Forwarded-*, aceitos só de rede interna

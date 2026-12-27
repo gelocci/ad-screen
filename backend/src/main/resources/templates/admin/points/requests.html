@@ -18,7 +18,8 @@
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
     <form class="admin-form mb-2" method="post" th:action="@{/platform/points/pricing}">
-      <h2>Preço</h2>
+      <h2>Preço padrão</h2>
+      <p class="text-muted">Vale para quem não tem preço próprio. Para combinar um valor com alguém, abra o <a th:href="@{/platform/organizations}">estabelecimento</a>.</p>
       <div class="form-group">
         <label for="price">Preço por ponto, por mês (R$)</label>
         <input id="price" name="price" inputmode="decimal" placeholder="49,90" th:value="${price}"/>

@@ -126,6 +126,48 @@ class SelfServiceTest {
         assertEquals(4, liberados(org));
     }
 
+    @Test
+    void cadaEstabelecimentoPodeTerOSeuPreco() throws Exception {
+        Organization org = cadastra(3);
+        combina(adscreen(), org, "30,00", "", "").andExpect(redirectedUrl("/platform/organizations/" + org.getId()));
+        assertEquals(8100, pointService.pricingFor(org.getId()).monthlyFor(3)); // desconto padrão, preço dele
+        assertEquals(13500, pointService.pricing().monthlyFor(3)); // o padrão não muda
+        mvc.perform(get("/admin/points").with(dono())).andExpect(content().string(containsString("R$ 81,00")));
+        mvc.perform(get("/platform/organizations").with(adscreen()))
+                .andExpect(content().string(containsString("(só dele)")));
+        mvc.perform(get("/platform/organizations/{id}", org.getId()).with(adscreen()))
+                .andExpect(content().string(containsString("R$ 81,00")));
+
+        assertEquals(12000 - 900, pointService.contract(org.getId(), 3, 1).getQuotedCents());
+
+        // valor fora do limite não grava, e o dono não muda o próprio preço
+        combina(adscreen(), org, "30,00", "1", "");
+        combina(adscreen(), org, "0", "", "");
+        combina(dono(), org, "1,00", "", "").andExpect(status().isForbidden());
+        assertEquals(3000, pointService.pricingFor(org.getId()).getMonthlyCents());
+        assertEquals(3, pointService.pricingFor(org.getId()).getDiscountEvery());
+
+        // desconto zero é dele; em branco volta ao padrão
+        combina(adscreen(), org, "", "", "0");
+        assertEquals(15000, pointService.pricingFor(org.getId()).monthlyFor(3));
+        combina(adscreen(), org, "", "", "");
+        assertTrue(pointService.ownPricing(org.getId()).isEmpty());
+        assertEquals(13500, pointService.pricingFor(org.getId()).monthlyFor(3));
+    }
+
+    @Test
+    void menuMostraQuemEstaLogado() throws Exception {
+        cadastra(1);
+        mvc.perform(get("/admin/points").with(dono()))
+                .andExpect(content().string(containsString("title=\"Bia\"")))
+                .andExpect(content().string(containsString("title=\"" + email + "\"")));
+    }
+
+    private ResultActions combina(RequestPostProcessor quem, Organization org, String preco, String aCada, String desconto) throws Exception {
+        return mvc.perform(post("/platform/organizations/{id}/pricing", org.getId()).with(quem)
+                .param("price", preco).param("discountEvery", aCada).param("discountPercent", desconto));
+    }
+
     private ResultActions contrata(RequestPostProcessor quem, Organization org, int vistos, int mais) throws Exception {
         return mvc.perform(post("/admin/points").with(quem).param("organizationId", org.getId().toString())
                 .param("current", String.valueOf(vistos)).param("quantity", String.valueOf(mais)));

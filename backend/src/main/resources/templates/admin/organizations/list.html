@@ -23,11 +23,15 @@
     <p th:if="${#lists.isEmpty(organizations)}" class="empty">Nenhum estabelecimento ainda.</p>
     <div class="table-wrapper" th:unless="${#lists.isEmpty(organizations)}">
       <table>
-        <thead><tr><th>Nome</th><th>TVs ativadas</th><th>Desde</th></tr></thead>
+        <thead><tr><th>Nome</th><th>TVs ativadas</th><th>Preço por ponto</th><th>Desde</th></tr></thead>
         <tbody>
           <tr th:each="org : ${organizations}">
             <td><a th:href="@{/platform/organizations/{id}(id=${org.id})}" th:text="${org.name}"></a></td>
             <td th:text="${(used.get(org.id) ?: 0) + ' de ' + org.screenLimit}"></td>
+            <td>
+              <span style="white-space: nowrap" th:text="${ownPrices.get(org.id) ?: standardPrice}"></span>
+              <span class="text-muted" th:if="${ownPrices.containsKey(org.id)}">(só dele)</span>
+            </td>
             <td th:text="${#temporals.format(org.createdAt, 'dd/MM/yyyy')}"></td>
           </tr>
         </tbody>
