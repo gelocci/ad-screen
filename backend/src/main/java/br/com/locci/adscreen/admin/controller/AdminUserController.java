@@ -60,6 +60,7 @@ public class AdminUserController {
 
         if (superAdmin) {
             model.addAttribute("users", appUserService.findAll());
+            model.addAttribute("links", organizationUserService.findAllByUser());
         } else {
             Organization currentOrg = adminContextService.resolveCurrentOrg(
                     authentication, request, response);

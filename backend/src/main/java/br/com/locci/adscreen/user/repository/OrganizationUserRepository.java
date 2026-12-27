@@ -14,6 +14,9 @@ public interface OrganizationUserRepository extends JpaRepository<OrganizationUs
 
     List<OrganizationUser> findByIdOrganizationId(UUID organizationId);
 
+    @Query("select ou from OrganizationUser ou join fetch ou.organization o order by o.name")
+    List<OrganizationUser> findAllFetchOrganization();
+
     /** Contas que só existem neste estabelecimento. Quem administra o AdScreen fica de fora. */
     @Query("""
         select ou.id.userId

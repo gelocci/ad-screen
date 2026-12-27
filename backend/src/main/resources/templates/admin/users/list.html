@@ -46,6 +46,7 @@
           <tr>
             <th>Nome</th>
             <th>E-mail</th>
+            <th th:if="${superAdmin}">Estabelecimento</th>
             <th>Status</th>
             <th>Criado em</th>
           </tr>
@@ -54,6 +55,13 @@
           <tr th:each="user : ${users}">
             <td th:text="${user.name}"></td>
             <td th:text="${user.email}"></td>
+            <td th:if="${superAdmin}" th:with="places=${links[user.id]}">
+              <div th:each="link : ${places}">
+                <a th:href="@{/platform/organizations/{id}(id=${link.organization.id})}" th:text="${link.organization.name}"></a>
+              </div>
+              <span class="text-muted" th:if="${user.superAdmin}">Administra o AdScreen</span>
+              <span class="text-muted" th:if="${!user.superAdmin and places == null}">Nenhum</span>
+            </td>
             <td>
               <span class="badge"
                     th:classappend="${user.active} ? 'badge-active' : 'badge-inactive'"
@@ -63,7 +71,7 @@
             <td th:text="${#temporals.format(user.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
           </tr>
           <tr th:if="${#lists.isEmpty(users)}">
-            <td colspan="4" class="text-center text-muted">Nenhum usuário cadastrado.</td>
+            <td colspan="5" class="text-center text-muted">Nenhum usuário cadastrado.</td>
           </tr>
         </tbody>
       </table>

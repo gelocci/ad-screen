@@ -9,7 +9,9 @@ import br.com.locci.adscreen.user.repository.OrganizationUserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class OrganizationUserService {
@@ -47,6 +49,12 @@ public class OrganizationUserService {
 
     public List<OrganizationUser> findByOrganizationIdFetchUser(final UUID organizationId) {
         return repository.findByOrganizationIdFetchUser(organizationId);
+    }
+
+    /** Os vínculos de cada usuário, em ordem de nome do estabelecimento. */
+    public Map<UUID, List<OrganizationUser>> findAllByUser() {
+        return repository.findAllFetchOrganization().stream()
+                .collect(Collectors.groupingBy(link -> link.getId().getUserId()));
     }
 
     public List<OrganizationUser> findByUserId(final UUID userId) {
