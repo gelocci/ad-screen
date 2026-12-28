@@ -20,8 +20,8 @@ public enum AdFormat {
     NEWS("Notícias do dia", 0),
     /** Quem faz aniversário na semana e, no dia, os parabéns. O título só identifica o anúncio no painel. */
     BIRTHDAYS("Aniversariantes", 0),
-    /** A imagem do cliente ocupa a tela toda, e o título só identifica o anúncio no painel. */
-    IMAGE("Minha imagem", 0),
+    /** A imagem ou o vídeo do cliente ocupa a tela toda, e o título só identifica o anúncio no painel. */
+    IMAGE("Minha imagem ou vídeo", 0),
     /** A pessoa arruma textos, fotos e cores como quiser. O título só identifica o anúncio no painel. */
     FREE("Formato livre", 0);
 

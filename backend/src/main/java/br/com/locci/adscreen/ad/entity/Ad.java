@@ -95,6 +95,13 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "item_seconds")
     private Integer itemSeconds;
 
+    /** No lugar da imagem em tela cheia. */
+    @Column(name = "video_version")
+    private UUID videoVersion;
+
+    @Column(name = "video_seconds")
+    private Integer videoSeconds;
+
     /** Feito para TV em pé. */
     @Column(name = "standing", nullable = false)
     private boolean standing;
@@ -203,8 +210,11 @@ public class Ad extends BaseAuditableEntity {
         this.itemSeconds = seconds == null ? ITEM_SECONDS.getFirst() : seconds;
     }
 
-    /** O tempo para o destaque passar por todos os produtos do cardápio. Zero nos outros formatos. */
+    /** O tempo do vídeo, ou o de o destaque passar por todos os produtos do cardápio. Zero nos outros anúncios. */
     public int getRoundSeconds() {
+        if (videoSeconds != null) {
+            return videoSeconds;
+        }
         return itemSeconds == null ? 0 : itemSeconds * items.size();
     }
 
@@ -274,13 +284,24 @@ public class Ad extends BaseAuditableEntity {
         this.imageVersion = null;
     }
 
+    public void changeVideo(int seconds) {
+        this.videoVersion = UUID.randomUUID();
+        this.videoSeconds = seconds;
+    }
+
+    public void removeVideo() {
+        this.videoVersion = null;
+        this.videoSeconds = null;
+    }
+
     /** Conferido depois de guardar ou tirar a foto. */
     public void requireContent() {
         if (format.getMaxItems() > 0 && items.isEmpty()) {
             throw new IllegalArgumentException("Coloque pelo menos um produto.");
         }
-        if ((format == AdFormat.IMAGE || format == AdFormat.PHOTO) && imageVersion == null) {
-            throw new IllegalArgumentException("Envie a imagem que vai ocupar a tela.");
+        if ((format == AdFormat.IMAGE && videoVersion == null || format == AdFormat.PHOTO) && imageVersion == null) {
+            throw new IllegalArgumentException(format == AdFormat.IMAGE ? "Envie a imagem ou o vídeo que vai ocupar a tela."
+                    : "Envie a imagem que vai ocupar a tela.");
         }
     }
 
@@ -306,5 +327,6 @@ public class Ad extends BaseAuditableEntity {
     public String getBackground() { return customColor == null ? color.getBackground() : customColor; }
     public String getInk() { return customColor == null ? color.getInk() : AdColor.inkOn(customColor); }
     public AdFigure getFigure() { return figure; }
+    public UUID getVideoVersion() { return videoVersion; }
     public UUID getImageVersion() { return imageVersion; }
 }

@@ -48,6 +48,7 @@ public class AdminAdController {
     private final WallService wallService;
     private final WeatherService weatherService;
     private final AdPreviews adPreviews;
+    private final AdVideoResponse adVideo;
 
     public AdminAdController(
             AdService adService,
@@ -57,8 +58,10 @@ public class AdminAdController {
             ScreenService screenService,
             WallService wallService,
             WeatherService weatherService,
-            AdPreviews adPreviews
+            AdPreviews adPreviews,
+            AdVideoResponse adVideo
     ) {
+        this.adVideo = adVideo;
         this.adPreviews = adPreviews;
         this.screenService = screenService;
         this.wallService = wallService;
@@ -200,6 +203,13 @@ public class AdminAdController {
     public ResponseEntity<byte[]> image(@PathVariable UUID id, Authentication auth) {
         requireAdViewer(auth, id);
         return AdImageResponse.of(adService.findImage(id));
+    }
+
+    @GetMapping("/{id}/video")
+    public void video(@PathVariable UUID id, Authentication auth, HttpServletResponse response,
+                      @RequestHeader(name = "Range", required = false) String range) throws IOException {
+        requireAdViewer(auth, id);
+        adVideo.write(id, range, response);
     }
 
     @GetMapping("/{id}/items/{itemId}/image")

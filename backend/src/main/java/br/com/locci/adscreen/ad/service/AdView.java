@@ -29,7 +29,7 @@ import java.util.stream.IntStream;
  * endsAt é a hora da loja em milissegundos, para ler como UTC, igual ao relógio de /tv/info.
  */
 public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean standing, String title, String subtitle, String badge,
-                     String background, String ink, AdFigure figure, String image, String price, String oldPrice,
+                     String background, String ink, AdFigure figure, String image, String video, String price, String oldPrice,
                      Long endsAt, QrCode qr, String day, String month, List<String> topics, News news,
                      Agenda agenda, List<Item> items, Integer itemSeconds, AdArt art) {
 
@@ -43,7 +43,8 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean stand
         return new AdView(ad.getId(), ad.getFormat(), ad.getFormat() == AdFormat.IMAGE, ad.isStanding(),
                 ad.getTitle(), ad.getSubtitle(), ad.getBadge(),
                 ad.getArt() == null ? ad.getBackground() : ad.getArt().background(), ad.getInk(), ad.getFigure(),
-                image(base, ad.getImageVersion()), price(ad.getPriceCents()),
+                image(base, ad.getImageVersion()),
+                ad.getVideoVersion() == null ? null : base + "/video?v=" + ad.getVideoVersion(), price(ad.getPriceCents()),
                 price(ad.getOldPriceCents()),
                 ad.getEndsAt() == null ? null : ad.getEndsAt().toInstant(ZoneOffset.UTC).toEpochMilli(),
                 ad.getLink() == null ? null : QrCode.of(ad.getLink()), day(ad.getEventDate()), month(ad.getEventDate()),
@@ -54,12 +55,12 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean stand
     }
 
     public AdView withNews(News news) {
-        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, price, oldPrice,
+        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, video, price, oldPrice,
                 endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art);
     }
 
     public AdView withAgenda(Agenda agenda) {
-        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, price, oldPrice,
+        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, video, price, oldPrice,
                 endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art);
     }
 
