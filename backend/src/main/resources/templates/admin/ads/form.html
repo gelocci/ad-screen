@@ -58,6 +58,34 @@
       <div class="ad-grid"></div>
     </section>
 
+    <a class="ask-team" id="ask" href="#pedir" th:if="${ad == null and canEdit and !superAdmin}" hidden>
+      <span><strong>Deixe que a nossa equipe cria pra você</strong>Conte o que quer anunciar e receba o orçamento</span>
+      <b>Pedir</b>
+    </a>
+
+    <section id="request" th:with="requestStanding=${requestStanding == true}" th:if="${ad == null and canEdit and !superAdmin}" hidden>
+      <a class="back" href="#">Voltar</a>
+      <form class="admin-form" method="post" enctype="multipart/form-data" th:action="@{/admin/ads/request}">
+        <input type="hidden" name="organizationId" th:value="${organizations[0].id}"/>
+        <div class="form-group" role="radiogroup" aria-labelledby="request-position">
+          <label id="request-position">Posição da TV</label>
+          <div class="positions">
+            <label><input type="radio" name="standing" value="false" th:checked="${!requestStanding}"/><svg viewBox="0 0 40 40" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="4" y="11" width="32" height="18" rx="3"/></svg>Deitada</label>
+            <label><input type="radio" name="standing" value="true" th:checked="${requestStanding}"/><svg viewBox="0 0 40 40" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="11" y="4" width="18" height="32" rx="3"/></svg>Em pé</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="idea">O que você quer anunciar?</label>
+          <textarea id="idea" name="idea" rows="4" maxlength="2000" required placeholder="Produto, preço, até quando vale" th:text="${idea}"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="request-photos">Fotos ou logo (opcional, até 5)</label>
+          <input type="file" id="request-photos" name="photos" accept="image/jpeg,image/png" multiple/>
+        </div>
+        <div class="actions"><button class="btn btn-primary">Pedir orçamento</button></div>
+      </form>
+    </section>
+
     <div class="ad-editor" id="editor">
       <form id="ad-form" class="admin-form" method="post" enctype="multipart/form-data"
             th:action="${ad == null} ? @{/admin/ads} : @{/admin/ads/{id}(id=${ad?.id})}">

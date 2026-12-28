@@ -15,6 +15,8 @@
   const start = document.getElementById('start');
   const kinds = document.getElementById('kinds');
   const gallery = document.getElementById('gallery');
+  const request = document.getElementById('request'); // só para o cliente: quem é do AdScreen cria direto
+  const ask = document.getElementById('ask');
   const makeFree = document.getElementById('make-free');
   const CAN_BE_FREE = ['TEXT', 'PRICE', 'TABLE', 'SHOWCASE', 'PHOTO', 'NOTICE'];
 
@@ -426,18 +428,28 @@
     button.disabled = working > 0;
   }
 
+  if (ask) {
+    ask.addEventListener('click', () => {
+      request.querySelector(`[name=standing][value=${isStanding()}]`).checked = true;
+    });
+  }
+
   let current = null;
   function openChoice() {
     const id = location.hash.slice(1);
     const blank = id.startsWith('novo-') ? id.slice(5) : null;
     const template = blank ? Templates.blank(blank) : Templates.find(id);
-    start.hidden = !!template || ['criar', 'modelos', 'animados'].includes(id);
+    start.hidden = !!template || ['criar', 'modelos', 'animados', 'pedir'].includes(id);
     kinds.hidden = id !== 'criar';
     gallery.hidden = id !== 'modelos' && id !== 'animados';
+    if (request) {
+      request.hidden = id !== 'pedir';
+      ask.hidden = start.hidden && gallery.hidden;
+    }
     document.getElementById('editor').hidden = !template;
     window.scrollTo(0, 0);
     if (!template) {
-      document.querySelector('.admin-header h1').textContent = id === 'criar' ? 'Criar anúncio' : id === 'modelos' ? 'Modelos prontos' : id === 'animados' ? 'Anúncio animado' : 'Novo anúncio';
+      document.querySelector('.admin-header h1').textContent = id === 'criar' ? 'Criar anúncio' : id === 'modelos' ? 'Modelos prontos' : id === 'animados' ? 'Anúncio animado' : id === 'pedir' ? 'Nossa equipe cria pra você' : 'Novo anúncio';
       if (!start.hidden) drawStart();
       if (!kinds.hidden) drawKinds();
       if (!gallery.hidden) drawGallery(id === 'animados');

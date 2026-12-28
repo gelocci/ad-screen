@@ -29,6 +29,10 @@ public class ContactMessage extends BaseAuditableEntity {
     @Column(name = "answered", nullable = false)
     private boolean answered;
 
+    /** Só no pedido de anúncio: a TV fica em pé? */
+    @Column(name = "ad_standing")
+    private Boolean adStanding;
+
     protected ContactMessage() {
     }
 
@@ -41,6 +45,17 @@ public class ContactMessage extends BaseAuditableEntity {
             throw new IllegalArgumentException("Confira o e-mail ou o WhatsApp. No telefone, inclua o DDD.");
         }
         message.body = required(body, 2000, "Escreva a sua mensagem.");
+        return message;
+    }
+
+    /** Pedido para a equipe criar um anúncio, feito por quem já é cliente. */
+    public static ContactMessage adRequest(String organization, String email, boolean standing, String idea) {
+        ContactMessage message = new ContactMessage();
+        message.id = UUID.randomUUID();
+        message.name = organization.length() > 100 ? organization.substring(0, 100) : organization;
+        message.replyTo = email;
+        message.body = required(idea, 2000, "Conte o que você quer anunciar.");
+        message.adStanding = standing;
         return message;
     }
 
@@ -78,4 +93,5 @@ public class ContactMessage extends BaseAuditableEntity {
     public String getReplyTo() { return replyTo; }
     public String getBody() { return body; }
     public boolean isAnswered() { return answered; }
+    public Boolean getAdStanding() { return adStanding; }
 }
