@@ -23,29 +23,40 @@
       <a href="#tvs" th:if="${canEdit and !#lists.isEmpty(availableScreens)}">Escolher a TV</a>
     </p>
 
-    <section id="gallery" th:if="${ad == null and canEdit}" hidden>
-      <p class="text-muted">Escolha um modelo e troque o texto, o preço e a foto pelos seus. Os preços são exemplos.</p>
+    <section id="start" th:if="${ad == null and canEdit}" hidden>
       <div class="positions" role="group" aria-label="Posição da TV">
         <button type="button" data-standing="false"><svg viewBox="0 0 40 40" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="4" y="11" width="32" height="18" rx="3"/></svg>Deitada</button>
         <button type="button" data-standing="true"><svg viewBox="0 0 40 40" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="11" y="4" width="18" height="32" rx="3"/></svg>Em pé</button>
       </div>
-      <div class="chips" role="group" aria-label="Tipo de negócio"></div>
-      <div class="ad-grid">
-        <a class="ad-card" href="#livre">
-          <div class="ad-blank" aria-hidden="true">✥</div>
-          <strong>Formato livre</strong>
-          <span class="text-muted">Textos, fotos e formas onde você quiser</span>
+      <div class="ad-starts">
+        <a class="ad-card" href="#criar">
+          <span class="ad-samples" data-icons="FREE PRICE QR IMAGE"></span>
+          <strong>Criar anúncio</strong>
+          <span class="text-muted">Escolha o tipo e comece em branco</span>
+        </a>
+        <a class="ad-card" href="#modelos">
+          <span class="ad-samples" data-templates="bakery-breakfast bakery-bread bakery-cake market-produce"></span>
+          <strong>Usar modelo pronto</strong>
+          <span class="text-muted">Já vem com texto e foto, é só trocar</span>
         </a>
       </div>
+    </section>
+
+    <section id="kinds" th:if="${ad == null and canEdit}" hidden>
+      <a class="back" href="#">Voltar</a>
+      <div class="ad-kinds"></div>
+    </section>
+
+    <section id="gallery" th:if="${ad == null and canEdit}" hidden>
+      <a class="back" href="#">Voltar</a>
+      <div class="chips" role="group" aria-label="Tipo de negócio"></div>
+      <div class="ad-grid"></div>
     </section>
 
     <div class="ad-editor" id="editor">
       <form id="ad-form" class="admin-form" method="post" enctype="multipart/form-data"
             th:action="${ad == null} ? @{/admin/ads} : @{/admin/ads/{id}(id=${ad?.id})}">
         <fieldset th:disabled="${!canEdit}">
-          <p class="template-note" id="template-note" hidden>
-            Este modelo já vem preenchido. Troque o que quiser. <a href="#">Ver os outros modelos</a>
-          </p>
           <div class="form-group" th:if="${ad == null and #lists.size(organizations) > 1}">
             <label for="organizationId">Cliente</label>
             <select id="organizationId" name="organizationId" required>
@@ -63,8 +74,9 @@
             </div>
           </div>
           <div class="form-group" role="radiogroup" aria-labelledby="format-label">
-            <label id="format-label">Formato</label>
-            <div class="format">
+            <span id="format-label" class="sr-only">Formato</span>
+            <button type="button" id="change-format" class="btn btn-secondary" aria-expanded="false" aria-controls="formats">Trocar o formato</button>
+            <div class="format" id="formats" hidden>
               <label th:each="f : ${formats}">
                 <input type="radio" name="format" th:value="${f}" th:data-max-items="${f.maxItems}"
                        th:checked="${ad == null ? f.name() == 'TEXT' : ad.format == f}"/>
@@ -172,8 +184,24 @@
               <label th:each="c, it : ${colors}" th:title="${c.label}">
                 <input type="radio" name="color" th:value="${c}" th:aria-label="${c.label}"
                        th:data-background="${c.background}" th:data-ink="${c.ink}"
-                       th:checked="${ad == null ? it.first : ad.color == c}"/>
+                       th:checked="${ad == null ? it.first : ad.color == c and ad.customColor == null}"/>
                 <span th:style="'background:' + ${c.background}"></span>
+              </label>
+            </div>
+            <label class="own-color">
+              <!--/* Marcado, vai junto a cor da lista que combina com os outros produtos da vitrine. */-->
+              <input type="radio" name="color" id="own-color" hidden th:value="${ad == null ? 'BLUE' : ad.color}" th:checked="${ad != null and ad.customColor != null}"/>
+              <input type="color" id="custom-color" th:attr="name=${ad?.customColor == null ? null : 'customColor'}" th:value="${ad?.customColor ?: '#0a4fe0'}"/>
+              Personalizar
+            </label>
+          </div>
+          <div class="form-group" id="figure-group" role="radiogroup" aria-labelledby="figure-label">
+            <label id="figure-label">Fundo</label>
+            <div class="figures">
+              <label th:each="f : ${figures}">
+                <input type="radio" name="figure" th:value="${f}" th:checked="${f == ad?.figure}"/>
+                <span class="figure-sample"></span>
+                <span th:text="${f.label}"></span>
               </label>
             </div>
           </div>
@@ -211,7 +239,7 @@
           </div>
           <div class="actions" th:if="${canEdit}">
             <button class="btn btn-primary" th:text="${ad == null} ? 'Criar anúncio' : 'Salvar'"></button>
-            <a class="btn btn-secondary" th:href="@{/admin/ads}">Voltar</a>
+            <a class="btn btn-secondary" id="leave" th:href="@{/admin/ads}">Voltar</a>
           </div>
         </fieldset>
       </form>
@@ -317,6 +345,7 @@
 </div>
 <script th:src="@{/js/ad.js}"></script>
 <script th:src="@{/js/templates.js}"></script>
+<script th:src="@{/js/format-icons.js}"></script>
 <script th:src="@{/js/free-editor.js}"></script>
 <script th:src="@{/js/ad-form.js}"></script>
 </body>

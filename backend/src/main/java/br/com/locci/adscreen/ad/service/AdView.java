@@ -4,6 +4,7 @@ import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdArt;
 import br.com.locci.adscreen.ad.entity.AdColor;
+import br.com.locci.adscreen.ad.entity.AdFigure;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdItem;
 import br.com.locci.adscreen.agenda.Agenda;
@@ -22,11 +23,12 @@ import java.util.stream.IntStream;
  * O anúncio como o ad.js desenha, igual na TV e nas prévias do painel. Preços já vêm como texto.
  * topics: os assuntos das notícias, ou vazio para todos. news só vem nas prévias: a TV escolhe a dela em /tv/news.
  * standing: feito para TV em pé.
+ * figure: o desenho de fundo. Nulo é o de sempre do formato.
  * agenda só vem nos aniversariantes.
  * endsAt é a hora da loja em milissegundos, para ler como UTC, igual ao relógio de /tv/info.
  */
 public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean standing, String title, String subtitle, String badge,
-                     String background, String ink, String image, String price, String oldPrice,
+                     String background, String ink, AdFigure figure, String image, String price, String oldPrice,
                      Long endsAt, QrCode qr, String day, String month, List<String> topics, News news,
                      Agenda agenda, List<Item> items, AdArt art) {
 
@@ -39,30 +41,34 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean stand
         String base = ads + "/" + ad.getId();
         return new AdView(ad.getId(), ad.getFormat(), ad.getFormat() == AdFormat.IMAGE, ad.isStanding(),
                 ad.getTitle(), ad.getSubtitle(), ad.getBadge(),
-                ad.getArt() == null ? ad.getColor().getBackground() : ad.getArt().background(), ad.getColor().getInk(),
+                ad.getArt() == null ? ad.getBackground() : ad.getArt().background(), ad.getInk(), ad.getFigure(),
                 image(base, ad.getImageVersion()), price(ad.getPriceCents()),
                 price(ad.getOldPriceCents()),
                 ad.getEndsAt() == null ? null : ad.getEndsAt().toInstant(ZoneOffset.UTC).toEpochMilli(),
                 ad.getLink() == null ? null : QrCode.of(ad.getLink()), day(ad.getEventDate()), month(ad.getEventDate()),
                 ad.getTopics(), null, null,
                 IntStream.range(0, ad.getItems().size())
-                        .mapToObj(i -> item(ad.getItems().get(i), ad.getColor().inShowcase(i), base)).toList(),
+                        .mapToObj(i -> item(ad, i, base)).toList(),
                 ad.getArt() == null ? null : ad.getArt().withAddresses(base + "/photos/"));
     }
 
     public AdView withNews(News news) {
-        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, image, price, oldPrice,
+        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, price, oldPrice,
                 endsAt, qr, day, month, topics, news, agenda, items, art);
     }
 
     public AdView withAgenda(Agenda agenda) {
-        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, image, price, oldPrice,
+        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, price, oldPrice,
                 endsAt, qr, day, month, topics, news, agenda, items, art);
     }
 
-    private static Item item(AdItem item, AdColor color, String base) {
+    /** Na vitrine, a cor escolhida é a do primeiro produto. */
+    private static Item item(Ad ad, int position, String base) {
+        AdItem item = ad.getItems().get(position);
+        AdColor color = ad.getColor().inShowcase(position);
         return new Item(item.getId(), item.getName(), price(item.getPriceCents()), item.getDetail(), item.getCode(),
-                color.getBackground(), color.getInk(), image(base + "/items/" + item.getId(), item.getImageVersion()));
+                position == 0 ? ad.getBackground() : color.getBackground(), position == 0 ? ad.getInk() : color.getInk(),
+                image(base + "/items/" + item.getId(), item.getImageVersion()));
     }
 
     private static String image(String base, UUID version) {

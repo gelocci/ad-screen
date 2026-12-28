@@ -173,6 +173,26 @@ class FormatosTest {
     }
 
     @Test
+    void corPersonalizadaEFundo() throws Exception {
+        Map<String, String> campos = Map.of("format", "TEXT", "title", "Café", "figure", "RAYS", "customColor", "#FFE4F0");
+        recusa(Map.of("format", "TEXT", "title", "Café", "customColor", "red;x"), "Escolha uma cor");
+        envia(post("/admin/ads"), campos).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        adService.place(ad.getId(), tv.getId(), 10);
+        // fundo claro pede letra escura
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].background").value("#ffe4f0"))
+                .andExpect(jsonPath("$.slides[0].ink").value("#12123a"))
+                .andExpect(jsonPath("$.slides[0].figure").value("RAYS"));
+        mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"#ffe4f0\"")));
+        // sem mandar a cor própria, volta a da lista
+        envia(post("/admin/ads/{id}", ad.getId()), Map.of("format", "TEXT", "title", "Café"))
+                .andExpect(flash().attributeExists("success"));
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].background").value("#0a4fe0"));
+        for (AdColor cor : AdColor.values()) assertEquals(cor.getInk(), AdColor.inkOn(cor.getBackground()));
+    }
+
+    @Test
     void formasDoFormatoLivre() throws Exception {
         String forma = "\"kind\":\"SHAPE\",\"color\":\"#ffd21a\"";
         recusa(livre("#0a4fe0", peca(forma)), "Não consegui ler");

@@ -74,6 +74,7 @@ public class AdService {
                 priced ? Money.parse(draft.price()) : null);
         target.changeTransition(draft.transition());
         target.changeStanding(draft.standing());
+        target.changeLook(draft.customColor(), draft.figure());
         AdArt free = null;
         switch (draft.format()) {
             case FLASH -> target.updateFlash(Money.parse(draft.details().oldPrice()), draft.details().endsAt());

@@ -61,7 +61,7 @@ var Ad = (function () {
     } else if (ad.format === 'CLOCK') {
       drawClock(el, ad, live, half);
     } else if (ad.format === 'NEWS') {
-      drawNews(el, ad.news);
+      drawNews(el, ad);
     } else if (ad.format === 'BIRTHDAYS') {
       drawBirthdays(el, ad, shape);
     } else if (ad.format === 'FREE') {
@@ -72,9 +72,81 @@ var Ad = (function () {
     return el;
   }
 
+  function linear(channel) {
+    var c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+
+  function light(background) {
+    var rgb = parseInt(background.slice(1), 16);
+    return 0.2126 * linear(rgb >> 16) + 0.7152 * linear(rgb >> 8 & 255) + 0.0722 * linear(rgb & 255);
+  }
+
+  // a cor de texto que dá para ler sobre o fundo; a mesma conta de AdColor.inkOn
+  function ink(background) { return light(background) > 0.198 ? '#12123a' : '#ffffff'; }
+
+  // Os desenhos de fundo, com os nomes de AdFigure, em um quadro de 160 por 90. a pinta mais que b.
+  var FIGURES = {
+    RAYS: function (a) {
+      var rays = '';
+      for (var turn = 0; turn < 180; turn += 18) {
+        rays += '<path d="M115 96L' + around(turn) + 'L' + around(turn + 9) + 'z" ' + a + '/>';
+      }
+      return rays;
+    },
+    DOTS: function (a) {
+      var dots = '';
+      for (var y = 0; y < 8; y++) {
+        for (var x = 0; x < 11; x++) dots += '<circle cx="' + (x * 16 + y % 2 * 8) + '" cy="' + (y * 12 + 3) + '" r="2.7" ' + a + '/>';
+      }
+      return dots;
+    },
+    STRIPES: function (a) {
+      var stripes = '';
+      for (var x = -90; x < 160; x += 26) stripes += '<path d="M' + x + ' 90l90-90h13l-90 90z" ' + a + '/>';
+      return stripes;
+    },
+    WAVES: function (a) {
+      var waves = '';
+      for (var y = 6; y < 100; y += 13) {
+        waves += '<path d="M-8 ' + y + 'q10-8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0v4q-10-8-20 0t-20 0-20 0-20 0-20 0-20 0-20 0-20 0-20 0z" ' + a + '/>';
+      }
+      return waves;
+    },
+    CIRCLES: function (a, b) {
+      return '<circle cx="147" cy="13" r="48" ' + a + '/><circle cx="147" cy="13" r="30" ' + a + '/><circle cx="10" cy="90" r="32" ' + b +
+        '/><circle cx="96" cy="93" r="19" ' + a + '/>';
+    },
+    CONFETTI: function (a, b) {
+      var bits = '';
+      for (var i = 0; i < 34; i++) {
+        var x = (i * 37 + 3) % 98 * 1.6;
+        var y = (i * 23 + 5) % 54 * 1.6;
+        bits += '<rect x="' + x + '" y="' + y + '" width="5" height="2.5" transform="rotate(' + i * 47 % 180 + ' ' + x + ' ' + y + ')" ' + (i % 2 ? a : b) + '/>';
+      }
+      return bits;
+    }
+  };
+
+  function around(turn) {
+    var angle = turn * Math.PI / 180;
+    return (115 + 200 * Math.cos(angle)).toFixed(1) + ' ' + (96 - 200 * Math.sin(angle)).toFixed(1);
+  }
+
+  // Sem escolha, usual é o que o formato sempre teve. Em fundo quase branco o desenho é escuro, para aparecer.
+  function figure(parent, ad, usual) {
+    var name = ad.figure || usual;
+    if (name === 'ARCHES') return part(parent, 'ad-arches');
+    if (!FIGURES[name]) return;
+    var pale = light(ad.background) > 0.7;
+    var fill = function (opacity) { return 'fill="' + (pale ? '#12123a' : '#fff') + '" fill-opacity="' + (pale ? opacity / 2 : opacity) + '"'; };
+    part(parent, 'ad-figure').style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" width="1600" height="900">' + FIGURES[name](fill(0.2), fill(0.12)) + '</svg>') + '")';
+  }
+
   function drawText(el, ad) {
     if (ad.image) el.className += ' ad-with-photo';
-    part(el, 'ad-arches');
+    figure(el, ad, 'ARCHES');
     if (ad.image) photo(el, 'ad-photo', ad.image);
     var text = part(el, 'ad-text');
     if (ad.badge) color(part(text, 'ad-badge', ad.badge), ad.ink, ad.background);
@@ -84,6 +156,7 @@ var Ad = (function () {
 
   function drawPrice(el, ad, half, wall) {
     el.className += ' ad-price-tag' + (ad.image ? ' ad-with-photo' : '');
+    figure(el, ad, 'PLAIN');
     if (ad.image) photo(el, 'ad-photo', ad.image);
     var head = part(el, 'ad-price-head');
     part(head, 'ad-title' + titleSize(ad.title), ad.title);
@@ -162,6 +235,7 @@ var Ad = (function () {
 
   function drawFlash(el, ad, live, half) {
     el.className += ' ad-flash' + (ad.image ? ' ad-with-photo' : '');
+    figure(el, ad, 'PLAIN');
     if (ad.image) photo(el, 'ad-photo', ad.image);
     else part(el, 'ad-flash-bolt').innerHTML = '<svg viewBox="0 0 300 760" aria-hidden="true">' +
       '<path d="M210 0L20 420h110L70 760 300 320H176L300 0z" fill="' + (ad.background === '#ff8a00' ? '#ffd21a' : '#ff8a00') +
@@ -198,7 +272,7 @@ var Ad = (function () {
 
   function drawQr(el, ad) {
     el.className += ' ad-qr';
-    part(el, 'ad-arches');
+    figure(el, ad, 'ARCHES');
     var text = part(el, 'ad-text');
     part(text, 'ad-title' + titleSize(ad.title, 8, 10), ad.title);
     if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
@@ -213,7 +287,7 @@ var Ad = (function () {
       color(part(page, 'ad-calendar-month', ad.month), ad.background, ad.ink);
       part(page, 'ad-calendar-day', ad.day);
     } else {
-      part(el, 'ad-arches');
+      figure(el, ad, 'ARCHES');
     }
     var text = part(el, 'ad-text');
     part(text, 'ad-title' + titleSize(ad.title), ad.title);
@@ -225,6 +299,7 @@ var Ad = (function () {
   function drawClock(el, ad, live, half) {
     var days = live.forecast && live.forecast.length > 0;
     el.className += ' ad-clock' + (hasWeather(live) ? '' : ' ad-clock-plain') + (days ? '' : ' ad-clock-today');
+    figure(el, ad, 'PLAIN');
     if (hasWeather(live)) {
       var now = part(el, 'ad-clock-weather');
       color(now, ad.ink, ad.background);
@@ -238,12 +313,13 @@ var Ad = (function () {
     if (days) forecast(part(el, 'ad-clock-days'), live.forecast, half ? 2 : 4);
   }
 
-  // news: { topic, title, source, qr }. Nulo na prévia, enquanto as notícias não chegam.
-  function drawNews(el, news) {
+  // ad.news: { topic, title, source, qr }. Nulo na prévia, enquanto as notícias não chegam.
+  function drawNews(el, ad) {
+    var news = ad.news;
     var qr = news && news.qr;
     el.className += ' ad-news' + (qr ? '' : ' ad-news-plain');
     var main = part(el, 'ad-news-main');
-    part(main, 'ad-arches');
+    figure(main, ad, 'ARCHES');
     var text = part(main, 'ad-text');
     if (news) color(part(text, 'ad-badge', news.topic), el.style.color, el.style.backgroundColor);
     var title = news ? news.title : 'As notícias do dia aparecem aqui';
@@ -759,7 +835,7 @@ var Ad = (function () {
   previews();
   window.addEventListener('resize', previews);
   return {
-    slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images,
+    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images,
     placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

@@ -537,7 +537,7 @@ const FreeEditor = (function () {
       const rect = boxOf(el.getBoundingClientRect());
       const image = style.backgroundImage.match(/^url\("(.*)"\)$/);
       const corner = Math.min(parseFloat(style.borderTopLeftRadius) / unit || 0, rect.w / 2, rect.h / 2);
-      if (image && !image[1].endsWith('.svg')) pieces.push({ kind: 'PHOTO', ...rect, round: round(corner), url: image[1] });
+      if (image && !/^data:|\.svg$/.test(image[1])) pieces.push({ kind: 'PHOTO', ...rect, round: round(corner), url: image[1] });
       if (el !== root && !/, 0\)$/.test(style.backgroundColor)) {
         pieces.push({ kind: 'BOX', ...rect, round: round(corner), color: hex(style.backgroundColor) });
       }

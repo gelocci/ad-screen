@@ -9,12 +9,23 @@
   const SHOWCASE = ['BLUE', 'YELLOW', 'GREEN', 'ORANGE', 'PURPLE', 'RED'];
   const chosen = new Map(); // campo de foto -> endereço da foto recém-escolhida
 
+  // Anúncio novo: o passo fica no endereço, para o botão Voltar do navegador funcionar. #criar são os formatos, #novo-PRICE
+  // um deles em branco, #modelos os modelos e #gym-plan um deles. Sem nada, a escolha entre os dois.
+  const start = document.getElementById('start');
+  const kinds = document.getElementById('kinds');
+  const gallery = document.getElementById('gallery');
   const makeFree = document.getElementById('make-free');
   const CAN_BE_FREE = ['TEXT', 'PRICE', 'TABLE', 'SHOWCASE', 'PHOTO', 'NOTICE'];
 
   const field = (item, name) => item.querySelector(`[data-field=${name}]`);
   const isStanding = () => form.querySelector('[name=standing]:checked').value === 'true';
-  const colorOf = name => form.querySelector(`[name=color][value=${name}]`).dataset;
+  const colorOf = name => form.querySelector(`.swatches [name=color][value=${name}]`).dataset;
+  const labelOf = format => form.querySelector(`[name=format][value=${format}]`).nextElementSibling.textContent;
+  const ownColor = document.getElementById('own-color'); // marcado, vale a cor de customColor
+  const customColor = document.getElementById('custom-color');
+  // os que têm desenho de fundo, e qual é o de sempre em cada um, como no ad.js
+  const FIGURED = { TEXT: 'ARCHES', QR: 'ARCHES', NOTICE: 'ARCHES', NEWS: 'ARCHES', PRICE: 'PLAIN', FLASH: 'PLAIN', CLOCK: 'PLAIN' };
+  const chosenFigure = () => form.querySelector('[name=figure]:checked');
 
   // Mostra os campos do formato. Os escondidos ficam desligados, para não serem enviados nem cobrados.
   function applyFormat(format, maxItems) {
@@ -28,7 +39,12 @@
     form.querySelectorAll('[data-formats] input').forEach(el => { el.disabled = hiddenByFormat(el); });
 
     const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK', 'NEWS', 'BIRTHDAYS', 'FREE'].includes(format);
-    document.getElementById('color-group').hidden = format === 'FREE';
+    document.getElementById('color-group').hidden = format === 'FREE' || format === 'IMAGE';
+    customColor.name = ownColor.checked ? 'customColor' : ''; // sem nome, não é enviada
+    const figured = format in FIGURED && !(format === 'NOTICE' && form.eventDate.value);
+    document.getElementById('figure-group').hidden = !figured;
+    form.querySelectorAll('[name=figure]').forEach(el => { el.disabled = !figured; });
+    if (figured && !chosenFigure()) form.querySelector(`[name=figure][value=${FIGURED[format]}]`).checked = true;
     document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : 'Título';
     document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
     image.required = (format === 'IMAGE' || format === 'PHOTO') && !image.dataset.saved;
@@ -105,7 +121,7 @@
     if (values.format === 'FREE') {
       return { format: 'FREE', standing: values.standing, background: values.free.background, ink: '#12123a', items: [], art: values.free };
     }
-    const color = colorOf(values.color);
+    const color = values.customColor ? { background: values.customColor, ink: Ad.ink(values.customColor) } : colorOf(values.color);
     const { format } = values;
     return {
       ...values,
@@ -117,10 +133,21 @@
       endsAt: values.endsAt ? Date.parse(values.endsAt + 'Z') : null,
       ...calendar(values.eventDate),
       items: values.items.map((item, i) => {
-        const own = colorOf(SHOWCASE[(SHOWCASE.indexOf(values.color) + i) % SHOWCASE.length]);
+        const own = i === 0 ? color : colorOf(SHOWCASE[(SHOWCASE.indexOf(values.color) + i) % SHOWCASE.length]);
         return { ...item, name: item.name || 'Produto', price: price(item.price), background: own.background, ink: own.ink };
       })
     };
+  }
+
+  // As amostras de fundo, na cor do anúncio.
+  function drawFigures() {
+    const background = ownColor.checked ? customColor.value : form.querySelector('[name=color]:checked').dataset.background;
+    form.querySelectorAll('[name=figure]').forEach(radio => {
+      const sample = radio.nextElementSibling;
+      sample.style.backgroundColor = background;
+      sample.replaceChildren();
+      Ad.figure(sample, { background, figure: radio.value });
+    });
   }
 
   function refresh() {
@@ -129,6 +156,8 @@
     const maxItems = Number(choice.dataset.maxItems);
     applyFormat(format, maxItems);
     if (format === 'QR') refreshQr();
+    if (gallery) document.querySelector('.admin-header h1').textContent = labelOf(format);
+    drawFigures();
     if (makeFree) makeFree.hidden = !CAN_BE_FREE.includes(format);
     document.getElementById('image-size').textContent = isStanding() ? '1080 x 1920' : '1920 x 1080';
     if (FreeEditor.show(format === 'FREE', isStanding())) return;
@@ -143,6 +172,8 @@
       subtitle: form.subtitle.value,
       badge: form.badge.value,
       color: form.querySelector('[name=color]:checked').value,
+      customColor: ownColor.checked ? customColor.value : null,
+      figure: chosenFigure() && !chosenFigure().disabled ? chosenFigure().value : null,
       image: picture,
       price: form.price.value,
       oldPrice: form.oldPrice.value,
@@ -253,15 +284,14 @@
     makeFree.addEventListener('click', () => openFree(FreeEditor.read(live.querySelector('.ad'))));
   }
 
-  // Modelos: a escolha fica no endereço (#gym-plan), para o botão Voltar do navegador levar à lista.
-  const gallery = document.getElementById('gallery');
 
   function fill(template) {
     const button = form.querySelector('.actions button');
     const setPhoto = (file, art) => art
       ? usePhoto(file, async () => (await fetch(Templates.artUrl(art))).blob()) : clearPhoto(file);
     form.querySelector(`[name=format][value=${template.format}]`).checked = true;
-    form.querySelector(`[name=color][value=${template.color}]`).checked = true;
+    form.querySelector(`.swatches [name=color][value=${template.color}]`).checked = true;
+    form.querySelectorAll('[name=figure]').forEach(el => { el.checked = el.value === (template.figure || FIGURED[template.format]); });
     ['title', 'subtitle', 'badge', 'price', 'oldPrice', 'endsAt', 'eventDate', 'link']
       .forEach(name => { form[name].value = template[name] || ''; });
     items.forEach((el, i) => {
@@ -277,17 +307,73 @@
   let current = null;
   function openChoice() {
     const id = location.hash.slice(1);
-    const template = id === 'livre' ? Templates.blankFree : Templates.find(id);
-    const choosing = !template;
-    gallery.hidden = !choosing;
-    document.getElementById('editor').hidden = choosing;
-    document.getElementById('template-note').hidden = !template || id === 'livre';
-    document.querySelector('.admin-header h1').textContent = choosing ? 'Escolha um modelo' : 'Novo anúncio';
-    if (choosing) return drawGallery();
-    if (current !== id) fill(template);
-    current = id;
+    const blank = id.startsWith('novo-') ? id.slice(5) : null;
+    const template = blank ? Templates.blank(blank) : Templates.find(id);
+    start.hidden = !!template || id === 'criar' || id === 'modelos';
+    kinds.hidden = id !== 'criar';
+    gallery.hidden = id !== 'modelos';
+    document.getElementById('editor').hidden = !template;
     window.scrollTo(0, 0);
+    if (!template) {
+      document.querySelector('.admin-header h1').textContent = id === 'criar' ? 'Criar anúncio' : id === 'modelos' ? 'Modelos prontos' : 'Novo anúncio';
+      if (!start.hidden) drawStart();
+      if (!kinds.hidden) drawKinds();
+      if (!gallery.hidden) drawGallery();
+      return;
+    }
+    document.getElementById('leave').href = blank ? '#criar' : '#modelos';
+    if (current !== id) {
+      showFormats(false);
+      fill(template);
+    }
+    current = id;
     refresh();
+  }
+
+  const changeFormat = document.getElementById('change-format');
+  function showFormats(open) {
+    document.getElementById('formats').hidden = !open;
+    changeFormat.setAttribute('aria-expanded', String(open));
+  }
+  changeFormat.addEventListener('click', () => showFormats(document.getElementById('formats').hidden));
+
+  function drawStart() {
+    const icons = start.querySelector('[data-icons]');
+    if (!icons.children.length) icons.innerHTML = icons.dataset.icons.split(' ').map(FormatIcons).join('');
+    const samples = start.querySelector('[data-templates]');
+    if (!samples.children.length) {
+      samples.dataset.templates.split(' ').forEach(() => {
+        const box = document.createElement('span');
+        box.className = 'ad-preview';
+        samples.append(box);
+      });
+    }
+    samples.dataset.templates.split(' ').forEach((id, i) => drawTemplate(samples.children[i], Templates.find(id), false));
+  }
+
+  function drawKinds() {
+    const list = kinds.querySelector('.ad-kinds');
+    if (list.children.length) return;
+    const formats = [...form.querySelectorAll('[name=format]')].map(radio => radio.value);
+    // o formato livre primeiro
+    ['FREE', ...formats.filter(format => format !== 'FREE')].forEach(format => {
+      const card = document.createElement('a');
+      card.className = 'ad-card';
+      card.href = '#novo-' + format;
+      card.innerHTML = FormatIcons(format);
+      const name = document.createElement('strong');
+      name.textContent = labelOf(format);
+      card.append(name);
+      list.append(card);
+    });
+  }
+
+  function drawTemplate(box, template, standing) {
+    Ad.preview(box, template.format === 'IMAGE' ? Templates.imageSample(standing) : toAd({
+      ...template, standing, qr: sampleQr, agenda: agenda(), news: news(), image: Templates.artUrl(template.art),
+      free: template.free && Templates.drawable(standing ? template.tall : template.free),
+      items: template.items.map(item => ({ ...item, image: Templates.artUrl(item.art) }))
+    }));
   }
 
   let cards = null;
@@ -307,7 +393,7 @@
         name.textContent = template.title;
         const kind = document.createElement('span');
         kind.className = 'text-muted';
-        kind.textContent = form.querySelector(`[name=format][value=${template.format}]`).nextElementSibling.textContent;
+        kind.textContent = labelOf(template.format);
         card.append(box, name, kind);
         grid.append(card);
         return { card, box, template };
@@ -324,10 +410,7 @@
   function drawCards() {
     const standing = isStanding();
     gallery.querySelector('.ad-grid').classList.toggle('is-standing', standing);
-    cards.filter(c => !c.card.hidden).forEach(({ box, template }) => Ad.preview(box, template.format === 'IMAGE' ? Templates.imageSample(standing) : toAd({
-      ...template, standing, qr: sampleQr, agenda: agenda(), news: news(), free: template.free && Templates.drawable(standing ? template.tall : template.free), image: Templates.artUrl(template.art),
-      items: template.items.map(item => ({ ...item, image: Templates.artUrl(item.art) }))
-    })));
+    cards.filter(c => !c.card.hidden).forEach(({ box, template }) => drawTemplate(box, template, standing));
   }
 
   function drawChips() {
@@ -370,22 +453,23 @@
   form.querySelectorAll('[name=standing]').forEach(radio => radio.addEventListener('change', showScreens));
   showScreens();
   if (gallery) {
-    const buttons = gallery.querySelectorAll('[data-standing]');
+    const buttons = start.querySelectorAll('[data-standing]');
     const mark = () => buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.standing === String(isStanding()))));
     buttons.forEach(button => button.addEventListener('click', () => {
       form.querySelector(`[name=standing][value=${button.dataset.standing}]`).checked = true;
       mark();
       showScreens();
-      drawCards();
     }));
     window.addEventListener('hashchange', mark);
     mark();
   }
 
+  customColor.addEventListener('input', () => { ownColor.checked = true; }); // antes do refresh, que vem do form
   form.addEventListener('input', refresh);
   window.addEventListener('resize', () => {
     if (gallery && !gallery.hidden) drawCards();
-    else refresh();
+    else if (start && !start.hidden) drawStart();
+    else if (!kinds || kinds.hidden) refresh();
   });
   if (gallery) {
     window.addEventListener('hashchange', openChoice);

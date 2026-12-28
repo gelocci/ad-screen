@@ -111,7 +111,7 @@ public record AdArt(String background, List<Piece> pieces) {
         return value >= min && value <= max; // NaN também não passa
     }
 
-    private static String validColor(String value) {
+    static String validColor(String value) {
         if (value == null || !value.matches("#[0-9a-fA-F]{6}")) {
             throw new IllegalArgumentException("Escolha uma cor da lista.");
         }
