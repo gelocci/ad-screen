@@ -43,7 +43,7 @@
         </span>
         <form method="post" th:action="${url}" th:if="${canEdit}" class="playlist-actions">
           <label>Segundos
-            <input type="number" name="seconds" min="4" max="60" required th:value="${p.durationSeconds}"/>
+            <input type="number" name="seconds" th:min="${p.ad.roundSeconds > 4 ? p.ad.roundSeconds : 4}" max="60" required th:value="${p.durationSeconds}"/>
           </label>
           <button class="btn btn-sm btn-secondary" name="action" value="duration">Salvar tempo</button>
           <button class="btn btn-sm btn-secondary" name="action" value="up" th:disabled="${it.first}">Subir</button>

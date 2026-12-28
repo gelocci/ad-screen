@@ -19,15 +19,19 @@ public record AdArt(String background, List<Piece> pieces) {
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
+    /** O movimento da peça na tela. ad.css tem cada um. */
+    public enum Motion { PULSE, SWING, FLOAT, SPIN, SLIDE }
+
     public enum Align { LEFT, CENTER, RIGHT }
 
     /**
      * Texto: text, size, bold, align e color; h não conta, porque a altura vem do texto.
      * Foto: photo. Caixa: color. round é o raio dos cantos, na foto e na caixa.
      * Forma: shape e color.
+     * Em todas, motion é o movimento. Nulo é parada.
      */
     public record Piece(Kind kind, double x, double y, double w, double h, String text, double size, boolean bold,
-                        Align align, String color, double round, String photo, Shape shape) {
+                        Align align, String color, double round, String photo, Shape shape, Motion motion) {
 
         private Piece checked() {
             if (kind == null || !within(x, -100, 100) || !within(y, -100, 100) || !within(w, 1, 200)
@@ -40,26 +44,26 @@ public record AdArt(String background, List<Piece> pieces) {
                         throw new IllegalArgumentException("Cada texto precisa ter de 1 a 200 letras.");
                     }
                     yield new Piece(kind, x, y, w, 0, text.strip(), size, bold, align == null ? Align.LEFT : align,
-                            validColor(color), 0, null, null);
+                            validColor(color), 0, null, null, motion);
                 }
                 case PHOTO -> {
                     if (photo == null) {
                         throw invalid();
                     }
-                    yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photo, null);
+                    yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photo, null, motion);
                 }
-                case BOX -> new Piece(kind, x, y, w, h, null, 0, false, null, validColor(color), round, null, null);
+                case BOX -> new Piece(kind, x, y, w, h, null, 0, false, null, validColor(color), round, null, null, motion);
                 case SHAPE -> {
                     if (shape == null) {
                         throw invalid();
                     }
-                    yield new Piece(kind, x, y, w, h, null, 0, false, null, validColor(color), 0, null, shape);
+                    yield new Piece(kind, x, y, w, h, null, 0, false, null, validColor(color), 0, null, shape, motion);
                 }
             };
         }
 
         private Piece withPhoto(String id) {
-            return new Piece(kind, x, y, w, h, text, size, bold, align, color, round, id, shape);
+            return new Piece(kind, x, y, w, h, text, size, bold, align, color, round, id, shape, motion);
         }
     }
 

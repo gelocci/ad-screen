@@ -158,6 +158,53 @@
   transform: translateY(-50%);
 }
 
+/* Cardápio: em cima ou à esquerda, o produto da vez; ao lado, a lista com o destaque andando */
+.ad-menu-stage { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; overflow: hidden; }
+.ad-menu-list { position: absolute; top: 0; right: 0; bottom: 0; left: 50%; background: #12123a; color: #fff; }
+.ad-menu-rows { position: absolute; top: 50%; right: 2.5em; left: 2.5em; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-menu-row { position: absolute; right: 2em; left: 2em; -webkit-transition: color .4s; transition: color .4s; }
+.ad-menu-row .ad-row-name { font-weight: 700; }
+.ad-menu-row .ad-menu-two { overflow: hidden; white-space: normal; }
+.ad-menu-on { color: #12123a; }
+.ad-menu-bar { position: absolute; top: 0; right: 0; left: 0; border-radius: 1.6em; background: #ffd21a; -webkit-transition: top .5s ease; transition: top .5s ease; }
+.ad-menu-scene { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.ad-menu-behind { position: absolute; top: 44%; left: 0; -webkit-transform: translateY(-50%); transform: translateY(-50%); opacity: .28; }
+.ad-menu-belt { font-size: 15em; font-weight: 800; line-height: 1; white-space: pre; -webkit-animation: ad-run 10s linear infinite; animation: ad-run 10s linear infinite; }
+.ad-menu-photo { position: absolute; top: 8%; right: 12%; bottom: 14%; left: 12%; -webkit-animation: ad-menu-in .6s ease-out; animation: ad-menu-in .6s ease-out; }
+.ad-menu-photo img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; max-width: 100%; max-height: 100%; margin: auto; border-radius: 2em; }
+.ad-menu-name { position: absolute; top: 36%; right: .4em; left: .4em; font-weight: 800; line-height: 1; text-align: center; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-menu-price { position: absolute; right: 2.5em; bottom: 2.5em; box-sizing: border-box; width: 19em; height: 19em; padding-top: 3.6em; border-radius: 50%; background: #ffd21a; color: #12123a; text-align: center; }
+.ad-menu-price-dark { background: #12123a; color: #fff; }
+.ad-menu-currency { font-size: 3em; font-weight: 700; }
+.ad-menu-value { font-weight: 800; line-height: 1.2; }
+.ad-half .ad-menu-stage { right: 0; bottom: auto; width: auto; height: 54%; }
+.ad-half .ad-menu-list { top: 54%; left: 0; }
+.ad-half .ad-menu-behind { top: 46%; }
+.ad-half .ad-menu-belt { font-size: 21em; }
+.ad-half .ad-menu-price { right: 4em; width: 23em; height: 23em; padding-top: 5em; }
+.ad-wide .ad-menu-stage { width: 33.4%; }
+.ad-wide .ad-menu-list { left: 33.4%; }
+@-webkit-keyframes ad-menu-in { from { -webkit-transform: scale(.55) rotate(-12deg); } 60% { -webkit-transform: scale(1.07) rotate(2deg); } }
+@keyframes ad-menu-in { from { transform: scale(.55) rotate(-12deg); } 60% { transform: scale(1.07) rotate(2deg); } }
+
+/* Os movimentos de AdArt.Motion */
+.ad-motion-pulse { -webkit-animation: ad-pulse 1.3s ease-in-out infinite; animation: ad-pulse 1.3s ease-in-out infinite; }
+.ad-motion-swing { -webkit-animation: ad-swing 1.6s ease-in-out infinite; animation: ad-swing 1.6s ease-in-out infinite; }
+.ad-motion-float { -webkit-animation: ad-float 2.6s ease-in-out infinite; animation: ad-float 2.6s ease-in-out infinite; }
+.ad-motion-spin { -webkit-animation: ad-spin 6s linear infinite; animation: ad-spin 6s linear infinite; }
+/* entra uma vez, depois da transição do anúncio */
+.ad-motion-slide { -webkit-animation: ad-come 1s ease-out .6s both; animation: ad-come 1s ease-out .6s both; }
+@-webkit-keyframes ad-pulse { 50% { -webkit-transform: scale(1.12); } }
+@keyframes ad-pulse { 50% { transform: scale(1.12); } }
+@-webkit-keyframes ad-swing { 25% { -webkit-transform: rotate(-7deg); } 75% { -webkit-transform: rotate(7deg); } }
+@keyframes ad-swing { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+@-webkit-keyframes ad-float { 50% { -webkit-transform: translateY(-2.5em); } }
+@keyframes ad-float { 50% { transform: translateY(-2.5em); } }
+@-webkit-keyframes ad-spin { to { -webkit-transform: rotate(360deg); } }
+@keyframes ad-spin { to { transform: rotate(360deg); } }
+@-webkit-keyframes ad-come { from { -webkit-transform: translateX(-110em); } }
+@keyframes ad-come { from { transform: translateX(-110em); } }
+
 /* Foto com legenda */
 .ad-caption-photo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-position: center; background-size: cover; }
 .ad-caption-strip { position: absolute; right: 0; bottom: 0; left: 0; padding: 3em 5em 3.2em; }
@@ -549,5 +596,5 @@
   to { clip-path: polygon(50% -100%, 200% 200%, -100% 200%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ad-preview .ad-slide, .ad-ticker, .ad-footer-progress { -webkit-animation: none; animation: none; }
+  .ad-preview .ad-slide, .ad-preview .ad-piece, .ad-preview .ad-menu-belt, .ad-preview .ad-menu-photo, .ad-preview .ad-menu-price, .ad-ticker, .ad-footer-progress { -webkit-animation: none; animation: none; }
 }

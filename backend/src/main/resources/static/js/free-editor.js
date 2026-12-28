@@ -178,6 +178,7 @@ const FreeEditor = (function () {
     const dy = (event.clientY - drag.y) / unit;
     if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return;
     drag.moved = true;
+    live.classList.add('is-dragging'); // parada, para acertar o lugar
     const piece = art.pieces[selected];
     if (drag.side) resize(piece, drag, dx, dy);
     else move(piece, drag, dx, dy);
@@ -188,6 +189,7 @@ const FreeEditor = (function () {
     if (!drag) return;
     if (drag.moved) history.push(drag.before);
     drag = null;
+    live.classList.remove('is-dragging');
     showGuides([], []);
     draw();
   }
@@ -271,7 +273,7 @@ const FreeEditor = (function () {
   function add(piece) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
     change(() => {
-      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, ...piece });
+      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, ...piece });
       selected = art.pieces.length - 1;
     });
   }
@@ -445,6 +447,18 @@ const FreeEditor = (function () {
   panel.querySelectorAll('[data-align]').forEach(button => button.addEventListener('click',
     () => change(() => { current().align = button.dataset.align; })));
 
+  // Os movimentos, com os nomes de AdArt.Motion
+  [['Parado', ''], ['Pulsar', 'PULSE'], ['Balançar', 'SWING'], ['Flutuar', 'FLOAT'], ['Girar', 'SPIN'], ['Entrar de lado', 'SLIDE']].forEach(([label, name]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'free-figure';
+    button.dataset.motion = name;
+    button.innerHTML = '<span class="free-motion"><i' + (name ? ` class="ad-motion-${name.toLowerCase()}"` : '') + '></i></span>';
+    button.append(label);
+    button.addEventListener('click', () => change(() => { current().motion = name || null; }));
+    find('free-motions').append(button);
+  });
+
   // Digitar e puxar a barra contam como uma mudança só, até a pessoa sair do campo.
   function field(id, write) {
     let before = null;
@@ -490,6 +504,7 @@ const FreeEditor = (function () {
     find('free-text-fields').hidden = !text;
     find('free-color-field').hidden = piece.kind === 'PHOTO';
     find('free-round-field').hidden = text || piece.kind === 'SHAPE';
+    panel.querySelectorAll('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === (piece.motion || ''))));
     find('free-replace').hidden = piece.kind !== 'PHOTO';
     markSwatch(find('free-color'), piece.color);
     if (text) {
@@ -572,7 +587,7 @@ const FreeEditor = (function () {
     const ready = design => ({
       background: design.background,
       pieces: design.pieces.map(({ url, ...p }) => ({
-        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, ...p, photo: url ? byUrl[url] : p.photo || null
+        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, ...p, photo: url ? byUrl[url] : p.photo || null
       }))
     });
     art = ready(source);

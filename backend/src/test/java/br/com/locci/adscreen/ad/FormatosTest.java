@@ -322,6 +322,40 @@ class FormatosTest {
         recusa4Produtos();
     }
 
+    @Test
+    void cardapioFicaNaTvAteODestaquePassarPorTodos() throws Exception {
+        envia(multipart("/admin/ads").file(foto("items[0].image")), Map.of("format", "MENU", "title", "Cardápio", "itemSeconds", "5",
+                "items[0].name", "Pizza", "items[0].price", "39,90", "items[1].name", "Suco", "items[1].price", "9,90",
+                "items[2].name", "Café", "items[2].price", "6,90")).andExpect(flash().attributeExists("success"));
+        AdPlacement lugar = adService.place(unico().getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].format").value("MENU"))
+                .andExpect(jsonPath("$.slides[0].itemSeconds").value(5))
+                .andExpect(jsonPath("$.slides[0].seconds").value(15))
+                .andExpect(jsonPath("$.slides[0].items[0].image", containsString("/image?v=")))
+                .andExpect(jsonPath("$.slides[0].items[1].background").value(AdColor.YELLOW.getBackground()));
+        adService.changeDuration(lugar.getId(), 40);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].seconds").value(40));
+
+        envia(post("/admin/ads/" + unico().getId()), Map.of("format", "MENU", "title", "Cardápio", "itemSeconds", "4",
+                "items[0].name", "Pizza", "items[0].price", "39,90")).andExpect(flash().attribute("error", containsString("tempo em cada item")));
+
+        // trocar de formato larga o tempo de cada item
+        adService.changeDuration(lugar.getId(), 10);
+        envia(post("/admin/ads/" + unico().getId()), Map.of("format", "TEXT", "title", "Aberto", "itemSeconds", "8"));
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].seconds").value(10));
+    }
+
+    @Test
+    void pecaDoFormatoLivreGuardaOMovimento() throws Exception {
+        envia(post("/admin/ads"), livre("#0a4fe0", peca("\"kind\":\"BOX\",\"color\":\"#ffffff\",\"motion\":\"PULSE\""),
+                peca("\"kind\":\"SHAPE\",\"shape\":\"STAR\",\"color\":\"#ffffff\""))).andExpect(flash().attributeExists("success"));
+        adService.place(unico().getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].art.pieces[0].motion").value("PULSE"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[1].motion").isEmpty());
+        adService.delete(unico().getId());
+        recusa(livre("#0a4fe0", peca("\"kind\":\"BOX\",\"color\":\"#ffffff\",\"motion\":\"JUMP\"")), "Não consegui ler");
+    }
+
     private void recusa4Produtos() throws Exception {
         envia(post("/admin/ads"), Map.of("format", "SHOWCASE", "title", "Demais",
                 "items[0].name", "A", "items[0].price", "1", "items[1].name", "B", "items[1].price", "1",

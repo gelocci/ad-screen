@@ -265,6 +265,7 @@
     var list = ad ? momentsOf(ad) : [];
     var moment = list.length ? list[Math.floor(time / total) % list.length] : null;
     var now = live();
+    now.since = time - left;
     var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
     var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather, moment, ad.agenda]);
     var missing = ad ? JSON.stringify(only(ad, photos, moment)) : '';

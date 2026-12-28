@@ -33,6 +33,7 @@ var Ad = (function () {
 
   /*
    * Os campos de ad vêm de AdView.java e os de live, do TvController: { clock, city, temperature, icon, forecast }.
+   * live.since: no painel, a hora em que o anúncio entrou.
    * shape: 'ad-short' com rodapé embaixo, 'ad-half' em meia tela, 'ad-wall' dividido em duas fileiras de TVs ou nada.
    * height: a altura do espaço, na medida do anúncio. Só o formato livre precisa, para caber inteiro.
    */
@@ -50,6 +51,8 @@ var Ad = (function () {
       drawTable(el, ad, wall);
     } else if (ad.format === 'SHOWCASE') {
       drawShowcase(el, ad, half);
+    } else if (ad.format === 'MENU') {
+      drawMenu(el, ad, live, half, wall);
     } else if (ad.format === 'PHOTO') {
       drawPhoto(el, ad);
     } else if (ad.format === 'FLASH') {
@@ -222,6 +225,84 @@ var Ad = (function () {
       part(text, 'ad-column-price' + (item.price.length > 6 ? ' ad-column-price-long' : ''), 'R$ ' + item.price);
       if (item.code) color(part(text, 'ad-badge', 'Peça o ' + item.code), item.ink, item.background);
     }
+  }
+
+  // não anda para trás nem pula quando a TV acerta o próprio relógio
+  function ticks() { return window.performance && performance.now ? performance.now() : new Date().getTime(); }
+
+  // O destaque passa por um produto de cada vez, desde live.since: no painel, todas as TVs contam da mesma hora.
+  function drawMenu(el, ad, live, half, wall) {
+    el.className += ' ad-menu';
+    var stage = part(el, 'ad-menu-stage');
+    var rows = part(part(el, 'ad-menu-list'), 'ad-menu-rows');
+    var count = ad.items.length;
+    // número par de linhas no painel, para a moldura do meio passar entre duas
+    var places = count + (wall ? count % 2 : 0);
+    var size = count > 4 ? 3.8 : 4.6;
+    var bar = part(rows, 'ad-menu-bar');
+    var lines = [];
+    rows.style.height = Math.min(92, places * 18) + '%';
+    bar.style.height = 100 / places + '%';
+    for (var i = 0; i < count; i++) {
+      var item = ad.items[i];
+      var row = part(rows, 'ad-menu-row');
+      row.style.top = i * 100 / places + '%';
+      row.style.height = 100 / places + '%';
+      var line = part(row, 'ad-row-line');
+      part(line, 'ad-row-price', item.price).style.fontSize = size + 'em';
+      // o nome encolhe até caber ao lado do preço; se ficar pequeno, vai em duas linhas
+      var free = (half ? 60 : 39) - item.price.length * 0.56 * size;
+      var nameSize = Math.min(size, free / (item.name.length * 0.66));
+      var two = nameSize < 2.6;
+      if (two) nameSize = Math.min(2.6, free / (Math.max(item.name.length * 0.6, longestWord(item.name).length) * 0.66));
+      var name = part(line, 'ad-row-name' + (two ? ' ad-menu-two' : ''), item.name);
+      name.style.fontSize = nameSize + 'em';
+      if (!two) name.style.lineHeight = size * 1.1 / nameSize;
+      lines.push(row);
+    }
+    var length = (ad.itemSeconds || 3) * 1000;
+    var began = ticks() - (live.since ? live.clock - live.since : 0);
+    var shown = -1;
+    function step() {
+      var gone = Math.max(0, ticks() - began);
+      var now = Math.floor(gone / length) % count;
+      if (now !== shown) {
+        if (shown >= 0) lines[shown].className = 'ad-menu-row';
+        lines[now].className = 'ad-menu-row ad-menu-on';
+        bar.style.top = now * 100 / places + '%';
+        stage.innerHTML = '';
+        menuScene(stage, ad.items[now], half);
+        shown = now;
+      }
+      if (count < 2) return;
+      // no fim da volta espera um pouco: se o anúncio está saindo, não recomeça à vista
+      setTimeout(function () {
+        if (document.documentElement.contains(el)) step();
+      }, length - gone % length + (now === count - 1 ? 900 : 5));
+    }
+    step();
+  }
+
+  function menuScene(parent, item, half) {
+    var scene = part(parent, 'ad-menu-scene');
+    color(scene, item.background, item.ink);
+    if (item.image) {
+      // o nome corre atrás da foto, em duas metades iguais, como em drawTicker
+      var word = item.name.toUpperCase() + ' • ';
+      var times = Math.ceil(12 / word.length);
+      var words = new Array(times + 1).join(word);
+      var belt = part(part(scene, 'ad-menu-behind'), 'ad-menu-belt', words + words);
+      belt.style.webkitAnimationDuration = belt.style.animationDuration = words.length * 0.45 + 's';
+      var image = document.createElement('img');
+      image.src = item.image;
+      image.alt = '';
+      part(scene, 'ad-menu-photo').appendChild(image);
+    } else {
+      part(scene, 'ad-menu-name', item.name).style.fontSize = fitText(longestWord(item.name), half ? 11 : 8, half ? 62 : 44);
+    }
+    var tag = part(scene, 'ad-menu-price ad-motion-pulse' + (item.ink === '#ffffff' ? '' : ' ad-menu-price-dark'));
+    part(tag, 'ad-menu-currency', 'R$');
+    part(tag, 'ad-menu-value', item.price).style.fontSize = fitText(item.price, half ? 6.4 : 5.4, half ? 20 : 16.5);
   }
 
   function drawPhoto(el, ad) {
@@ -438,6 +519,7 @@ var Ad = (function () {
         piecePart.className += ' ad-piece-photo';
         piecePart.style.backgroundImage = 'url("' + piece.photo + '")';
       }
+      if (piece.motion) piecePart.className += ' ad-motion-' + piece.motion.toLowerCase();
       placePiece(piecePart, piece);
     }
   }
@@ -772,7 +854,7 @@ var Ad = (function () {
 
   // O que dá para anunciar em "A seguir". Os outros formatos não têm um nome feito para o público.
   function teaser(ad) {
-    if (ad.format === 'SHOWCASE') {
+    if (ad.format === 'SHOWCASE' || ad.format === 'MENU') {
       return { title: ad.items[0].name, price: ad.items[0].price, image: ad.items[0].image };
     }
     if (ad.format === 'IMAGE' || ad.format === 'CLOCK' || ad.format === 'FREE') return null;

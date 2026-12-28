@@ -23,7 +23,7 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endsAt, String link,
                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDate,
                      List<String> topics, Transition transition, String art, List<String> photoKeys, List<MultipartFile> photos,
-                     Boolean standing, String customColor, AdFigure figure) {
+                     Boolean standing, String customColor, AdFigure figure, Integer itemSeconds) {
 
     public record Item(UUID id, String name, String price, String detail, String code, MultipartFile image,
                        Boolean removeImage) {
@@ -42,7 +42,7 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
         return new AdDraft(format == null ? AdFormat.TEXT : format, title, subtitle, badge, color, price, drafts,
                 bytes(image), Boolean.TRUE.equals(removeImage), transition,
                 new AdDraft.Details(oldPrice, endsAt, link, eventDate, topics == null ? List.of() : topics,
-                        new AdDraft.Free(art, newPhotos())), Boolean.TRUE.equals(standing), customColor, figure);
+                        new AdDraft.Free(art, newPhotos()), itemSeconds), Boolean.TRUE.equals(standing), customColor, figure);
     }
 
     private Map<String, byte[]> newPhotos() throws IOException {
