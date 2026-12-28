@@ -11,4 +11,10 @@ public class HomeController {
     public String home() {
         return "forward:/landing/index.html";
     }
+
+    /** Anúncios de exemplo por tipo de negócio, com link na landing. */
+    @GetMapping("/examples")
+    public String examples() {
+        return "examples";
+    }
 }

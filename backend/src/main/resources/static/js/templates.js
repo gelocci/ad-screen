@@ -4,6 +4,7 @@
  */
 const Templates = (function () {
   const GROUPS = [
+    ['motion', 'Animados'],
     ['free', 'Formato livre'], ['gym', 'Academia'], ['beauty', 'Estética e beleza'], ['clinic', 'Clínica'], ['pharmacy', 'Farmácia'],
     ['bakery', 'Padaria e café'], ['market', 'Mercado'], ['food', 'Restaurante'], ['any', 'Qualquer loja']
   ];
@@ -19,6 +20,16 @@ const Templates = (function () {
   const item = (name, price, extra) => ({ name, price, ...extra });
 
   const ALL = [
+    // sample: a foto do exemplo só aparece na prévia, e a pessoa envia a dela. cutout: a foto não tem fundo.
+    { id: 'motion-price', group: 'motion', format: 'MOTION', color: 'GREEN', title: 'Melancia', subtitle: 'O quilo, geladinha', price: '2,99', sample: 'melancia.webp', cutout: true, motion: ['PRICE', 'DROP', 'FAST'] },
+    { id: 'motion-rain', group: 'motion', format: 'MOTION', color: 'RED', title: 'Pão quente', subtitle: 'Saindo agora', price: '9,90', sample: 'croissants.webp', cutout: true, motion: ['RAIN', 'FAST', 'FAST'] },
+    { id: 'motion-letter', group: 'motion', format: 'MOTION', color: 'BLUE', title: 'Laranja', subtitle: 'O quilo', price: '4,99', sample: 'laranja.jpg', motion: ['LETTER', 'DROP', 'SPIN'] },
+    { id: 'motion-jump', group: 'motion', format: 'MOTION', customColor: '#ff4d8d', title: 'Bolo', subtitle: 'A fatia', price: '16,90', sample: 'bolo.webp', cutout: true, motion: ['JUMP', 'DROP', 'PULSE'] },
+    { id: 'motion-cross', group: 'motion', format: 'MOTION', color: 'YELLOW', title: 'Corre', subtitle: 'Grupo de corrida, 6h30', badge: '1ª aula grátis', sample: 'corredora.webp', cutout: true, motion: ['CROSS', 'DROP', 'FAST'] },
+    { id: 'motion-bubbles', group: 'motion', format: 'MOTION', customColor: '#12c2e9', title: 'Banho!', subtitle: 'Hoje, sem hora marcada', price: '59,90', sample: 'banho.webp', cutout: true, motion: ['BUBBLES', 'RISE', 'DROP'] },
+    { id: 'motion-slices', group: 'motion', format: 'MOTION', customColor: '#4a1c00', title: 'Saiu do forno', subtitle: 'Todo dia, às 7h e às 17h', sample: 'baguetes.jpg', motion: ['SLICES', 'RISE', 'FAST'] },
+    { id: 'motion-cover', group: 'motion', format: 'MOTION', color: 'PURPLE', title: 'Sorriso de banho', subtitle: 'Banho e tosa', price: '99,90', sample: 'sorriso.jpg', motion: ['COVER', 'FAST', 'SPIN'] },
+
     { id: 'free-training', group: 'free', format: 'FREE', title: 'Bora treinar', free: { background: DARK, pieces: [
       box(56, 0, 44, 56.25, '#ffd21a'), figure('kettlebell', 60, 7, 34, 42.25, 5),
       text('Bora treinar?', 6, 7, 48, 9.5, '#ffd21a'),
@@ -138,8 +149,11 @@ const Templates = (function () {
 
   // As datas contam de hoje, para o modelo nunca nascer vencido.
   function fresh(template) {
+    const [effect, title, badge] = template.motion || [];
     return {
       items: [], color: 'BLUE', ...template,
+      motion: template.motion && { effect, title, badge, cutout: !!template.cutout },
+      sample: template.sample && '/img/photos/' + template.sample,
       eventDate: template.days ? dateIn(template.days) : template.weekday ? dateIn(next(template.weekday)) : '',
       endsAt: template.format === 'FLASH' ? dateIn(new Date().getHours() < 17 ? 0 : 1) + 'T20:00' : ''
     };
@@ -149,7 +163,7 @@ const Templates = (function () {
     groups: GROUPS,
     all: () => ALL.map(fresh),
     find: id => ALL.filter(t => t.id === id).map(fresh)[0],
-    blank: format => format === 'FREE' ? BLANK_FREE : fresh({ format, title: NAMES[format] || '' }),
+    blank: format => format === 'FREE' ? BLANK_FREE : format === 'MOTION' ? { ...fresh(ALL[0]), title: '', subtitle: '', price: '' } : fresh({ format, title: NAMES[format] || '' }),
     // no lugar da imagem que a pessoa ainda não enviou
     imageSample: standing => ({ format: 'FREE', standing, background: '#cdeee9', ink: DARK, items: [], art: { background: '#cdeee9', pieces: standing
       ? [box(6, 6, 44.25, 88, '#ffffff', 3), text('Sua imagem', 6, 41, 44.25, 6, DARK, { align: 'CENTER' }), text('1080 x 1920', 6, 52, 44.25, 4, DARK, { bold: false, align: 'CENTER' })]

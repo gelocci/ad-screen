@@ -74,7 +74,8 @@ public class SecurityConfig {
                     "/register/address",
                     "/invite",
                     "/invite/*",
-                    "/contact"
+                    "/contact",
+                    "/examples"
                 ).permitAll()
                 .requestMatchers("/platform/**").hasRole("SUPERADMIN")
                 .requestMatchers("/admin/**").authenticated()

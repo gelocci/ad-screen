@@ -35,7 +35,7 @@ var Ad = (function () {
    * Os campos de ad vêm de AdView.java e os de live, do TvController: { clock, city, temperature, icon, forecast }.
    * live.since: no painel, a hora em que o anúncio entrou.
    * shape: 'ad-short' com rodapé embaixo, 'ad-half' em meia tela, 'ad-wall' dividido em duas fileiras de TVs ou nada.
-   * height: a altura do espaço, na medida do anúncio. Só o formato livre precisa, para caber inteiro.
+   * height: a altura do espaço, na medida do anúncio. Só o formato livre e o animado precisam, para caberem inteiros.
    */
   function draw(ad, live, shape, height) {
     var el = document.createElement('div');
@@ -68,6 +68,8 @@ var Ad = (function () {
       drawNews(el, ad);
     } else if (ad.format === 'BIRTHDAYS') {
       drawBirthdays(el, ad, shape);
+    } else if (ad.format === 'MOTION') {
+      drawMotion(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25));
     } else if (ad.format === 'FREE') {
       drawFree(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25));
     } else {
@@ -567,6 +569,271 @@ var Ad = (function () {
     }
   }
 
+  // A largura das letras maiúsculas da Archivo Ads, em centésimos do tamanho dela. O que falta aqui conta como 100.
+  var WIDTHS = {
+    11: ' \u00a0', 20: '`|´', 22: "'·,.:;-", 27: 'IÌÍÎÏ!¡/\\²³', 30: 'ºª', 38: '*1_', 40: '()[]{}"$7F°', 43: '?¿248L§035', 46: '69JEÈÉÊËSTZ£',
+    50: 'PYÝV#BUXÙÚÛÜ', 53: 'CDHKRÇNÑ+<=>AÀÁÂÃÄÅ×', 56: 'GOQÒÓÔÕÖØ&', 71: '@MW', 75: '%Æ'
+  };
+
+  function wordWidth(text) {
+    var total = 0;
+    for (var i = 0; i < text.length; i++) {
+      var width = 100;
+      for (var key in WIDTHS) if (WIDTHS[key].indexOf(text.charAt(i)) >= 0) width = Number(key);
+      total += width;
+    }
+    return Math.max(total, 11) / 100;
+  }
+
+  // Um nome comprido vai em duas linhas, o mais iguais que der.
+  function wordLines(text, longest) {
+    var words = text.replace(/^\s+|\s+$/g, '').toUpperCase().split(/\s+/);
+    var best = [words.join(' ')];
+    if (words.length < 2 || best[0].length <= longest) return best;
+    var gap = Infinity;
+    for (var i = 1; i < words.length; i++) {
+      var pair = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+      var difference = Math.abs(wordWidth(pair[0]) - wordWidth(pair[1]));
+      if (difference < gap) {
+        gap = difference;
+        best = pair;
+      }
+    }
+    return best;
+  }
+
+  function widest(lines) {
+    var width = 0;
+    for (var i = 0; i < lines.length; i++) width = Math.max(width, wordWidth(lines[i]));
+    return width;
+  }
+
+  function place(el, x, y, w, h) {
+    el.style.left = x + 'em';
+    el.style.top = y + 'em';
+    el.style.width = w + 'em';
+    if (h) el.style.height = h + 'em';
+    return el;
+  }
+
+  function wait(el, seconds) { el.style.webkitAnimationDelay = el.style.animationDelay = seconds + 's'; }
+  function last(el, seconds) { el.style.webkitAnimationDuration = el.style.animationDuration = seconds + 's'; }
+
+  // Uma letra por caixa. Os dois pedaços de um emoji ficam juntos.
+  function letters(text) { return text.match(/[\ud800-\udbff][\udc00-\udfff]\ufe0f?|[^]/g) || []; }
+
+  // A palavra ocupa a largura toda de um quadro, com cada linha no maior tamanho que couber. bottom: encosta embaixo.
+  function motionWord(box, ad, x, y, w, h, bottom) {
+    var lines = wordLines(ad.title, ad.tallMotion ? 6 : 9);
+    var sizes = [];
+    var total = 0;
+    for (var i = 0; i < lines.length; i++) {
+      sizes.push(Math.min(w / wordWidth(lines[i]), h / lines.length / 0.86));
+      total += sizes[i] * 0.86;
+    }
+    var word = place(part(box, 'ad-word'), x, y + (bottom ? h - total : (h - total) / 2), w);
+    word.style.color = ad.background === '#ffd21a' ? '#d8141c' : ad.ink;
+    var count = lines.join('').length;
+    var turn = 0;
+    for (i = 0; i < lines.length; i++) {
+      var line = part(word, 'ad-word-line');
+      line.style.fontSize = sizes[i] + 'em';
+      var each = letters(lines[i]);
+      for (var j = 0; j < each.length; j++) {
+        wait(part(line, 'ad-letter ad-letter-' + ad.motion.title.toLowerCase(), each[j] === ' ' ? '\u00a0' : each[j]), 0.5 + turn * Math.min(0.08, 0.9 / count));
+        turn++;
+      }
+    }
+  }
+
+  // "R$ 9,90" com os centavos em cima. Devolve a largura, na medida da própria letra.
+  function motionPrice(parent, price) {
+    var pieces = price.split(',');
+    var el = part(parent, 'ad-cost');
+    part(el, 'ad-cost-currency', 'R$');
+    part(el, 'ad-cost-whole', pieces[0]);
+    part(el, 'ad-cost-cents', ',' + pieces[1]);
+    return wordWidth(pieces[0]) + 0.92;
+  }
+
+  // O selo com o preço ou o texto. Sem nenhum dos dois, não tem selo.
+  function motionBadge(box, ad, x, y, size) {
+    if (!ad.price && !ad.badge) return;
+    var dark = ad.ink !== '#ffffff';
+    var how = ad.motion.badge.toLowerCase();
+    var badge = place(part(box, 'ad-stamp ad-stamp-' + (how === 'pulse' ? 'fast' : how)), x, y, size, size);
+    if (how === 'pulse') badge = part(badge, 'ad-stamp-beat');
+    var star = part(badge, 'ad-stamp-star');
+    star.innerHTML = shapeSvg('SEAL');
+    star.style.color = dark ? '#d8141c' : '#ffd21a';
+    var text = part(badge, 'ad-stamp-text');
+    text.style.color = dark ? '#ffffff' : '#12123a';
+    if (ad.price) {
+      var width = motionPrice(text, ad.price);
+      text.style.fontSize = Math.min(size * 0.38, size * 0.74 / width) + 'em';
+    } else {
+      var lines = wordLines(ad.badge, 5);
+      for (var i = 0; i < lines.length; i++) part(text, '', lines[i]);
+      text.style.fontSize = Math.min(size * 0.3, size * 0.7 / widest(lines)) + 'em';
+    }
+  }
+
+  // Com a foto recortada, o produto fica solto e encostado embaixo. As outras ganham moldura.
+  function motionPhoto(box, ad, x, y, w, h, enter, alive) {
+    if (!ad.image) return;
+    var framed = !ad.motion.cutout;
+    var margin = framed ? 0.1 : 0;
+    var el = place(part(box, enter), x + w * margin, y + h * margin, w * (1 - margin * 2), h * (1 - margin * 2));
+    photo(el, 'ad-hero ' + alive + (framed ? ' ad-hero-framed' : ''), ad.image);
+    return el;
+  }
+
+  // O que cai na frente é maior e mais rápido.
+  function motionRain(box, ad, near) {
+    if (!ad.image) return;
+    var tall = ad.tallMotion;
+    for (var i = 0; i < (near ? 4 : tall ? 9 : 11); i++) {
+      var size = near ? tall ? 17 : 25 : 9 + i * 5 % 7;
+      var seconds = near ? 3.2 : 4.6 + i * 7 % 5 * 0.5;
+      var drop = place(part(box, 'ad-drop' + (tall ? ' ad-drop-tall' : '')),
+        (near ? [1, 98, 9, 91][i] : (i * 37 + 5) % 100) / 100 * (tall ? 56.25 : 100) - size / 2, -26, size, size);
+      last(drop, seconds);
+      wait(drop, -(i * 1.7 % seconds));
+      photo(drop, 'ad-drop-photo' + (i % 2 ? ' ad-drop-back' : '') + (ad.motion.cutout ? '' : ' ad-hero-framed'), ad.image);
+    }
+  }
+
+  function motionBubbles(box, tall) {
+    for (var i = 0; i < 12; i++) {
+      var size = 3 + i * 5 % 9;
+      var bubble = place(part(box, 'ad-bubble' + (tall ? ' ad-bubble-tall' : '')), (i * 41 + 4) % 100 / 100 * (tall ? 56 : 100), tall ? 100 : 57, size, size);
+      last(bubble, 4 + i % 5);
+      wait(bubble, -i * 0.9);
+    }
+  }
+
+  // A foto na tela toda, ou em parte dela, sumindo na cor do anúncio. from e to: onde a cor começa e onde ela já cobriu tudo.
+  function motionShade(el, ad, side, from, to) {
+    var rgb = parseInt(ad.background.slice(1), 16);
+    var color = [rgb >> 16, rgb >> 8 & 255, rgb & 255].join(',');
+    part(el, 'ad-shade').style.backgroundImage = 'linear-gradient(to ' + side + ', rgba(' + color + ',0) ' + from + '%, rgb(' + color + ') ' + to + '%)';
+  }
+
+  function motionSlices(el, ad, tall) {
+    var count = tall ? 5 : 8;
+    for (var i = 0; i < count; i++) {
+      var slice = part(el, 'ad-slice' + (i % 2 ? ' ad-slice-up' : ''));
+      slice.style.left = i * 100 / count + '%';
+      slice.style.width = 100 / count + 0.1 + '%';
+      wait(slice, 0.5 + i * 0.08);
+      photo(slice, 'ad-slice-photo', ad.image);
+      slice.firstChild.style.left = -i * 100 + '%';
+      slice.firstChild.style.width = count * 100 + '%';
+    }
+  }
+
+  // A palavra é o recorte por onde a foto aparece. Em pé ela se repete, para encher a tela.
+  function motionLetter(box, ad, x, y, w, h) {
+    var lines = wordLines(ad.title, ad.tallMotion ? 6 : 9);
+    if (ad.tallMotion) lines = lines.length === 1 ? [lines[0], lines[0], lines[0]] : lines.concat(lines);
+    var size = Math.min(w * 0.97 / widest(lines), h / lines.length / 0.86);
+    var word = part(place(part(box, 'ad-window'), x, y + (h - size * lines.length * 0.86) / 2, w), 'ad-window-word');
+    word.style.backgroundImage = 'url("' + ad.image + '")';
+    word.style.fontSize = size + 'em';
+    for (var i = 0; i < lines.length; i++) part(word, '', lines[i]);
+  }
+
+  function motionStrip(box, ad, tall) {
+    if (!ad.subtitle) return;
+    var strip = part(box, 'ad-strip', ad.subtitle);
+    var size = Math.min(tall ? 5 : 4.6, (tall ? 48 : 66) / (ad.subtitle.length * 0.45 + 1));
+    var dark = ad.ink !== '#ffffff';
+    color(strip, dark ? '#12123a' : '#ffd21a', dark ? '#ffffff' : '#12123a');
+    strip.style.fontSize = size + 'em';
+    strip.style.left = 4 / size + 'em';
+    strip.style.bottom = (tall ? 4 : 3.4) / size + 'em';
+  }
+
+  /*
+   * O anúncio animado, em um quadro de 100 por 56,25 ou, em pé, de 56,25 por 100. ad.motion vem de AdMotion.java.
+   * A entrada começa meio segundo depois, quando a transição já mostrou a tela.
+   */
+  function drawMotion(el, source, width, height) {
+    var tall = width < height;
+    var ad = { tallMotion: tall, title: source.title, subtitle: source.subtitle, badge: source.badge, price: source.price, image: source.image,
+      background: source.background, ink: source.ink, motion: source.motion };
+    el.className += ' ad-moving';
+    var effect = ad.image || ad.motion.effect === 'PRICE' ? ad.motion.effect : 'JUMP';
+    if (effect === 'SLICES' || effect === 'COVER') {
+      if (effect === 'SLICES') motionSlices(el, ad, tall);
+      else photo(part(el, 'ad-cover' + (tall ? ' ad-cover-tall' : '')), 'ad-cover-photo', ad.image);
+      if (effect === 'SLICES') motionShade(el, ad, 'bottom', tall ? 25 : 5, tall ? 72 : 82);
+      else if (tall) motionShade(el, ad, 'bottom', 36, 59);
+      else motionShade(el, ad, 'left', 34, 57);
+    } else {
+      part(el, 'ad-rays');
+    }
+    var box = part(el, 'ad-free-box' + (tall ? ' ad-free-tall' : ''));
+    box.style.fontSize = Math.min(width / (tall ? 56.25 : 100), height / (tall ? 100 : 56.25)) + 'em';
+    if (effect === 'PRICE') {
+      if (tall) motionWord(box, ad, 3, 3, 50, 20);
+      else motionWord(box, ad, 40, 2, 57, 15);
+      var cost = tall ? place(part(box, 'ad-big-cost'), 3, 25, 50, 25) : place(part(box, 'ad-big-cost'), 40, 17, 57, 36);
+      cost.style.color = ad.ink;
+      var line = part(cost, 'ad-big-cost-line');
+      line.style.fontSize = Math.min(tall ? 32 : 46, (tall ? 50 : 57) / motionPrice(line, ad.price || '0,00')) + 'em';
+      if (tall) motionPhoto(box, ad, 5, 50, 46, 38, 'ad-jump', 'ad-alive-squash');
+      else motionPhoto(box, ad, 2, 5, 38, 45, 'ad-jump', 'ad-alive-squash');
+    } else if (effect === 'RAIN') {
+      motionRain(box, ad);
+      if (tall) motionWord(box, ad, 3, 26, 50, 32);
+      else motionWord(box, ad, 10, 4, 66, 38);
+      motionRain(box, ad, true);
+      if (tall) motionBadge(box, ad, 14, 58, 29);
+      else motionBadge(box, ad, 73, 29, 25);
+    } else if (effect === 'LETTER') {
+      if (tall) motionLetter(box, ad, 2, 3, 52.25, 64);
+      else motionLetter(box, ad, 3, 3, 94, 38);
+      if (tall) motionBadge(box, ad, 31, 66, 22);
+      else motionBadge(box, ad, 75, 32, 23);
+    } else if (effect === 'SLICES') {
+      if (tall) motionWord(box, ad, 3, 58, 50, 29, true);
+      else motionWord(box, ad, 3, 16, 94, 28, true);
+      if (tall) motionBadge(box, ad, 32, 2, 23);
+      else motionBadge(box, ad, 76, 1, 22);
+    } else if (effect === 'COVER') {
+      if (tall) motionWord(box, ad, 3, 56, 50, 31);
+      else motionWord(box, ad, 3, 5, 48, 38);
+      if (tall) motionBadge(box, ad, 32, 2, 23);
+      else motionBadge(box, ad, 75, 31, 23);
+    } else if (effect === 'CROSS') {
+      for (var i = 0; i < 3; i++) {
+        var wind = place(part(box, 'ad-wind'), 0, (tall ? [34, 52, 70] : [12, 30, 47])[i], tall ? 18 : 26);
+        wind.style.backgroundColor = ad.ink;
+        wait(wind, -i * 0.27);
+      }
+      if (tall) motionWord(box, ad, 2, 3, 52, 27);
+      else motionWord(box, ad, 2, 2, 96, 42);
+      for (i = 0; i < 2; i++) {
+        var runner = tall ? motionPhoto(box, ad, i ? 5 : -8, 27, 50, 61, 'ad-cross', i ? 'ad-alive-trot' : 'ad-ghost')
+          : motionPhoto(box, ad, i ? 26 : 15, 3, 48, 49, 'ad-cross', i ? 'ad-alive-trot' : 'ad-ghost');
+        if (!i) wait(runner, 1);
+      }
+      if (tall) motionBadge(box, ad, 32, 71, 23);
+      else motionBadge(box, ad, 75, 30, 24);
+    } else {
+      var alive = effect === 'BUBBLES' ? 'ad-alive-sway' : 'ad-alive-squash';
+      if (tall) motionWord(box, ad, 2, 3, 52, 27);
+      else motionWord(box, ad, 2, 2, 96, 38);
+      if (tall) motionPhoto(box, ad, 3, 29, 50, 59, 'ad-jump', alive);
+      else motionPhoto(box, ad, 25, 6, 50, 46, 'ad-jump', alive);
+      if (effect === 'BUBBLES') motionBubbles(box, tall);
+      if (tall) motionBadge(box, ad, 32, 71, 23);
+      else motionBadge(box, ad, 75, 30, 24);
+    }
+    motionStrip(box, ad, tall);
+  }
+
   function placePiece(el, piece) {
     el.style.left = piece.x + 'em';
     el.style.top = piece.y + 'em';
@@ -595,7 +862,7 @@ var Ad = (function () {
 
   // O que precisa estar carregado antes de o anúncio entrar.
   function images(ad) {
-    var list = ad.image && / (TEXT|PRICE|IMAGE|PHOTO|FLASH) /.test(' ' + ad.format + ' ') ? [ad.image] : [];
+    var list = ad.image && / (TEXT|PRICE|IMAGE|PHOTO|FLASH|MOTION) /.test(' ' + ad.format + ' ') ? [ad.image] : [];
     for (var i = 0; ad.items && i < ad.items.length; i++) if (ad.items[i].image) list.push(ad.items[i].image);
     for (i = 0; ad.art && i < ad.art.pieces.length; i++) if (ad.art.pieces[i].photo) list.push(ad.art.pieces[i].photo);
     return list;
@@ -1005,7 +1272,15 @@ var Ad = (function () {
   }
 
   previews();
-  window.addEventListener('resize', previews);
+  // só a largura importa: no celular, a barra do navegador some ao rolar e muda a altura
+  var width = window.innerWidth;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    previews();
+  });
+  // a letra do anúncio animado já fica pronta para quando ele entrar
+  if (document.fonts && document.fonts.load) document.fonts.load('900 1em "Archivo Ads"');
   return {
     ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images, clip: clip, release: release,
     placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
