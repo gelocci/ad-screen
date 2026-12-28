@@ -30,7 +30,12 @@
       <a th:href="${r.message.replyLink}" target="_blank" rel="noopener noreferrer" th:text="${r.message.replyTo}"></a>
       <span class="text-muted" th:text="${#temporals.format(r.when, 'dd/MM/yyyy HH:mm')}"></span>
     </header>
+    <strong class="message-ask" th:if="${r.message.adStanding != null}"
+            th:text="${r.message.adStanding ? 'Quer que a equipe crie um anúncio, TV em pé' : 'Quer que a equipe crie um anúncio, TV deitada'}"></strong>
     <p th:text="${r.message.body}"></p>
+    <div class="message-photos" th:unless="${#lists.isEmpty(r.photos)}">
+      <a th:each="photo, i : ${r.photos}" th:href="@{/platform/messages/photos/{id}(id=${photo})}" target="_blank"><img th:src="@{/platform/messages/photos/{id}(id=${photo})}" th:alt="${'Foto ' + i.count}" loading="lazy"/></a>
+    </div>
     <form method="post" class="dash-actions" th:action="@{/platform/messages/{id}(id=${r.message.id})}">
       <a class="btn btn-primary" th:unless="${r.message.answered}" th:href="${r.message.replyLink}" target="_blank" rel="noopener noreferrer">Responder</a>
       <input type="hidden" name="answered" th:value="${!r.message.answered}"/>
