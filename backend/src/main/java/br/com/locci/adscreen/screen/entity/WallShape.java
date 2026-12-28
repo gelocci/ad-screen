@@ -9,6 +9,9 @@ public enum WallShape {
     /** As duas da direita mostram hora com o tempo e o QR code ou recado. */
     MIXED("4 TVs com um anúncio e 2 com informações", 3, 2);
 
+    /** Quantas TVs livres o menor painel pede. */
+    public static final int SMALLEST = 3;
+
     private final String label;
     private final int columns;
     private final int rows;

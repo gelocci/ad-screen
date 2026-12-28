@@ -266,7 +266,14 @@ class CadastroTest {
 
     @Test
     void osPaineisFicamNoMenuAnuncios() throws Exception {
-        mvc.perform(get("/admin/ads").with(dono)).andExpect(content().string(containsString("Montar painel")));
+        // com menos de três TVs livres o botão fica desabilitado
+        novaTv("A");
+        novaTv("B");
+        mvc.perform(get("/admin/ads").with(dono)).andExpect(content().string(allOf(
+                containsString("Montar painel"), containsString("pelo menos 3 TVs"), not(containsString("/admin/walls/new")))));
+        novaTv("C");
+        mvc.perform(get("/admin/ads").with(dono)).andExpect(content().string(allOf(
+                containsString("Montar painel"), containsString("/admin/walls/new"), not(containsString("pelo menos 3 TVs")))));
         mvc.perform(get("/admin/screens").with(dono)).andExpect(content().string(not(containsString("Montar painel"))));
     }
 }
