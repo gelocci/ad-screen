@@ -31,6 +31,9 @@ public class PaymentCard extends BaseAuditableEntity {
 
         public String getLabel() { return brand + " final " + lastDigits; }
 
+        public String getLastDigits() { return lastDigits; }
+        public String getExpires() { return expires; }
+
         /** O que serve para ver um cartão recusado. */
         public boolean isRefused() { return this == REFUSED; }
     }

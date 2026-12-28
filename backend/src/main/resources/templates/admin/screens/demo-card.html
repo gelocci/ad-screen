@@ -9,27 +9,46 @@
 </head>
 <body>
 <div class="admin-layout">
-  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar(${order == null ? 'account' : 'screens'})}"></aside>
   <main class="admin-main dash">
     <div class="admin-header">
-      <a class="back" th:href="@{/admin/screens/activate(screens=${order.screens},change=true)}">Voltar</a>
-      <h1>Pagar com cartão</h1>
+      <a class="back" th:if="${order != null}" th:href="@{/admin/screens/activate(screens=${order.screens},change=true)}">Voltar</a>
+      <a class="back" th:if="${order == null}" th:href="@{/admin/account}">Minha conta</a>
+      <h1 th:text="${order == null ? 'Cadastrar cartão' : 'Pagar com cartão'}"></h1>
       <p th:text="${currentOrg.name}"></p>
     </div>
-    <section class="tv-box">
-      <p><strong>Etapa de demonstração:</strong> aqui vai entrar a página do serviço de pagamento. Nada é cobrado, e nenhum cartão de verdade é pedido.</p>
-      <form method="post" class="account-form" th:action="@{/admin/screens/pay/{id}/card(id=${order.id})}">
-        <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+    <!--/* Os campos só mostram o cartão de teste: não têm name nem aceitam digitação, para ninguém mandar um cartão de verdade. */-->
+    <form method="post" class="tv-box card-form" th:action="${order == null ? '/admin/account/card' : '/admin/screens/pay/' + order.id + '/card'}">
+      <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+      <p><strong>Etapa de demonstração:</strong> escolha um cartão de teste. Nada é cobrado.</p>
+      <div class="form-group">
+        <label for="sample">Cartão de teste</label>
+        <select id="sample" name="sample">
+          <option th:each="s : ${samples}" th:value="${s.name()}" th:data-digits="${s.lastDigits}" th:data-expires="${s.expires}" th:text="${s.label + (s.refused ? ' (será recusado)' : '')}"></option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="number">Número do cartão</label>
+        <input id="number" readonly th:value="${'•••• •••• •••• ' + samples[0].lastDigits}"/>
+      </div>
+      <div class="tv-fields">
         <div class="form-group">
-          <label for="sample">Cartão de teste</label>
-          <select id="sample" name="sample">
-            <option th:each="s : ${samples}" th:value="${s.name()}" th:text="${s.label + (s.refused ? ' (será recusado)' : '')}"></option>
-          </select>
+          <label for="expires">Validade</label>
+          <input id="expires" readonly th:value="${samples[0].expires}"/>
         </div>
-        <button class="btn btn-primary" th:text="${'Pagar ' + total}"></button>
-      </form>
-    </section>
+        <div class="form-group">
+          <label for="security">Código de segurança</label>
+          <input id="security" readonly value="•••"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="holder">Nome no cartão</label>
+        <input id="holder" readonly value="CARTÃO DE TESTE"/>
+      </div>
+      <button class="btn btn-primary" th:text="${order == null ? 'Cadastrar cartão' : 'Pagar ' + total}"></button>
+    </form>
   </main>
 </div>
+<script th:src="@{/js/demo-card.js}"></script>
 </body>
 </html>

@@ -837,6 +837,10 @@ fieldset.tv-box[hidden] { display: none; }
 fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 700; }
 .tv-quote .btn { justify-self: stretch; }
 .tv-quote .btn:disabled { opacity: .5; cursor: default; }
+.card-form { max-width: 460px; }
+.card-form > .form-group, .card-form > .tv-fields, .card-form > .btn { justify-self: stretch; }
+.card-form .form-group { margin: 0; }
+.card-form .tv-fields { gap: 14px; }
 .pix { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; justify-content: center; justify-self: stretch; }
 .pix-qr { flex: none; box-sizing: border-box; width: 256px; height: 256px; padding: 16px; border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; }
 .pix-code { flex: 1 1 240px; display: grid; gap: 14px; min-width: 0; }

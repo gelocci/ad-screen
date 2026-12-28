@@ -5,7 +5,6 @@ import br.com.locci.adscreen.admin.service.DashboardService;
 import br.com.locci.adscreen.auth.service.AuthCookies;
 import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.organization.entity.Organization;
-import br.com.locci.adscreen.points.entity.PaymentCard.Sample;
 import br.com.locci.adscreen.points.entity.PeriodDiscounts;
 import br.com.locci.adscreen.points.entity.PointRequest;
 import br.com.locci.adscreen.points.service.CheckoutService;
@@ -79,7 +78,7 @@ public class AccountController {
         if (administrator) {
             model.addAttribute("cards", checkoutService.cards(org.getId()));
             model.addAttribute("demonstration", checkoutService.isDemonstration());
-            model.addAttribute("samples", checkoutService.samples(org.getId()));
+            model.addAttribute("newCardPage", checkoutService.newCardPage());
             model.addAttribute("pixInUse", checkoutService.isPixInUse(org.getId()));
             model.addAttribute("payments", checkoutService.payments(org.getId()).stream().map(Payment::of).toList());
         }
@@ -88,12 +87,12 @@ public class AccountController {
 
     @PostMapping("/payment")
     public String changePayment(@RequestParam UUID organizationId, @RequestParam String payment,
-                                @RequestParam(required = false) Sample sample, Authentication auth, RedirectAttributes flash) {
+                                Authentication auth, RedirectAttributes flash) {
         if (!context.isAdministrator(auth, organizationId)) {
             throw new AccessDeniedException("Só um administrador muda a forma de pagamento.");
         }
         return attempt(flash, "Forma de pagamento salva.",
-                () -> checkoutService.changePayment(organizationId, payment, sample));
+                () -> checkoutService.changePayment(organizationId, payment));
     }
 
     @PostMapping("/cards/{id}/delete")
