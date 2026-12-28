@@ -8,11 +8,12 @@ const Templates = (function () {
     ['bakery', 'Padaria e café'], ['market', 'Mercado'], ['food', 'Restaurante'], ['any', 'Qualquer loja']
   ];
 
-  // Peças do formato livre, como em AdArt.java. figure é o nome da figura.
+  // Peças do formato livre, como em AdArt.java. free é o desenho para TV deitada e tall, para TV em pé. figure é o nome da figura.
   const text = (content, x, y, w, size, color, extra) =>
     ({ kind: 'TEXT', text: content, x, y, w, size, color, bold: true, align: 'LEFT', ...extra });
   const box = (x, y, w, h, color, round = 0) => ({ kind: 'BOX', x, y, w, h, color, round });
   const figure = (name, x, y, w, h, round = 0) => ({ kind: 'PHOTO', x, y, w, h, round, url: '/img/templates/' + name + '.svg' });
+  const shape = (name, x, y, w, h, color) => ({ kind: 'SHAPE', shape: name, x, y, w, h, color });
   const DARK = '#12123a';
 
   const item = (name, price, extra) => ({ name, price, ...extra });
@@ -22,19 +23,37 @@ const Templates = (function () {
       box(56, 0, 44, 56.25, '#ffd21a'), figure('kettlebell', 60, 7, 34, 42.25, 5),
       text('Bora treinar?', 6, 7, 48, 9.5, '#ffd21a'),
       text('Primeira aula grátis para quem vier hoje', 6, 30, 44, 3.2, '#ffffff', { bold: false }),
-      box(6, 41, 32, 9, '#d8141c', 4.5), text('Fale na recepção', 6, 43.6, 32, 3.2, '#ffffff', { align: 'CENTER' })] } },
+      box(6, 41, 32, 9, '#d8141c', 4.5), text('Fale na recepção', 6, 43.6, 32, 3.2, '#ffffff', { align: 'CENTER' })] },
+      tall: { background: DARK, pieces: [
+      box(0, 0, 56.25, 48, '#ffd21a'), figure('kettlebell', 11, 3.5, 34, 42.25, 5),
+      text('Bora treinar?', 4, 52, 48, 9.5, '#ffd21a'),
+      text('Primeira aula grátis para quem vier hoje', 4, 74.5, 46, 3.2, '#ffffff', { bold: false }),
+      box(4, 86, 34, 9, '#d8141c', 4.5), text('Fale na recepção', 4, 88.6, 34, 3.2, '#ffffff', { align: 'CENTER' })] } },
     { id: 'free-half', group: 'free', format: 'FREE', title: 'Segunda peça', free: { background: '#6a1fe0', pieces: [
       box(27, 5.1, 46, 46, '#ffd21a', 23), text('50%', 25, 11, 50, 17, DARK, { align: 'CENTER' }),
       text('na segunda peça', 27, 32, 46, 4, DARK, { align: 'CENTER' }),
-      text('Só até sábado', 4, 24, 20, 4.6, '#ffffff'), text('Peça no caixa', 77, 24, 20, 4.6, '#ffffff', { align: 'RIGHT' })] } },
+      text('Só até sábado', 4, 24, 20, 4.6, '#ffffff'), text('Peça no caixa', 77, 24, 20, 4.6, '#ffffff', { align: 'RIGHT' })] },
+      tall: { background: '#6a1fe0', pieces: [
+      text('Só até sábado', 4, 11, 48.25, 6.4, '#ffffff', { align: 'CENTER' }),
+      shape('SEAL', 2, 24, 52.25, 52.25, '#ffd21a'), text('50%', 3, 36, 50.25, 17, DARK, { align: 'CENTER' }),
+      text('na segunda peça', 5, 56, 46.25, 4, DARK, { align: 'CENTER' }),
+      text('Peça no caixa', 4, 84, 48.25, 6, '#ffffff', { align: 'CENTER' })] } },
     { id: 'free-lunch', group: 'free', format: 'FREE', title: 'Combo da casa', free: { background: '#ffe1c2', pieces: [
       figure('hamburguer', 4, 4, 30, 30, 3), figure('pizza', 35, 4, 30, 30, 3), figure('suco', 66, 4, 30, 30, 3),
       text('Monte seu combo', 4, 37, 60, 6.4, DARK), text('Escolha dois e ganhe o suco', 4, 46.5, 56, 3, DARK, { bold: false }),
-      box(66, 37.5, 30, 14, '#d8141c', 3), text('R$ 39,90', 66, 41.3, 30, 6, '#ffffff', { align: 'CENTER' })] } },
+      box(66, 37.5, 30, 14, '#d8141c', 3), text('R$ 39,90', 66, 41.3, 30, 6, '#ffffff', { align: 'CENTER' })] },
+      tall: { background: '#ffe1c2', pieces: [
+      figure('hamburguer', 4, 4, 48.25, 36, 3), figure('pizza', 4, 42, 23, 20, 3), figure('suco', 29.25, 42, 23, 20, 3),
+      text('Monte seu combo', 4, 65.5, 50, 5, DARK), text('Escolha dois e ganhe o suco', 4, 73, 48, 3, DARK, { bold: false }),
+      box(4, 81, 48.25, 15, '#d8141c', 3), text('R$ 39,90', 4, 84, 48.25, 8, '#ffffff', { align: 'CENTER' })] } },
     { id: 'free-calm', group: 'free', format: 'FREE', title: 'Seu momento', free: { background: '#ffffff', pieces: [
       figure('lotus', 0, 0, 48, 56.25), text('Seu momento começa aqui', 53, 12, 44, 6.4, '#0b7a3c'),
       text('Massagem, limpeza de pele e drenagem', 53, 36, 42, 3, DARK, { bold: false }),
-      text('Agende na recepção', 53, 46, 42, 3, '#0b7a3c')] } },
+      text('Agende na recepção', 53, 46, 42, 3, '#0b7a3c')] },
+      tall: { background: '#ffffff', pieces: [
+      figure('lotus', 0, 0, 56.25, 52), text('Seu momento começa aqui', 4, 57, 48, 6.4, '#0b7a3c'),
+      text('Massagem, limpeza de pele e drenagem', 4, 80, 48, 3, DARK, { bold: false }),
+      text('Agende na recepção', 4, 91, 48, 3, '#0b7a3c')] } },
 
     { id: 'gym-plan', group: 'gym', format: 'PRICE', color: 'YELLOW', title: 'Plano mensal', subtitle: 'Musculação e aulas, sem taxa de matrícula', price: '99,90', art: 'halter' },
     { id: 'gym-class', group: 'gym', format: 'TEXT', color: 'BLUE', title: 'Aula de funcional', subtitle: 'Terças e quintas, às 7h e às 19h', badge: 'Vagas abertas', art: 'kettlebell' },
@@ -83,7 +102,10 @@ const Templates = (function () {
     { id: 'any-holiday', group: 'any', format: 'NOTICE', color: 'GREEN', title: 'Horário especial', subtitle: 'Nesse dia, abrimos das 9h às 13h', days: 5 },
     { id: 'any-social', group: 'any', format: 'QR', color: 'PURPLE', title: 'Siga a gente', subtitle: 'Novidades e promoções toda semana' },
     { id: 'any-clock', group: 'any', format: 'CLOCK', color: 'BLUE', title: 'Hora e tempo' },
-    { id: 'any-birthdays', group: 'any', format: 'BIRTHDAYS', color: 'YELLOW', title: 'Aniversariantes' }
+    { id: 'any-birthdays', group: 'any', format: 'BIRTHDAYS', color: 'YELLOW', title: 'Aniversariantes' },
+    { id: 'any-news', group: 'any', format: 'NEWS', color: 'BLUE', title: 'Notícias do dia' },
+    { id: 'any-caption', group: 'any', format: 'PHOTO', color: 'RED', title: 'Chegou agora', subtitle: 'Venha conhecer', art: 'presente' },
+    { id: 'any-image', group: 'any', format: 'IMAGE', color: 'BLUE', title: 'Minha imagem' }
   ];
 
   const pad = n => String(n).padStart(2, '0');
@@ -111,7 +133,12 @@ const Templates = (function () {
     all: () => ALL.map(fresh),
     find: id => ALL.filter(t => t.id === id).map(fresh)[0],
     blankFree: { format: 'FREE', color: 'BLUE', title: '', items: [], free: { background: '#0a4fe0', pieces: [
-      text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] } },
+      text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] },
+      tall: { background: '#0a4fe0', pieces: [text('Escreva aqui', 4, 40, 48.25, 9, '#ffffff', { align: 'CENTER' })] } },
+    // no lugar da imagem que a pessoa ainda não enviou
+    imageSample: standing => ({ format: 'FREE', standing, background: '#cdeee9', ink: DARK, items: [], art: { background: '#cdeee9', pieces: standing
+      ? [box(6, 6, 44.25, 88, '#ffffff', 3), text('Sua imagem', 6, 41, 44.25, 6, DARK, { align: 'CENTER' }), text('1080 x 1920', 6, 52, 44.25, 4, DARK, { bold: false, align: 'CENTER' })]
+      : [box(6, 6, 88, 44.25, '#ffffff', 3), text('Sua imagem', 6, 18, 88, 9, DARK, { align: 'CENTER' }), text('1920 x 1080', 6, 31, 88, 5, DARK, { bold: false, align: 'CENTER' })] } }),
     // para o ad.js, que lê o endereço da foto em photo
     drawable: free => ({ ...free, pieces: free.pieces.map(p => ({ ...p, photo: p.url })) }),
     artUrl: name => name ? '/img/templates/' + name + '.svg' : null

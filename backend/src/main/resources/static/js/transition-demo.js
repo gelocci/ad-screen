@@ -15,14 +15,17 @@
     const example = Ad.sample(place);
     return place && box.dataset.weather === 'true' ? example : { clock: example.clock };
   };
-  const scale = el => { el.style.fontSize = box.clientWidth / 100 + 'px'; return el; };
+  const scale = el => { el.style.fontSize = box.clientWidth / (standing ? 56.25 : 100) + 'px'; return el; };
+  const standing = box.classList.contains('is-standing');
   const hasColumn = () => field('layout').value === 'COLUMN';
   const hasFooter = () => field('footer').value !== 'NONE';
 
   function play() {
     const pair = [samples[turn % 2], samples[(turn + 1) % 2]];
     turn++;
-    const el = scale(Ad.slide(field('layout').value === 'DOUBLE' ? pair : pair.slice(0, 1), live(), hasColumn(), hasFooter()));
+    const ads = field('layout').value === 'DOUBLE' ? pair : pair.slice(0, 1);
+    const el = scale(standing ? Ad.standingSlide(ads, live(), Ad.below(hasColumn() && columnContent(), footerKind()))
+      : Ad.slide(ads, live(), hasColumn(), hasFooter()));
     if (box.querySelector('.ad-slide')) el.className += ' ' + (field('transition').selectedOptions[0].dataset.css || Ad.varied(turn));
     box.prepend(el);
     // o novo entra por cima do anterior, e os dois ficam atrás da coluna e do rodapé
@@ -33,11 +36,17 @@
     drawFixed();
   }
 
+  const footerKind = () => hasFooter() && { kind: field('footer').value };
+
+  function columnContent() {
+    const text = field('columnText').value.trim();
+    return { text: text || (qr ? 'Aponte a câmera' : ''), qr, standing, bottom: Ad.footerHeight(footerKind()) };
+  }
+
   function drawFixed() {
     box.querySelectorAll('.ad-column-side, .ad-footer').forEach(el => el.remove());
     if (hasColumn()) {
-      const text = field('columnText').value.trim();
-      box.append(scale(Ad.column(live(), { text: text || (qr ? 'Aponte a câmera' : ''), qr }, hasFooter())));
+      box.append(scale(Ad.column(live(), columnContent(), hasFooter())));
     }
     if (hasFooter()) {
       const phrases = field('ticker').value.split('\n').map(p => p.trim()).filter(Boolean);
@@ -47,7 +56,7 @@
         store: box.dataset.store,
         hours: field('storeHours').value.trim(),
         contact: field('storeContact').value.trim()
-      }, { title: 'Bolo de cenoura', price: '9,90', seconds: 10 })));
+      }, { title: 'Bolo de cenoura', price: '9,90', seconds: 10 }, standing)));
     }
   }
 

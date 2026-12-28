@@ -4,7 +4,10 @@
  */
 const FreeEditor = (function () {
   const COLORS = ['#12123a', '#ffffff', '#ffd21a', '#ff8a00', '#d8141c', '#6a1fe0', '#0a4fe0', '#0b7a3c', '#ffe1c2', '#cdeee9'];
-  const HEIGHT = 56.25;
+  const LONG = 100;
+  const SHORT = 56.25;
+  let WIDTH = LONG; // na TV em pé, os dois trocam
+  let HEIGHT = SHORT;
   const MAX_PIECES = 30;
   const MAX_PHOTOS = 6;
   const live = document.getElementById('live');
@@ -12,6 +15,7 @@ const FreeEditor = (function () {
   const panel = document.getElementById('free-panel');
   const photos = new Map(); // chave -> { url, file }: sem file, a foto já está guardada
   let art = { background: '#0a4fe0', pieces: [] };
+  let twin = null; // { now, other }: enquanto o desenho for now, virar a TV mostra other
   let selected = -1;
   let history = [];
   let active = false;
@@ -22,9 +26,11 @@ const FreeEditor = (function () {
   const round = n => Math.round(n * 100) / 100;
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
+  const isTall = () => HEIGHT > WIDTH;
+
   function toAd() {
     return {
-      format: 'FREE', background: art.background, ink: '#12123a', items: [],
+      format: 'FREE', standing: isTall(), background: art.background, ink: '#12123a', items: [],
       art: { ...art, pieces: art.pieces.map(p => p.kind === 'PHOTO' ? { ...p, photo: photos.get(p.photo)?.url } : p) }
     };
   }
@@ -56,7 +62,7 @@ const FreeEditor = (function () {
   }
 
   function heightOf(i) {
-    return art.pieces[i].kind === 'TEXT' ? drawn(i).offsetHeight / live.clientWidth * 100 : art.pieces[i].h;
+    return art.pieces[i].kind === 'TEXT' ? drawn(i).offsetHeight / live.clientWidth * WIDTH : art.pieces[i].h;
   }
 
   // Durante o arraste só muda a posição, sem desenhar tudo de novo.
@@ -64,9 +70,9 @@ const FreeEditor = (function () {
     const piece = art.pieces[i];
     Ad.placePiece(drawn(i), piece);
     const frame = layer.children[i];
-    frame.style.left = piece.x + '%';
+    frame.style.left = piece.x / WIDTH * 100 + '%';
     frame.style.top = piece.y / HEIGHT * 100 + '%';
-    frame.style.width = piece.w + '%';
+    frame.style.width = piece.w / WIDTH * 100 + '%';
     frame.style.height = heightOf(i) / HEIGHT * 100 + '%';
     frame.classList.toggle('is-short', frame.offsetHeight < 40); // separa as bolinhas
   }
@@ -84,10 +90,10 @@ const FreeEditor = (function () {
       for (let turn = 0; turn < 40; turn++) {
         place(i);
         const wide = words.scrollWidth > drawn(i).clientWidth + 1; // uma palavra não cabe na largura
-        if (!wide && piece.w <= 100 && heightOf(i) <= HEIGHT) break;
-        if (piece.w < 100) piece.w = Math.min(100, piece.w * 1.1);
+        if (!wide && piece.w <= WIDTH && heightOf(i) <= HEIGHT) break;
+        if (piece.w < WIDTH) piece.w = Math.min(WIDTH, piece.w * 1.1);
         else {
-          piece.w = 100;
+          piece.w = WIDTH;
           piece.size *= 0.95;
         }
       }
@@ -95,13 +101,13 @@ const FreeEditor = (function () {
       piece.w = round(piece.w);
       piece.size = round(piece.size);
     } else {
-      const scale = Math.min(1, 100 / piece.w, HEIGHT / piece.h);
+      const scale = Math.min(1, WIDTH / piece.w, HEIGHT / piece.h);
       piece.w = round(piece.w * scale);
       piece.h = round(piece.h * scale);
     }
     place(i);
     const height = heightOf(i);
-    piece.x = round(inside(x - piece.w / 2, piece.w, 100));
+    piece.x = round(inside(x - piece.w / 2, piece.w, WIDTH));
     piece.y = round(inside(y - height / 2, height, HEIGHT));
     place(i);
   }
@@ -110,13 +116,13 @@ const FreeEditor = (function () {
 
   function isOut(i) {
     const { x, y, w } = art.pieces[i];
-    return x < -0.1 || y < -0.1 || x + w > 100.1 || y + heightOf(i) > HEIGHT + 0.1;
+    return x < -0.1 || y < -0.1 || x + w > WIDTH + 0.1 || y + heightOf(i) > HEIGHT + 0.1;
   }
 
   // A peça escolhida vai para o meio. Sem nenhuma escolhida, as que saíram da tela voltam.
   function center() {
     change(() => {
-      if (selected >= 0) return fit(selected, 50, HEIGHT / 2);
+      if (selected >= 0) return fit(selected, WIDTH / 2, HEIGHT / 2);
       art.pieces.forEach((piece, i) => { if (isOut(i)) fit(i, ...middle(i)); });
     });
   }
@@ -167,7 +173,7 @@ const FreeEditor = (function () {
 
   layer.addEventListener('pointermove', event => {
     if (!drag) return;
-    const unit = live.clientWidth / 100;
+    const unit = live.clientWidth / WIDTH;
     const dx = (event.clientX - drag.x) / unit;
     const dy = (event.clientY - drag.y) / unit;
     if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return;
@@ -190,15 +196,15 @@ const FreeEditor = (function () {
 
   function resize(piece, { side, from, height }, dx, dy) {
     if (side === 'e') {
-      piece.w = round(clamp(from.w + dx, 3, 120));
+      piece.w = round(clamp(from.w + dx, 3, WIDTH * 1.2));
     } else if (side === 's') {
-      piece.h = round(clamp(from.h + dy, 1, 100));
+      piece.h = round(clamp(from.h + dy, 1, HEIGHT * 1.2));
     } else {
       // no canto, a peça cresce inteira, sem mudar a proporção
       const smallest = from.kind === 'TEXT' ? 1.5 / from.size : Math.max(3 / from.w, 1 / from.h);
-      const largest = from.kind === 'TEXT' ? 40 / from.size : 120 / from.w;
+      const largest = from.kind === 'TEXT' ? 40 / from.size : WIDTH * 1.2 / from.w;
       // e para na borda da tela, se estava dentro dela
-      const room = [(100 - from.x) / from.w, (HEIGHT - from.y) / height].filter(n => n >= 1);
+      const room = [(WIDTH - from.x) / from.w, (HEIGHT - from.y) / height].filter(n => n >= 1);
       const scale = clamp(Math.max((from.w + dx) / from.w, (height + dy) / height), smallest, Math.min(largest, ...room));
       piece.w = round(from.w * scale);
       if (from.kind === 'TEXT') piece.size = round(from.size * scale);
@@ -206,7 +212,7 @@ const FreeEditor = (function () {
     }
   }
 
-  // Gruda no centro e nas bordas da tela, e nas margens de 5.
+  // Gruda no centro e nas bordas da tela, nas margens de 5 e nas linhas das réguas.
   function move(piece, { from, height }, dx, dy) {
     const snap = (start, size, stops) => {
       for (const stop of stops) {
@@ -218,9 +224,9 @@ const FreeEditor = (function () {
       }
       return [start, []];
     };
-    const [x, vertical] = snap(from.x + dx, from.w, [50, 0, 5, 95, 100]);
-    const [y, horizontal] = snap(from.y + dy, height, [HEIGHT / 2, 0, 5, HEIGHT - 5, HEIGHT]);
-    piece.x = round(clamp(x, 3 - from.w, 97));
+    const [x, vertical] = snap(from.x + dx, from.w, [WIDTH / 2, 0, 5, WIDTH - 5, WIDTH, ...linesUpTo(WIDTH)]);
+    const [y, horizontal] = snap(from.y + dy, height, [HEIGHT / 2, 0, 5, HEIGHT - 5, HEIGHT, ...linesUpTo(HEIGHT)]);
+    piece.x = round(clamp(x, 3 - from.w, WIDTH - 3));
     piece.y = round(clamp(y, 3 - height, HEIGHT - 3));
     showGuides(vertical, horizontal);
   }
@@ -233,7 +239,7 @@ const FreeEditor = (function () {
       line.style[property] = value + '%';
       layer.append(line);
     };
-    vertical.forEach(x => guide('is-vertical', 'left', x));
+    vertical.forEach(x => guide('is-vertical', 'left', x / WIDTH * 100));
     horizontal.forEach(y => guide('is-horizontal', 'top', y / HEIGHT * 100));
   }
 
@@ -248,8 +254,8 @@ const FreeEditor = (function () {
       event.preventDefault();
       change(() => {
         const piece = art.pieces[selected];
-        piece.x = round(clamp(piece.x + steps[0], 3 - piece.w, 97));
-        piece.y = round(clamp(piece.y + steps[1], -50, HEIGHT - 3));
+        piece.x = round(clamp(piece.x + steps[0], 3 - piece.w, WIDTH - 3));
+        piece.y = round(clamp(piece.y + steps[1], 3 - heightOf(selected), HEIGHT - 3));
       });
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
@@ -265,7 +271,7 @@ const FreeEditor = (function () {
   function add(piece) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
     change(() => {
-      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, ...piece });
+      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, ...piece });
       selected = art.pieces.length - 1;
     });
   }
@@ -308,8 +314,8 @@ const FreeEditor = (function () {
       const key = await storePhoto(source);
       if (target) return change(() => { target.photo = key; });
       const ratio = await sizeOf(photos.get(key).url);
-      const h = Math.min(36, 44 / ratio);
-      add({ kind: 'PHOTO', photo: key, w: round(h * ratio), h: round(h), x: round(50 - h * ratio / 2), y: round((HEIGHT - h) / 2) });
+      const h = Math.min(36, WIDTH * 0.44 / ratio);
+      add({ kind: 'PHOTO', photo: key, w: round(h * ratio), h: round(h), x: round((WIDTH - h * ratio) / 2), y: round((HEIGHT - h) / 2) });
     } catch (e) {
       say('Não consegui abrir esta foto. Use JPG ou PNG.');
     }
@@ -346,12 +352,88 @@ const FreeEditor = (function () {
   swatches(find('free-background'), color => change(() => { art.background = color; }));
   swatches(find('free-color'), color => change(() => { current().color = color; }));
   click('free-add-text', () => {
-    add({ kind: 'TEXT', text: 'Escreva aqui', size: 6, bold: true, w: 50, x: 25, y: 24, align: 'CENTER', color: ink() });
+    add({ kind: 'TEXT', text: 'Escreva aqui', size: 6, bold: true, w: 50, x: round((WIDTH - 50) / 2), y: round(HEIGHT / 2 - 4), align: 'CENTER', color: ink() });
     find('free-text').focus();
     find('free-text').select();
   });
   click('free-add-photo', () => { replacing = false; find('free-file').click(); });
-  click('free-add-box', () => add({ kind: 'BOX', x: 35, y: 18, w: 30, h: 20, round: 2, color: art.background === '#ffd21a' ? '#d8141c' : '#ffd21a' }));
+
+  // Cada forma do painel. O quadrado e a linha são caixas de cor; as outras, os desenhos do ad.js.
+  const FIGURES = [
+    ['Quadrado', 'BOX', 24, 24, 2], ['Círculo', 'CIRCLE', 24, 24], ['Triângulo', 'TRIANGLE', 26, 23], ['Estrela', 'STAR', 26, 26], ['Coração', 'HEART', 26, 24],
+    ['Seta', 'ARROW', 28, 20], ['Balão', 'BALLOON', 30, 26], ['Selo', 'SEAL', 26, 26], ['Linha', 'BOX', 40, 1, 0.5]];
+  FIGURES.forEach(([label, name, w, h, corner]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'free-figure';
+    button.innerHTML = name !== 'BOX' ? Ad.shapeSvg(name)
+      : `<svg viewBox="0 0 100 100" aria-hidden="true"><rect fill="currentColor" ${h === 1 ? 'y="44" width="100" height="12" rx="6"' : 'x="4" y="4" width="92" height="92" rx="8"'}/></svg>`;
+    button.append(label);
+    button.addEventListener('click', () => {
+      say('');
+      add({ x: round((WIDTH - w) / 2), y: round((HEIGHT - h) / 2), w, h, color: art.background === '#ffd21a' ? '#d8141c' : '#ffd21a',
+        ...(name === 'BOX' ? { kind: 'BOX', round: corner } : { kind: 'SHAPE', shape: name }) });
+    });
+    find('free-figures').append(button);
+  });
+
+  // ── Réguas ──
+
+  // step: a distância entre as linhas. A escolha fica guardada neste navegador.
+  let rulers = { on: false, step: 10 };
+  try {
+    rulers = { ...rulers, ...JSON.parse(localStorage.getItem('free-rulers')) };
+  } catch (e) { /* sem acesso ao navegador, começam escondidas */ }
+
+  function linesUpTo(size) {
+    const lines = [];
+    for (let at = rulers.step; rulers.on && at < size; at += rulers.step) lines.push(at);
+    return lines;
+  }
+
+  function drawRulers() {
+    const stage = layer.parentNode;
+    stage.querySelectorAll('.free-ruler, .free-lines').forEach(el => el.remove());
+    stage.classList.toggle('has-rulers', active && rulers.on);
+    if (!active || !rulers.on) return;
+    const grid = document.createElement('div');
+    grid.className = 'free-lines';
+    const line = (className, property, at, size) => {
+      const el = document.createElement('i');
+      el.className = className;
+      el.style[property] = at / size * 100 + '%';
+      grid.append(el);
+    };
+    linesUpTo(WIDTH).forEach(x => line('is-vertical', 'left', x, WIDTH));
+    linesUpTo(HEIGHT).forEach(y => line('is-horizontal', 'top', y, HEIGHT));
+    line('is-vertical is-middle', 'left', 1, 2);
+    line('is-horizontal is-middle', 'top', 1, 2);
+    layer.before(grid);
+    [['is-top', 'left', WIDTH], ['is-side', 'top', HEIGHT]].forEach(([side, property, size]) => {
+      const ruler = document.createElement('div');
+      ruler.className = 'free-ruler ' + side;
+      ruler.setAttribute('aria-hidden', 'true');
+      for (let at = 0; at < size; at += 10) {
+        const mark = document.createElement('span');
+        mark.textContent = at;
+        mark.style[property] = at / size * 100 + '%';
+        ruler.append(mark);
+      }
+      stage.append(ruler);
+    });
+  }
+
+  function chooseRulers(choice) {
+    rulers = { ...rulers, ...choice };
+    try {
+      localStorage.setItem('free-rulers', JSON.stringify(rulers));
+    } catch (e) { /* vale só enquanto a página estiver aberta */ }
+    drawRulers();
+    draw(); // a coluna do desenho pode ter mudado de largura
+  }
+  panel.querySelectorAll('[data-rulers]').forEach(b => b.addEventListener('click', () => chooseRulers({ on: b.dataset.rulers === 'on' })));
+  panel.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => chooseRulers({ step: Number(b.dataset.step) })));
+
   click('free-undo', undo);
   click('free-center', center);
   click('free-replace', () => { replacing = true; find('free-file').click(); });
@@ -400,11 +482,14 @@ const FreeEditor = (function () {
     find('free-hint').hidden = !!piece;
     find('free-piece').hidden = !piece;
     markSwatch(find('free-background'), art.background);
+    panel.querySelectorAll('[data-rulers]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.rulers === 'on') === rulers.on)));
+    panel.querySelectorAll('[data-step]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.step) === rulers.step)));
+    find('free-steps').hidden = !rulers.on;
     if (!piece) return;
     const text = piece.kind === 'TEXT';
     find('free-text-fields').hidden = !text;
     find('free-color-field').hidden = piece.kind === 'PHOTO';
-    find('free-round-field').hidden = text;
+    find('free-round-field').hidden = text || piece.kind === 'SHAPE';
     find('free-replace').hidden = piece.kind !== 'PHOTO';
     markSwatch(find('free-color'), piece.color);
     if (text) {
@@ -422,7 +507,7 @@ const FreeEditor = (function () {
   // Lê o anúncio desenhado e devolve as peças, no lugar em que estão. As fotos vêm com o endereço em url.
   function read(root) {
     const base = root.getBoundingClientRect();
-    const unit = base.width / 100;
+    const unit = base.width / Math.min(LONG, LONG * base.width / base.height);
     const pieces = [];
     const hex = color => '#' + color.match(/\d+/g).slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
     const boxOf = rect => ({
@@ -476,22 +561,68 @@ const FreeEditor = (function () {
   }
 
   // Coloca um desenho pronto no editor. Cada peça de foto traz em url o endereço da figura.
-  async function load(source) {
+  // other: o mesmo desenho para a TV na outra posição, se houver.
+  async function load(source, standing, other) {
     const byUrl = {};
-    await Promise.all([...new Set(source.pieces.map(p => p.url).filter(Boolean))].map(async url => {
+    await Promise.all([...new Set([...source.pieces, ...(other ? other.pieces : [])].map(p => p.url).filter(Boolean))].map(async url => {
       byUrl[url] = await storePhoto(await (await fetch(url)).blob());
     }));
     history = [];
     selected = -1;
-    art = {
-      background: source.background,
-      pieces: source.pieces.map(({ url, ...p }) => ({
-        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, ...p, photo: url ? byUrl[url] : p.photo || null
+    const ready = design => ({
+      background: design.background,
+      pieces: design.pieces.map(({ url, ...p }) => ({
+        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, ...p, photo: url ? byUrl[url] : p.photo || null
       }))
-    };
+    });
+    art = ready(source);
+    twin = other ? { now: JSON.stringify(art), other: JSON.stringify(ready(other)) } : null;
+    setSize(standing);
   }
 
-  function open(saved, base) {
+  function setSize(standing) {
+    [WIDTH, HEIGHT] = standing ? [SHORT, LONG] : [LONG, SHORT];
+  }
+
+  // Passa o desenho para a TV na outra posição: tudo encolhe por igual e se espalha pela tela nova.
+  function turn(standing) {
+    const before = JSON.stringify(art);
+    if (twin && twin.now === before) {
+      art = JSON.parse(twin.other);
+      setSize(standing);
+    } else {
+      Ad.preview(live, toAd()); // para medir a altura dos textos
+      const scale = SHORT / LONG;
+      const [oldWidth, oldHeight] = [WIDTH, HEIGHT];
+      const places = art.pieces.map((piece, i) => {
+        const [x, y] = middle(i);
+        return { x: x / oldWidth, y: y / oldHeight, wide: piece.kind !== 'TEXT' && piece.w >= oldWidth * 0.98, high: piece.kind !== 'TEXT' && piece.h >= oldHeight * 0.98 };
+      });
+      setSize(standing);
+      art.pieces.forEach((piece, i) => {
+        piece.w = places[i].wide ? WIDTH : round(piece.w * scale);
+        piece.h = places[i].high ? HEIGHT : round(piece.h * scale);
+        piece.size = round(piece.size && Math.max(1.5, piece.size * scale));
+        piece.round = round(piece.round * scale);
+      });
+      Ad.preview(live, toAd());
+      art.pieces.forEach((piece, i) => fitQuietly(i, places[i].x * WIDTH, places[i].y * HEIGHT));
+    }
+    twin = { now: JSON.stringify(art), other: before };
+    selected = -1;
+    history = []; // o que veio antes era da outra posição
+  }
+
+  // Sem a moldura da peça, que ainda não existe.
+  function fitQuietly(i, x, y) {
+    const piece = art.pieces[i];
+    Ad.placePiece(drawn(i), piece);
+    piece.x = round(inside(x - piece.w / 2, piece.w, WIDTH));
+    piece.y = round(inside(y - heightOf(i) / 2, heightOf(i), HEIGHT));
+  }
+
+  function open(saved, base, standing) {
+    setSize(standing);
     saved.pieces.forEach(p => {
       if (p.photo && !photos.has(p.photo)) photos.set(p.photo, { url: base + p.photo });
     });
@@ -499,10 +630,12 @@ const FreeEditor = (function () {
   }
 
   /** Mostra ou esconde o editor. Devolve false quando o formato não é o livre. */
-  function show(on) {
+  function show(on, standing) {
     active = on;
+    if (on && standing !== isTall()) turn(standing);
     layer.hidden = panel.hidden = !on;
     document.getElementById('editor').classList.toggle('is-free', on);
+    drawRulers();
     if (on) draw();
     return on;
   }

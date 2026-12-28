@@ -10,6 +10,7 @@ import br.com.locci.adscreen.points.service.CheckoutService.Period;
 import br.com.locci.adscreen.points.service.CheckoutService.Quote;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.screen.entity.ScreenMount;
 import br.com.locci.adscreen.screen.service.ScreenRegistration;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.screen.service.ScreenService.Payable;
@@ -77,12 +78,13 @@ public class NewScreenController {
                            @RequestParam(required = false) String place, @RequestParam(required = false) String city,
                            @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime opensAt,
                            @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime closesAt,
+                           @RequestParam(defaultValue = "LYING") ScreenMount mount,
                            @RequestParam(name = "screens", required = false) Set<UUID> earlier,
                            @RequestParam(required = false) Integer slot,
                            Authentication auth, RedirectAttributes flash) {
         context.requireAny(auth, organizationId, Permission.SCREENS);
         Set<UUID> together = earlier == null ? new LinkedHashSet<>() : new LinkedHashSet<>(earlier);
-        ScreenRegistration typed = new ScreenRegistration(name, place, city, opensAt, closesAt);
+        ScreenRegistration typed = new ScreenRegistration(name, place, city, opensAt, closesAt, mount);
         try {
             if (slot != null) {
                 Screen screen = screenService.enrollPaid(organizationId, slot, typed);

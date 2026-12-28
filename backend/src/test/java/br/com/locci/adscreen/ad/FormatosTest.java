@@ -154,7 +154,7 @@ class FormatosTest {
     }
 
     private void recusa(Map<String, String> campos, String motivo) throws Exception {
-        envia(post("/admin/ads"), campos).andExpect(redirectedUrl("/admin/ads/new#zero"))
+        envia(post("/admin/ads"), campos).andExpect(redirectedUrl("/admin/ads/new"))
                 .andExpect(flash().attribute("error", containsString(motivo)));
         assertTrue(adService.findByOrganization(loja.getId()).isEmpty());
     }
@@ -170,6 +170,34 @@ class FormatosTest {
 
     private static String peca(String campos) {
         return "{\"x\":5,\"y\":5,\"w\":40,\"h\":20," + campos + "}";
+    }
+
+    @Test
+    void formasDoFormatoLivre() throws Exception {
+        String forma = "\"kind\":\"SHAPE\",\"color\":\"#ffd21a\"";
+        recusa(livre("#0a4fe0", peca(forma)), "Não consegui ler");
+        recusa(livre("#0a4fe0", peca(forma + ",\"shape\":\"PATO\"")), "Não consegui ler");
+        envia(post("/admin/ads"), livre("#0a4fe0", peca(forma + ",\"shape\":\"STAR\""),
+                peca("\"kind\":\"TEXT\",\"text\":\"Oi\",\"size\":6,\"color\":\"#ffffff\"")))
+                .andExpect(flash().attributeExists("success"));
+        assertEquals(AdArt.Shape.STAR, unico().getArt().pieces().getFirst().shape());
+    }
+
+    @Test
+    void cadaAnuncioSoVaiParaATvDaPosicaoDele() throws Exception {
+        envia(post("/admin/ads"), Map.of("format", "TEXT", "title", "Vitrine", "standing", "true"))
+                .andExpect(flash().attributeExists("success"));
+        Ad emPe = unico();
+        assertTrue(emPe.isStanding());
+        assertTrue(adService.screensAvailableFor(emPe).isEmpty());
+        String motivo = assertThrows(IllegalArgumentException.class,
+                () -> adService.place(emPe.getId(), tv.getId(), 10)).getMessage();
+        assertTrue(motivo.contains("TV em pé"), motivo);
+        mvc.perform(post("/admin/screens/{id}", tv.getId()).with(dono).param("name", "Balcão")
+                .param("mount", "STANDING_LEFT")).andExpect(flash().attributeExists("success"));
+        assertEquals(1, adService.screensAvailableFor(emPe).size());
+        adService.place(emPe.getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].standing").value(true));
     }
 
     @Test

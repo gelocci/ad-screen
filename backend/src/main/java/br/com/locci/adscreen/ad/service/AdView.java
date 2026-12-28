@@ -21,10 +21,11 @@ import java.util.stream.IntStream;
 /**
  * O anúncio como o ad.js desenha, igual na TV e nas prévias do painel. Preços já vêm como texto.
  * topics: os assuntos das notícias, ou vazio para todos. news só vem nas prévias: a TV escolhe a dela em /tv/news.
+ * standing: feito para TV em pé.
  * agenda só vem nos aniversariantes.
  * endsAt é a hora da loja em milissegundos, para ler como UTC, igual ao relógio de /tv/info.
  */
-public record AdView(UUID id, AdFormat format, boolean fullScreen, String title, String subtitle, String badge,
+public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean standing, String title, String subtitle, String badge,
                      String background, String ink, String image, String price, String oldPrice,
                      Long endsAt, QrCode qr, String day, String month, List<String> topics, News news,
                      Agenda agenda, List<Item> items, AdArt art) {
@@ -36,7 +37,7 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, String title,
     /** @param ads endereço de onde as fotos saem: /tv/ads na TV e /admin/ads no painel */
     public static AdView of(Ad ad, String ads) {
         String base = ads + "/" + ad.getId();
-        return new AdView(ad.getId(), ad.getFormat(), ad.getFormat() == AdFormat.IMAGE,
+        return new AdView(ad.getId(), ad.getFormat(), ad.getFormat() == AdFormat.IMAGE, ad.isStanding(),
                 ad.getTitle(), ad.getSubtitle(), ad.getBadge(),
                 ad.getArt() == null ? ad.getColor().getBackground() : ad.getArt().background(), ad.getColor().getInk(),
                 image(base, ad.getImageVersion()), price(ad.getPriceCents()),
@@ -50,12 +51,12 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, String title,
     }
 
     public AdView withNews(News news) {
-        return new AdView(id, format, fullScreen, title, subtitle, badge, background, ink, image, price, oldPrice,
+        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, image, price, oldPrice,
                 endsAt, qr, day, month, topics, news, agenda, items, art);
     }
 
     public AdView withAgenda(Agenda agenda) {
-        return new AdView(id, format, fullScreen, title, subtitle, badge, background, ink, image, price, oldPrice,
+        return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, image, price, oldPrice,
                 endsAt, qr, day, month, topics, news, agenda, items, art);
     }
 

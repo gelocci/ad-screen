@@ -12,6 +12,7 @@ import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
+import br.com.locci.adscreen.screen.entity.ScreenMount;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.ScreenTerm;
 import br.com.locci.adscreen.screen.entity.Transition;
@@ -128,8 +129,11 @@ public class TvController {
         }
     }
 
-    /** columns: quantos anúncios aparecem lado a lado. wall: nulo quando a TV passa sozinha. */
-    public record Playlist(int columns, WallTile wall, List<Slide> slides) {
+    /**
+     * columns: quantos anúncios aparecem juntos. wall: nulo quando a TV passa sozinha.
+     * mount: como ela está na parede. O painel gira a imagem por conta própria.
+     */
+    public record Playlist(int columns, WallTile wall, ScreenMount mount, List<Slide> slides) {
     }
 
     @GetMapping
@@ -189,7 +193,7 @@ public class TvController {
     private Playlist playlist(Screen own) {
         Screen screen = wallService.leadOf(own);
         return new Playlist(screen.getLayout() == ScreenLayout.DOUBLE ? 2 : 1,
-                WallTile.of(own), slides(screen));
+                WallTile.of(own), own.getMount(), slides(screen));
     }
 
     private static long clock(ZonedDateTime now) {

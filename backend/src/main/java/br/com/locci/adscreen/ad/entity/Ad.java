@@ -80,6 +80,10 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "transition", length = 20)
     private Transition transition;
 
+    /** Feito para TV em pé. */
+    @Column(name = "standing", nullable = false)
+    private boolean standing;
+
     /** Só no formato livre. */
     @Column(name = "art")
     @Convert(converter = AdArtConverter.class)
@@ -145,6 +149,10 @@ public class Ad extends BaseAuditableEntity {
 
     public void changeTransition(Transition transition) {
         this.transition = transition;
+    }
+
+    public void changeStanding(boolean standing) {
+        this.standing = standing;
     }
 
     public void updateLink(String link) {
@@ -247,6 +255,7 @@ public class Ad extends BaseAuditableEntity {
     public Integer getOldPriceCents() { return oldPriceCents; }
     public LocalDateTime getEndsAt() { return endsAt; }
     public Transition getTransition() { return transition; }
+    public boolean isStanding() { return standing; }
     public String getLink() { return link; }
     public List<String> getTopics() { return topics == null ? List.of() : List.of(topics.split(",")); }
     public AdArt getArt() { return art; }
