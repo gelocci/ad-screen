@@ -34,8 +34,9 @@ var Ad = (function () {
   /*
    * Os campos de ad vêm de AdView.java e os de live, do TvController: { clock, city, temperature, icon, forecast }.
    * shape: 'ad-short' com rodapé embaixo, 'ad-half' em meia tela, 'ad-wall' dividido em duas fileiras de TVs ou nada.
+   * height: a altura do espaço, na medida do anúncio. Só o formato livre precisa, para caber inteiro.
    */
-  function draw(ad, live, shape) {
+  function draw(ad, live, shape, height) {
     var el = document.createElement('div');
     el.className = 'ad' + (shape ? ' ' + shape : '');
     var half = shape === 'ad-half';
@@ -60,20 +61,92 @@ var Ad = (function () {
     } else if (ad.format === 'CLOCK') {
       drawClock(el, ad, live, half);
     } else if (ad.format === 'NEWS') {
-      drawNews(el, ad.news);
+      drawNews(el, ad);
     } else if (ad.format === 'BIRTHDAYS') {
       drawBirthdays(el, ad, shape);
     } else if (ad.format === 'FREE') {
-      drawFree(el, ad.art, shape);
+      drawFree(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25));
     } else {
       drawText(el, ad);
     }
     return el;
   }
 
+  function linear(channel) {
+    var c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+
+  function light(background) {
+    var rgb = parseInt(background.slice(1), 16);
+    return 0.2126 * linear(rgb >> 16) + 0.7152 * linear(rgb >> 8 & 255) + 0.0722 * linear(rgb & 255);
+  }
+
+  // a cor de texto que dá para ler sobre o fundo; a mesma conta de AdColor.inkOn
+  function ink(background) { return light(background) > 0.198 ? '#12123a' : '#ffffff'; }
+
+  // Os desenhos de fundo, com os nomes de AdFigure, em um quadro de 160 por 90. a pinta mais que b.
+  var FIGURES = {
+    RAYS: function (a) {
+      var rays = '';
+      for (var turn = 0; turn < 180; turn += 18) {
+        rays += '<path d="M115 96L' + around(turn) + 'L' + around(turn + 9) + 'z" ' + a + '/>';
+      }
+      return rays;
+    },
+    DOTS: function (a) {
+      var dots = '';
+      for (var y = 0; y < 8; y++) {
+        for (var x = 0; x < 11; x++) dots += '<circle cx="' + (x * 16 + y % 2 * 8) + '" cy="' + (y * 12 + 3) + '" r="2.7" ' + a + '/>';
+      }
+      return dots;
+    },
+    STRIPES: function (a) {
+      var stripes = '';
+      for (var x = -90; x < 160; x += 26) stripes += '<path d="M' + x + ' 90l90-90h13l-90 90z" ' + a + '/>';
+      return stripes;
+    },
+    WAVES: function (a) {
+      var waves = '';
+      for (var y = 6; y < 100; y += 13) {
+        waves += '<path d="M-8 ' + y + 'q10-8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0v4q-10-8-20 0t-20 0-20 0-20 0-20 0-20 0-20 0-20 0-20 0z" ' + a + '/>';
+      }
+      return waves;
+    },
+    CIRCLES: function (a, b) {
+      return '<circle cx="147" cy="13" r="48" ' + a + '/><circle cx="147" cy="13" r="30" ' + a + '/><circle cx="10" cy="90" r="32" ' + b +
+        '/><circle cx="96" cy="93" r="19" ' + a + '/>';
+    },
+    CONFETTI: function (a, b) {
+      var bits = '';
+      for (var i = 0; i < 34; i++) {
+        var x = (i * 37 + 3) % 98 * 1.6;
+        var y = (i * 23 + 5) % 54 * 1.6;
+        bits += '<rect x="' + x + '" y="' + y + '" width="5" height="2.5" transform="rotate(' + i * 47 % 180 + ' ' + x + ' ' + y + ')" ' + (i % 2 ? a : b) + '/>';
+      }
+      return bits;
+    }
+  };
+
+  function around(turn) {
+    var angle = turn * Math.PI / 180;
+    return (115 + 200 * Math.cos(angle)).toFixed(1) + ' ' + (96 - 200 * Math.sin(angle)).toFixed(1);
+  }
+
+  // Sem escolha, usual é o que o formato sempre teve. Em fundo quase branco o desenho é escuro, para aparecer.
+  function figure(parent, ad, usual) {
+    var name = ad.figure || usual;
+    if (name === 'ARCHES') return part(parent, 'ad-arches');
+    if (!FIGURES[name]) return;
+    var pale = light(ad.background) > 0.7;
+    var fill = function (opacity) { return 'fill="' + (pale ? '#12123a' : '#fff') + '" fill-opacity="' + (pale ? opacity / 2 : opacity) + '"'; };
+    part(parent, 'ad-figure').style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" width="1600" height="900">' + FIGURES[name](fill(0.2), fill(0.12)) + '</svg>') + '")';
+  }
+
   function drawText(el, ad) {
     if (ad.image) el.className += ' ad-with-photo';
-    part(el, 'ad-arches');
+    figure(el, ad, 'ARCHES');
     if (ad.image) photo(el, 'ad-photo', ad.image);
     var text = part(el, 'ad-text');
     if (ad.badge) color(part(text, 'ad-badge', ad.badge), ad.ink, ad.background);
@@ -83,6 +156,7 @@ var Ad = (function () {
 
   function drawPrice(el, ad, half, wall) {
     el.className += ' ad-price-tag' + (ad.image ? ' ad-with-photo' : '');
+    figure(el, ad, 'PLAIN');
     if (ad.image) photo(el, 'ad-photo', ad.image);
     var head = part(el, 'ad-price-head');
     part(head, 'ad-title' + titleSize(ad.title), ad.title);
@@ -161,6 +235,7 @@ var Ad = (function () {
 
   function drawFlash(el, ad, live, half) {
     el.className += ' ad-flash' + (ad.image ? ' ad-with-photo' : '');
+    figure(el, ad, 'PLAIN');
     if (ad.image) photo(el, 'ad-photo', ad.image);
     else part(el, 'ad-flash-bolt').innerHTML = '<svg viewBox="0 0 300 760" aria-hidden="true">' +
       '<path d="M210 0L20 420h110L70 760 300 320H176L300 0z" fill="' + (ad.background === '#ff8a00' ? '#ffd21a' : '#ff8a00') +
@@ -197,7 +272,7 @@ var Ad = (function () {
 
   function drawQr(el, ad) {
     el.className += ' ad-qr';
-    part(el, 'ad-arches');
+    figure(el, ad, 'ARCHES');
     var text = part(el, 'ad-text');
     part(text, 'ad-title' + titleSize(ad.title, 8, 10), ad.title);
     if (ad.subtitle) part(text, 'ad-subtitle', ad.subtitle);
@@ -212,7 +287,7 @@ var Ad = (function () {
       color(part(page, 'ad-calendar-month', ad.month), ad.background, ad.ink);
       part(page, 'ad-calendar-day', ad.day);
     } else {
-      part(el, 'ad-arches');
+      figure(el, ad, 'ARCHES');
     }
     var text = part(el, 'ad-text');
     part(text, 'ad-title' + titleSize(ad.title), ad.title);
@@ -224,6 +299,7 @@ var Ad = (function () {
   function drawClock(el, ad, live, half) {
     var days = live.forecast && live.forecast.length > 0;
     el.className += ' ad-clock' + (hasWeather(live) ? '' : ' ad-clock-plain') + (days ? '' : ' ad-clock-today');
+    figure(el, ad, 'PLAIN');
     if (hasWeather(live)) {
       var now = part(el, 'ad-clock-weather');
       color(now, ad.ink, ad.background);
@@ -237,12 +313,13 @@ var Ad = (function () {
     if (days) forecast(part(el, 'ad-clock-days'), live.forecast, half ? 2 : 4);
   }
 
-  // news: { topic, title, source, qr }. Nulo na prévia, enquanto as notícias não chegam.
-  function drawNews(el, news) {
+  // ad.news: { topic, title, source, qr }. Nulo na prévia, enquanto as notícias não chegam.
+  function drawNews(el, ad) {
+    var news = ad.news;
     var qr = news && news.qr;
     el.className += ' ad-news' + (qr ? '' : ' ad-news-plain');
     var main = part(el, 'ad-news-main');
-    part(main, 'ad-arches');
+    figure(main, ad, 'ARCHES');
     var text = part(main, 'ad-text');
     if (news) color(part(text, 'ad-badge', news.topic), el.style.color, el.style.backgroundColor);
     var title = news ? news.title : 'As notícias do dia aparecem aqui';
@@ -323,10 +400,29 @@ var Ad = (function () {
     part(text, 'ad-subtitle', person.name + (person.note ? ', ' + person.note : ''));
   }
 
+  var HALF = 71.43; // a largura de um anúncio em pé
+  var TALL = 126.98; // e a altura dele na TV em pé
+
+  // As formas do formato livre, em um quadro de 100 por 100, com os nomes de AdArt.Shape.
+  var SHAPES = {
+    CIRCLE: 'M50 0a50 50 0 1 0 0 100a50 50 0 1 0 0-100z',
+    TRIANGLE: 'M50 0L100 100H0z',
+    STAR: 'M50 0l15.5 32.6L100 38 75 63l6 37-31-17.500L19 100l6-37L0 38l34.500-5.400z',
+    HEART: 'M50 100C4 66-4 42 2 24 9 2 38 0 50 22 62 0 91 2 98 24c6 18-2 42-48 76z',
+    ARROW: 'M0 30h55V0l45 50-45 50V70H0z',
+    BALLOON: 'M12 0h76a12 12 0 0 1 12 12v52a12 12 0 0 1-12 12H46L22 100V76H12A12 12 0 0 1 0 64V12A12 12 0 0 1 12 0z',
+    SEAL: 'M50 0L60 13 75 7 77 23 93 25 87 40 100 50 87 60 93 75 77 77 75 93 60 87 50 100 40 87 25 93 23 77 7 75 13 60 0 50 13 40 7 25 23 23 25 7 40 13z'
+  };
+
+  function shapeSvg(name) {
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="' + SHAPES[name] + '"/></svg>';
+  }
+
   // O desenho tem sempre a proporção da TV. Quando sobra ou falta espaço, ele encolhe e fica no meio.
-  function drawFree(el, art, shape) {
-    var box = part(el, 'ad-free-box');
-    box.style.fontSize = (shape === 'ad-half' ? 0.714 : shape === 'ad-short' ? 0.822 : 1) + 'em';
+  function drawFree(el, ad, width, height) {
+    var art = ad.art;
+    var box = part(el, 'ad-free-box' + (ad.standing ? ' ad-free-tall' : ''));
+    box.style.fontSize = Math.min(width / (ad.standing ? 56.25 : 100), height / (ad.standing ? 100 : 56.25)) + 'em';
     for (var i = 0; i < art.pieces.length; i++) {
       var piece = art.pieces[i];
       var piecePart = part(box, 'ad-piece');
@@ -334,6 +430,10 @@ var Ad = (function () {
         part(piecePart, 'ad-piece-text' + (piece.bold ? ' ad-piece-bold' : ''), piece.text);
       } else if (piece.kind === 'BOX') {
         piecePart.style.backgroundColor = piece.color;
+      } else if (piece.kind === 'SHAPE') {
+        piecePart.innerHTML = shapeSvg(piece.shape);
+        piecePart.className += ' ad-piece-shape';
+        piecePart.style.color = piece.color;
       } else if (piece.photo) {
         piecePart.className += ' ad-piece-photo';
         piecePart.style.backgroundImage = 'url("' + piece.photo + '")';
@@ -423,6 +523,34 @@ var Ad = (function () {
     return el;
   }
 
+  // Quanto a coluna e o rodapé ocupam embaixo, na TV em pé.
+  function columnHeight(content) { return content ? (content.bare ? 0 : 14) + (content.text || content.qr ? 16 : 0) : 0; }
+  function footerHeight(content) { return content ? content.kind === 'TICKER' ? 10 : 16 : 0; }
+  function below(column, footer) { return columnHeight(column) + footerHeight(footer); }
+
+  // Na TV em pé, dois anúncios ficam um em cima do outro. bottom: o que sobra embaixo, vindo de below.
+  function standingSlide(ads, live, bottom) {
+    var el = document.createElement('div');
+    el.className = 'ad-slide';
+    el.style.width = '100%';
+    el.style.height = 'auto';
+    el.style.bottom = bottom + 'em';
+    var height = (100 - bottom) / ads.length;
+    var tall = height > 60; // mais baixo que isso, cabe melhor o desenho deitado
+    var size = 56.25 / (tall ? HALF : 100);
+    for (var i = 0; i < ads.length; i++) {
+      var cell = part(el, 'ad-cell');
+      cell.style.top = i * 100 / ads.length + '%';
+      cell.style.bottom = 'auto';
+      cell.style.width = '100%';
+      cell.style.height = 100 / ads.length + '%';
+      var drawing = draw(ads[i], live, tall ? 'ad-half' : '', height / size);
+      drawing.style.fontSize = size + 'em';
+      cell.appendChild(drawing);
+    }
+    return el;
+  }
+
   // A arte inteira do painel fica atrás das molduras, e cada TV mostra o pedaço dela.
   function piece(el, ad, live, wall, columns) {
     var width = columns * 100 + (columns - 1) * wall.gap;
@@ -461,7 +589,7 @@ var Ad = (function () {
       var standing = wall.shape === 'STANDING';
       var box = standing ? part(el, 'ad-standing' + (wall.turnedLeft ? ' ad-standing-left' : '')) : el;
       art = part(box, 'ad-art ad-art-whole');
-      art.appendChild(draw(ad, live, standing ? 'ad-half' : ''));
+      art.appendChild(draw(ad, live, standing ? 'ad-half' : '', standing ? TALL : 0));
     } else {
       art = piece(el, ad, live, wall, wall.shape === 'MIXED' ? 2 : wall.columns);
     }
@@ -504,6 +632,7 @@ var Ad = (function () {
 
   // Hora, tempo e o QR code, nas partes que existirem. content.bare: sem a hora e o tempo, que já estão no anúncio.
   function column(live, content, hasFooter) {
+    if (content.standing) return band(live, content);
     var el = document.createElement('div');
     el.className = 'ad-column-side' + (hasFooter ? ' ad-column-side-short' : '') + (content.bare ? ' ad-column-side-bare' : '');
     var extra = content.text || content.qr;
@@ -517,23 +646,53 @@ var Ad = (function () {
       top += weight / total * 100;
       return part(box, 'ad-side-content');
     }
+    if (!content.bare) sideNow(block('ad-side-now', 3), live);
+    if (weathered) sideWeather(block('ad-side-weather', 2.5), live);
+    if (extra) sideLink(block('ad-side-link' + (content.qr ? '' : ' ad-side-plain'), 4), content);
+    return el;
+  }
+
+  function sideNow(box, live) {
+    part(box, 'ad-side-time ad-live-time', time(live.clock));
+    part(box, 'ad-side-text', day(live.clock));
+    part(box, 'ad-side-text', date(live.clock));
+  }
+
+  function sideWeather(box, live) {
+    icon(box, 'ad-side-icon', live.icon);
+    part(box, 'ad-side-temperature', live.temperature + '°');
+    part(box, 'ad-side-city', live.city).style.fontSize = fitText(live.city, 2.2, 25);
+    part(box, 'ad-side-credit', 'OpenWeather');
+  }
+
+  function sideLink(box, content) {
+    if (content.qr) qrCode(box, 'ad-side-qr', content.qr);
+    if (content.text) part(box, 'ad-side-call', content.text);
+  }
+
+  // Na TV em pé a coluna vira uma faixa: a hora e o tempo lado a lado, e embaixo o QR code. bottom: a altura do rodapé.
+  function band(live, content) {
+    var el = document.createElement('div');
+    var height = columnHeight(content);
+    el.className = 'ad-column-side ad-band' + (content.bare ? ' ad-column-side-bare' : '');
+    el.style.height = height + 'em';
+    el.style.bottom = content.bottom + 'em';
+    function block(className, left, width, top, tall) {
+      var box = part(el, 'ad-side ' + className);
+      box.style.top = top + 'em';
+      box.style.left = left + '%';
+      box.style.right = 'auto';
+      box.style.width = width + '%';
+      box.style.height = tall + 'em';
+      return part(box, 'ad-side-content');
+    }
     if (!content.bare) {
-      var now = block('ad-side-now', 3);
-      part(now, 'ad-side-time ad-live-time', time(live.clock));
-      part(now, 'ad-side-text', day(live.clock));
-      part(now, 'ad-side-text', date(live.clock));
+      var weathered = hasWeather(live);
+      sideNow(block('ad-side-now', 0, weathered ? 50 : 100, 0, 14), live);
+      if (weathered) sideWeather(block('ad-side-weather', 50, 50, 0, 14), live);
     }
-    if (weathered) {
-      var weather = block('ad-side-weather', 2.5);
-      icon(weather, 'ad-side-icon', live.icon);
-      part(weather, 'ad-side-temperature', live.temperature + '°');
-      part(weather, 'ad-side-city', live.city).style.fontSize = fitText(live.city, 2.2, 25);
-      part(weather, 'ad-side-credit', 'OpenWeather');
-    }
-    if (extra) {
-      var link = block('ad-side-link' + (content.qr ? '' : ' ad-side-plain'), 4);
-      if (content.qr) qrCode(link, 'ad-side-qr', content.qr);
-      if (content.text) part(link, 'ad-side-call', content.text);
+    if (content.text || content.qr) {
+      sideLink(block('ad-side-link' + (content.qr ? '' : ' ad-side-plain'), 0, 100, content.bare ? 0 : 14, 16), content);
     }
     return el;
   }
@@ -544,28 +703,35 @@ var Ad = (function () {
   }
 
   // footer: { kind, phrases, store, hours, contact }. next: o próximo anúncio e quantos segundos faltam para ele.
-  function footer(live, content, next) {
+  // standing: na TV em pé, o que não cabe em uma linha vai em duas.
+  function footer(live, content, next, standing) {
     var el = document.createElement('div');
     var kind = content.kind;
     if (kind === 'FORECAST' && !(live.forecast && live.forecast.length) || kind === 'NEXT' && !next) kind = 'INFO';
     el.className = 'ad-footer ad-bar-' + kind.toLowerCase();
+    var tall = standing;
+    if (tall) {
+      el.className += ' ad-footer-tall';
+      el.style.height = footerHeight(content) + 'em';
+    }
     if (kind === 'TICKER') {
       drawTicker(el, content.phrases);
     } else if (kind === 'STORE') {
       var alone = !content.hours && !content.contact;
       var wrap = !alone && content.store.length > 18; // nome comprido vai em duas linhas
       fitted(el, 'ad-footer-store' + (wrap ? ' ad-footer-store-wrap' : ''), content.store, wrap ? 2.8 : 4.2,
-        alone ? 90 : wrap ? 54 : 34);
-      if (content.hours) fitted(el, 'ad-footer-hours', content.hours, 2.8, 30);
-      if (content.contact) fitted(el, 'ad-footer-contact', content.contact, 2.8, 20);
+        tall ? wrap ? 80 : 48 : alone ? 90 : wrap ? 54 : 34);
+      if (alone) el.className += ' ad-bar-alone';
+      if (content.hours) fitted(el, 'ad-footer-hours', content.hours, 2.8, tall ? 26 : 30);
+      if (content.contact) fitted(el, 'ad-footer-contact', content.contact, 2.8, tall ? 17 : 20);
     } else if (kind === 'FORECAST') {
-      fitted(el, 'ad-footer-where', live.city, 3, 18);
+      fitted(el, 'ad-footer-where', live.city, 3, tall ? 32 : 18);
       part(el, 'ad-footer-credit', 'OpenWeather');
-      forecast(part(el, 'ad-footer-days'), live.forecast, 4);
+      forecast(part(el, 'ad-footer-days'), live.forecast, tall ? 3 : 4);
     } else if (kind === 'NEXT') {
       fitted(el, 'ad-footer-label', 'A seguir', 2.6, 20);
       if (next.image) photo(el, 'ad-footer-photo', next.image);
-      fitted(el, 'ad-footer-title' + (next.image ? ' ad-footer-title-photo' : ''), next.title, 3.4, next.image ? 40 : 54);
+      fitted(el, 'ad-footer-title' + (next.image ? ' ad-footer-title-photo' : ''), next.title, 3.4, tall ? next.image ? 34 : 48 : next.image ? 40 : 54);
       if (next.price) fitted(el, 'ad-footer-price', 'R$ ' + next.price, 4, 18);
       var bar = part(el, 'ad-footer-progress');
       bar.style.webkitAnimationDuration = bar.style.animationDuration = next.seconds + 's';
@@ -580,7 +746,10 @@ var Ad = (function () {
     var today = part(el, 'ad-footer-date');
     part(today, '', day(live.clock));
     part(today, '', date(live.clock));
-    if (!hasWeather(live)) return;
+    if (!hasWeather(live)) {
+      el.className += ' ad-bar-alone';
+      return;
+    }
     var weather = part(el, 'ad-footer-weather');
     icon(weather, 'ad-footer-icon', live.icon);
     part(weather, 'ad-footer-temperature', live.temperature + '°');
@@ -641,10 +810,19 @@ var Ad = (function () {
   }
 
   // city: a da TV onde ele passa, como "Campinas, SP". Sem ela, a TV não mostra o tempo, e a prévia também não.
+  // A caixa com data-shaped fica na forma da TV. Nas outras, o anúncio em pé aparece inteiro, no meio.
   function preview(box, ad, city) {
+    var tall = !!ad.standing;
     box.innerHTML = '';
-    var el = draw(ad, city ? sample(city.replace(/,[^,]*$/, '')) : { clock: localClock() });
-    el.style.fontSize = box.clientWidth / 100 + 'px';
+    box.classList[box.hasAttribute('data-shaped') && tall ? 'add' : 'remove']('is-standing');
+    box.classList[!box.hasAttribute('data-shaped') && tall ? 'add' : 'remove']('has-standing');
+    var el = draw(ad, city ? sample(city.replace(/,[^,]*$/, '')) : { clock: localClock() }, tall ? 'ad-half' : '', tall ? TALL : 0);
+    var width = tall ? Math.min(box.clientWidth, box.clientHeight * 0.5625) : box.clientWidth;
+    el.style.fontSize = width / (tall ? HALF : 100) + 'px';
+    if (tall) {
+      el.className += ' ad-tall';
+      el.style.left = (box.clientWidth - width) / 2 + 'px';
+    }
     box.appendChild(el);
     tickPreviews();
   }
@@ -657,7 +835,7 @@ var Ad = (function () {
   previews();
   window.addEventListener('resize', previews);
   return {
-    slide: slide, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images,
+    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images,
     placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

@@ -218,7 +218,7 @@ class AnunciosTest {
         MockMultipartFile falsa = new MockMultipartFile("image", "foto.png", "image/png", "<script>".getBytes());
         mvc.perform(multipart("/admin/ads").file(falsa).with(como(donoDoLocal))
                         .param("organizationId", local.getId().toString()).param("title", "x").param("color", "RED"))
-                .andExpect(redirectedUrl("/admin/ads/new#zero")).andExpect(flash().attributeExists("error"));
+                .andExpect(redirectedUrl("/admin/ads/new")).andExpect(flash().attributeExists("error"));
         assertTrue(adService.findByOrganization(local.getId()).isEmpty());
 
         ByteArrayOutputStream png = new ByteArrayOutputStream();

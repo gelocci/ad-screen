@@ -8,23 +8,26 @@ import java.util.stream.Collectors;
 
 /**
  * O desenho do formato livre: a cor de fundo e as peças, da que fica atrás para a que fica na frente.
- * As medidas são em centésimos da largura da TV, que tem 100 por 56,25.
+ * As medidas são em centésimos do lado maior da TV: 100 por 56,25 deitada, e 56,25 por 100 em pé.
  */
 public record AdArt(String background, List<Piece> pieces) {
 
     public static final int MAX_PIECES = 30;
     public static final int MAX_PHOTOS = 6;
 
-    public enum Kind { TEXT, PHOTO, BOX }
+    public enum Kind { TEXT, PHOTO, BOX, SHAPE }
+
+    public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
     public enum Align { LEFT, CENTER, RIGHT }
 
     /**
      * Texto: text, size, bold, align e color; h não conta, porque a altura vem do texto.
      * Foto: photo. Caixa: color. round é o raio dos cantos, na foto e na caixa.
+     * Forma: shape e color.
      */
     public record Piece(Kind kind, double x, double y, double w, double h, String text, double size, boolean bold,
-                        Align align, String color, double round, String photo) {
+                        Align align, String color, double round, String photo, Shape shape) {
 
         private Piece checked() {
             if (kind == null || !within(x, -100, 100) || !within(y, -100, 100) || !within(w, 1, 200)
@@ -37,20 +40,26 @@ public record AdArt(String background, List<Piece> pieces) {
                         throw new IllegalArgumentException("Cada texto precisa ter de 1 a 200 letras.");
                     }
                     yield new Piece(kind, x, y, w, 0, text.strip(), size, bold, align == null ? Align.LEFT : align,
-                            validColor(color), 0, null);
+                            validColor(color), 0, null, null);
                 }
                 case PHOTO -> {
                     if (photo == null) {
                         throw invalid();
                     }
-                    yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photo);
+                    yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photo, null);
                 }
-                case BOX -> new Piece(kind, x, y, w, h, null, 0, false, null, validColor(color), round, null);
+                case BOX -> new Piece(kind, x, y, w, h, null, 0, false, null, validColor(color), round, null, null);
+                case SHAPE -> {
+                    if (shape == null) {
+                        throw invalid();
+                    }
+                    yield new Piece(kind, x, y, w, h, null, 0, false, null, validColor(color), 0, null, shape);
+                }
             };
         }
 
         private Piece withPhoto(String id) {
-            return new Piece(kind, x, y, w, h, text, size, bold, align, color, round, id);
+            return new Piece(kind, x, y, w, h, text, size, bold, align, color, round, id, shape);
         }
     }
 
@@ -102,7 +111,7 @@ public record AdArt(String background, List<Piece> pieces) {
         return value >= min && value <= max; // NaN também não passa
     }
 
-    private static String validColor(String value) {
+    static String validColor(String value) {
         if (value == null || !value.matches("#[0-9a-fA-F]{6}")) {
             throw new IllegalArgumentException("Escolha uma cor da lista.");
         }

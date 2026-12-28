@@ -73,6 +73,8 @@ public class AdService {
         target.update(draft.format(), draft.title(), draft.subtitle(), draft.badge(), draft.color(),
                 priced ? Money.parse(draft.price()) : null);
         target.changeTransition(draft.transition());
+        target.changeStanding(draft.standing());
+        target.changeLook(draft.customColor(), draft.figure());
         AdArt free = null;
         switch (draft.format()) {
             case FLASH -> target.updateFlash(Money.parse(draft.details().oldPrice()), draft.details().endsAt());
@@ -188,6 +190,10 @@ public class AdService {
         if (screen.isFollower()) {
             throw new IllegalArgumentException("Essa TV está em um painel. Coloque o anúncio no painel.");
         }
+        if (ad.isStanding() != screen.isStanding()) {
+            throw new IllegalArgumentException(ad.isStanding() ? "Este anúncio é para TV em pé, e essa está deitada."
+                    : "Este anúncio é para TV deitada, e essa está em pé.");
+        }
         AdPlacement placement = AdPlacement.create(ad, screen, seconds, placementRepository.lastPosition(screenId) + 1);
         if (placement.isThirdParty() && ad.getFormat().isInternal()) {
             throw new IllegalArgumentException(INTERNAL);
@@ -300,13 +306,13 @@ public class AdService {
                 .toList();
     }
 
-    /** TVs do próprio estabelecimento onde o anúncio ainda não está. */
+    /** TVs do próprio estabelecimento onde o anúncio ainda não está, na posição dele. */
     @Transactional(readOnly = true)
     public List<Screen> screensAvailableFor(Ad ad) {
         Set<UUID> used = new HashSet<>();
         placementsOf(ad.getId()).forEach(p -> used.add(p.getScreen().getId()));
         return screenRepository.findAvailableFor(ad.getOrganization().getId()).stream()
-                .filter(s -> !used.contains(s.getId()) && !s.isFollower())
+                .filter(s -> !used.contains(s.getId()) && !s.isFollower() && s.isStanding() == ad.isStanding())
                 .filter(s -> !ad.getFormat().isInternal() || s.getOrganization().getId().equals(ad.getOrganization().getId()))
                 .toList();
     }

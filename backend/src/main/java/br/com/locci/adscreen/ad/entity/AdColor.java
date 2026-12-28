@@ -27,6 +27,18 @@ public enum AdColor {
         return SHOWCASE.get((SHOWCASE.indexOf(this) + position) % SHOWCASE.size());
     }
 
+    /** A cor de texto que dá para ler sobre um fundo #rrggbb. A mesma conta está em Ad.ink, no ad.js. */
+    public static String inkOn(String background) {
+        int rgb = Integer.parseInt(background.substring(1), 16);
+        double light = 0.2126 * linear(rgb >> 16) + 0.7152 * linear(rgb >> 8 & 255) + 0.0722 * linear(rgb & 255);
+        return light > 0.198 ? "#12123a" : "#ffffff";
+    }
+
+    private static double linear(int channel) {
+        double c = channel / 255.0;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
     public String getLabel() { return label; }
     public String getBackground() { return background; }
     public String getInk() { return ink; }

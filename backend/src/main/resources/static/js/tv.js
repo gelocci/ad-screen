@@ -1,6 +1,7 @@
 // Player da TV. ES5 de propósito: muitas TVs têm navegador antigo.
 (function () {
   var REFRESH_MS = 15000;
+  var tv = document.getElementById('tv'); // tudo o que aparece: na TV em pé, gira inteiro
   var stage = document.getElementById('stage');
   var idle = document.getElementById('idle');
   var side = document.getElementById('side');
@@ -23,6 +24,7 @@
   var turn = 0; // cada troca invalida os temporizadores da anterior
   var timer;
   var assembling;
+  var standing = ''; // na TV em pé, o lado dela que ficou para cima: 'LEFT' ou 'RIGHT'
   var wall = null; // o lugar desta TV no painel, se ela estiver em um
   var photos = {}; // no painel: as fotos da programação que já carregaram
   var drawn = {}; // o que o rodapé e a coluna mostram agora, para só redesenhar quando muda
@@ -48,8 +50,20 @@
   }
 
   function fit() {
-    stage.style.fontSize = side.style.fontSize = bar.style.fontSize = cover.style.fontSize =
-      Math.min(window.innerWidth / 100, window.innerHeight / 56.25) + 'px';
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    var turn = standing && width > height; // o aparelho que já entrega a imagem em pé não precisa
+    if (turn) {
+      width = window.innerHeight;
+      height = window.innerWidth;
+    }
+    tv.style.width = turn ? width + 'px' : '';
+    tv.style.height = turn ? height + 'px' : '';
+    tv.style.webkitTransform = tv.style.transform = !turn ? ''
+      : standing === 'LEFT' ? 'rotate(-90deg) translateX(-100%)' : 'rotate(90deg) translateY(-100%)';
+    stage.style.fontSize = side.style.fontSize = bar.style.fontSize =
+      (standing ? Math.min(width / 56.25, height / 100) : Math.min(width / 100, height / 56.25)) + 'px';
+    cover.style.fontSize = Math.min(width / 100, height / 56.25) + 'px';
   }
 
   // não anda para trás nem pula quando a TV acerta o próprio relógio
@@ -345,7 +359,8 @@
     else clockShown = hasClock;
     showFixed();
     var old = stage.lastChild;
-    var el = Ad.slide(ads, live(), !!columnBeside(hasClock), !!footerBelow(hasClock));
+    var el = standing ? Ad.standingSlide(ads, live(), Ad.below(columnBeside(hasClock), footerBelow(hasClock)))
+      : Ad.slide(ads, live(), !!columnBeside(hasClock), !!footerBelow(hasClock));
     entrance = ads[0].transition || another();
     el.className += ' ' + entrance;
     stage.appendChild(el);
@@ -382,11 +397,12 @@
     var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
     var column = columnBeside(clockShown);
     var footer = footerBelow(clockShown);
-    redraw(side, on && column && [column, !!footer, weather], function () {
-      return Ad.column(now, column, !!footer);
+    redraw(side, on && column && [column, footer && footer.kind, weather], function () {
+      return Ad.column(now, standing ? { text: column.text, qr: column.qr, bare: column.bare, standing: true, bottom: Ad.footerHeight(footer) }
+        : column, !!footer);
     });
     redraw(bar, on && footer && [footer, weather], function () {
-      return Ad.footer(now, footer, teaser);
+      return Ad.footer(now, footer, teaser, !!standing);
     });
   }
 
@@ -404,7 +420,7 @@
     return playlist.length > columns && ads.length ? Ad.teaser(ads[0]) : null;
   }
 
-  var lastShape = 'false false false';
+  var lastShape = 'undefined false false';
 
   // then roda com ou sem resposta
   function refreshInfo(then) {
@@ -432,7 +448,7 @@
     if (!wall) clockAhead = info.clock - infoAt;
     showCover();
     // ligar ou desligar o rodapé ou a coluna muda o tamanho do anúncio
-    var shape = !!info.footer + ' ' + !!info.column + ' ' + !!(info.column && (info.column.text || info.column.qr));
+    var shape = (info.footer ? info.footer.kind : undefined) + ' ' + !!info.column + ' ' + !!(info.column && (info.column.text || info.column.qr));
     var changed = shape !== lastShape;
     lastShape = shape;
     if (changed && playlist.length && !wall) {
@@ -483,11 +499,14 @@
           playlist = data.slides;
           columns = data.columns;
           wall = data.wall;
+          standing = wall || data.mount === 'LYING' ? '' : data.mount.replace('STANDING_', '');
         } catch (e) {
           return;
         }
         signature = request.responseText;
         index = 0;
+        fit();
+        drawn = {};
         start();
       }
       refreshNews();

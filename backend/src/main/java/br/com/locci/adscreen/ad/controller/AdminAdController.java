@@ -3,6 +3,7 @@ package br.com.locci.adscreen.ad.controller;
 import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdColor;
+import br.com.locci.adscreen.ad.entity.AdFigure;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdPreviews;
@@ -111,7 +112,7 @@ public class AdminAdController {
             return "redirect:/admin/ads/" + ad.getId();
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
-            return "redirect:/admin/ads/new#zero";
+            return "redirect:/admin/ads/new";
         }
     }
 
@@ -238,5 +239,6 @@ public class AdminAdController {
         model.addAttribute("formats", AdFormat.values());
         model.addAttribute("transitions", Transition.values());
         model.addAttribute("colors", AdColor.values());
+        model.addAttribute("figures", AdFigure.values());
     }
 }

@@ -8,6 +8,7 @@ import br.com.locci.adscreen.admin.service.DashboardService.ScreenList;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.entity.ScreenMount;
 import br.com.locci.adscreen.screen.service.ScreenRegistration;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -77,10 +78,11 @@ public class AdminScreenController {
                        @RequestParam(required = false) String place, @RequestParam(required = false) String city,
                        @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime opensAt,
                        @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime closesAt,
+                       @RequestParam(defaultValue = "LYING") ScreenMount mount,
                        Authentication auth, RedirectAttributes flash) {
         context.requireAny(auth, owned(screenId).getOrganization().getId(), Permission.SCREENS);
         try {
-            screenService.register(screenId, new ScreenRegistration(name, place, city, opensAt, closesAt));
+            screenService.register(screenId, new ScreenRegistration(name, place, city, opensAt, closesAt, mount));
             flash.addFlashAttribute("success", "TV salva.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

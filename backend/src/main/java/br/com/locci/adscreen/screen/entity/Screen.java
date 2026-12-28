@@ -96,6 +96,10 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "closes_at")
     private LocalTime closesAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mount", nullable = false, length = 20)
+    private ScreenMount mount;
+
     /** Até quando ela mostra o número na tela. */
     @Column(name = "identify_until")
     private Instant identifyUntil;
@@ -119,6 +123,7 @@ public class Screen extends BaseAuditableEntity {
         screen.changeTransition(null);
         screen.footer = ScreenFooter.NONE;
         screen.layout = ScreenLayout.SINGLE;
+        screen.mount = ScreenMount.LYING;
         return screen;
     }
 
@@ -170,6 +175,7 @@ public class Screen extends BaseAuditableEntity {
         this.number = null;
         this.opensAt = null;
         this.closesAt = null;
+        this.mount = ScreenMount.LYING;
         this.identifyUntil = null;
         this.awaitingDevice = false;
     }
@@ -192,6 +198,7 @@ public class Screen extends BaseAuditableEntity {
         this.place = other.place;
         this.opensAt = other.opensAt;
         this.closesAt = other.closesAt;
+        this.mount = other.mount;
     }
 
     public void joinWall(final Wall wall, final int position) {
@@ -258,6 +265,15 @@ public class Screen extends BaseAuditableEntity {
         }
         this.opensAt = opensAt;
         this.closesAt = closesAt;
+    }
+
+    public void mount(final ScreenMount mount) {
+        this.mount = mount;
+    }
+
+    /** Passa anúncios em pé. No painel, quem manda é a forma dele. */
+    public boolean isStanding() {
+        return wall == null ? mount != ScreenMount.LYING : wall.getShape() == WallShape.STANDING;
     }
 
     public boolean isClosedAt(final LocalTime time) {
@@ -354,6 +370,10 @@ public class Screen extends BaseAuditableEntity {
 
     public LocalTime getClosesAt() {
         return closesAt;
+    }
+
+    public ScreenMount getMount() {
+        return mount;
     }
 
     public Instant getIdentifyUntil() {

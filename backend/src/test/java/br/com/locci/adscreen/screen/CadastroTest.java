@@ -119,6 +119,18 @@ class CadastroTest {
     }
 
     @Test
+    void tvEmPeGuardaOLadoEAvisaOAparelho() throws Exception {
+        Screen tv = novaTv("Vitrine");
+        naTv(tv, "/tv/playlist").andExpect(jsonPath("$.mount").value("LYING"));
+        salva(tv, dono, "name", "Vitrine", "mount", "STANDING_RIGHT").andExpect(flash().attributeExists("success"));
+        naTv(tv, "/tv/playlist").andExpect(jsonPath("$.mount").value("STANDING_RIGHT"));
+        // a página de editar traz o lado escolhido, e salvar outra coisa não o perde
+        mvc.perform(get("/admin/screens/{id}", tv.getId()).with(dono)).andExpect(content().string(containsString("id=\"standing\" value=\"STANDING_RIGHT\"")));
+        salva(tv, dono, "name", "Vitrine", "mount", "DE_LADO").andExpect(status().isNotFound());
+        assertTrue(atual(tv).isStanding());
+    }
+
+    @Test
     void cadaTvTemUmNumeroEOQueSobraEReusado() {
         Screen a = novaTv("A"), b = novaTv("B"), c = novaTv("C");
         assertEquals(List.of(1, 2, 3), List.of(a.getNumber(), b.getNumber(), c.getNumber()));

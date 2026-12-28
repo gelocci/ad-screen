@@ -1,6 +1,7 @@
 package br.com.locci.adscreen.ad.service;
 
 import br.com.locci.adscreen.ad.entity.AdColor;
+import br.com.locci.adscreen.ad.entity.AdFigure;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.screen.entity.Transition;
 
@@ -13,7 +14,13 @@ import java.util.UUID;
 /** O que a pessoa preencheu no formulário do anúncio. transition nula segue a TV. */
 public record AdDraft(AdFormat format, String title, String subtitle, String badge, AdColor color, String price,
                       List<Item> items, byte[] image, boolean removeImage, Transition transition,
-                      Details details) {
+                      Details details, boolean standing, String customColor, AdFigure figure) {
+
+    /** Para TV deitada, com uma cor da lista e o fundo do formato. */
+    public AdDraft(AdFormat format, String title, String subtitle, String badge, AdColor color, String price,
+                   List<Item> items, byte[] image, boolean removeImage, Transition transition, Details details) {
+        this(format, title, subtitle, badge, color, price, items, image, removeImage, transition, details, false, null, null);
+    }
 
     /** O que só um dos formatos usa: oferta relâmpago, QR code, aviso, notícias e formato livre. */
     public record Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate,

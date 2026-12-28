@@ -8,11 +8,12 @@ const Templates = (function () {
     ['bakery', 'Padaria e café'], ['market', 'Mercado'], ['food', 'Restaurante'], ['any', 'Qualquer loja']
   ];
 
-  // Peças do formato livre, como em AdArt.java. figure é o nome da figura.
+  // Peças do formato livre, como em AdArt.java. free é o desenho para TV deitada e tall, para TV em pé. figure é o nome da figura.
   const text = (content, x, y, w, size, color, extra) =>
     ({ kind: 'TEXT', text: content, x, y, w, size, color, bold: true, align: 'LEFT', ...extra });
   const box = (x, y, w, h, color, round = 0) => ({ kind: 'BOX', x, y, w, h, color, round });
   const figure = (name, x, y, w, h, round = 0) => ({ kind: 'PHOTO', x, y, w, h, round, url: '/img/templates/' + name + '.svg' });
+  const shape = (name, x, y, w, h, color) => ({ kind: 'SHAPE', shape: name, x, y, w, h, color });
   const DARK = '#12123a';
 
   const item = (name, price, extra) => ({ name, price, ...extra });
@@ -22,69 +23,96 @@ const Templates = (function () {
       box(56, 0, 44, 56.25, '#ffd21a'), figure('kettlebell', 60, 7, 34, 42.25, 5),
       text('Bora treinar?', 6, 7, 48, 9.5, '#ffd21a'),
       text('Primeira aula grátis para quem vier hoje', 6, 30, 44, 3.2, '#ffffff', { bold: false }),
-      box(6, 41, 32, 9, '#d8141c', 4.5), text('Fale na recepção', 6, 43.6, 32, 3.2, '#ffffff', { align: 'CENTER' })] } },
+      box(6, 41, 32, 9, '#d8141c', 4.5), text('Fale na recepção', 6, 43.6, 32, 3.2, '#ffffff', { align: 'CENTER' })] },
+      tall: { background: DARK, pieces: [
+      box(0, 0, 56.25, 48, '#ffd21a'), figure('kettlebell', 11, 3.5, 34, 42.25, 5),
+      text('Bora treinar?', 4, 52, 48, 9.5, '#ffd21a'),
+      text('Primeira aula grátis para quem vier hoje', 4, 74.5, 46, 3.2, '#ffffff', { bold: false }),
+      box(4, 86, 34, 9, '#d8141c', 4.5), text('Fale na recepção', 4, 88.6, 34, 3.2, '#ffffff', { align: 'CENTER' })] } },
     { id: 'free-half', group: 'free', format: 'FREE', title: 'Segunda peça', free: { background: '#6a1fe0', pieces: [
       box(27, 5.1, 46, 46, '#ffd21a', 23), text('50%', 25, 11, 50, 17, DARK, { align: 'CENTER' }),
       text('na segunda peça', 27, 32, 46, 4, DARK, { align: 'CENTER' }),
-      text('Só até sábado', 4, 24, 20, 4.6, '#ffffff'), text('Peça no caixa', 77, 24, 20, 4.6, '#ffffff', { align: 'RIGHT' })] } },
+      text('Só até sábado', 4, 24, 20, 4.6, '#ffffff'), text('Peça no caixa', 77, 24, 20, 4.6, '#ffffff', { align: 'RIGHT' })] },
+      tall: { background: '#6a1fe0', pieces: [
+      text('Só até sábado', 4, 11, 48.25, 6.4, '#ffffff', { align: 'CENTER' }),
+      shape('SEAL', 2, 24, 52.25, 52.25, '#ffd21a'), text('50%', 3, 36, 50.25, 17, DARK, { align: 'CENTER' }),
+      text('na segunda peça', 5, 56, 46.25, 4, DARK, { align: 'CENTER' }),
+      text('Peça no caixa', 4, 84, 48.25, 6, '#ffffff', { align: 'CENTER' })] } },
     { id: 'free-lunch', group: 'free', format: 'FREE', title: 'Combo da casa', free: { background: '#ffe1c2', pieces: [
       figure('hamburguer', 4, 4, 30, 30, 3), figure('pizza', 35, 4, 30, 30, 3), figure('suco', 66, 4, 30, 30, 3),
       text('Monte seu combo', 4, 37, 60, 6.4, DARK), text('Escolha dois e ganhe o suco', 4, 46.5, 56, 3, DARK, { bold: false }),
-      box(66, 37.5, 30, 14, '#d8141c', 3), text('R$ 39,90', 66, 41.3, 30, 6, '#ffffff', { align: 'CENTER' })] } },
+      box(66, 37.5, 30, 14, '#d8141c', 3), text('R$ 39,90', 66, 41.3, 30, 6, '#ffffff', { align: 'CENTER' })] },
+      tall: { background: '#ffe1c2', pieces: [
+      figure('hamburguer', 4, 4, 48.25, 36, 3), figure('pizza', 4, 42, 23, 20, 3), figure('suco', 29.25, 42, 23, 20, 3),
+      text('Monte seu combo', 4, 65.5, 50, 5, DARK), text('Escolha dois e ganhe o suco', 4, 73, 48, 3, DARK, { bold: false }),
+      box(4, 81, 48.25, 15, '#d8141c', 3), text('R$ 39,90', 4, 84, 48.25, 8, '#ffffff', { align: 'CENTER' })] } },
     { id: 'free-calm', group: 'free', format: 'FREE', title: 'Seu momento', free: { background: '#ffffff', pieces: [
       figure('lotus', 0, 0, 48, 56.25), text('Seu momento começa aqui', 53, 12, 44, 6.4, '#0b7a3c'),
       text('Massagem, limpeza de pele e drenagem', 53, 36, 42, 3, DARK, { bold: false }),
-      text('Agende na recepção', 53, 46, 42, 3, '#0b7a3c')] } },
+      text('Agende na recepção', 53, 46, 42, 3, '#0b7a3c')] },
+      tall: { background: '#ffffff', pieces: [
+      figure('lotus', 0, 0, 56.25, 52), text('Seu momento começa aqui', 4, 57, 48, 6.4, '#0b7a3c'),
+      text('Massagem, limpeza de pele e drenagem', 4, 80, 48, 3, DARK, { bold: false }),
+      text('Agende na recepção', 4, 91, 48, 3, '#0b7a3c')] } },
 
     { id: 'gym-plan', group: 'gym', format: 'PRICE', color: 'YELLOW', title: 'Plano mensal', subtitle: 'Musculação e aulas, sem taxa de matrícula', price: '99,90', art: 'halter' },
-    { id: 'gym-class', group: 'gym', format: 'TEXT', color: 'BLUE', title: 'Aula de funcional', subtitle: 'Terças e quintas, às 7h e às 19h', badge: 'Vagas abertas', art: 'kettlebell' },
+    { id: 'gym-class', group: 'gym', format: 'TEXT', color: 'BLUE', figure: 'STRIPES', title: 'Aula de funcional', subtitle: 'Terças e quintas, às 7h e às 19h', badge: 'Vagas abertas', art: 'kettlebell' },
     { id: 'gym-schedule', group: 'gym', format: 'NOTICE', color: 'PURPLE', title: 'Traga um amigo no sábado', subtitle: 'O treino dele é por nossa conta', weekday: 6 },
     { id: 'gym-shop', group: 'gym', format: 'SHOWCASE', color: 'RED', title: 'Loja da academia', items: [
       item('Garrafa', '39,90', { art: 'garrafa' }), item('Halter 5 kg', '89,90', { art: 'halter' }), item('Kettlebell 16 kg', '199,00', { art: 'kettlebell' })] },
-    { id: 'gym-flash', group: 'gym', format: 'FLASH', color: 'RED', title: 'Matrícula com desconto', subtitle: 'Só hoje, na recepção', price: '49,90', oldPrice: '99,90', art: 'tenis' },
+    { id: 'gym-flash', group: 'gym', format: 'FLASH', color: 'RED', figure: 'STRIPES', title: 'Matrícula com desconto', subtitle: 'Só hoje, na recepção', price: '49,90', oldPrice: '99,90', art: 'tenis' },
 
     { id: 'beauty-facial', group: 'beauty', format: 'PRICE', color: 'PURPLE', title: 'Limpeza de pele', subtitle: 'Sessão de uma hora', price: '149,00', art: 'creme' },
     { id: 'beauty-table', group: 'beauty', format: 'TABLE', color: 'PURPLE', title: 'Serviços', subtitle: 'Agende na recepção', items: [
       item('Limpeza de pele', '149,00'), item('Drenagem', '120,00'), item('Massagem relaxante', '130,00'), item('Design de sobrancelha', '45,00'), item('Manicure', '35,00')] },
-    { id: 'beauty-relax', group: 'beauty', format: 'TEXT', color: 'GREEN', title: 'Uma hora só sua', subtitle: 'Massagem relaxante com hora marcada', badge: 'R$ 130,00', art: 'lotus' },
-    { id: 'beauty-hair', group: 'beauty', format: 'TEXT', color: 'ORANGE', title: 'Corte e escova', subtitle: 'De terça a quinta, sem fila', badge: 'R$ 89,90', art: 'tesoura' },
+    { id: 'beauty-relax', group: 'beauty', format: 'TEXT', color: 'GREEN', figure: 'WAVES', title: 'Uma hora só sua', subtitle: 'Massagem relaxante com hora marcada', badge: 'R$ 130,00', art: 'lotus' },
+    { id: 'beauty-hair', group: 'beauty', format: 'TEXT', color: 'ORANGE', figure: 'CIRCLES', title: 'Corte e escova', subtitle: 'De terça a quinta, sem fila', badge: 'R$ 89,90', art: 'tesoura' },
 
-    { id: 'clinic-welcome', group: 'clinic', format: 'TEXT', color: 'BLUE', title: 'Cuide do coração', subtitle: 'Faça seu check-up uma vez por ano', art: 'coracao' },
-    { id: 'clinic-vaccine', group: 'clinic', format: 'TEXT', color: 'GREEN', title: 'Vacina em dia?', subtitle: 'Traga a carteirinha e pergunte na recepção', art: 'vacina' },
-    { id: 'clinic-documents', group: 'clinic', format: 'NOTICE', color: 'BLUE', title: 'Tenha em mãos', subtitle: 'Documento com foto, carteirinha do convênio e pedido médico' },
-    { id: 'clinic-booking', group: 'clinic', format: 'QR', color: 'BLUE', title: 'Marque o retorno', subtitle: 'Aponte a câmera e escolha o horário' },
+    { id: 'clinic-welcome', group: 'clinic', format: 'TEXT', color: 'BLUE', figure: 'CIRCLES', title: 'Cuide do coração', subtitle: 'Faça seu check-up uma vez por ano', art: 'coracao' },
+    { id: 'clinic-vaccine', group: 'clinic', format: 'TEXT', color: 'GREEN', figure: 'DOTS', title: 'Vacina em dia?', subtitle: 'Traga a carteirinha e pergunte na recepção', art: 'vacina' },
+    { id: 'clinic-documents', group: 'clinic', format: 'NOTICE', color: 'BLUE', figure: 'PLAIN', title: 'Tenha em mãos', subtitle: 'Documento com foto, carteirinha do convênio e pedido médico' },
+    { id: 'clinic-booking', group: 'clinic', format: 'QR', color: 'BLUE', figure: 'WAVES', title: 'Marque o retorno', subtitle: 'Aponte a câmera e escolha o horário' },
 
-    { id: 'pharmacy-pressure', group: 'pharmacy', format: 'TEXT', color: 'RED', title: 'Meça a pressão aqui', subtitle: 'Peça no balcão', art: 'pressao' },
+    { id: 'pharmacy-pressure', group: 'pharmacy', format: 'TEXT', color: 'RED', figure: 'CIRCLES', title: 'Meça a pressão aqui', subtitle: 'Peça no balcão', art: 'pressao' },
     { id: 'pharmacy-sun', group: 'pharmacy', format: 'PRICE', color: 'BLUE', title: 'Protetor solar', subtitle: 'Fator 50, 200 ml', price: '59,90', art: 'protetor' },
     { id: 'pharmacy-care', group: 'pharmacy', format: 'SHOWCASE', color: 'BLUE', title: 'Cuidados', items: [
       item('Protetor solar', '59,90', { art: 'protetor' }), item('Sabonete líquido', '18,90', { art: 'sabonete' }), item('Creme hidratante', '34,90', { art: 'creme' })] },
-    { id: 'pharmacy-delivery', group: 'pharmacy', format: 'QR', color: 'GREEN', title: 'Entregamos em casa', subtitle: 'Aponte a câmera e faça o pedido' },
+    { id: 'pharmacy-delivery', group: 'pharmacy', format: 'QR', color: 'GREEN', figure: 'DOTS', title: 'Entregamos em casa', subtitle: 'Aponte a câmera e faça o pedido' },
 
     { id: 'bakery-breakfast', group: 'bakery', format: 'TEXT', color: 'YELLOW', title: 'Café da manhã', subtitle: 'Pão na chapa e café com leite até as 11h', badge: 'R$ 14,90', art: 'cafe' },
     { id: 'bakery-showcase', group: 'bakery', format: 'SHOWCASE', color: 'BLUE', title: 'Lanches', items: [
       item('Café com leite', '6,50', { art: 'cafe', code: '12' }), item('Pão na chapa', '7,90', { art: 'pao', code: '27' }), item('Fatia de bolo', '9,90', { art: 'bolo', code: '31' })] },
     { id: 'bakery-cake', group: 'bakery', format: 'FLASH', color: 'PURPLE', title: 'Bolo pela metade', subtitle: 'Até o fim da tarde', price: '4,95', oldPrice: '9,90', art: 'bolo' },
-    { id: 'bakery-bread', group: 'bakery', format: 'PRICE', color: 'RED', title: 'Pão quentinho', subtitle: 'O quilo, saindo do forno', price: '16,90', art: 'pao' },
+    { id: 'bakery-bread', group: 'bakery', format: 'PRICE', color: 'RED', figure: 'RAYS', title: 'Pão quentinho', subtitle: 'O quilo, saindo do forno', price: '16,90', art: 'pao' },
 
     { id: 'market-produce', group: 'market', format: 'TABLE', color: 'GREEN', title: 'Feira do dia', subtitle: 'Preços de hoje', items: [
       item('Banana prata', '5,99', { detail: 'kg' }), item('Tomate', '7,49', { detail: 'kg' }), item('Laranja pera', '4,29', { detail: 'kg' }), item('Batata', '5,49', { detail: 'kg' }), item('Alface', '3,50', { detail: 'un.' })] },
     { id: 'market-tomato', group: 'market', format: 'PRICE', color: 'GREEN', title: 'Tomate', subtitle: 'O quilo', price: '7,49', art: 'tomate' },
     { id: 'market-showcase', group: 'market', format: 'SHOWCASE', color: 'YELLOW', title: 'Ofertas da semana', items: [
       item('Banana prata', '5,99', { art: 'banana' }), item('Leite 1 litro', '4,79', { art: 'leite' }), item('Tomate', '7,49', { art: 'tomate' })] },
-    { id: 'market-wednesday', group: 'market', format: 'TEXT', color: 'ORANGE', title: 'Quarta da feira', subtitle: 'Frutas e verduras com preço especial o dia todo', art: 'cesta' },
+    { id: 'market-wednesday', group: 'market', format: 'TEXT', color: 'ORANGE', figure: 'RAYS', title: 'Quarta da feira', subtitle: 'Frutas e verduras com preço especial o dia todo', art: 'cesta' },
 
-    { id: 'food-lunch', group: 'food', format: 'PRICE', color: 'RED', title: 'Prato do dia', subtitle: 'Arroz, feijão, carne e salada', price: '24,90', art: 'prato' },
+    { id: 'food-lunch', group: 'food', format: 'PRICE', color: 'RED', figure: 'CIRCLES', title: 'Prato do dia', subtitle: 'Arroz, feijão, carne e salada', price: '24,90', art: 'prato' },
     { id: 'food-showcase', group: 'food', format: 'SHOWCASE', color: 'ORANGE', title: 'Mais pedidos', items: [
       item('Hambúrguer', '29,90', { art: 'hamburguer', code: '10' }), item('Fatia de pizza', '12,90', { art: 'pizza', code: '11' }), item('Suco de laranja', '9,90', { art: 'suco', code: '12' })] },
-    { id: 'food-menu', group: 'food', format: 'QR', color: 'YELLOW', title: 'Cardápio no celular', subtitle: 'Aponte a câmera e escolha' },
+    { id: 'food-menu', group: 'food', format: 'QR', color: 'YELLOW', figure: 'STRIPES', title: 'Cardápio no celular', subtitle: 'Aponte a câmera e escolha' },
     { id: 'food-combo', group: 'food', format: 'FLASH', color: 'YELLOW', title: 'Combo do almoço', subtitle: 'Hambúrguer e suco', price: '32,90', oldPrice: '39,80', art: 'hamburguer' },
 
-    { id: 'any-gift', group: 'any', format: 'TEXT', color: 'RED', title: 'Vale-presente', subtitle: 'Para quem você não sabe o que dar', badge: 'A partir de R$ 50', art: 'presente' },
+    { id: 'any-gift', group: 'any', format: 'TEXT', color: 'RED', figure: 'CONFETTI', title: 'Vale-presente', subtitle: 'Para quem você não sabe o que dar', badge: 'A partir de R$ 50', art: 'presente' },
     { id: 'any-holiday', group: 'any', format: 'NOTICE', color: 'GREEN', title: 'Horário especial', subtitle: 'Nesse dia, abrimos das 9h às 13h', days: 5 },
-    { id: 'any-social', group: 'any', format: 'QR', color: 'PURPLE', title: 'Siga a gente', subtitle: 'Novidades e promoções toda semana' },
+    { id: 'any-social', group: 'any', format: 'QR', color: 'PURPLE', figure: 'CIRCLES', title: 'Siga a gente', subtitle: 'Novidades e promoções toda semana' },
     { id: 'any-clock', group: 'any', format: 'CLOCK', color: 'BLUE', title: 'Hora e tempo' },
-    { id: 'any-birthdays', group: 'any', format: 'BIRTHDAYS', color: 'YELLOW', title: 'Aniversariantes' }
+    { id: 'any-birthdays', group: 'any', format: 'BIRTHDAYS', color: 'YELLOW', title: 'Aniversariantes' },
+    { id: 'any-news', group: 'any', format: 'NEWS', color: 'BLUE', title: 'Notícias do dia' },
+    { id: 'any-caption', group: 'any', format: 'PHOTO', color: 'RED', title: 'Chegou agora', subtitle: 'Venha conhecer', art: 'presente' },
+    { id: 'any-image', group: 'any', format: 'IMAGE', color: 'BLUE', title: 'Minha imagem' }
   ];
+
+  // o formato que não pede texto já vem com nome
+  const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes' };
+  const BLANK_FREE = { format: 'FREE', color: 'BLUE', title: '', items: [], free: { background: '#0a4fe0', pieces: [
+    text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] },
+    tall: { background: '#0a4fe0', pieces: [text('Escreva aqui', 4, 40, 48.25, 9, '#ffffff', { align: 'CENTER' })] } };
 
   const pad = n => String(n).padStart(2, '0');
 
@@ -110,8 +138,11 @@ const Templates = (function () {
     groups: GROUPS,
     all: () => ALL.map(fresh),
     find: id => ALL.filter(t => t.id === id).map(fresh)[0],
-    blankFree: { format: 'FREE', color: 'BLUE', title: '', items: [], free: { background: '#0a4fe0', pieces: [
-      text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] } },
+    blank: format => format === 'FREE' ? BLANK_FREE : fresh({ format, title: NAMES[format] || '' }),
+    // no lugar da imagem que a pessoa ainda não enviou
+    imageSample: standing => ({ format: 'FREE', standing, background: '#cdeee9', ink: DARK, items: [], art: { background: '#cdeee9', pieces: standing
+      ? [box(6, 6, 44.25, 88, '#ffffff', 3), text('Sua imagem', 6, 41, 44.25, 6, DARK, { align: 'CENTER' }), text('1080 x 1920', 6, 52, 44.25, 4, DARK, { bold: false, align: 'CENTER' })]
+      : [box(6, 6, 88, 44.25, '#ffffff', 3), text('Sua imagem', 6, 18, 88, 9, DARK, { align: 'CENTER' }), text('1920 x 1080', 6, 31, 88, 5, DARK, { bold: false, align: 'CENTER' })] } }),
     // para o ad.js, que lê o endereço da foto em photo
     drawable: free => ({ ...free, pieces: free.pieces.map(p => ({ ...p, photo: p.url })) }),
     artUrl: name => name ? '/img/templates/' + name + '.svg' : null

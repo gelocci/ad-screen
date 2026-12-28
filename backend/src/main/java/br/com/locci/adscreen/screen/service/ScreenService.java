@@ -224,6 +224,7 @@ public class ScreenService {
         screen.rename(r.name());
         screen.locate(r.place(), cityLabel(r.city()));
         screen.changeHours(r.opensAt(), r.closesAt());
+        screen.mount(r.mount());
     }
 
     /** As TVs perguntam a cada 4 segundos, então todas mostram o número por pelo menos 15. */

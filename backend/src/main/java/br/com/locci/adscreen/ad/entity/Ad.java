@@ -43,6 +43,15 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "color", nullable = false, length = 20)
     private AdColor color;
 
+    /** Uma cor fora da lista, como #ff0088. Nula usa a de color. */
+    @Column(name = "custom_color", length = 7)
+    private String customColor;
+
+    /** O desenho de fundo. Nulo usa o que o formato sempre teve. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "figure", length = 20)
+    private AdFigure figure;
+
     /** Muda a cada foto nova, para a TV não reaproveitar a antiga. Nulo quando não há foto. */
     @Column(name = "image_version")
     private UUID imageVersion;
@@ -80,6 +89,10 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "transition", length = 20)
     private Transition transition;
 
+    /** Feito para TV em pé. */
+    @Column(name = "standing", nullable = false)
+    private boolean standing;
+
     /** Só no formato livre. */
     @Column(name = "art")
     @Convert(converter = AdArtConverter.class)
@@ -102,6 +115,11 @@ public class Ad extends BaseAuditableEntity {
         ad.id = UUID.randomUUID();
         ad.organization = organization;
         return ad;
+    }
+
+    public void changeLook(String customColor, AdFigure figure) {
+        this.customColor = customColor == null || customColor.isBlank() ? null : AdArt.validColor(customColor);
+        this.figure = figure;
     }
 
     public void update(AdFormat format, String title, String subtitle, String badge, AdColor color,
@@ -145,6 +163,10 @@ public class Ad extends BaseAuditableEntity {
 
     public void changeTransition(Transition transition) {
         this.transition = transition;
+    }
+
+    public void changeStanding(boolean standing) {
+        this.standing = standing;
     }
 
     public void updateLink(String link) {
@@ -247,6 +269,7 @@ public class Ad extends BaseAuditableEntity {
     public Integer getOldPriceCents() { return oldPriceCents; }
     public LocalDateTime getEndsAt() { return endsAt; }
     public Transition getTransition() { return transition; }
+    public boolean isStanding() { return standing; }
     public String getLink() { return link; }
     public List<String> getTopics() { return topics == null ? List.of() : List.of(topics.split(",")); }
     public AdArt getArt() { return art; }
@@ -258,5 +281,9 @@ public class Ad extends BaseAuditableEntity {
     public String getSubtitle() { return subtitle; }
     public String getBadge() { return badge; }
     public AdColor getColor() { return color; }
+    public String getCustomColor() { return customColor; }
+    public String getBackground() { return customColor == null ? color.getBackground() : customColor; }
+    public String getInk() { return customColor == null ? color.getInk() : AdColor.inkOn(customColor); }
+    public AdFigure getFigure() { return figure; }
     public UUID getImageVersion() { return imageVersion; }
 }

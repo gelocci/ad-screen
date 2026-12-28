@@ -16,12 +16,15 @@
 }
 
 .ad-arches,
+.ad-figure,
 .ad-photo {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
 }
+
+.ad-figure { left: 0; background: center / cover no-repeat; }
 
 .ad-arches {
   left: 0;
@@ -248,7 +251,9 @@
 
 /* Formato livre */
 .ad-free-box { position: absolute; top: 50%; left: 50%; width: 100em; height: 56.25em; margin: -28.125em 0 0 -50em; }
+.ad-free-tall { width: 56.25em; height: 100em; margin: -50em 0 0 -28.125em; }
 .ad-piece { position: absolute; }
+.ad-piece-shape svg { display: block; width: 100%; height: 100%; }
 .ad-piece-text { font-weight: 500; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
 .ad-piece-bold { font-weight: 800; }
 .ad-piece-photo { background-position: center; background-size: cover; }
@@ -402,6 +407,10 @@
 .ad-column-side-bare .ad-side-qr { box-sizing: border-box; padding: .8em; border-radius: 1em; background: #fff; }
 .ad-side-plain .ad-side-call { margin: 0; font-size: 3.4em; text-align: center; }
 
+/* Na TV em pé, a coluna é uma faixa em cima do rodapé */
+.ad-column-side.ad-band, .tv-fill #side .ad-column-side.ad-band { top: auto; right: 0; left: 0; width: 100%; }
+.ad-band .ad-side-now .ad-side-content { left: 3em; }
+
 /* Rodapé fixo: os anúncios ficam mais baixos para ele caber. */
 .ad-short { height: 46.25em; }
 .ad-short .ad-week-title { font-size: 4.6em; }
@@ -475,6 +484,27 @@
 @-webkit-keyframes ad-progress { from { -webkit-transform: scaleX(0); } }
 @keyframes ad-progress { from { transform: scaleX(0); } }
 
+/* Rodapé da TV em pé: 56,25em de largura, em duas linhas */
+.ad-footer-tall { width: 100%; }
+.ad-footer-tall .ad-footer-time { top: .12em; }
+.ad-footer-tall .ad-footer-date { top: 1.2em; }
+.ad-footer-tall.ad-bar-alone .ad-footer-time { top: .8em; }
+.ad-footer-tall.ad-bar-alone .ad-footer-date { top: 5.2em; }
+.ad-footer-tall .ad-footer-weather { top: 9.2em; right: auto; left: 4.4em; font-size: .8em; }
+.ad-footer-tall .ad-footer-store { top: 32%; }
+.ad-footer-tall .ad-footer-store-wrap { width: 48em; }
+.ad-footer-tall.ad-bar-alone .ad-footer-store { top: 50%; }
+.ad-footer-tall .ad-footer-hours { top: 76%; left: 4em; }
+.ad-footer-tall .ad-footer-contact { top: 76%; }
+.ad-footer-tall .ad-footer-where { top: 20%; }
+.ad-footer-tall.ad-bar-forecast > .ad-footer-credit { top: 1.4em; right: 2.86em; bottom: auto; left: auto; }
+.ad-footer-tall .ad-footer-days { top: 6.4em; right: 2em; left: 4em; }
+.ad-footer-tall .ad-footer-days .ad-day { font-size: .72em; }
+.ad-footer-tall .ad-footer-label, .ad-footer-tall .ad-footer-price { top: 24%; }
+.ad-footer-tall .ad-footer-title { top: 70%; left: 4em; }
+.ad-footer-tall .ad-footer-photo { top: 7.4em; left: 4em; }
+.ad-footer-tall .ad-footer-title-photo { left: 17em; }
+
 /* Prévia: ad.js ajusta o font-size pela largura disponível. */
 .ad-preview {
   position: relative;
@@ -484,6 +514,9 @@
   border-radius: 10px;
   background: #101a5c;
 }
+.ad-preview.is-standing { padding-top: 177.78%; }
+.ad-preview.has-standing { background: #e8ebf0; }
+.ad-tall { width: 71.43em; height: 126.98em; }
 .ad-preview > .ad, .ad-preview > .ad-slide { position: absolute; top: 0; left: 0; }
 .ad-preview .ad-footer { position: absolute; bottom: 0; left: 0; }
 
