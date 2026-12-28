@@ -6,6 +6,8 @@ public enum AdFormat {
     PRICE("Preço gigante", 0),
     TABLE("Tabela de preços", 6),
     SHOWCASE("Vitrine de produtos", 3),
+    /** A lista de preços, com o destaque passando por um produto de cada vez. O título só identifica o anúncio no painel. */
+    MENU("Cardápio", 6),
     /** A foto ocupa a tela, com uma faixa de texto embaixo. */
     PHOTO("Foto com legenda", 0),
     /** Com contagem regressiva. Sai do ar sozinha quando acaba. */

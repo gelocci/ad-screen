@@ -81,6 +81,7 @@ public class AdService {
             case QR -> target.updateLink(draft.details().link());
             case NOTICE -> target.updateEventDate(draft.details().eventDate());
             case NEWS -> target.updateTopics(draft.details().topics());
+            case MENU -> target.updateItemSeconds(draft.details().itemSeconds());
             case FREE -> free = AdArtConverter.read(draft.details().free() == null ? null : draft.details().free().art()).checked();
             default -> { }
         }
