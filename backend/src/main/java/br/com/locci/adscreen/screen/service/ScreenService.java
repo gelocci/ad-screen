@@ -1,8 +1,12 @@
 package br.com.locci.adscreen.screen.service;
 
+import br.com.locci.adscreen.common.PhotoType;
 import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.organization.entity.OrganizationLogo;
+import br.com.locci.adscreen.organization.repository.OrganizationLogoRepository;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.screen.entity.Screen;
+import br.com.locci.adscreen.screen.entity.ScreenLayout;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.ScreenTerm;
 import br.com.locci.adscreen.screen.entity.Transition;
@@ -42,16 +46,19 @@ public class ScreenService {
     private final Cities cities;
     private final WallService wallService;
     private final ScreenTermRepository termRepository;
+    private final OrganizationLogoRepository logoRepository;
 
     public ScreenService(
             ScreenRepository screenRepository,
             OrganizationRepository organizationRepository,
             Cities cities,
             WallService wallService,
-            ScreenTermRepository termRepository
+            ScreenTermRepository termRepository,
+            OrganizationLogoRepository logoRepository
     ) {
         this.wallService = wallService;
         this.termRepository = termRepository;
+        this.logoRepository = logoRepository;
         this.cities = cities;
         this.screenRepository = screenRepository;
         this.organizationRepository = organizationRepository;
@@ -238,7 +245,26 @@ public class ScreenService {
         Screen screen = findById(screenId);
         screen.changeTransition(s.transition());
         screen.changeLayout(s.layout(), s.columnText(), s.columnLink());
+        screen.changeColumn(s.columnLogo() && changeLogo(screen, s), s.columnForecast());
         screen.changeFooter(s.footer(), s.ticker(), s.storeHours(), s.storeContact());
+    }
+
+    /** Guarda o arquivo novo, se veio. Diz se a organização tem logo. */
+    private boolean changeLogo(Screen screen, ScreenSettings s) {
+        Organization organization = organizationRepository.findById(screen.getOrganization().getId()).orElseThrow();
+        if (s.logo() != null) {
+            logoRepository.save(new OrganizationLogo(organization.getId(), PhotoType.detect(s.logo()), s.logo()));
+            organization.changeLogo();
+        }
+        if (organization.getLogoVersion() == null && s.layout() == ScreenLayout.COLUMN) {
+            throw new IllegalArgumentException("Envie o seu logo.");
+        }
+        return organization.getLogoVersion() != null;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<OrganizationLogo> findLogo(UUID screenId) {
+        return Optional.ofNullable(findById(screenId).getOrganization()).flatMap(o -> logoRepository.findById(o.getId()));
     }
 
     /** Em branco, a TV fica sem o tempo e usa a hora de Brasília. */

@@ -31,6 +31,7 @@
   var edition = null; // as notícias: { version, until, topics }
   var turns = {}; // quantas notícias ou páginas cada anúncio já mostrou
   var clockShown = false; // o anúncio na tela já mostra a hora, então a coluna e o rodapé não repetem
+  var newsGroup = 0; // quais manchetes correm no rodapé
   var teaser = null; // o que o rodapé mostra em "A seguir"
   var onScreen = ''; // o anúncio que o painel de controle vê em "Passando agora"
 
@@ -411,21 +412,41 @@
     return Ad.varied(entered++);
   }
 
-  // Ao lado do anúncio de hora, a coluna fica só com o QR code e o recado. Sem nenhum dos dois, ela sai.
+  // Ao lado do anúncio de hora, a coluna fica só com o logo, o QR code e o recado. Sem nenhum deles, ela sai.
   function columnBeside(hasClock) {
     var column = info && info.column;
-    if (!column || !hasClock) return column;
-    return column.text || column.qr ? { text: column.text, qr: column.qr, bare: true } : null;
+    if (!column) return null;
+    var days = live().forecast;
+    return !hasClock ? { text: column.text, qr: column.qr, logo: column.logo, forecast: column.forecast && !!(days && days.length) }
+      : column.text || column.qr || column.logo ? { text: column.text, qr: column.qr, logo: column.logo, bare: true } : null;
   }
 
   // Embaixo do anúncio de hora, sai o rodapé que mostraria a hora de novo.
   function footerBelow(hasClock) {
     var footer = info && info.footer;
+    if (footer && footer.kind === 'NEWS') footer = newsFooter();
     if (!footer || !hasClock) return footer;
     var forecast = live().forecast;
     var repeats = footer.kind === 'INFO' || footer.kind === 'NEXT' && !teaser ||
       footer.kind === 'FORECAST' && !(forecast && forecast.length);
     return repeats ? null : footer;
+  }
+
+  // Poucas manchetes de cada vez, para a faixa não ficar comprida demais para a TV. Sem notícias, mostra a hora.
+  function newsFooter() {
+    var news = newsOf({ topics: [] });
+    if (!news.length) return { kind: 'INFO' };
+    var groups = Math.ceil(news.length / 4);
+    var from = newsGroup % groups * 4;
+    var phrases = [];
+    for (var i = from; i < Math.min(from + 4, news.length); i++) phrases.push(news[i].title + ' (' + news[i].source + ')');
+    return { kind: 'NEWS', phrases: phrases };
+  }
+
+  function nextNews() {
+    newsGroup++;
+    drawn.bar = null;
+    showFixed();
   }
 
   // Coluna e rodapé, que não saem na troca de anúncio.
@@ -436,11 +457,16 @@
     var column = columnBeside(clockShown);
     var footer = footerBelow(clockShown);
     redraw(side, on && column && [column, footer && footer.kind, weather], function () {
-      return Ad.column(now, standing ? { text: column.text, qr: column.qr, bare: column.bare, standing: true, bottom: Ad.footerHeight(footer) }
-        : column, !!footer);
+      column.standing = !!standing;
+      column.bottom = Ad.footerHeight(footer);
+      return Ad.column(now, column, !!footer);
     });
-    redraw(bar, on && footer && [footer, weather], function () {
-      return Ad.footer(now, footer, teaser, !!standing);
+    // frases correndo não dependem do tempo, e recomeçariam do início
+    var running = footer && (footer.kind === 'TICKER' || footer.kind === 'NEWS');
+    redraw(bar, on && footer && [footer, running || weather], function () {
+      var el = Ad.footer(now, footer, teaser, !!standing);
+      if (footer.kind === 'NEWS') el.firstChild.onanimationiteration = el.firstChild.onwebkitanimationiteration = nextNews;
+      return el;
     });
   }
 
@@ -458,7 +484,15 @@
     return playlist.length > columns && ads.length ? Ad.teaser(ads[0]) : null;
   }
 
-  var lastShape = 'undefined false false';
+  var lastShape = '0,false,0';
+
+  // Ligar ou desligar o rodapé ou a coluna muda o tamanho do anúncio.
+  function reshaped() {
+    var shape = [Ad.footerHeight(footerBelow(false)), !!columnBeside(false), Ad.columnHeight(columnBeside(false))].join();
+    var changed = shape !== lastShape;
+    lastShape = shape;
+    return changed;
+  }
 
   // then roda com ou sem resposta
   function refreshInfo(then) {
@@ -485,11 +519,7 @@
     infoAt = ticks();
     if (!wall) clockAhead = info.clock - infoAt;
     showCover();
-    // ligar ou desligar o rodapé ou a coluna muda o tamanho do anúncio
-    var shape = (info.footer ? info.footer.kind : undefined) + ' ' + !!info.column + ' ' + !!(info.column && (info.column.text || info.column.qr));
-    var changed = shape !== lastShape;
-    lastShape = shape;
-    if (changed && playlist.length && !wall) {
+    if (reshaped() && playlist.length && !wall) {
       index = current;
       next();
     } else {
@@ -497,9 +527,9 @@
     }
   }
 
-  // Só as TVs com notícias na programação buscam, e só quando muda.
+  // Só as TVs com notícias na programação ou no rodapé buscam, e só quando muda.
   function refreshNews() {
-    var wanted = false;
+    var wanted = !!(info && info.footer && info.footer.kind === 'NEWS');
     for (var i = 0; i < playlist.length; i++) if (playlist[i].format === 'NEWS') wanted = true;
     if (!wanted || !info || !info.news || edition && edition.version === info.news) return;
     var request = new XMLHttpRequest();
@@ -511,6 +541,10 @@
         edition = JSON.parse(request.responseText);
       } catch (e) {
         return;
+      }
+      if (!wall && reshaped() && playlist.length) {
+        index = current;
+        return next();
       }
       if (idle.style.display === 'none') return;
       if (!wall) next(); // só faltavam as notícias

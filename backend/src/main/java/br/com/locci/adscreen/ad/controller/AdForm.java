@@ -61,7 +61,7 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
         return result;
     }
 
-    private static byte[] bytes(MultipartFile file) throws IOException {
+    static byte[] bytes(MultipartFile file) throws IOException {
         if (file == null || file.isEmpty()) {
             return null;
         }
