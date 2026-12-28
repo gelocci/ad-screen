@@ -63,17 +63,7 @@
               <th:block th:replace="~{:: use('PIX', ${pixInUse}, 'Pix')}"/>
             </li>
           </ul>
-          <form method="post" class="account-form" th:action="@{/admin/account/payment}" th:unless="${#lists.isEmpty(samples)}">
-            <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
-            <input type="hidden" name="payment" value="NEW_CARD"/>
-            <div class="form-group">
-              <label for="sample">Cartão de teste</label>
-              <select id="sample" name="sample">
-                <option th:each="s : ${samples}" th:value="${s.name()}" th:text="${s.label}"></option>
-              </select>
-            </div>
-            <button class="btn btn-primary">Cadastrar cartão</button>
-          </form>
+          <a class="btn btn-secondary" th:href="@{${newCardPage}}">Cadastrar cartão</a>
         </section>
         <section class="tv-box" th:if="${administrator}">
           <h2>Pagamentos</h2>

@@ -18,6 +18,9 @@ public interface PaymentGateway {
     /** O endereço da página em que a pessoa digita um cartão novo. O número não passa pelo AdScreen. */
     String cardPage(PointRequest request);
 
+    /** O endereço da página que cadastra um cartão sem pagar nada. O serviço avisa por CheckoutService.addCard. */
+    String newCardPage();
+
     /** Cobra na hora em um cartão salvo, sem a pessoa por perto. Falso quando o cartão é recusado. */
     boolean charge(PaymentCard card, PointRequest request);
 }

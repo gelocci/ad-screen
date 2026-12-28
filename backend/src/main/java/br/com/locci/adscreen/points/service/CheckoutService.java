@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -261,6 +260,11 @@ public class CheckoutService {
         return gateway.cardPage(request);
     }
 
+    /** Onde a pessoa cadastra um cartão sem pagar nada. */
+    public String newCardPage() {
+        return gateway.newCardPage();
+    }
+
     public boolean isDemonstration() {
         return gateway.demonstration();
     }
@@ -277,10 +281,17 @@ public class CheckoutService {
     }
 
     /** Troca a forma de pagamento. A renovação automática passa para o cartão novo; com o Pix, continua no que estava. */
-    public void changePayment(UUID organizationId, String payment, Sample sample) {
-        Organization organization = organizationRepository.findForUpdate(organizationId).orElseThrow();
-        PaymentCard card = PIX.equals(payment) ? null : NEW_CARD.equals(payment) && sample != null && !sample.isRefused()
-                ? save(organization, sample) : savedCard(organizationId, true, payment);
+    public void changePayment(UUID organizationId, String payment) {
+        organizationRepository.findForUpdate(organizationId).orElseThrow();
+        changePayment(organizationId, PIX.equals(payment) ? null : savedCard(organizationId, true, payment));
+    }
+
+    /** Cadastra um cartão sem pagar nada, e ele passa a ser o da organização. */
+    public void addCard(UUID organizationId, Sample sample) {
+        changePayment(organizationId, save(organizationRepository.findForUpdate(organizationId).orElseThrow(), sample));
+    }
+
+    private void changePayment(UUID organizationId, PaymentCard card) {
         use(organizationId, card);
         if (card != null) {
             automatic(organizationId).forEach(term -> term.renewWith(card.getId()));
@@ -318,13 +329,6 @@ public class CheckoutService {
     @Transactional(readOnly = true)
     public boolean isPixInUse(UUID organizationId) {
         return cards(organizationId).stream().noneMatch(PaymentCard::isInUse);
-    }
-
-    /** Os cartões de teste que o estabelecimento ainda não salvou. */
-    @Transactional(readOnly = true)
-    public List<Sample> samples(UUID organizationId) {
-        List<String> saved = cards(organizationId).stream().map(PaymentCard::getLabel).toList();
-        return Arrays.stream(Sample.values()).filter(s -> !s.isRefused() && !saved.contains(s.getLabel())).toList();
     }
 
     @Transactional(readOnly = true)

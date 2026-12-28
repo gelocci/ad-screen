@@ -31,6 +31,11 @@ public class DemoGateway implements PaymentGateway {
     }
 
     @Override
+    public String newCardPage() {
+        return "/admin/account/card";
+    }
+
+    @Override
     public boolean charge(PaymentCard card, PointRequest request) {
         return !card.isRefused() && !card.isExpired(YearMonth.now());
     }

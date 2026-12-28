@@ -363,7 +363,7 @@ class AtivarEPagarTest {
         mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("Recusado"), containsString("Mastercard final 0002"))));
 
         // o cartão salvo que deixou de passar
-        checkoutService.changePayment(loja.getId(), "NEW_CARD", PaymentCard.Sample.VISA);
+        checkoutService.addCard(loja.getId(), PaymentCard.Sample.VISA);
         jdbc.update("update payment_card set expires = '01/20' where organization_id = ?", loja.getId());
         String salvo = checkoutService.cards(loja.getId()).getFirst().getId().toString();
         pixDe(0, a);
@@ -371,7 +371,24 @@ class AtivarEPagarTest {
         pede(dono, 0, "1", salvo, a).andExpect(flash().attribute("error", containsString("recusado")));
         assertEquals(0, pontos());
         assertEquals(2, checkoutService.payments(loja.getId()).size());
-        assertThrows(IllegalArgumentException.class, () -> checkoutService.changePayment(loja.getId(), "NEW_CARD", PaymentCard.Sample.REFUSED));
+    }
+
+    @Test
+    void cadastrarCartaoEmMinhaContaAbreATelaDoCartao() throws Exception {
+        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(containsString("href=\"/admin/account/card\"")));
+        mvc.perform(get("/admin/account/card").with(dono)).andExpect(content().string(allOf(
+                containsString("Número do cartão"), containsString("Código de segurança"), not(containsString("Pagar R$")))));
+        mvc.perform(cartaoNovo(dono, "REFUSED")).andExpect(redirectedUrl("/admin/account")).andExpect(flash().attribute("error", containsString("recusado")));
+        assertTrue(checkoutService.cards(loja.getId()).isEmpty());
+        mvc.perform(cartaoNovo(dono, "VISA")).andExpect(flash().attributeExists("success"));
+        assertTrue(checkoutService.cards(loja.getId()).getFirst().isInUse());
+        RequestPostProcessor contrata = user(pessoa(loja, OrganizationUserRole.EDITOR, "POINTS")).roles("USER");
+        mvc.perform(get("/admin/account/card").with(contrata)).andExpect(redirectedUrl("/admin/account"));
+        mvc.perform(cartaoNovo(contrata, "ELO")).andExpect(status().isForbidden());
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder cartaoNovo(RequestPostProcessor quem, String cartao) {
+        return post("/admin/account/card").with(quem).param("organizationId", loja.getId().toString()).param("sample", cartao);
     }
 
     @Test
@@ -528,7 +545,7 @@ class AtivarEPagarTest {
     @Test
     void cadaPessoaSoFazOQuePode() throws Exception {
         Screen a = cadastra("A"), b = cadastra("B");
-        checkoutService.changePayment(loja.getId(), "NEW_CARD", PaymentCard.Sample.ELO);
+        checkoutService.addCard(loja.getId(), PaymentCard.Sample.ELO);
         RequestPostProcessor tvs = user(pessoa(loja, OrganizationUserRole.EDITOR, "SCREENS")).roles("USER");
         RequestPostProcessor contrata = user(pessoa(loja, OrganizationUserRole.EDITOR, "POINTS")).roles("USER");
         RequestPostProcessor anuncios = user(pessoa(loja, OrganizationUserRole.EDITOR, "ADS")).roles("USER");
