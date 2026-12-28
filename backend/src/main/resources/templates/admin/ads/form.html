@@ -29,6 +29,11 @@
         <button type="button" data-standing="true"><svg viewBox="0 0 40 40" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="11" y="4" width="18" height="32" rx="3"/></svg>Em pé</button>
       </div>
       <div class="ad-starts">
+        <a class="ad-card" href="#animados">
+          <span class="ad-samples" data-templates="motion-price motion-rain motion-letter motion-jump"></span>
+          <strong>Anúncio animado</strong>
+          <span class="text-muted">Sua foto e seu preço, com movimento</span>
+        </a>
         <a class="ad-card" href="#criar">
           <span class="ad-samples" data-icons="FREE PRICE QR IMAGE"></span>
           <strong>Criar anúncio</strong>
@@ -84,22 +89,49 @@
               </label>
             </div>
           </div>
+          <div class="form-group" data-formats="MOTION" role="radiogroup" aria-labelledby="effect-label">
+            <label id="effect-label">Efeito</label>
+            <div class="positions effects">
+              <label th:each="e : ${effects}"><input type="radio" name="effect" th:value="${e}"
+                th:checked="${e == (ad?.motion?.effect ?: effects[0])}"/><th:block th:text="${e.label}"></th:block></label>
+            </div>
+          </div>
           <div class="form-group">
             <label for="title" id="title-label">Título</label>
             <input id="title" name="title" maxlength="60" required th:value="${ad?.title}"/>
           </div>
-          <div class="form-group" data-formats="TEXT PRICE TABLE PHOTO FLASH QR NOTICE">
-            <label for="subtitle">Texto de apoio</label>
+          <div class="form-group" data-formats="MOTION" id="title-entrance-group">
+            <label for="titleEntrance">Como a palavra entra</label>
+            <select id="titleEntrance" name="titleEntrance">
+              <option th:each="t : ${titleEntrances}" th:value="${t}" th:text="${t.label}" th:selected="${t == ad?.motion?.title}"></option>
+            </select>
+          </div>
+          <div class="form-group" data-formats="TEXT PRICE TABLE PHOTO FLASH QR NOTICE MOTION">
+            <label for="subtitle" id="subtitle-label">Texto de apoio</label>
             <input id="subtitle" name="subtitle" maxlength="90" th:value="${ad?.subtitle}"/>
           </div>
-          <div class="form-group" data-formats="TEXT">
-            <label for="badge">Destaque, como preço ou desconto</label>
+          <div class="form-group" data-formats="MOTION" id="stamp-group" role="radiogroup" aria-labelledby="stamp-label">
+            <label id="stamp-label">Selo</label>
+            <div class="positions">
+              <label><input type="radio" name="stamp" value="price" th:checked="${ad?.motion == null or ad.priceCents != null}"/>Preço</label>
+              <label><input type="radio" name="stamp" value="badge" th:checked="${ad?.motion != null and ad.priceCents == null and ad.badge != null}"/>Texto</label>
+              <label><input type="radio" name="stamp" value="" th:checked="${ad?.motion != null and ad.priceCents == null and ad.badge == null}"/>Nenhum</label>
+            </div>
+          </div>
+          <div class="form-group" data-formats="TEXT MOTION" id="badge-group">
+            <label for="badge" id="badge-label">Destaque, como preço ou desconto</label>
             <input id="badge" name="badge" maxlength="24" th:value="${ad?.badge}"/>
           </div>
-          <div class="form-group" data-formats="PRICE FLASH">
+          <div class="form-group" data-formats="PRICE FLASH MOTION" id="price-group">
             <label for="price">Preço em reais</label>
             <input id="price" name="price" inputmode="decimal" maxlength="12" placeholder="12,90"
                    data-price th:value="${ad?.priceCents == null ? '' : @adPreviews.price(ad.priceCents)}"/>
+          </div>
+          <div class="form-group" data-formats="MOTION" id="badge-entrance-group">
+            <label for="badgeEntrance">Como o selo entra</label>
+            <select id="badgeEntrance" name="badgeEntrance">
+              <option th:each="t : ${badgeEntrances}" th:value="${t}" th:text="${t.label}" th:selected="${t == ad?.motion?.badge}"></option>
+            </select>
           </div>
           <div class="form-group" data-formats="FLASH">
             <label for="oldPrice">Preço de antes (opcional)</label>
@@ -213,11 +245,13 @@
               </label>
             </div>
           </div>
-          <div data-formats="TEXT PRICE IMAGE PHOTO FLASH">
+          <div data-formats="TEXT PRICE IMAGE PHOTO FLASH MOTION">
             <div class="form-group">
               <label for="image" id="image-label">Foto (JPG ou PNG, até 5 MB)</label>
               <input id="image" name="image" type="file" accept="image/jpeg,image/png" data-photo="1920"
                      th:data-saved="${ad?.imageVersion == null ? null : '/admin/ads/' + ad.id + '/image?v=' + ad.imageVersion}"/>
+              <span class="text-muted" data-formats="MOTION">Com PNG sem fundo, o produto fica solto na tela.</span>
+              <div data-formats="MOTION"><input id="cutout" name="cutout" type="hidden" th:value="${ad?.motion?.cutout ?: false}"/></div>
               <span class="text-muted" data-formats="IMAGE">Use <strong id="image-size">1920 x 1080</strong> para preencher a TV.
                 Fez no Canva? Baixe em JPG, PNG ou MP4 e envie aqui.</span>
               <span class="text-muted" data-formats="IMAGE">O vídeo passa sem som. Até 60 segundos e 40 MB.</span>
@@ -263,6 +297,7 @@
                th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
           <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
         </div>
+        <button type="button" id="replay" class="btn btn-sm btn-secondary" hidden>Ver de novo</button>
         <button type="button" id="make-free" class="btn btn-sm btn-secondary" th:if="${canEdit}" hidden>Mudar tudo de lugar neste anúncio</button>
         <div id="free-panel" class="free-panel" hidden>
           <div class="free-row">

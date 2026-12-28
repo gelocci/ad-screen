@@ -72,7 +72,7 @@ public class AdService {
     }
 
     private Ad fill(Ad target, AdDraft draft) {
-        boolean priced = draft.format() == AdFormat.PRICE || draft.format() == AdFormat.FLASH;
+        boolean priced = draft.format() == AdFormat.PRICE || draft.format() == AdFormat.FLASH || draft.format() == AdFormat.MOTION;
         target.update(draft.format(), draft.title(), draft.subtitle(), draft.badge(), draft.color(),
                 priced ? Money.parse(draft.price()) : null);
         target.changeTransition(draft.transition());
@@ -85,6 +85,7 @@ public class AdService {
             case NOTICE -> target.updateEventDate(draft.details().eventDate());
             case NEWS -> target.updateTopics(draft.details().topics());
             case MENU -> target.updateItemSeconds(draft.details().itemSeconds());
+            case MOTION -> target.updateMotion(draft.details().motion());
             case FREE -> free = AdArtConverter.read(draft.details().free() == null ? null : draft.details().free().art()).checked();
             default -> { }
         }

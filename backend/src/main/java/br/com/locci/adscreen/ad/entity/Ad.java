@@ -102,6 +102,10 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "video_seconds")
     private Integer videoSeconds;
 
+    /** Só no anúncio animado. */
+    @Embedded
+    private AdMotion motion;
+
     /** Feito para TV em pé. */
     @Column(name = "standing", nullable = false)
     private boolean standing;
@@ -152,7 +156,8 @@ public class Ad extends BaseAuditableEntity {
         if (priced && priceCents == null) {
             throw new IllegalArgumentException("Escreva o preço.");
         }
-        this.priceCents = priced ? validPrice(priceCents) : null;
+        // no anúncio animado o preço é um dos selos possíveis
+        this.priceCents = priced || format == AdFormat.MOTION && priceCents != null ? validPrice(priceCents) : null;
         this.oldPriceCents = null;
         this.endsAt = null;
         this.link = null;
@@ -160,6 +165,7 @@ public class Ad extends BaseAuditableEntity {
         this.topics = null;
         this.itemSeconds = null;
         this.art = null;
+        this.motion = null;
         this.revision++;
     }
 
@@ -216,6 +222,14 @@ public class Ad extends BaseAuditableEntity {
             return videoSeconds;
         }
         return itemSeconds == null ? 0 : itemSeconds * items.size();
+    }
+
+    public void updateMotion(AdMotion chosen) {
+        AdMotion filled = (chosen == null ? new AdMotion(null, null, null, null) : chosen).filled();
+        if (filled.effect() == AdMotion.Effect.PRICE && priceCents == null) {
+            throw new IllegalArgumentException("Escreva o preço.");
+        }
+        this.motion = filled;
     }
 
     public void updateArt(AdArt art) {
@@ -299,6 +313,9 @@ public class Ad extends BaseAuditableEntity {
         if (format.getMaxItems() > 0 && items.isEmpty()) {
             throw new IllegalArgumentException("Coloque pelo menos um produto.");
         }
+        if (format == AdFormat.MOTION && imageVersion == null) {
+            throw new IllegalArgumentException("Envie a foto do anúncio.");
+        }
         if ((format == AdFormat.IMAGE && videoVersion == null || format == AdFormat.PHOTO) && imageVersion == null) {
             throw new IllegalArgumentException(format == AdFormat.IMAGE ? "Envie a imagem ou o vídeo que vai ocupar a tela."
                     : "Envie a imagem que vai ocupar a tela.");
@@ -313,6 +330,7 @@ public class Ad extends BaseAuditableEntity {
     public boolean isStanding() { return standing; }
     public String getLink() { return link; }
     public List<String> getTopics() { return topics == null ? List.of() : List.of(topics.split(",")); }
+    public AdMotion getMotion() { return motion; }
     public AdArt getArt() { return art; }
     public LocalDate getEventDate() { return eventDate; }
     public Integer getItemSeconds() { return itemSeconds; }

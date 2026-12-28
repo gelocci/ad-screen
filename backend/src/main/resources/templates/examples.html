@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Veja exemplos — AdScreen</title>
+  <meta name="description" content="Escolha o seu negócio e veja anúncios animados passando na TV."/>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;display=swap"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+  <link rel="stylesheet" th:href="@{/css/examples.css}"/>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 60"><path d="M17 3l15 15L47 3" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M15 50h9l-3 9h-7zM40 50h9l1 9h-7z" fill="currentColor"></path><rect x="2" y="15" width="60" height="39" rx="10" fill="currentColor"></rect><path d="M13 21h8v27h-8a5 5 0 0 1-5-5V26a5 5 0 0 1 5-5z" fill="#ffd21a"></path><path d="M21 21h9v27h-9z" fill="#ff8a00"></path><path d="M30 21h9v27h-9z" fill="#e3161d"></path><path d="M39 21h8v27h-8z" fill="#0a4fe0"></path><path d="M47 21h4a5 5 0 0 1 5 5v17a5 5 0 0 1-5 5h-4z" fill="#0fa050"></path></symbol></svg>
+<div class="ex" id="examples">
+  <header>
+    <a class="ex-brand" th:href="@{/}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="#logo"/></svg><span>AdScreen</span></a>
+    <a class="ex-login" th:href="@{/login}">Entrar</a>
+  </header>
+  <main>
+    <div class="ex-side">
+      <h1>Qual é o seu negócio?</h1>
+      <div class="ex-kinds" id="kinds" role="group" aria-label="Tipo de negócio"></div>
+      <a class="ex-start" th:href="@{/register}"><svg viewBox="0 0 64 60" aria-hidden="true"><use href="#logo"/></svg>Ligar minha TV</a>
+    </div>
+    <div class="ex-stage">
+      <div class="ex-tv" id="tv"></div>
+      <div class="ex-controls">
+        <button type="button" id="pause"></button>
+        <div class="ex-marks" id="marks"></div>
+        <div class="ex-position" id="position" role="group" aria-label="Posição da TV">
+          <button type="button" data-standing="false" aria-pressed="true"><i></i>Deitada</button>
+          <button type="button" data-standing="true" aria-pressed="false"><i></i>Em pé</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <details class="ex-credits"><summary>Fotos</summary>
+    <p>
+      <a href="https://www.flickr.com/photos/yukikomatsuoka/12138445895">Yukiko Matsuoka</a>,
+      <a href="https://www.flickr.com/photos/ralphandjenny/4436008329">Ralph Daily</a>,
+      <a href="https://www.flickr.com/photos/stone-soup/7919499446">jules</a>,
+      <a href="https://www.flickr.com/photos/bptakoma/3018901091">bptakoma</a>,
+      <a href="https://www.flickr.com/photos/photographingtravis/15425213914">Travis Wise</a>,
+      <a href="https://flickr.com/24949967@N08/19809907183">wsilver</a>,
+      <a href="https://www.flickr.com/photos/hankhession/8055418854">Hank Hession</a>,
+      <a href="https://www.flickr.com/photos/kellywritershouse/6931410230">kellywritershouse</a>,
+      <a href="https://www.flickr.com/photos/flippoker/6726744671">Edwin Torres</a>,
+      <a href="https://www.flickr.com/photos/zeevveez/19769689843">zeevveez</a>,
+      <a href="https://www.flickr.com/photos/superadrianme/8600325862">SUPERADRIANME</a>,
+      <a href="https://www.flickr.com/photos/j_ami/8463757093">J_ami</a>,
+      <a href="https://www.flickr.com/photos/127711870@N03/15199250769">Thamy Cavassani</a>
+      no Flickr, com licença <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. Algumas foram recortadas. As fotos de pessoas e a do cachorro com espuma foram geradas por IA.
+    </p>
+  </details>
+</div>
+<script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/examples.js}"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@ import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdColor;
 import br.com.locci.adscreen.ad.entity.AdFigure;
 import br.com.locci.adscreen.ad.entity.AdFormat;
+import br.com.locci.adscreen.ad.entity.AdMotion;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdPreviews;
 import br.com.locci.adscreen.ad.service.AdService;
@@ -259,5 +260,8 @@ public class AdminAdController {
         model.addAttribute("transitions", Transition.values());
         model.addAttribute("colors", AdColor.values());
         model.addAttribute("figures", AdFigure.values());
+        model.addAttribute("effects", AdMotion.Effect.values());
+        model.addAttribute("titleEntrances", AdMotion.TitleEntrance.values());
+        model.addAttribute("badgeEntrances", AdMotion.BadgeEntrance.values());
     }
 }
