@@ -16,6 +16,7 @@ import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.Transition;
+import br.com.locci.adscreen.screen.entity.WallShape;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.screen.service.WallService;
 import br.com.locci.adscreen.weather.WeatherService;
@@ -76,6 +77,7 @@ public class AdminAdController {
         model.addAttribute("placements", adService.placementsByAd(ads));
         if (org != null) {
             model.addAttribute("walls", wallService.findByOrganization(org.getId()));
+            model.addAttribute("canAssemble", wallService.availableFor(org.getId()).size() >= WallShape.SMALLEST);
             model.addAttribute("venueManager", context.can(auth, org.getId(), Permission.SCREENS));
         }
         return "admin/ads/list";

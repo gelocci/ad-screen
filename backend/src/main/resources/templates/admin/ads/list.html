@@ -33,8 +33,10 @@
           <a class="btn btn-sm btn-secondary" th:if="${venueManager}" th:href="@{/admin/walls/{id}(id=${w.id})}">Abrir</a>
         </li>
       </ul>
-      <p class="text-muted" th:if="${#lists.isEmpty(walls)}">Junte 3, 4 ou 6 TVs para passarem um anúncio só.</p>
-      <a class="btn btn-secondary" th:if="${venueManager}" th:href="@{/admin/walls/new}">Montar painel</a>
+      <p class="text-muted" th:if="${canAssemble and #lists.isEmpty(walls)}">Junte 3, 4 ou 6 TVs para passarem um anúncio só.</p>
+      <p class="text-muted" id="wall-needs" th:if="${venueManager and !canAssemble}">Precisa de pelo menos 3 TVs ativas, fora de outro painel.</p>
+      <button type="button" class="btn btn-secondary" disabled aria-describedby="wall-needs" th:if="${venueManager and !canAssemble}">Montar painel</button>
+      <a class="btn btn-secondary" th:if="${venueManager and canAssemble}" th:href="@{/admin/walls/new}">Montar painel</a>
     </section>
 
     <p th:if="${#lists.isEmpty(ads)}" class="empty">Nenhum anúncio ainda.</p>
