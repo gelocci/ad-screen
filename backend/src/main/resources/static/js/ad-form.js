@@ -2,6 +2,7 @@
   const form = document.getElementById('ad-form');
   const live = document.getElementById('live');
   const image = document.getElementById('image');
+  const video = document.getElementById('video'); // o vídeo escolhido no campo de imagem vai neste
   const items = [...form.querySelectorAll('[data-item]')];
   const MAX_BYTES = 4.5 * 1024 * 1024;
   const PRICE = /^\s*(R\$)?\s*(\d{1,3}(\.\d{3})+|\d+)([,.]\d{1,2})?\s*$/;
@@ -46,8 +47,9 @@
     form.querySelectorAll('[name=figure]').forEach(el => { el.disabled = !figured; });
     if (figured && !chosenFigure()) form.querySelector(`[name=figure][value=${FIGURED[format]}]`).checked = true;
     document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : 'Título';
-    document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG)' : 'Foto (JPG ou PNG, até 5 MB)';
-    image.required = (format === 'IMAGE' || format === 'PHOTO') && !image.dataset.saved;
+    document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG) ou vídeo (MP4)' : 'Foto (JPG ou PNG, até 5 MB)';
+    image.accept = format === 'IMAGE' ? 'image/jpeg,image/png,video/mp4,video/quicktime' : 'image/jpeg,image/png';
+    image.required = (format === 'IMAGE' || format === 'PHOTO') && !image.dataset.saved && !(format === 'IMAGE' && currentVideo());
     form.price.required = format === 'PRICE' || format === 'FLASH';
     items.forEach((item, i) => {
       const used = i < maxItems && (i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
@@ -116,6 +118,9 @@
     return chosen.get(input) || (remove && remove.checked && !remove.disabled ? null : input.dataset.saved);
   }
 
+  // Uma imagem recém-escolhida entra no lugar do vídeo.
+  const currentVideo = () => chosen.get(video) || (chosen.has(image) ? null : video.dataset.saved);
+
   // O anúncio que ad.js desenha. values tem os campos do formulário, e em image vai o endereço da foto.
   function toAd(values) {
     if (values.format === 'FREE') {
@@ -174,7 +179,8 @@
       form.seconds.min = Math.max(4, round);
       if (form.seconds.value && Number(form.seconds.value) < round) form.seconds.value = round;
     }
-    if (format === 'IMAGE' && !picture) return Ad.preview(live, Templates.imageSample(isStanding()));
+    const clip = format === 'IMAGE' ? currentVideo() : null;
+    if (format === 'IMAGE' && !picture && !clip) return Ad.preview(live, Templates.imageSample(isStanding()));
     const filled = items.slice(0, maxItems)
       .filter((item, i) => i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
     Ad.preview(live, toAd({
@@ -187,6 +193,7 @@
       customColor: ownColor.checked ? customColor.value : null,
       figure: chosenFigure() && !chosenFigure().disabled ? chosenFigure().value : null,
       image: picture,
+      video: clip,
       price: form.price.value,
       oldPrice: form.oldPrice.value,
       endsAt: form.endsAt.value,
@@ -272,8 +279,40 @@
     file.setCustomValidity('');
   }
 
+  // Confere aqui o que der, para a pessoa não esperar o envio à toa. O servidor confere tudo de novo.
+  async function useVideo(original) {
+    clearPhoto(image);
+    clearPhoto(video);
+    const url = URL.createObjectURL(original);
+    const problem = original.size > 40 * 1024 * 1024 ? 'O vídeo pode ter até 40 MB.' : await new Promise(done => {
+      const probe = document.createElement('video');
+      probe.preload = 'metadata';
+      probe.onloadedmetadata = () => done(!probe.videoWidth ? 'Este vídeo não roda na TV. Salve em MP4 (H.264) e envie de novo.'
+        : probe.duration > 60.25 ? 'O vídeo pode ter até 60 segundos.' : '');
+      probe.onerror = () => done('Este vídeo não roda na TV. Salve em MP4 (H.264) e envie de novo.');
+      probe.src = url;
+    });
+    if (problem) {
+      URL.revokeObjectURL(url);
+      refresh();
+      image.setCustomValidity(problem);
+      return image.reportValidity();
+    }
+    const transfer = new DataTransfer();
+    transfer.items.add(original);
+    video.files = transfer.files;
+    chosen.set(video, url);
+    document.getElementById('video-name').textContent = original.name;
+    refresh();
+  }
+
   form.querySelectorAll('[data-photo]').forEach(file => file.addEventListener('change', () => {
     const original = file.files[0];
+    if (file === image) {
+      if (original && original.type.startsWith('video/')) return useVideo(original);
+      clearPhoto(video);
+      document.getElementById('video-name').textContent = '';
+    }
     if (original) return usePhoto(file, async () => original);
     clearPhoto(file);
     refresh();
@@ -282,7 +321,12 @@
   FreeEditor.init({ shrink });
   if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding());
   form.addEventListener('submit', event => {
-    if (!FreeEditor.prepare(form)) event.preventDefault();
+    if (!FreeEditor.prepare(form)) return event.preventDefault();
+    if (video.files.length && !video.disabled) { // demora: mostra que está indo
+      const button = form.querySelector('.actions button');
+      button.textContent = 'Enviando o vídeo...';
+      setTimeout(() => { button.disabled = true; });
+    }
   });
 
   // Segura o envio enquanto as fotos do desenho não estão prontas.

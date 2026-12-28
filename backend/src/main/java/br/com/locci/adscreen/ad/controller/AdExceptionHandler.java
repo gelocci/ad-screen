@@ -15,7 +15,7 @@ public class AdExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public String tooLarge(RedirectAttributes flash) {
-        flash.addFlashAttribute("error", "A foto é grande demais. O limite é 5 MB.");
+        flash.addFlashAttribute("error", "O arquivo é grande demais. A foto pode ter até 5 MB, e o vídeo, 40 MB.");
         return "redirect:/admin/ads";
     }
 

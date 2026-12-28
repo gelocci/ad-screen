@@ -84,7 +84,10 @@ public class AdPlacement extends BaseAuditableEntity {
     public Screen getScreen() { return screen; }
     public PlacementStatus getStatus() { return status; }
     public boolean isEnabled() { return enabled; }
-    /** O cardápio fica pelo menos até o destaque passar por todos os produtos. */
-    public int getDurationSeconds() { return Math.max(durationSeconds, ad.getRoundSeconds()); }
+    /** O cardápio e o vídeo passam sempre inteiros: ficam por uma ou mais voltas, sem parar no meio. */
+    public int getDurationSeconds() {
+        int round = ad.getRoundSeconds();
+        return round == 0 ? durationSeconds : round * Math.clamp(Math.ceilDiv(durationSeconds, round), 1, MAX_SECONDS / round);
+    }
     public int getPosition() { return position; }
 }

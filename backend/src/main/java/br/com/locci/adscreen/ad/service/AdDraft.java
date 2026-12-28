@@ -5,6 +5,8 @@ import br.com.locci.adscreen.ad.entity.AdFigure;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.screen.entity.Transition;
 
+import org.springframework.core.io.InputStreamSource;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,19 +24,23 @@ public record AdDraft(AdFormat format, String title, String subtitle, String bad
         this(format, title, subtitle, badge, color, price, items, image, removeImage, transition, details, false, null, null);
     }
 
-    /** O que só um dos formatos usa: oferta relâmpago, QR code, aviso, notícias, formato livre e cardápio. */
+    /** O que só um dos formatos usa: oferta relâmpago, QR code, aviso, notícias, formato livre, cardápio e o vídeo. */
     public record Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate,
-                          List<String> topics, Free free, Integer itemSeconds) {
+                          List<String> topics, Free free, Integer itemSeconds, Video video) {
 
         public static final Details NONE = new Details(null, null, null, null, List.of(), null);
 
         public Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate, List<String> topics, Free free) {
-            this(oldPrice, endsAt, link, eventDate, topics, free, null);
+            this(oldPrice, endsAt, link, eventDate, topics, free, null, null);
         }
     }
 
     /** art é o JSON de AdArt. photos são as fotos novas, com o nome que o desenho dá a cada uma. */
     public record Free(String art, Map<String, byte[]> photos) {
+    }
+
+    /** Um vídeo novo. Só o endereço do arquivo, porque ele é grande demais para a memória. */
+    public record Video(InputStreamSource source, long size) {
     }
 
     /** Os campos vêm como foram digitados. O id identifica um produto que já existia, para ele manter a foto. */
