@@ -39,6 +39,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -333,8 +334,11 @@ class FormatosTest {
                 .andExpect(jsonPath("$.slides[0].seconds").value(15))
                 .andExpect(jsonPath("$.slides[0].items[0].image", containsString("/image?v=")))
                 .andExpect(jsonPath("$.slides[0].items[1].background").value(AdColor.YELLOW.getBackground()));
+        // só voltas inteiras
         adService.changeDuration(lugar.getId(), 40);
-        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].seconds").value(40));
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].seconds").value(45));
+        adService.changeDuration(lugar.getId(), 60);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].seconds").value(60));
 
         envia(post("/admin/ads/" + unico().getId()), Map.of("format", "MENU", "title", "Cardápio", "itemSeconds", "4",
                 "items[0].name", "Pizza", "items[0].price", "39,90")).andExpect(flash().attribute("error", containsString("tempo em cada item")));
@@ -354,6 +358,63 @@ class FormatosTest {
                 .andExpect(jsonPath("$.slides[0].art.pieces[1].motion").isEmpty());
         adService.delete(unico().getId());
         recusa(livre("#0a4fe0", peca("\"kind\":\"BOX\",\"color\":\"#ffffff\",\"motion\":\"JUMP\"")), "Não consegui ler");
+    }
+
+    /** Só as partes que o sistema lê: o tipo, o índice com a duração e o codec, e o resto. */
+    private static MockMultipartFile video(double segundos, String codec) {
+        ByteBuffer mvhd = ByteBuffer.allocate(108).putInt(108).put("mvhd".getBytes()).position(20).putInt(1000).putInt((int) (segundos * 1000));
+        ByteBuffer arquivo = ByteBuffer.allocate(16 + 5000 + 8 + 108 + 12)
+                .putInt(16).put("ftypisom".getBytes()).position(16)
+                .putInt(5000).put("mdat".getBytes()).position(5016)
+                .putInt(128).put("moov".getBytes()).put(mvhd.array()).putInt(12).put(codec.getBytes());
+        return new MockMultipartFile("video", "v.mp4", "video/mp4", arquivo.array());
+    }
+
+    @Test
+    void videoPassaInteiroESaiAosPedacos() throws Exception {
+        MockMultipartFile video = video(7.2, "avc1");
+        envia(multipart("/admin/ads").file(video), Map.of("format", "IMAGE", "title", "Promoção"))
+                .andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        String endereco = "/ads/" + ad.getId() + "/video";
+        naTv("/tv" + endereco).andExpect(status().isNotFound());
+        adService.place(ad.getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].video", containsString("/tv" + endereco + "?v=")))
+                .andExpect(jsonPath("$.slides[0].seconds").value(14));
+        naTv("/tv" + endereco).andExpect(status().isOk()).andExpect(content().contentType("video/mp4"))
+                .andExpect(content().bytes(video.getBytes()));
+        mvc.perform(get("/admin" + endereco).header("Range", "bytes=4-11").with(dono)).andExpect(status().isPartialContent())
+                .andExpect(header().string("Content-Range", "bytes 4-11/" + video.getSize())).andExpect(content().string("ftypisom"));
+        mvc.perform(get("/admin" + endereco).header("Range", "bytes=999999-").with(dono)).andExpect(status().isRequestedRangeNotSatisfiable());
+        mvc.perform(get("/admin" + endereco).with(donoDe(novaLoja()))).andExpect(status().isForbidden());
+
+        // salvar sem escolher outro mantém o vídeo, e uma imagem entra no lugar dele
+        envia(post("/admin/ads/" + ad.getId()), Map.of("format", "IMAGE", "title", "Outro nome")).andExpect(flash().attributeExists("success"));
+        assertEquals(ad.getVideoVersion(), unico().getVideoVersion());
+        envia(multipart("/admin/ads/" + ad.getId()).file(foto("image")), Map.of("format", "IMAGE", "title", "Promoção"));
+        assertNull(unico().getVideoVersion());
+        naTv("/tv" + endereco).andExpect(status().isNotFound());
+        envia(multipart("/admin/ads/" + ad.getId()).file(video), Map.of("format", "IMAGE", "title", "Promoção"));
+        assertNull(unico().getImageVersion());
+        envia(post("/admin/ads/" + ad.getId()), Map.of("format", "TEXT", "title", "Aberto"));
+        naTv("/tv" + endereco).andExpect(status().isNotFound());
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].seconds").value(10));
+    }
+
+    @Test
+    void videoQueATvNaoTocaERecusado() throws Exception {
+        recusaVideo(video(7, "hvc1"), "MP4 (H.264)");
+        recusaVideo(video(61, "avc1"), "até 60 segundos");
+        recusaVideo(video(0, "avc1"), "MP4 (H.264)");
+        recusaVideo(new MockMultipartFile("video", "v.mp4", "video/mp4", "isto não é um vídeo".getBytes()), "MP4 (H.264)");
+        recusaVideo(new MockMultipartFile("video", "v.mp4", "video/mp4", new byte[40 * 1024 * 1024 + 1]), "até 40 MB");
+        recusa(Map.of("format", "IMAGE", "title", "Vazio"), "imagem ou o vídeo");
+    }
+
+    private void recusaVideo(MockMultipartFile video, String motivo) throws Exception {
+        envia(multipart("/admin/ads").file(video), Map.of("format", "IMAGE", "title", "Promoção"))
+                .andExpect(flash().attribute("error", containsString(motivo)));
+        assertTrue(adService.findByOrganization(loja.getId()).isEmpty());
     }
 
     private void recusa4Produtos() throws Exception {

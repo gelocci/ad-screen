@@ -18,8 +18,8 @@ spring:
 
   servlet:
     multipart:
-      max-file-size: 5MB
-      max-request-size: 6MB
+      max-file-size: 41MB
+      max-request-size: 42MB
 
   # convite de usuário por e-mail. Em branco, o painel mostra o link para a pessoa mandar
   mail:

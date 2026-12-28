@@ -23,7 +23,9 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endsAt, String link,
                      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate eventDate,
                      List<String> topics, Transition transition, String art, List<String> photoKeys, List<MultipartFile> photos,
-                     Boolean standing, String customColor, AdFigure figure, Integer itemSeconds) {
+                     Boolean standing, String customColor, AdFigure figure, Integer itemSeconds, MultipartFile video) {
+
+    private static final long MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
     public record Item(UUID id, String name, String price, String detail, String code, MultipartFile image,
                        Boolean removeImage) {
@@ -42,7 +44,8 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
         return new AdDraft(format == null ? AdFormat.TEXT : format, title, subtitle, badge, color, price, drafts,
                 bytes(image), Boolean.TRUE.equals(removeImage), transition,
                 new AdDraft.Details(oldPrice, endsAt, link, eventDate, topics == null ? List.of() : topics,
-                        new AdDraft.Free(art, newPhotos()), itemSeconds), Boolean.TRUE.equals(standing), customColor, figure);
+                        new AdDraft.Free(art, newPhotos()), itemSeconds,
+                        video == null || video.isEmpty() ? null : new AdDraft.Video(video, video.getSize())), Boolean.TRUE.equals(standing), customColor, figure);
     }
 
     private Map<String, byte[]> newPhotos() throws IOException {
@@ -59,6 +62,12 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
     }
 
     private static byte[] bytes(MultipartFile file) throws IOException {
-        return file == null || file.isEmpty() ? null : file.getBytes();
+        if (file == null || file.isEmpty()) {
+            return null;
+        }
+        if (file.getSize() > MAX_PHOTO_BYTES) {
+            throw new IllegalArgumentException("A foto pode ter até 5 MB.");
+        }
+        return file.getBytes();
     }
 }

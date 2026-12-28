@@ -168,10 +168,20 @@
     return { ads: ads, after: playlist.length ? (from + i) % playlist.length : 0 };
   }
 
-  function next() {
+  function advance() { next(true); }
+
+  // onTime: o tempo do anúncio acabou. Nas outras vezes, algo mudou e a tela é montada de novo.
+  function next(onTime) {
     clearTimeout(timer);
     var mine = ++turn;
     var group = upcoming(index, columns);
+    // um vídeo sozinho na programação recomeça sem emenda, sem ser montado de novo
+    if (onTime && group.ads.length === 1 && group.ads[0].video && group.ads[0].id === onScreen) {
+      current = index;
+      index = group.after;
+      timer = setTimeout(advance, group.ads[0].seconds * 1000);
+      return;
+    }
     if (!group.ads.length) {
       stage.innerHTML = '';
       idle.style.display = '';
@@ -190,16 +200,20 @@
       for (var i = 0; i < group.ads.length; i++) {
         var ad = group.ads[i];
         stay = Math.max(stay, ad.seconds);
-        // imagem em tela cheia que não carregou: mantém o que está passando e segue adiante
-        if (!ad.fullScreen || loaded[ad.image]) ads.push(only(ad, loaded, nextMoment(ad)));
+        // imagem ou vídeo em tela cheia que não carregou: mantém o que está passando e segue adiante
+        if (!ad.fullScreen || loaded[ad.video || ad.image]) ads.push(only(ad, loaded, nextMoment(ad)));
       }
       if (ads.length) put(ads, stay);
-      timer = setTimeout(next, stay * 1000);
+      timer = setTimeout(advance, stay * 1000);
     }
     // só troca quando as fotos chegaram; sem alguma delas em 8 s, passa o anúncio sem ela
     var urls = [];
-    for (var i = 0; i < group.ads.length; i++) urls = urls.concat(Ad.images(group.ads[i]));
-    var waiting = urls.length;
+    var videos = [];
+    for (var i = 0; i < group.ads.length; i++) {
+      urls = urls.concat(Ad.images(group.ads[i]));
+      if (group.ads[i].video) videos.push(group.ads[i].video);
+    }
+    var waiting = urls.length + videos.length;
     var loaded = {};
     function settle() { if (--waiting <= 0) show(loaded); }
     function load(url) {
@@ -208,8 +222,21 @@
       photo.onerror = settle;
       photo.src = url;
     }
+    function loadVideo(url) {
+      var video = Ad.clip(url);
+      video.oncanplay = function () {
+        video.oncanplay = null; // tocar e recomeçar avisam de novo
+        loaded[url] = video;
+        settle();
+      };
+      video.onerror = function () {
+        if (!loaded[url]) settle();
+      };
+      video.load();
+    }
     if (!waiting) return show(loaded);
     for (i = 0; i < urls.length; i++) load(urls[i]);
+    for (i = 0; i < videos.length; i++) loadVideo(videos[i]);
     setTimeout(function () { show(loaded); }, 8000);
   }
 
@@ -281,7 +308,7 @@
     var el = Ad.tile(ad && only(ad, photos, moment), now, wall, entering && old ? enter : '');
     stage.appendChild(el);
     document.body.style.backgroundColor = ad ? ad.background : '';
-    setTimeout(function () { if (old && old.parentNode) old.parentNode.removeChild(old); }, 900);
+    leave(old);
   }
 
   function rest() {
@@ -325,11 +352,21 @@
     ask();
   }
 
+  // Sai quando o novo já cobriu a tela.
+  function leave(old) {
+    setTimeout(function () {
+      if (!old || !old.parentNode) return;
+      Ad.release(old);
+      old.parentNode.removeChild(old);
+    }, 900);
+  }
+
   // o mesmo anúncio, sem as fotos que não carregaram e com a notícia da vez
   function only(ad, loaded, moment) {
     var copy = {};
     for (var key in ad) copy[key] = ad[key];
     if (!loaded[ad.image]) copy.image = null;
+    if (ad.video && loaded[ad.video]) copy.clip = loaded[ad.video];
     copy.news = ad.format === 'NEWS' ? moment : null;
     copy.page = ad.format === 'BIRTHDAYS' ? moment : null;
     copy.items = [];
@@ -366,7 +403,7 @@
     el.className += ' ' + entrance;
     stage.appendChild(el);
     document.body.style.backgroundColor = ads[0].background;
-    setTimeout(function () { if (old && old.parentNode) old.parentNode.removeChild(old); }, 900);
+    leave(old);
   }
 
   function another() {

@@ -26,12 +26,14 @@ import br.com.locci.adscreen.weather.WeatherService;
 import br.com.locci.adscreen.weather.WeatherService.Weather;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import org.springframework.http.CacheControl;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -57,10 +59,12 @@ public class TvController {
     private final WallService wallService;
     private final NewsService newsService;
     private final AgendaService agendaService;
+    private final AdVideoResponse adVideo;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
-                        AgendaService agendaService) {
+                        AgendaService agendaService, AdVideoResponse adVideo) {
+        this.adVideo = adVideo;
         this.agendaService = agendaService;
         this.newsService = newsService;
         this.wallService = wallService;
@@ -245,6 +249,16 @@ public class TvController {
     public ResponseEntity<byte[]> image(@PathVariable UUID adId,
                                         @CookieValue(name = "screenId", required = false) String screenId) {
         return isOnScreen(adId, screenId) ? AdImageResponse.of(adService.findImage(adId)) : ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/ads/{adId}/video")
+    public void video(@PathVariable UUID adId, @CookieValue(name = "screenId", required = false) String screenId,
+                      @RequestHeader(name = "Range", required = false) String range, HttpServletResponse response) throws IOException {
+        if (!isOnScreen(adId, screenId)) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        adVideo.write(adId, range, response);
     }
 
     @GetMapping("/ads/{adId}/items/{itemId}/image")

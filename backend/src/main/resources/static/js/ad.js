@@ -44,7 +44,8 @@ var Ad = (function () {
     var wall = shape === 'ad-wall';
     color(el, ad.background, ad.ink);
     if (ad.format === 'IMAGE') {
-      if (ad.image) photo(el, 'ad-full', ad.image);
+      if (ad.video) drawVideo(el, ad, live);
+      else if (ad.image) photo(el, 'ad-full', ad.image);
     } else if (ad.format === 'PRICE') {
       drawPrice(el, ad, half, wall);
     } else if (ad.format === 'TABLE') {
@@ -73,6 +74,48 @@ var Ad = (function () {
       drawText(el, ad);
     }
     return el;
+  }
+
+  // Sem som, porque o navegador só deixa tocar sozinho assim.
+  function clip(url) {
+    var video = document.createElement('video');
+    video.muted = true;
+    video.loop = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.preload = 'auto';
+    video.src = url;
+    return video;
+  }
+
+  // ad.clip: o vídeo que a TV já carregou. live.still: nas listas, só o primeiro quadro.
+  function drawVideo(el, ad, live) {
+    var video = ad.clip || clip(ad.video);
+    video.className = 'ad-full ad-video';
+    el.appendChild(video);
+    if (live.still) {
+      video.preload = 'metadata';
+      return;
+    }
+    // no painel, cada TV começa do ponto em que as outras estão
+    if (live.since) {
+      video.addEventListener('loadedmetadata', function () {
+        video.currentTime = (live.clock - live.since) / 1000 % video.duration;
+      });
+    }
+    var playing = video.play();
+    if (playing && playing['catch']) playing['catch'](function () {});
+  }
+
+  // Solta o vídeo que saiu da tela: a TV só consegue abrir um ou dois por vez.
+  function release(root) {
+    var videos = root.getElementsByTagName('video');
+    for (var i = 0; i < videos.length; i++) {
+      videos[i].pause();
+      videos[i].removeAttribute('src');
+      videos[i].load();
+    }
   }
 
   function linear(channel) {
@@ -895,10 +938,13 @@ var Ad = (function () {
   // A caixa com data-shaped fica na forma da TV. Nas outras, o anúncio em pé aparece inteiro, no meio.
   function preview(box, ad, city) {
     var tall = !!ad.standing;
+    release(box);
     box.innerHTML = '';
     box.classList[box.hasAttribute('data-shaped') && tall ? 'add' : 'remove']('is-standing');
     box.classList[!box.hasAttribute('data-shaped') && tall ? 'add' : 'remove']('has-standing');
-    var el = draw(ad, city ? sample(city.replace(/,[^,]*$/, '')) : { clock: localClock() }, tall ? 'ad-half' : '', tall ? TALL : 0);
+    var live = city ? sample(city.replace(/,[^,]*$/, '')) : { clock: localClock() };
+    live.still = !box.hasAttribute('data-shaped');
+    var el = draw(ad, live, tall ? 'ad-half' : '', tall ? TALL : 0);
     var width = tall ? Math.min(box.clientWidth, box.clientHeight * 0.5625) : box.clientWidth;
     el.style.fontSize = width / (tall ? HALF : 100) + 'px';
     if (tall) {
@@ -917,7 +963,7 @@ var Ad = (function () {
   previews();
   window.addEventListener('resize', previews);
   return {
-    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images,
+    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images, clip: clip, release: release,
     placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

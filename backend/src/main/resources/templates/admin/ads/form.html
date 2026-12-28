@@ -219,7 +219,11 @@
               <input id="image" name="image" type="file" accept="image/jpeg,image/png" data-photo="1920"
                      th:data-saved="${ad?.imageVersion == null ? null : '/admin/ads/' + ad.id + '/image?v=' + ad.imageVersion}"/>
               <span class="text-muted" data-formats="IMAGE">Use <strong id="image-size">1920 x 1080</strong> para preencher a TV.
-                Fez no Canva? Baixe em JPG ou PNG e envie aqui.</span>
+                Fez no Canva? Baixe em JPG, PNG ou MP4 e envie aqui.</span>
+              <span class="text-muted" data-formats="IMAGE">O vídeo passa sem som. Até 60 segundos e 40 MB.</span>
+              <strong id="video-name" data-formats="IMAGE"></strong>
+              <div data-formats="IMAGE"><input id="video" name="video" type="file" hidden tabindex="-1" aria-hidden="true"
+                th:data-saved="${ad?.videoVersion == null ? null : '/admin/ads/' + ad.id + '/video?v=' + ad.videoVersion}"/></div>
             </div>
             <label class="check" data-formats="TEXT PRICE FLASH" th:if="${ad?.imageVersion != null}">
               <input id="removeImage" type="checkbox" data-remove name="removeImage" value="true"/> Tirar a foto atual

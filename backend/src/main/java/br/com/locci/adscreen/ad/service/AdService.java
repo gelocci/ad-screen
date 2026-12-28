@@ -13,6 +13,8 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.*;
 
 /** Regras dos anúncios. Quem pode fazer o quê é conferido nos controllers. */
@@ -22,12 +24,15 @@ public class AdService {
 
     private static final long MAX_PIXELS = 40_000_000;
 
+    private static final long MAX_VIDEO_BYTES = 40 * 1024 * 1024;
+
     private static final String INTERNAL = "Este formato mostra dados da empresa e só passa nas TVs dela.";
 
     private final AdRepository adRepository;
     private final AdImageRepository imageRepository;
     private final AdItemImageRepository itemImageRepository;
     private final AdArtPhotoRepository artPhotoRepository;
+    private final AdVideoRepository videoRepository;
     private final AdPlacementRepository placementRepository;
     private final ScreenRepository screenRepository;
 
@@ -36,6 +41,7 @@ public class AdService {
             AdImageRepository imageRepository,
             AdItemImageRepository itemImageRepository,
             AdArtPhotoRepository artPhotoRepository,
+            AdVideoRepository videoRepository,
             AdPlacementRepository placementRepository,
             ScreenRepository screenRepository
     ) {
@@ -43,6 +49,7 @@ public class AdService {
         this.imageRepository = imageRepository;
         this.itemImageRepository = itemImageRepository;
         this.artPhotoRepository = artPhotoRepository;
+        this.videoRepository = videoRepository;
         this.placementRepository = placementRepository;
         this.screenRepository = screenRepository;
     }
@@ -96,6 +103,7 @@ public class AdService {
             imageRepository.deleteById(ad.getId());
             ad.removeImage();
         }
+        updateVideo(ad, draft);
         for (AdItem item : ad.getItems()) {
             AdDraft.Item typed = typedItems.get(item.getPosition());
             if (typed.image() != null) {
@@ -109,6 +117,29 @@ public class AdService {
         updateArt(ad, free, draft.details().free());
         ad.requireContent();
         return ad;
+    }
+
+    /** O anúncio em tela cheia tem uma imagem ou um vídeo: o que chega por último fica no lugar do outro. */
+    private void updateVideo(Ad ad, AdDraft draft) {
+        AdDraft.Video video = draft.format() == AdFormat.IMAGE ? draft.details().video() : null;
+        if (video != null) {
+            if (video.size() > MAX_VIDEO_BYTES) {
+                throw new IllegalArgumentException("O vídeo pode ter até 40 MB.");
+            }
+            try (InputStream index = video.source().getInputStream(); InputStream data = video.source().getInputStream()) {
+                ad.changeVideo(Mp4.seconds(index));
+                videoRepository.save(ad.getId(), data, video.size());
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            if (ad.getImageVersion() != null) {
+                imageRepository.deleteById(ad.getId());
+                ad.removeImage();
+            }
+        } else if (ad.getVideoVersion() != null && (draft.image() != null || draft.format() != AdFormat.IMAGE)) {
+            videoRepository.delete(ad.getId());
+            ad.removeVideo();
+        }
     }
 
     /** Guarda as fotos novas e apaga as que saíram do desenho. */
