@@ -204,7 +204,12 @@
         // imagem ou vídeo em tela cheia que não carregou: mantém o que está passando e segue adiante
         if (!ad.fullScreen || loaded[ad.video || ad.image]) ads.push(only(ad, loaded, nextMoment(ad)));
       }
-      if (ads.length) put(ads, stay);
+      try {
+        if (ads.length) put(ads, stay);
+      } catch (e) { // um anúncio com defeito não trava a TV: passa logo para o seguinte
+        console.error(e);
+        stay = 1;
+      }
       timer = setTimeout(advance, stay * 1000);
     }
     // só troca quando as fotos chegaram; sem alguma delas em 8 s, passa o anúncio sem ela
@@ -475,7 +480,11 @@
     if (drawn[box.id] === key) return;
     drawn[box.id] = key;
     box.innerHTML = '';
-    if (content) box.appendChild(draw());
+    try {
+      if (content) box.appendChild(draw());
+    } catch (e) { // sem a coluna ou o rodapé, os anúncios continuam
+      console.error(e);
+    }
   }
 
   function following() {

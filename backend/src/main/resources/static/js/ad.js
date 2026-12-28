@@ -995,7 +995,13 @@ var Ad = (function () {
 
   function previews() {
     var boxes = document.querySelectorAll('.ad-preview[data-ad]');
-    for (var i = 0; i < boxes.length; i++) preview(boxes[i], JSON.parse(boxes[i].getAttribute('data-ad')), boxes[i].getAttribute('data-city'));
+    for (var i = 0; i < boxes.length; i++) {
+      try {
+        preview(boxes[i], JSON.parse(boxes[i].getAttribute('data-ad')), boxes[i].getAttribute('data-city'));
+      } catch (e) { // um anúncio com defeito não apaga os outros
+        console.error(e);
+      }
+    }
   }
 
   previews();
