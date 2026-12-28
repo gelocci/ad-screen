@@ -867,7 +867,7 @@ var Ad = (function () {
     if (kind === 'TICKER') {
       drawTicker(el, content.phrases);
     } else if (kind === 'NEWS') {
-      drawNews(el, content.phrases);
+      drawHeadlines(el, content.phrases);
     } else if (kind === 'STORE') {
       var alone = !content.hours && !content.contact;
       var wrap = !alone && content.store.length > 18; // nome comprido vai em duas linhas
@@ -923,7 +923,7 @@ var Ad = (function () {
   }
 
   // As manchetes entram pela direita e saem inteiras pela esquerda. Quando a última sai, já dá para trocar por outras.
-  function drawNews(el, phrases) {
+  function drawHeadlines(el, phrases) {
     var belt = part(el, 'ad-news-belt');
     for (var i = 0; i < phrases.length; i++) {
       if (i) part(belt, 'ad-ticker-dot');
