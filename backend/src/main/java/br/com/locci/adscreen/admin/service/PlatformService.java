@@ -279,7 +279,7 @@ public class PlatformService {
                 messages.findFirstByAnsweredFalseOrderByCreatedAt().map(ContactMessage::getCreatedAt)
                         .map(when -> day(when).format(DAY)).orElse(null),
                 absent, due(venues, today.plusDays(SOON_DAYS)),
-                requests.findTop20ByOrderByCreatedAtDesc().stream().map(Sale::of).toList(),
+                requests.findTop20ByStatusOrderByCreatedAtDesc(PointRequest.Status.APPROVED).stream().map(Sale::of).toList(),
                 today.getMonth().getDisplayName(java.time.format.TextStyle.FULL, Locale.of("pt", "BR")),
                 Money.format(requests.soldSince(firstDay.atStartOfDay(BRASILIA).toInstant())));
     }

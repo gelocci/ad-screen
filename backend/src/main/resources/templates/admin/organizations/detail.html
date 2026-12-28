@@ -90,11 +90,12 @@
         </section>
         <section class="tv-box">
           <h2>Pagamentos</h2>
-          <p th:text="${#lists.isEmpty(payments) ? 'Nenhum ainda.' : 'Demonstração'}"></p>
+          <p th:if="${#lists.isEmpty(payments) or demonstration}" th:text="${#lists.isEmpty(payments) ? 'Nenhum ainda.' : 'Demonstração'}"></p>
           <ul class="account-list" th:unless="${#lists.isEmpty(payments)}">
             <li th:each="p : ${payments}">
               <span><strong th:text="${#temporals.format(p.when, 'dd/MM/yyyy')}"></strong><th:block th:text="${p.what}"></th:block></span>
               <strong th:text="${p.amount}"></strong>
+              <span class="badge" th:classappend="${p.look}" th:text="${p.state}"></span>
             </li>
           </ul>
         </section>

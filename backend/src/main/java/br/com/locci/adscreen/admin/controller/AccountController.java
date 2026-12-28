@@ -50,13 +50,15 @@ public class AccountController {
         this.cookies = cookies;
     }
 
-    /** what: "3 TVs, 6 meses, Pix". */
-    public record Payment(LocalDateTime when, String what, String amount) {
+    /** what: "3 TVs, 6 meses, Pix". pix: o Pix que ainda dá para pagar. */
+    public record Payment(LocalDateTime when, String what, String amount, String state, String look, UUID pix) {
         static Payment of(PointRequest r) {
             return new Payment(LocalDateTime.ofInstant(r.getCreatedAt(), ZoneId.of("America/Sao_Paulo")),
                     (r.getQuantity() == 1 ? "1 TV, " : r.getQuantity() + " TVs, ")
                             + (r.getMonths() == null ? "" : PeriodDiscounts.label(r.getMonths()) + ", ") + r.getPaidWith(),
-                    Money.format(r.getAddedCents()));
+                    Money.format(r.getAddedCents()), r.isApproved() ? "Pago" : r.isDeclined() ? "Recusado" : "Esperando",
+                    r.isApproved() ? "badge-active" : r.isDeclined() ? "badge-expired" : "badge-pending",
+                    r.isWaiting() && r.getPixCode() != null ? r.getId() : null);
         }
     }
 
@@ -76,6 +78,7 @@ public class AccountController {
         }
         if (administrator) {
             model.addAttribute("cards", checkoutService.cards(org.getId()));
+            model.addAttribute("demonstration", checkoutService.isDemonstration());
             model.addAttribute("samples", checkoutService.samples(org.getId()));
             model.addAttribute("pixInUse", checkoutService.isPixInUse(org.getId()));
             model.addAttribute("payments", checkoutService.payments(org.getId()).stream().map(Payment::of).toList());
@@ -91,6 +94,14 @@ public class AccountController {
         }
         return attempt(flash, "Forma de pagamento salva.",
                 () -> checkoutService.changePayment(organizationId, payment, sample));
+    }
+
+    @PostMapping("/cards/{id}/delete")
+    public String deleteCard(@PathVariable UUID id, @RequestParam UUID organizationId, Authentication auth, RedirectAttributes flash) {
+        if (!context.isAdministrator(auth, organizationId)) {
+            throw new AccessDeniedException("Só um administrador exclui um cartão.");
+        }
+        return attempt(flash, "Cartão excluído.", () -> checkoutService.deleteCard(organizationId, id));
     }
 
     @PostMapping("/renewal")

@@ -51,33 +51,25 @@
         </fieldset>
         <fieldset class="tv-box" id="payment" th:if="${quote.priced and canContract}">
           <legend>Como você quer pagar?</legend>
-          <p><strong>Etapa de demonstração:</strong> nada é cobrado por enquanto, e nenhum cartão de verdade é pedido.</p>
+          <p th:if="${demonstration}"><strong>Etapa de demonstração:</strong> nada é cobrado por enquanto, e nenhum cartão de verdade é pedido.</p>
           <div class="pay-options">
             <label>
-              <input type="radio" name="payment" value="PIX" th:checked="${pixInUse}" required/>
-              <span><strong>Pix</strong><span>O código vai aparecer aqui. Por enquanto, é só confirmar.</span></span>
+              <input type="radio" name="payment" value="PIX" th:checked="${payWith == 'PIX'}" required/>
+              <span><strong>Pix</strong></span>
             </label>
             <label th:if="${!administrator and companyCard}">
-              <input type="radio" name="payment" value="COMPANY_CARD" th:checked="${!pixInUse}" required/>
+              <input type="radio" name="payment" value="COMPANY_CARD" th:checked="${payWith == 'COMPANY_CARD'}" required/>
               <span><strong>Cartão da empresa</strong><span>Cadastrado por um administrador</span></span>
             </label>
             <th:block th:if="${administrator}">
               <label th:each="c : ${cards}">
-                <input type="radio" name="payment" th:value="${c.id}" th:checked="${c.inUse}" required/>
+                <input type="radio" name="payment" th:value="${c.id}" th:checked="${payWith == c.id.toString()}" required/>
                 <span><strong th:text="${c.label}"></strong><span th:text="${'Cartão salvo. Vence em ' + c.expires}"></span></span>
               </label>
-              <th:block th:unless="${#lists.isEmpty(samples)}">
-                <label>
-                  <input type="radio" name="payment" value="NEW_CARD" required/>
-                  <span><strong th:text="${#lists.isEmpty(cards) ? 'Cartão de crédito' : 'Outro cartão'}"></strong><span>Fica salvo para a próxima vez</span></span>
-                </label>
-                <div class="form-group" id="new-card">
-                  <label for="sample">Cartão de teste</label>
-                  <select id="sample" name="sample">
-                    <option th:each="s : ${samples}" th:value="${s.name()}" th:text="${s.label}"></option>
-                  </select>
-                </div>
-              </th:block>
+              <label>
+                <input type="radio" name="payment" value="NEW_CARD" th:checked="${payWith == 'NEW_CARD'}" required/>
+                <span><strong th:text="${#lists.isEmpty(cards) ? 'Cartão de crédito' : 'Outro cartão'}"></strong><span>Fica salvo para a próxima vez</span></span>
+              </label>
             </th:block>
           </div>
           <label class="pay-auto" id="automatic" th:if="${administrator}" hidden><input type="checkbox" name="automatic" value="true"/> Renovar automaticamente</label>

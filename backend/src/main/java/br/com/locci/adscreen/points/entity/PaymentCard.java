@@ -16,7 +16,8 @@ public class PaymentCard extends BaseAuditableEntity {
     public enum Sample {
         VISA("Visa", "4242", "08/29"),
         MASTERCARD("Mastercard", "5454", "11/30"),
-        ELO("Elo", "7117", "02/31");
+        ELO("Elo", "7117", "02/31"),
+        REFUSED("Mastercard", "0002", "11/30");
 
         private final String brand;
         private final String lastDigits;
@@ -29,6 +30,9 @@ public class PaymentCard extends BaseAuditableEntity {
         }
 
         public String getLabel() { return brand + " final " + lastDigits; }
+
+        /** O que serve para ver um cartão recusado. */
+        public boolean isRefused() { return this == REFUSED; }
     }
 
     @Id
@@ -69,6 +73,8 @@ public class PaymentCard extends BaseAuditableEntity {
     public boolean isExpired(YearMonth month) {
         return YearMonth.parse(expires, DateTimeFormatter.ofPattern("MM/yy")).isBefore(month);
     }
+
+    public boolean isRefused() { return getLabel().equals(Sample.REFUSED.getLabel()); }
 
     public void use(boolean inUse) { this.inUse = inUse; }
 

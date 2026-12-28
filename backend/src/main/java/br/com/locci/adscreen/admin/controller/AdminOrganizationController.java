@@ -134,6 +134,7 @@ public class AdminOrganizationController {
                 .map(link -> link.getUser())
                 .toList());
         model.addAttribute("venue", platformService.venue(organization));
+        model.addAttribute("demonstration", checkoutService.isDemonstration());
         model.addAttribute("payments", checkoutService.payments(id).stream().map(AccountController.Payment::of).toList());
         model.addAttribute("since", LocalDate.ofInstant(organization.getCreatedAt(), ScreenTerm.BRASILIA));
         model.addAttribute("belongings", establishmentService.belongingsOf(id));

@@ -111,9 +111,15 @@ class AtivarEPagarTest {
         return ativa(quem, pontos, "1", pagamento, tvs);
     }
 
+    /** Paga até o fim. */
     private ResultActions ativa(RequestPostProcessor quem, int pontos, String meses, String pagamento, Screen... tvs) throws Exception {
+        return Pagamento.conclui(mvc, quem, loja.getId(), pede(quem, pontos, meses, pagamento, tvs));
+    }
+
+    /** Só o "Pagar e continuar". */
+    private ResultActions pede(RequestPostProcessor quem, int pontos, String meses, String pagamento, Screen... tvs) throws Exception {
         var pedido = post("/admin/screens/activate").with(quem).param("organizationId", loja.getId().toString())
-                .param("points", "" + pontos).param("seen", checkoutService.version(loja.getId())).param("payment", pagamento).param("sample", "VISA").param("months", meses);
+                .param("points", "" + pontos).param("seen", checkoutService.version(loja.getId())).param("payment", pagamento).param("months", meses);
         for (Screen tv : tvs) pedido.param("screens", tv.getId().toString());
         return mvc.perform(pedido);
     }
@@ -245,15 +251,174 @@ class AtivarEPagarTest {
     @Test
     void cliqueDuploPagaUmaVez() throws Exception {
         Screen a = cadastra("A");
-        var cliques = IntStream.range(0, 5).mapToObj(i -> (Callable<Integer>) () ->
-                ativa(dono, 0, "PIX", a).andReturn().getResponse().getRedirectedUrl().contains("/connect") ? 1 : 0).toList();
-        int ok = 0;
-        try (var pool = Executors.newFixedThreadPool(5)) {
-            for (var f : pool.invokeAll(cliques)) ok += f.get();
-        }
-        assertEquals(1, ok);
+        var codigos = juntos(() -> pede(dono, 0, "1", "PIX", a).andReturn().getResponse().getRedirectedUrl());
+        assertEquals(1, codigos.size(), codigos.toString()); // o mesmo Pix
+        UUID pix = checkoutService.payments(loja.getId()).getFirst().getId();
+        juntos(() -> { checkoutService.pay(pix); return ""; }); // o banco avisa mais de uma vez
         assertEquals(1, pontos());
+        assertEquals(PointService.paidUntil(1), termRepository.findByScreenId(a.getId()).orElseThrow().getPaidUntil());
         assertEquals(1, checkoutService.payments(loja.getId()).size());
+    }
+
+    private static java.util.Set<String> juntos(Callable<String> clique) throws Exception {
+        var respostas = new java.util.HashSet<String>();
+        try (var pool = Executors.newFixedThreadPool(5)) {
+            for (var f : pool.invokeAll(IntStream.range(0, 5).mapToObj(i -> clique).toList())) respostas.add(f.get());
+        }
+        return respostas;
+    }
+
+    private void vence(String pix) {
+        jdbc.update("update point_request set expires_at = expires_at - interval '1 hour' where id = ?", UUID.fromString(id(pix)));
+    }
+
+    private static String id(String pix) { return pix.replaceAll(".*/pay/([^/]+).*", "$1"); }
+
+    private String pixDe(int pontos, Screen... tvs) throws Exception {
+        String pix = pede(dono, pontos, "1", "PIX", tvs).andReturn().getResponse().getRedirectedUrl();
+        assertTrue(pix.matches("/admin/screens/pay/[0-9a-f-]{36}"), pix);
+        return pix;
+    }
+
+    @Test
+    void oPixEsperaENadaMudaAteCair() throws Exception {
+        Screen a = cadastra("A"), b = cadastra("B");
+        String pix = pixDe(0, a);
+        assertEquals(0, pontos());
+        assertTrue(atual(a).isDraft());
+        mvc.perform(get(pix).with(dono)).andExpect(content().string(allOf(containsString("Esperando o pagamento"), containsString("Pix copia e cola"),
+                containsString("R$ 39,90"), containsString("1 TV por 1 mês"), containsString("Vence em"), containsString("Pagar com cartão"))));
+        String espera = pix + "/waiting?organizationId=" + loja.getId();
+        mvc.perform(get(espera).with(dono)).andExpect(content().string("true"));
+        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("Esperando"), containsString("Ver Pix"))));
+
+        // Ativar volta para o mesmo Pix; dá para pagar de outro jeito, e com outra TV é outro pagamento
+        String ativar = "/admin/screens/activate?screens=" + a.getId();
+        mvc.perform(get(ativar).with(dono)).andExpect(redirectedUrl(pix));
+        mvc.perform(get(ativar + "&change=true").with(dono)).andExpect(content().string(containsString("Como você quer pagar?")));
+        mvc.perform(get(ativar + "&change=true&card=true").with(dono)).andExpect(content().string(matchesPattern("(?s).*value=\"NEW_CARD\"[^>]*checked=.*")));
+        mvc.perform(get(ativar + "&screens=" + b.getId()).with(dono)).andExpect(content().string(containsString("Como você quer pagar?")));
+
+        long vendido = vendido();
+        checkoutService.pay(UUID.fromString(id(pix)));
+        checkoutService.pay(UUID.fromString(id(pix)));
+        assertEquals(1, pontos());
+        assertEquals(vendido + 3990, vendido()); // só o que foi pago
+        mvc.perform(get(espera).with(dono)).andExpect(content().string("false"));
+        mvc.perform(get(pix).with(dono)).andExpect(redirectedUrl("/admin/screens/connect?screens=" + a.getId()));
+        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("Pago"), not(containsString("Ver Pix")))));
+    }
+
+    private long vendido() {
+        return jdbc.queryForObject("select coalesce(sum(added_cents), 0) from point_request where status = 'APPROVED' and organization_id = ?", Long.class, loja.getId());
+    }
+
+    @Test
+    void oPixVencidoGeraOutroEQuemPagaAtrasadoRecebe() throws Exception {
+        Screen a = cadastra("A");
+        String velho = pixDe(0, a);
+        vence(velho);
+        mvc.perform(get(velho).with(dono)).andExpect(content().string(allOf(containsString("Este código venceu"), not(containsString("Copiar código")))));
+        assertTrue(checkoutService.payments(loja.getId()).isEmpty());
+        mvc.perform(post(velho + "/simulate").with(dono).param("organizationId", loja.getId().toString()));
+        assertEquals(0, pontos());
+        String novo = mvc.perform(post(velho + "/again").with(dono).param("organizationId", loja.getId().toString())).andReturn().getResponse().getRedirectedUrl();
+        assertNotEquals(velho, novo);
+        assertEquals(novo, pixDe(0, a));
+
+        // pagou o velho: vale, e o novo não pede de novo
+        checkoutService.pay(UUID.fromString(id(velho)));
+        assertEquals(1, pontos());
+        assertFalse(atual(a).isDraft());
+        mvc.perform(get(novo).with(dono)).andExpect(redirectedUrl("/admin/screens/connect?screens=" + a.getId()));
+        mvc.perform(post(novo + "/again").with(dono).param("organizationId", loja.getId().toString())).andExpect(flash().attributeExists("error"));
+        // pagou os dois: nada se perde, o tempo soma
+        checkoutService.pay(UUID.fromString(id(novo)));
+        assertEquals(1, pontos());
+        assertEquals(PointService.paidUntil(2), termRepository.findByScreenId(a.getId()).orElseThrow().getPaidUntil());
+    }
+
+    @Test
+    void aTvExcluidaAntesDeOPixCairViraVagaPaga() throws Exception {
+        Screen a = cadastra("A"), b = cadastra("B");
+        String pix = pixDe(0, a, b);
+        mvc.perform(post("/admin/screens/{id}/delete", a.getId()).with(dono));
+        checkoutService.pay(UUID.fromString(id(pix)));
+        assertEquals(2, pontos());
+        assertEquals(1, screenService.freePoints(loja.getId()));
+        assertFalse(atual(b).isDraft());
+        mvc.perform(get(pix).with(dono)).andExpect(redirectedUrlPattern("/admin/screens/connect?screens=*"));
+    }
+
+    @Test
+    void cartaoRecusadoNaoAtivaNemFicaSalvo() throws Exception {
+        Screen a = cadastra("A");
+        String cartao = pede(dono, 0, "1", "NEW_CARD", a).andExpect(redirectedUrlPattern("/admin/screens/pay/*/card")).andReturn().getResponse().getRedirectedUrl();
+        mvc.perform(get(cartao).with(dono)).andExpect(content().string(allOf(containsString("será recusado"), containsString("Pagar R$ 39,90"))));
+        String volta = mvc.perform(post(cartao).with(dono).param("organizationId", loja.getId().toString()).param("sample", "REFUSED")).andReturn().getResponse().getRedirectedUrl();
+        mvc.perform(get(volta).with(dono)).andExpect(redirectedUrl("/admin/screens/activate?screens=" + a.getId() + "&change=true"))
+                .andExpect(flash().attribute("error", containsString("recusado")));
+        assertEquals(0, pontos());
+        assertTrue(checkoutService.cards(loja.getId()).isEmpty());
+        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(allOf(containsString("Recusado"), containsString("Mastercard final 0002"))));
+
+        // o cartão salvo que deixou de passar
+        checkoutService.changePayment(loja.getId(), "NEW_CARD", PaymentCard.Sample.VISA);
+        jdbc.update("update payment_card set expires = '01/20' where organization_id = ?", loja.getId());
+        String salvo = checkoutService.cards(loja.getId()).getFirst().getId().toString();
+        pixDe(0, a);
+        assertTrue(checkoutService.cards(loja.getId()).getFirst().isInUse()); // só o pagamento feito troca a forma de pagamento
+        pede(dono, 0, "1", salvo, a).andExpect(flash().attribute("error", containsString("recusado")));
+        assertEquals(0, pontos());
+        assertEquals(2, checkoutService.payments(loja.getId()).size());
+        assertThrows(IllegalArgumentException.class, () -> checkoutService.changePayment(loja.getId(), "NEW_CARD", PaymentCard.Sample.REFUSED));
+    }
+
+    @Test
+    void excluirOCartaoDesligaARenovacaoNele() throws Exception {
+        Screen a = cadastra("A");
+        ativa(dono, 0, "NEW_CARD", a);
+        PaymentCard cartao = checkoutService.cards(loja.getId()).getFirst();
+        checkoutService.renewAutomatically(loja.getId(), a.getId(), true);
+        RequestPostProcessor contrata = user(pessoa(loja, OrganizationUserRole.EDITOR, "POINTS")).roles("USER");
+        String excluir = "/admin/account/cards/" + cartao.getId() + "/delete";
+        mvc.perform(post(excluir).with(contrata).param("organizationId", loja.getId().toString())).andExpect(status().isForbidden());
+        Organization outra = novaLoja(0);
+        RequestPostProcessor deFora = user(pessoa(outra, OrganizationUserRole.OWNER, "")).roles("USER");
+        mvc.perform(post(excluir).with(deFora).param("organizationId", outra.getId().toString()));
+        assertEquals(1, checkoutService.cards(loja.getId()).size());
+        mvc.perform(post(excluir).with(dono).param("organizationId", loja.getId().toString())).andExpect(flash().attributeExists("success"));
+        assertTrue(checkoutService.cards(loja.getId()).isEmpty());
+        assertFalse(termRepository.findByScreenId(a.getId()).orElseThrow().isAutomatic());
+        mvc.perform(get("/admin/account").with(dono)).andExpect(content().string(containsString("1 TV, 1 mês, Visa final 4242"))); // o pagamento continua na lista
+    }
+
+    @Test
+    void oPagamentoSoAbreParaQuemContrataNaquelaOrganizacao() throws Exception {
+        Screen a = cadastra("A");
+        String pix = pixDe(0, a);
+        Organization outra = novaLoja(0);
+        RequestPostProcessor deFora = user(pessoa(outra, OrganizationUserRole.OWNER, "")).roles("USER");
+        RequestPostProcessor tvs = user(pessoa(loja, OrganizationUserRole.EDITOR, "SCREENS")).roles("USER");
+        mvc.perform(get(pix).with(deFora)).andExpect(redirectedUrl("/admin/screens"));
+        mvc.perform(get(pix).with(tvs)).andExpect(status().isForbidden());
+        for (RequestPostProcessor quem : List.of(deFora, tvs)) {
+            mvc.perform(post(pix + "/simulate").with(quem).param("organizationId", loja.getId().toString())).andExpect(status().isForbidden());
+            mvc.perform(get(pix + "/waiting").with(quem).param("organizationId", loja.getId().toString())).andExpect(status().isForbidden());
+        }
+        mvc.perform(post(pix + "/simulate").with(deFora).param("organizationId", outra.getId().toString()));
+        assertEquals(0, pontos());
+    }
+
+    @Test
+    void oPixEsperandoContaNoLimiteAteVencer() throws Exception {
+        Screen a = cadastra("A"), b = cadastra("B");
+        RequestPostProcessor contrata = user(pessoa(loja, OrganizationUserRole.EDITOR, "POINTS")).roles("USER");
+        jdbc.update("update organization_user set monthly_limit_cents = 5000 where organization_id = ? and permissions = 'POINTS'", loja.getId());
+        String pix = pede(contrata, 0, "1", "PIX", a).andReturn().getResponse().getRedirectedUrl();
+        pede(contrata, 0, "1", "PIX", b).andExpect(flash().attribute("error", containsString("Seu limite")));
+        vence(pix);
+        pede(contrata, 0, "1", "PIX", b).andExpect(redirectedUrlPattern("/admin/screens/pay/*"));
     }
 
     @Test

@@ -105,9 +105,9 @@ class VencimentoTest {
     private ResultActions paga(String visto, String meses, String como, boolean automatica, Screen... tvs) throws Exception {
         var pedido = post("/admin/screens/activate").with(dono).param("organizationId", loja.getId().toString())
                 .param("points", "" + pontos()).param("seen", visto).param("months", meses).param("payment", como)
-                .param("sample", "VISA").param("automatic", "" + automatica);
+                .param("automatic", "" + automatica);
         for (Screen tv : tvs) pedido.param("screens", tv.getId().toString());
-        return mvc.perform(pedido);
+        return Pagamento.conclui(mvc, dono, loja.getId(), mvc.perform(pedido));
     }
 
     /** Cadastrada, paga por um mês e com o aparelho ligado. */
@@ -205,7 +205,8 @@ class VencimentoTest {
         jdbc.update("update payment_card set expires = '01/20' where organization_id = ?", loja.getId());
         venceEm(a, hoje().minusDays(1));
         renewalService.renew(loja.getId());
-        assertEquals(3, pagamentos());
+        assertEquals(3, checkoutService.payments(loja.getId()).stream().filter(p -> p.isApproved()).count());
+        abre("/admin/account").andExpect(content().string(allOf(containsString("Recusado"), containsString("Venceu em"))));
         assertTrue(screenService.isExpired(a.getId()));
         assertFalse(terms.findByScreenId(a.getId()).orElseThrow().isAutomatic());
     }

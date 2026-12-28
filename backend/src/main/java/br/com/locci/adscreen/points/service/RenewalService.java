@@ -7,6 +7,7 @@ import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.points.entity.PaymentCard;
 import br.com.locci.adscreen.points.entity.PointPricing;
 import br.com.locci.adscreen.points.entity.PointRequest;
+import br.com.locci.adscreen.points.payment.PaymentGateway;
 import br.com.locci.adscreen.points.repository.PaymentCardRepository;
 import br.com.locci.adscreen.points.repository.PointRequestRepository;
 import br.com.locci.adscreen.screen.entity.Screen;
@@ -18,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -40,12 +40,15 @@ public class RenewalService {
     private final PaymentCardRepository cardRepository;
     private final PointRequestRepository requestRepository;
     private final PointService pointService;
+    private final PaymentGateway gateway;
     private final OrganizationAddress address;
     private final Mailer mailer;
 
     public RenewalService(OrganizationRepository organizationRepository, OrganizationUserRepository organizationUserRepository,
                           ScreenRepository screenRepository, ScreenTermRepository termRepository, PaymentCardRepository cardRepository,
-                          PointRequestRepository requestRepository, PointService pointService, OrganizationAddress address, Mailer mailer) {
+                          PointRequestRepository requestRepository, PointService pointService, OrganizationAddress address, Mailer mailer,
+                          PaymentGateway gateway) {
+        this.gateway = gateway;
         this.organizationRepository = organizationRepository;
         this.organizationUserRepository = organizationUserRepository;
         this.screenRepository = screenRepository;
@@ -62,7 +65,7 @@ public class RenewalService {
     }
 
     /**
-     * Cobra no cartão as renovações automáticas que vencem hoje, nunca antes. A cobrança é de demonstração.
+     * Cobra no cartão as renovações automáticas que vencem hoje, nunca antes.
      * Se o cartão não passa, a renovação automática desliga, e a TV só volta quando alguém pagar.
      */
     public void renew(UUID organizationId) {
@@ -74,16 +77,22 @@ public class RenewalService {
                 .collect(Collectors.groupingBy(t -> new Charge(t.getRenewCardId(), t.getMonths())));
         due.forEach((charge, terms) -> {
             PaymentCard card = cardRepository.findById(charge.cardId()).orElseThrow();
-            if (pricing.getMonthlyCents() == null || card.isExpired(YearMonth.from(today))) {
+            if (pricing.getMonthlyCents() == null) {
                 terms.forEach(t -> t.renewWith(null));
                 return;
             }
-            PointRequest request = PointRequest.create(organization, terms.size(),
-                    PointService.price(pricing, terms.size(), charge.months()), charge.months());
+            PointRequest request = requestRepository.save(PointRequest.create(organization, terms.size(),
+                    PointService.price(pricing, terms.size(), charge.months()), charge.months()));
             request.renewing(terms.size());
-            request.paid(card.getLabel());
-            requestRepository.save(request);
-            terms.forEach(ScreenTerm::renewAutomatically);
+            request.forScreens(terms.stream().map(ScreenTerm::getScreenId).toList(), true);
+            request.payingWith(card.getLabel());
+            if (request.getAddedCents() == 0 || gateway.charge(card, request)) {
+                request.approve();
+                terms.forEach(ScreenTerm::renewAutomatically);
+            } else {
+                request.decline();
+                terms.forEach(t -> t.renewWith(null));
+            }
         });
     }
 

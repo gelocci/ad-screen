@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pagar com Pix — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <main class="admin-main dash">
+    <div class="admin-header">
+      <a class="back" th:href="@{/admin/screens}">Todas as TVs</a>
+      <h1>Pagar</h1>
+      <p th:text="${currentOrg.name}"></p>
+    </div>
+    <ol th:replace="~{admin/fragments/screen :: flow(2, false)}"></ol>
+    <div class="tv-edit">
+      <div>
+        <section class="tv-box">
+          <h2>Pix</h2>
+          <div class="pix" id="pix" th:if="${order.waiting}" th:data-waiting="@{/admin/screens/pay/{id}/waiting(id=${order.id},organizationId=${currentOrg.id})}">
+            <svg class="pix-qr" th:viewBox="|0 0 ${qr.size} ${qr.size}|" shape-rendering="crispEdges" role="img" aria-label="QR code do Pix"><path th:d="${qr.path}"/></svg>
+            <div class="pix-code">
+              <div class="form-group">
+                <label for="code">Pix copia e cola</label>
+                <input id="code" readonly th:value="${order.pixCode}"/>
+              </div>
+              <button type="button" class="btn btn-primary" id="copy" aria-live="polite">Copiar código</button>
+              <div role="status"><strong>Esperando o pagamento</strong> Código válido até <th:block th:text="${validUntil}"/></div>
+              <form method="post" th:if="${demonstration}" th:action="@{/admin/screens/pay/{id}/simulate(id=${order.id})}">
+                <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+                <p><strong>Etapa de demonstração:</strong> este código não é de um banco, e nada é cobrado.</p>
+                <button class="btn btn-secondary">Simular o pagamento</button>
+              </form>
+            </div>
+          </div>
+          <form class="pix-over" method="post" th:unless="${order.waiting}" th:action="@{/admin/screens/pay/{id}/again(id=${order.id})}">
+            <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+            <strong>Este código venceu</strong>
+            <button class="btn btn-primary">Gerar outro código</button>
+          </form>
+        </section>
+      </div>
+      <div>
+        <section class="tv-box tv-quote">
+          <h2>Resumo</h2>
+          <dl><div><dt th:text="${what}"></dt><dd th:text="${total}"></dd></div></dl>
+          <p>Total à vista <strong class="tv-price" th:text="${total}"></strong></p>
+          <p>Vence em <strong th:text="${until}"></strong></p>
+          <a class="btn btn-secondary" th:href="@{/admin/screens/activate(screens=${order.screens},change=true,card=true)}" th:if="${administrator or companyCard}">Pagar com cartão</a>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<script th:src="@{/js/pix.js}"></script>
+</body>
+</html>
