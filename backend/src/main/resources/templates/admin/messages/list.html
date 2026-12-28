@@ -10,26 +10,33 @@
 <body>
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('messages')}"></aside>
-  <main class="admin-main">
-    <div class="admin-header">
-      <h1>Mensagens</h1>
-      <p>O que chegou pelo fale conosco. As que esperam resposta ficam no topo.</p>
-    </div>
-    <p th:if="${#lists.isEmpty(rows)}" class="empty">Nenhuma ainda.</p>
-    <article class="message" th:each="r : ${rows}" th:classappend="${r.message.answered} ? 'answered'">
-      <header>
-        <strong th:text="${r.message.name}"></strong>
-        <a th:href="${r.message.replyLink}" target="_blank" rel="noopener noreferrer" th:text="${r.message.replyTo}"></a>
-        <span class="text-muted" th:text="${#temporals.format(r.when, 'dd/MM/yyyy HH:mm')}"></span>
-      </header>
-      <p th:text="${r.message.body}"></p>
-      <form method="post" th:action="@{/platform/messages/{id}(id=${r.message.id})}">
-        <input type="hidden" name="answered" th:value="${!r.message.answered}"/>
-        <button class="btn" th:classappend="${r.message.answered} ? '' : 'btn-primary'"
-                th:text="${r.message.answered} ? 'Voltar para a fila' : 'Marcar como respondida'"></button>
-      </form>
-    </article>
+  <main class="admin-main dash">
+    <div class="admin-header"><h1>Mensagens</h1></div>
+    <p class="empty" th:if="${#lists.isEmpty(waiting) and #lists.isEmpty(answered)}">Nenhuma ainda.</p>
+    <section th:unless="${#lists.isEmpty(waiting)}">
+      <h2 th:text="${'Para responder (' + #lists.size(waiting) + ')'}"></h2>
+      <th:block th:each="r : ${waiting}"><article th:replace="~{:: message(${r})}"></article></th:block>
+    </section>
+    <section th:unless="${#lists.isEmpty(answered)}">
+      <h2>Respondidas</h2>
+      <th:block th:each="r : ${answered}"><article th:replace="~{:: message(${r})}"></article></th:block>
+    </section>
   </main>
 </div>
+<th:block th:if="${false}">
+  <article class="message" th:fragment="message(r)" th:classappend="${r.message.answered} ? 'answered'">
+    <header>
+      <strong th:text="${r.message.name}"></strong>
+      <a th:href="${r.message.replyLink}" target="_blank" rel="noopener noreferrer" th:text="${r.message.replyTo}"></a>
+      <span class="text-muted" th:text="${#temporals.format(r.when, 'dd/MM/yyyy HH:mm')}"></span>
+    </header>
+    <p th:text="${r.message.body}"></p>
+    <form method="post" class="dash-actions" th:action="@{/platform/messages/{id}(id=${r.message.id})}">
+      <a class="btn btn-primary" th:unless="${r.message.answered}" th:href="${r.message.replyLink}" target="_blank" rel="noopener noreferrer">Responder</a>
+      <input type="hidden" name="answered" th:value="${!r.message.answered}"/>
+      <button class="btn btn-secondary" th:text="${r.message.answered} ? 'Voltar para a fila' : 'Marcar como respondida'"></button>
+    </form>
+  </article>
+</th:block>
 </body>
 </html>

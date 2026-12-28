@@ -10,55 +10,31 @@
 <body>
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('users')}"></aside>
-  <main class="admin-main">
-
-    <div class="admin-header">
+  <main class="admin-main dash">
+    <div class="admin-header header-with-action">
       <h1>Usuários</h1>
-      <p>Gerencie os usuários do sistema.</p>
+      <a class="btn btn-primary" th:href="@{/platform/users/new}">Cadastrar usuário</a>
     </div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
 
-    <div th:if="${success}" class="alert alert-success mb-2" th:text="${success}"></div>
-    <div th:if="${error}" class="alert alert-danger mb-2" th:text="${error}"></div>
+    <div class="filters"><form th:replace="~{admin/fragments/platform :: filter('/platform/users')}"></form></div>
 
-    <div class="table-wrapper">
-      <div class="table-toolbar">
-        <h2>Lista de usuários</h2>
-        <a th:href="@{/admin/users/new}" class="btn btn-primary btn-sm">Novo usuário</a>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>E-mail</th>
-            <th>Estabelecimento</th>
-            <th>Status</th>
-            <th>Criado em</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="user : ${users}">
-            <td th:text="${user.name}"></td>
-            <td th:text="${user.email}"></td>
-            <td th:with="places=${links[user.id]}">
-              <div th:each="link : ${places}">
-                <a th:href="@{/platform/organizations/{id}(id=${link.organization.id})}" th:text="${link.organization.name}"></a>
-              </div>
-              <span class="text-muted" th:if="${user.superAdmin}">Administra o AdScreen</span>
-              <span class="text-muted" th:if="${!user.superAdmin and places == null}">Nenhum</span>
-            </td>
-            <td>
-              <span class="badge"
-                    th:classappend="${user.active} ? 'badge-active' : 'badge-inactive'"
-                    th:text="${user.active} ? 'Ativo' : 'Inativo'">
-              </span>
-            </td>
-            <td th:text="${#temporals.format(user.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
-          </tr>
-          <tr th:if="${#lists.isEmpty(users)}">
-            <td colspan="5" class="text-center text-muted">Nenhum usuário cadastrado.</td>
-          </tr>
-        </tbody>
-      </table>
+    <p class="empty" th:if="${#lists.isEmpty(groups)}">Nenhum usuário aqui.</p>
+    <div class="groups" th:with="open=${organizationId != null or #lists.size(organizations) == 1}">
+      <details th:each="g : ${groups}" th:open="${open}">
+        <summary th:replace="~{admin/fragments/platform :: group(${g.title}, ${#lists.size(g.people) == 1 ? '1 usuário' : #lists.size(g.people) + ' usuários'})}"></summary>
+        <ul class="account-list">
+          <li th:each="p : ${g.people}">
+            <span><strong th:text="${p.user.name}"></strong><th:block th:text="${p.user.email}"></th:block></span>
+            <span><th:block th:text="${p.can}"></th:block><br th:if="${p.can != null}"/><th:block th:text="${'Desde ' + #temporals.format(p.since, 'dd/MM/yyyy')}"></th:block></span>
+            <span class="badge" th:classappend="${!p.user.active ? 'badge-inactive' : p.user.hasAccess() ? 'badge-active' : 'badge-pending'}"
+                  th:text="${!p.user.active ? 'Inativo' : p.user.hasAccess() ? 'Ativo' : 'Ainda não entrou'}"></span>
+          </li>
+        </ul>
+        <a class="btn btn-secondary" th:if="${g.organization != null}" th:href="@{/platform/organizations/{id}(id=${g.organization.id})}">Ver organização</a>
+      </details>
     </div>
   </main>
 </div>

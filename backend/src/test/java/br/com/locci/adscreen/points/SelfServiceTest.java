@@ -131,7 +131,7 @@ class SelfServiceTest {
         assertEquals(4, liberados(org));
         mvc.perform(get("/admin/points").with(dono())).andExpect(redirectedUrl("/admin/screens"));
         mvc.perform(get("/admin/account").with(dono())).andExpect(content().string(containsString("Vence em ")));
-        mvc.perform(get("/platform/points").with(adscreen())).andExpect(content().string(containsString("Pet Shop")));
+        mvc.perform(get("/platform").with(adscreen())).andExpect(content().string(containsString("Pet Shop")));
 
         mvc.perform(post("/platform/points/pricing").with(dono())
                 .param("price", "1").param("discountEvery", "3").param("discountPercent", "0")).andExpect(status().isForbidden());
@@ -145,7 +145,7 @@ class SelfServiceTest {
         assertEquals(8100, pointService.pricingFor(org.getId()).priceFor(3, 1).total()); // desconto padrão, preço dele
         assertEquals(13500, pointService.pricing().priceFor(3, 1).total()); // o padrão não muda
         mvc.perform(get("/platform/organizations").with(adscreen()))
-                .andExpect(content().string(containsString("(só dele)")));
+                .andExpect(content().string(containsString("(próprio)")));
         mvc.perform(get("/platform/organizations/{id}", org.getId()).with(adscreen()))
                 .andExpect(content().string(containsString("R$ 81,00")));
 

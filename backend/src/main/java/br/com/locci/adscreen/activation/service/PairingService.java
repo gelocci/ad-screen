@@ -71,14 +71,14 @@ public class PairingService {
         }
 
         if (requested == null) {
-            throw new IllegalArgumentException("Escolha o estabelecimento.");
+            throw new IllegalArgumentException("Escolha a organização.");
         }
 
         boolean valid = orgs.stream()
                 .anyMatch(o -> o.getId().equals(requested));
 
         if (!valid) {
-            throw new IllegalArgumentException("Estabelecimento inválido.");
+            throw new IllegalArgumentException("Organização inválida.");
         }
 
         return requested;

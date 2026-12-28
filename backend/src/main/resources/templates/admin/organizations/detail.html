@@ -3,105 +3,122 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Estabelecimento — AdScreen</title>
+  <title>Organização — AdScreen</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('organizations')}"></aside>
-  <main class="admin-main">
+  <main class="admin-main dash">
     <div class="admin-header">
+      <a class="back" th:href="@{/platform/organizations}">Organizações</a>
       <h1 th:text="${organization.name}"></h1>
-      <p th:text="${#lists.size(screens.?[!draft]) + ' de ' + organization.screenLimit + ' TVs ativadas'}"></p>
+      <p th:text="${(#strings.isEmpty(domain) ? '' : organization.slug + '.' + domain + ', ') + 'desde ' + #temporals.format(since, 'dd/MM/yyyy')}"></p>
     </div>
-    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
 
-    <div th:if="${inviteLink}" class="alert alert-success mb-2 invite">
-      <p><strong>Mande este link ao dono.</strong>
-        <span th:unless="${centralLogin}">Por ele, o dono cria a senha e entra. Vale 7 dias e só aparece agora.</span>
-        <span th:if="${centralLogin}">Por ele, o dono cria a conta com o e-mail cadastrado e entra.</span></p>
-      <div class="invite-link">
-        <input id="invite" readonly aria-label="Link de acesso" th:value="${inviteLink}"/>
-        <button type="button" class="btn btn-primary" onclick="copyInvite(this)">Copiar</button>
+    <section class="tv-box team-link" role="status" th:if="${inviteLink}">
+      <h2>Mande este link ao administrador</h2>
+      <p th:text="${centralLogin ? 'Ele cria a conta com o e-mail cadastrado e entra.' : 'Ele cria a senha e entra. Vale 7 dias e só aparece agora.'}"></p>
+      <input id="invite" readonly aria-label="Link de acesso" th:value="${inviteLink}"/>
+      <button type="button" class="btn btn-primary" data-copy="invite">Copiar link</button>
+    </section>
+
+    <div class="tv-edit">
+      <div>
+        <section class="tv-box" th:with="cards=${venue.cards}">
+          <h2>TVs</h2>
+          <p th:if="${#lists.isEmpty(cards)}">Nenhuma ainda.</p>
+          <ul class="account-list" th:unless="${#lists.isEmpty(cards)}">
+            <li th:each="card : ${cards}" th:with="s=${card.entry?.screen}">
+              <span th:replace="~{admin/fragments/screen :: number(${card.number})}"></span>
+              <span>
+                <a th:if="${s != null}" th:href="@{/platform/screens/{id}(id=${s.id})}" th:text="${s.name}"></a>
+                <strong th:if="${s == null}" th:text="${card.name}"></strong>
+                <th:block th:text="${card.due}"></th:block>
+              </span>
+              <span th:replace="~{admin/fragments/platform :: state(${card})}"></span>
+              <form method="post" th:if="${s != null}" th:action="@{/platform/screens/{id}/release(id=${s.id})}"
+                    onsubmit="return confirm('Desativar esta TV? A programação dela é apagada.')">
+                <button class="btn btn-secondary" th:aria-label="${'Desativar ' + s.name}">Desativar</button>
+              </form>
+            </li>
+          </ul>
+        </section>
+        <form class="tv-box" method="post" th:action="@{/platform/organizations/{id}/pricing(id=${organization.id})}">
+          <h2>Preço</h2>
+          <p>Em branco, vale o <a th:href="@{/platform/points}">padrão</a>.</p>
+          <div class="tariff"><th:block th:replace="~{admin/points/fragments :: tariff(${ownPrice}, ${own}, ${standard}, ${standardPrice})}"></th:block></div>
+          <button class="btn btn-primary">Salvar preço</button>
+        </form>
       </div>
-      <script>
-        async function copyInvite(button) {
-          const input = document.getElementById('invite');
-          input.select();
-          try {
-            await navigator.clipboard.writeText(input.value);
-          } catch (e) { // fora de https o navegador não libera a área de transferência
-            document.execCommand('copy');
-          }
-          button.textContent = 'Copiado';
-        }
-      </script>
+      <div>
+        <form class="tv-box" method="post" th:action="@{/platform/organizations/{id}(id=${organization.id})}">
+          <h2>Dados</h2>
+          <div class="tariff">
+            <div class="form-group">
+              <label for="name">Nome</label>
+              <input id="name" name="name" maxlength="100" required th:value="${organization.name}"/>
+            </div>
+            <div class="form-group">
+              <label for="screenLimit">TVs habilitadas</label>
+              <input id="screenLimit" name="screenLimit" type="number" min="0" max="500" required th:value="${organization.screenLimit}"/>
+            </div>
+          </div>
+          <button class="btn btn-primary">Salvar</button>
+        </form>
+        <section class="tv-box">
+          <h2>Administradores</h2>
+          <p th:if="${#lists.isEmpty(owners)}">Nenhum.</p>
+          <ul class="account-list" th:unless="${#lists.isEmpty(owners)}">
+            <li th:each="o : ${owners}">
+              <span><strong th:text="${o.name}"></strong><th:block th:text="${o.email}"></th:block></span>
+              <span class="badge" th:classappend="${o.hasAccess()} ? 'badge-active' : 'badge-pending'"
+                    th:text="${o.hasAccess()} ? 'Já entrou' : 'Ainda não entrou'"></span>
+              <form method="post" th:unless="${o.superAdmin or (centralLogin and o.hasAccess())}"
+                    th:action="@{/platform/organizations/{id}/owners/{u}/invite(id=${organization.id},u=${o.id})}">
+                <button class="btn btn-secondary" th:text="${o.hasAccess()} ? 'Link para trocar a senha' : 'Gerar link de acesso'"></button>
+              </form>
+            </li>
+          </ul>
+        </section>
+        <section class="tv-box" th:unless="${#lists.isEmpty(examples)}">
+          <table th:replace="~{admin/points/fragments :: examples(${examples}, ${every})}"></table>
+        </section>
+        <section class="tv-box">
+          <h2>Pagamentos</h2>
+          <p th:text="${#lists.isEmpty(payments) ? 'Nenhum ainda.' : 'Demonstração'}"></p>
+          <ul class="account-list" th:unless="${#lists.isEmpty(payments)}">
+            <li th:each="p : ${payments}">
+              <span><strong th:text="${#temporals.format(p.when, 'dd/MM/yyyy')}"></strong><th:block th:text="${p.what}"></th:block></span>
+              <strong th:text="${p.amount}"></strong>
+            </li>
+          </ul>
+        </section>
+        <details class="tv-box remove">
+          <summary class="btn btn-secondary is-late">Excluir organização</summary>
+          <form method="post" th:action="@{/platform/organizations/{id}/delete(id=${organization.id})}">
+            <p>Não tem volta. Vão junto:</p>
+            <ul>
+              <li th:text="${belongings.screens + (belongings.screens == 1 ? ' TV' : ' TVs') + ' e a programação'}"></li>
+              <li th:text="${belongings.ads + (belongings.ads == 1 ? ' anúncio' : ' anúncios') + ', com as fotos, também nas TVs de outros locais'}"></li>
+              <li th:text="${belongings.accounts + (belongings.accounts == 1 ? ' conta de usuário que só existe aqui' : ' contas de usuário que só existem aqui')}"></li>
+              <li>as TVs contratadas</li>
+            </ul>
+            <div class="form-group">
+              <label for="typedName">Escreva <span th:text="${organization.name}"></span> para confirmar</label>
+              <input id="typedName" name="typedName" required autocomplete="off"/>
+            </div>
+            <button class="btn btn-danger">Excluir para sempre</button>
+          </form>
+        </details>
+      </div>
     </div>
-
-    <form class="admin-form mb-2" method="post" th:action="@{/platform/organizations/{id}(id=${organization.id})}">
-      <div class="form-group">
-        <label for="name">Nome</label>
-        <input id="name" name="name" maxlength="100" required th:value="${organization.name}"/>
-      </div>
-      <div class="form-group">
-        <label for="screenLimit">TVs habilitadas</label>
-        <input id="screenLimit" name="screenLimit" type="number" min="0" max="500" required
-               th:value="${organization.screenLimit}"/>
-      </div>
-      <div class="actions"><button class="btn btn-primary">Salvar</button></div>
-    </form>
-
-    <form class="admin-form mb-2" method="post" th:action="@{/platform/organizations/{id}/pricing(id=${organization.id})}">
-      <h2>Preço deste estabelecimento</h2>
-      <p class="text-muted">O que ficar em branco segue o <a th:href="@{/platform/points}">preço padrão</a>.</p>
-      <th:block th:replace="~{admin/points/fragments :: tariff(${ownPrice}, ${own}, ${standard}, ${standardPrice})}"></th:block>
-      <table th:replace="~{admin/points/fragments :: examples(${examples}, ${every})}"></table>
-      <div class="actions"><button class="btn btn-primary">Salvar preço</button></div>
-    </form>
-
-    <h2>Dono</h2>
-    <p class="text-muted" th:if="${#lists.isEmpty(owners)}">Sem dono cadastrado.</p>
-    <ul class="places">
-      <li th:each="o : ${owners}">
-        <span><strong th:text="${o.name}"></strong> <span class="text-muted" th:text="${o.email}"></span></span>
-        <span class="badge" th:classappend="${o.hasAccess()} ? 'badge-active' : 'badge-pending'"
-              th:text="${o.hasAccess()} ? 'Já tem acesso' : 'Ainda não entrou'"></span>
-        <form method="post" th:unless="${o.superAdmin or (centralLogin and o.hasAccess())}"
-              th:action="@{/platform/organizations/{id}/owners/{u}/invite(id=${organization.id},u=${o.id})}">
-          <button class="btn btn-sm btn-secondary" th:text="${o.hasAccess()} ? 'Link para trocar a senha' : 'Gerar link de acesso'"></button>
-        </form>
-      </li>
-    </ul>
-
-    <h2>TVs</h2>
-    <p class="text-muted" th:if="${#lists.isEmpty(screens)}">Nenhuma ativada ainda. Quem ativa é o dono, lendo o QR code da TV.</p>
-    <ul class="places">
-      <li th:each="s : ${screens}">
-        <a th:href="@{/admin/screens/{id}(id=${s.id})}" th:text="${s.name + (s.draft ? ' (não ativada)' : '')}"></a>
-        <form method="post" th:action="@{/admin/screens/{id}/release(id=${s.id})}"
-              onsubmit="return confirm('Desativar esta TV? A programação dela é apagada.')">
-          <button class="btn btn-sm btn-secondary">Desativar</button>
-        </form>
-      </li>
-    </ul>
-
-    <h2>Excluir estabelecimento</h2>
-    <form class="admin-form" method="post" th:action="@{/platform/organizations/{id}/delete(id=${organization.id})}">
-      <p>Não tem volta. Vão junto:</p>
-      <ul>
-        <li th:text="${belongings.screens + (belongings.screens == 1 ? ' TV' : ' TVs') + ' e a programação'}"></li>
-        <li th:text="${belongings.ads + (belongings.ads == 1 ? ' anúncio' : ' anúncios') + ', com as fotos, também nas TVs de outros locais'}"></li>
-        <li th:text="${belongings.accounts + (belongings.accounts == 1 ? ' conta de usuário que só existe aqui' : ' contas de usuário que só existem aqui')}"></li>
-        <li>os pontos contratados</li>
-      </ul>
-      <div class="form-group">
-        <label for="typedName">Escreva <span th:text="${organization.name}"></span> para confirmar</label>
-        <input id="typedName" name="typedName" required autocomplete="off"/>
-      </div>
-      <div class="actions"><button class="btn btn-danger">Excluir para sempre</button></div>
-    </form>
   </main>
 </div>
+<script th:src="@{/js/team.js}"></script>
 </body>
 </html>

@@ -16,6 +16,8 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
 
     List<Screen> findByOrganization_IdAndStatus(UUID organizationId, ScreenStatus status);
 
+    List<Screen> findByOrganizationIsNullOrderByCreatedAtDesc();
+
     List<Screen> findByWall_IdOrderByWallPosition(UUID wallId);
 
     @Query("""

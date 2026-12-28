@@ -68,10 +68,10 @@ public class EstablishmentService {
     public Registration register(String name, int screenLimit, String ownerName, String ownerEmail) {
         String email = ownerEmail == null ? "" : ownerEmail.strip().toLowerCase(Locale.ROOT);
         if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
-            throw new IllegalArgumentException("Confira o e-mail do dono.");
+            throw new IllegalArgumentException("Confira o e-mail do administrador.");
         }
         if (ownerName == null || ownerName.isBlank()) {
-            throw new IllegalArgumentException("Escreva o nome do dono.");
+            throw new IllegalArgumentException("Escreva o nome do administrador.");
         }
 
         Organization organization = organizationService.createNamed(name);
@@ -82,7 +82,7 @@ public class EstablishmentService {
         AppUser owner = appUserRepository.findByEmail(email).orElseGet(() ->
                 appUserRepository.save(AppUser.create(ownerName.strip(), email, AppUser.LOCKED_PASSWORD)));
         if (owner.isSuperAdmin()) {
-            throw new IllegalArgumentException("Este e-mail é de um administrador do AdScreen. Use o e-mail do dono.");
+            throw new IllegalArgumentException("Este e-mail é de quem administra o AdScreen. Use o do administrador da organização.");
         }
         organizationUserService.linkUserToOrganization(organization.getId(), owner.getId(), OrganizationUserRole.OWNER);
 
@@ -99,7 +99,7 @@ public class EstablishmentService {
     /** Não tem volta, por isso pede o nome escrito. */
     public void delete(UUID id, String typedName) {
         Organization organization = organizationRepository.findForUpdate(id)
-                .orElseThrow(() -> new IllegalArgumentException("Estabelecimento não encontrado."));
+                .orElseThrow(() -> new IllegalArgumentException("Organização não encontrada."));
         if (typedName == null || !typedName.strip().equalsIgnoreCase(organization.getName().strip())) {
             throw new IllegalArgumentException("O nome não confere. Nada foi excluído.");
         }
@@ -111,7 +111,7 @@ public class EstablishmentService {
 
     public void update(UUID id, String name, int screenLimit) {
         Organization organization = organizationRepository.findForUpdate(id)
-                .orElseThrow(() -> new IllegalArgumentException("Estabelecimento não encontrado."));
+                .orElseThrow(() -> new IllegalArgumentException("Organização não encontrada."));
         long active = screenRepository.countByOrganization_IdAndStatus(id, ScreenStatus.ACTIVE);
         if (screenLimit < active) {
             throw new IllegalArgumentException("TVs ativadas hoje: " + active

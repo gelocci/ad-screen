@@ -1,5 +1,7 @@
 package br.com.locci.adscreen.admin.controller;
 
+import br.com.locci.adscreen.admin.service.PlatformService;
+import br.com.locci.adscreen.admin.service.PlatformService.People;
 import br.com.locci.adscreen.login.CentralLogin;
 import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.user.entity.AppUser;
@@ -12,6 +14,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -25,14 +28,17 @@ public class AdminUserController {
     private final OrganizationUserService organizationUserService;
     private final PasswordEncoder passwordEncoder;
     private final CentralLogin centralLogin;
+    private final PlatformService platformService;
 
     public AdminUserController(
             AppUserService appUserService,
             OrganizationService organizationService,
             OrganizationUserService organizationUserService,
             PasswordEncoder passwordEncoder,
-            CentralLogin centralLogin
+            CentralLogin centralLogin,
+            PlatformService platformService
     ) {
+        this.platformService = platformService;
         this.appUserService = appUserService;
         this.organizationService = organizationService;
         this.organizationUserService = organizationUserService;
@@ -46,9 +52,12 @@ public class AdminUserController {
     }
 
     @GetMapping
-    public String list(Model model) {
-        model.addAttribute("users", appUserService.findAll());
-        model.addAttribute("links", organizationUserService.findAllByUser());
+    public String list(@RequestParam(required = false) UUID organizationId, Model model) {
+        List<People> all = platformService.people();
+        model.addAttribute("groups", organizationId == null ? all : all.stream()
+                .filter(g -> g.organization() != null && g.organization().getId().equals(organizationId)).toList());
+        model.addAttribute("organizations", organizationService.findAll());
+        model.addAttribute("organizationId", organizationId);
         return "admin/users/list";
     }
 

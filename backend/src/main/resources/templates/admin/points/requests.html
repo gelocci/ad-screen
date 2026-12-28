@@ -3,36 +3,46 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Pontos e preço — AdScreen</title>
+  <title>Preços — AdScreen</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('points')}"></aside>
-  <main class="admin-main">
+  <main class="admin-main dash">
     <div class="admin-header">
-      <h1>Pontos e preço</h1>
-      <p>Os estabelecimentos contratam sozinhos, e os pontos valem na hora.</p>
+      <h1>Preços</h1>
+      <p>Valem para quem não tem preço próprio</p>
     </div>
-    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
 
-    <form class="admin-form mb-2" method="post" th:action="@{/platform/points/pricing}">
-      <h2>Preço padrão</h2>
-      <p class="text-muted">Vale para quem não tem preço próprio. Para combinar um valor com alguém, abra o <a th:href="@{/platform/organizations}">estabelecimento</a>.</p>
-      <th:block th:replace="~{admin/points/fragments :: tariff(${price}, ${pricing}, null, null)}"></th:block>
-      <table th:replace="~{admin/points/fragments :: examples(${examples}, ${pricing.discountEvery})}"></table>
-      <div class="actions"><button class="btn btn-primary">Salvar preço</button></div>
-    </form>
-
-    <h2>Últimas contratações</h2>
-    <p th:if="${#lists.isEmpty(requests)}" class="empty">Nenhuma ainda.</p>
-    <ul class="places">
-      <li th:each="r : ${requests}">
-        <a th:href="@{/platform/organizations/{id}(id=${r.organizationId})}"><strong th:text="${r.organization}"></strong></a>
-        <span class="text-muted" th:text="${r.what + ' em ' + #temporals.format(r.when, 'dd/MM/yyyy') + '. Tem ' + r.current + ' hoje.' + (r.paidWith == null ? '' : ' Demonstração: ' + r.paidWith + '.')}"></span>
-      </li>
-    </ul>
+    <div class="tv-edit">
+      <div>
+        <form class="tv-box" method="post" th:action="@{/platform/points/pricing}">
+          <h2>Preço padrão</h2>
+          <div class="tariff"><th:block th:replace="~{admin/points/fragments :: tariff(${price}, ${pricing}, null, null)}"></th:block></div>
+          <button class="btn btn-primary">Salvar preço</button>
+        </form>
+      </div>
+      <div>
+        <section class="tv-box" th:unless="${#lists.isEmpty(examples)}">
+          <table th:replace="~{admin/points/fragments :: examples(${examples}, ${pricing.discountEvery})}"></table>
+        </section>
+        <section class="tv-box">
+          <h2>Com preço próprio</h2>
+          <p th:if="${#lists.isEmpty(ownPrices)}">Nenhuma organização.</p>
+          <ul class="account-list" th:unless="${#lists.isEmpty(ownPrices)}">
+            <li th:each="o : ${ownPrices}">
+              <span><a th:href="@{/platform/organizations/{id}(id=${o.organization.id})}" th:text="${o.organization.name}"></a></span>
+              <strong th:text="${o.price}"></strong>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
   </main>
 </div>
 </body>

@@ -217,7 +217,7 @@ public class ScreenService {
 
     private Organization lock(UUID organizationId) {
         return organizationRepository.findForUpdate(organizationId)
-                .orElseThrow(() -> new IllegalArgumentException("Estabelecimento não encontrado."));
+                .orElseThrow(() -> new IllegalArgumentException("Organização não encontrada."));
     }
 
     private void apply(Screen screen, ScreenRegistration r) {

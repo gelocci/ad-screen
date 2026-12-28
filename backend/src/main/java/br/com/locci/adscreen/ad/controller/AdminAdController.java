@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping({"/admin/ads", "/platform/ads"})
@@ -72,17 +73,23 @@ public class AdminAdController {
     }
 
     @GetMapping
-    public String list(Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
+    public String list(@RequestParam(required = false) UUID organizationId, Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
         Organization org = context.fillContext(auth, request, response, model);
-        List<Ad> ads = org == null ? adService.findAll() : adService.findByOrganization(org.getId());
-        model.addAttribute("ads", ads);
-        model.addAttribute("canEdit", org == null || context.canEdit(auth, org.getId()));
-        model.addAttribute("placements", adService.placementsByAd(ads));
-        if (org != null) {
-            model.addAttribute("walls", wallService.findByOrganization(org.getId()));
-            model.addAttribute("canAssemble", wallService.availableFor(org.getId()).size() >= WallShape.SMALLEST);
-            model.addAttribute("venueManager", context.can(auth, org.getId(), Permission.SCREENS));
+        if (org == null) {
+            List<Ad> ads = organizationId == null ? adService.findAll() : adService.findByOrganization(organizationId);
+            model.addAttribute("ads", ads.stream().collect(Collectors.groupingBy(ad -> ad.getOrganization().getId())));
+            model.addAttribute("placements", adService.placementsByAd(ads));
+            model.addAttribute("organizations", organizationService.findAll());
+            model.addAttribute("organizationId", organizationId);
+            return "admin/ads/platform";
         }
+        List<Ad> ads = adService.findByOrganization(org.getId());
+        model.addAttribute("ads", ads);
+        model.addAttribute("canEdit", context.canEdit(auth, org.getId()));
+        model.addAttribute("placements", adService.placementsByAd(ads));
+        model.addAttribute("walls", wallService.findByOrganization(org.getId()));
+        model.addAttribute("canAssemble", wallService.availableFor(org.getId()).size() >= WallShape.SMALLEST);
+        model.addAttribute("venueManager", context.can(auth, org.getId(), Permission.SCREENS));
         return "admin/ads/list";
     }
 

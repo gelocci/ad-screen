@@ -3,41 +3,57 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Estabelecimentos — AdScreen</title>
+  <title>Organizações — AdScreen</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('organizations')}"></aside>
-  <main class="admin-main">
+  <main class="admin-main dash">
     <div class="admin-header header-with-action">
-      <div>
-        <h1>Estabelecimentos</h1>
-        <p>Quem usa o AdScreen e quantas TVs você habilitou para cada um.</p>
-      </div>
-      <a class="btn btn-primary" th:href="@{/platform/organizations/new}">Cadastrar estabelecimento</a>
+      <h1>Organizações</h1>
+      <a class="btn btn-primary" th:href="@{/platform/organizations/new}">Cadastrar organização</a>
     </div>
-    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
 
-    <p th:if="${#lists.isEmpty(organizations)}" class="empty">Nenhum estabelecimento ainda.</p>
-    <div class="table-wrapper" th:unless="${#lists.isEmpty(organizations)}">
-      <table>
-        <thead><tr><th>Nome</th><th>TVs ativadas</th><th>Preço por ponto</th><th>Desde</th></tr></thead>
-        <tbody>
-          <tr th:each="org : ${organizations}">
-            <td><a th:href="@{/platform/organizations/{id}(id=${org.id})}" th:text="${org.name}"></a></td>
-            <td th:text="${(used.get(org.id) ?: 0) + ' de ' + org.screenLimit}"></td>
-            <td>
-              <span style="white-space: nowrap" th:text="${ownPrices.get(org.id) ?: standardPrice}"></span>
-              <span class="text-muted" th:if="${ownPrices.containsKey(org.id)}">(só dele)</span>
-            </td>
-            <td th:text="${#temporals.format(org.createdAt, 'dd/MM/yyyy')}"></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <p th:if="${#lists.isEmpty(venues)}" class="empty">Nenhuma organização ainda.</p>
+    <th:block th:unless="${#lists.isEmpty(venues)}">
+      <input type="search" class="search" id="search" placeholder="Procurar organização" aria-label="Procurar organização" autocomplete="off"/>
+      <div class="table-wrapper">
+        <table class="stack">
+          <thead><tr><th>Organização</th><th>TVs</th><th>Preço por TV</th><th class="end">Vence em</th></tr></thead>
+          <tbody id="organizations">
+            <tr th:each="v : ${venues}" th:with="org=${v.organization},due=${v.firstDue}">
+              <td>
+                <a th:href="@{/platform/organizations/{id}(id=${org.id})}" th:text="${org.name}"></a>
+                <span class="sub" th:unless="${#strings.isEmpty(domain)}" th:text="${org.slug + '.' + domain}"></span>
+              </td>
+              <td data-label="TVs"><span><strong th:text="${#lists.size(v.cards)}"></strong><span class="sub" th:text="${v.detail}"></span></span></td>
+              <td data-label="Preço por TV"><span><span class="price" th:text="${ownPrices.get(org.id) ?: standardPrice}"></span>
+                <span class="text-muted" th:if="${ownPrices.containsKey(org.id)}">(próprio)</span></span></td>
+              <td class="end" data-label="Vence em"><span th:classappend="${due != null and due.term.expired ? 'is-late' : ''}"
+                  th:text="${due == null ? '-' : #temporals.format(due.term.paidUntil, 'dd/MM/yyyy')}"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </th:block>
   </main>
 </div>
+<script>
+  (function () {
+    var search = document.getElementById('search');
+    // "joao" acha "João"
+    function plain(text) { return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    if (search) search.addEventListener('input', function () {
+      document.querySelectorAll('#organizations tr').forEach(function (row) {
+        row.hidden = plain(row.cells[0].textContent).indexOf(plain(search.value.trim())) < 0;
+      });
+    });
+  })();
+</script>
 </body>
 </html>

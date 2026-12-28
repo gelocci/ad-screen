@@ -15,13 +15,13 @@
     <div class="admin-header header-with-action">
       <div>
         <h1>Anúncios</h1>
-        <p th:text="${superAdmin} ? 'Anúncios de todos os clientes.' : 'Anúncios de ' + ${currentOrg?.name}"></p>
+        <p th:text="${'Anúncios de ' + currentOrg.name}"></p>
       </div>
       <a th:if="${canEdit}" class="btn btn-primary" th:href="@{/admin/ads/new}">Novo anúncio</a>
     </div>
     <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
 
-    <section class="walls" th:if="${walls != null and (venueManager or !#lists.isEmpty(walls))}">
+    <section class="walls" th:if="${venueManager or !#lists.isEmpty(walls)}">
       <h2>Painéis de várias TVs</h2>
       <ul class="places" th:unless="${#lists.isEmpty(walls)}">
         <li th:each="w : ${walls}">
@@ -44,7 +44,6 @@
       <a class="ad-card" th:each="ad : ${ads}" th:href="@{/admin/ads/{id}(id=${ad.id})}">
         <div class="ad-preview" th:data-ad="${@adPreviews.json(ad)}"></div>
         <strong th:text="${ad.title}"></strong>
-        <span class="text-muted" th:if="${superAdmin}" th:text="${ad.organization.name}"></span>
         <span class="text-muted" th:if="${@adPreviews.ended(ad)}">Oferta encerrada, fora do ar</span>
         <span th:with="places=${placements.get(ad.id)}">
           <span class="text-muted" th:if="${#lists.isEmpty(places)}">Em nenhuma TV</span>

@@ -10,65 +10,57 @@
 <body>
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
-  <main class="admin-main">
-
-    <div class="admin-header">
+  <main class="admin-main dash">
+    <div class="admin-header header-with-action">
       <h1>TVs</h1>
-      <p>Todas as TVs do sistema.</p>
+      <form method="post" th:action="@{/platform/screens/delete-abandoned}"
+            onsubmit="return confirm('Excluir as TVs que abriram o QR code e nunca foram ativadas? As que estão com o QR code na tela agora ficam. Não tem volta.')">
+        <button class="btn btn-secondary">Limpar não ativadas</button>
+      </form>
+    </div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
+
+    <div class="filters">
+      <form th:replace="~{admin/fragments/platform :: filter('/platform/screens')}"></form>
+      <a class="pill" th:href="@{/platform/screens(organizationId=${organizationId})}" th:attrappend="aria-current=${show == null ? 'true' : null}" th:text="${'Todas (' + total + ')'}"></a>
+      <a class="pill" th:each="k : ${kinds}" th:href="@{/platform/screens(organizationId=${organizationId},show=${k.key})}"
+         th:attrappend="aria-current=${show == k.key ? 'true' : null}" th:text="${k.key.label + ' (' + k.value + ')'}"></a>
     </div>
 
-    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
-
-    <div class="table-wrapper">
-      <div class="table-toolbar">
-        <h2>Lista de TVs</h2>
-        <form method="post" th:action="@{/admin/screens/delete-abandoned}"
-              onsubmit="return confirm('Excluir as TVs que abriram o QR code e nunca foram ativadas? As que estão com o QR code na tela agora ficam. Não tem volta.')">
-          <button class="btn btn-sm btn-secondary">Limpar TVs antigas não ativadas</button>
-        </form>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Organização</th>
-            <th>Status</th>
-            <th>Criado em</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="screen : ${screens}">
-            <td>
-              <a th:if="${screen.organization != null}" th:href="@{/admin/screens/{id}(id=${screen.id})}"
-                 th:text="${screen.name}"></a>
-              <span class="text-muted" th:if="${screen.wall != null}" th:text="${'no painel ' + screen.wall.name}"></span>
-              <span th:unless="${screen.organization != null}" th:text="${screen.name}"></span>
-            </td>
-            <td
-                th:text="${screen.organization != null} ? ${screen.organization.name} : '—'">
-            </td>
-            <td>
-              <span class="badge badge-pending" th:if="${screen.awaitingDevice}" th:text="${screen.draft ? 'Não ativada' : 'Falta ligar'}"></span>
-              <span class="badge" th:unless="${screen.awaitingDevice}"
-                    th:classappend="'badge-' + ${screen.status.name().toLowerCase()}"
-                    th:text="${screen.status.name() == 'PENDING' ? 'Esperando ativação' : screen.status.name() == 'ACTIVE' ? 'Ativa' : screen.status}">
-              </span>
-            </td>
-            <td th:text="${#temporals.format(screen.createdAt.atZone(zone), 'dd/MM/yyyy HH:mm')}"></td>
-            <td>
-              <form method="post" th:action="@{/admin/screens/{id}/delete(id=${screen.id})}"
-                    th:data-confirm="${'Excluir ' + screen.name + '? A programação dela vai junto. Não tem volta.'}"
-                    onsubmit="return confirm(this.dataset.confirm)">
-                <button class="btn btn-sm btn-danger" th:aria-label="${'Excluir ' + screen.name}">Excluir</button>
-              </form>
-            </td>
-          </tr>
-          <tr th:if="${#lists.isEmpty(screens)}">
-            <td colspan="5" class="text-center text-muted">Nenhuma TV registrada.</td>
-          </tr>
-        </tbody>
-      </table>
+    <p class="empty" th:if="${#lists.isEmpty(venues) and #lists.isEmpty(unclaimed)}">Nenhuma TV aqui.</p>
+    <div class="groups" th:with="open=${organizationId != null or show != null or #lists.size(organizations) == 1}">
+      <details th:each="v : ${venues}" th:open="${open}">
+        <summary th:replace="~{admin/fragments/platform :: group(${v.organization.name}, ${#lists.size(v.cards) == 1 ? '1 TV, ' + v.detail : #lists.size(v.cards) + ' TVs, ' + v.detail})}"></summary>
+        <ul class="account-list">
+          <li th:each="card : ${v.cards}" th:with="s=${card.entry?.screen}">
+            <span th:replace="~{admin/fragments/screen :: number(${card.number})}"></span>
+            <span>
+              <a th:if="${s != null}" th:href="@{/platform/screens/{id}(id=${s.id})}" th:text="${s.name}"></a>
+              <strong th:if="${s == null}" th:text="${card.name}"></strong>
+              <th:block th:text="${(card.due ?: '') + (card.due != null and s?.wall != null ? ', ' : '') + (s?.wall != null ? 'no painel ' + s.wall.name : '')}"></th:block>
+            </span>
+            <span th:replace="~{admin/fragments/platform :: state(${card})}"></span>
+            <form method="post" th:if="${s != null}" th:action="@{/platform/screens/{id}/delete(id=${s.id})}"
+                  th:data-confirm="${'Excluir ' + s.name + '? A programação dela vai junto. Não tem volta.'}" onsubmit="return confirm(this.dataset.confirm)">
+              <button class="btn btn-secondary is-late" th:aria-label="${'Excluir ' + s.name + ' de ' + v.organization.name}">Excluir</button>
+            </form>
+          </li>
+        </ul>
+      </details>
+      <details th:unless="${#lists.isEmpty(unclaimed)}" th:open="${show != null}">
+        <summary th:replace="~{admin/fragments/platform :: group('Não ativadas', ${#lists.size(unclaimed)})}"></summary>
+        <ul class="account-list">
+          <li th:each="u : ${unclaimed}" th:with="s=${u.screen}">
+            <span><strong th:text="${s.name}"></strong><th:block th:text="${'Abriu o QR code em ' + #temporals.format(u.since, 'dd/MM/yyyy HH:mm')}"></th:block></span>
+            <span class="badge badge-pending">Não ativada</span>
+            <form method="post" th:action="@{/platform/screens/{id}/delete(id=${s.id})}" onsubmit="return confirm('Excluir esta TV? Não tem volta.')">
+              <button class="btn btn-secondary is-late">Excluir</button>
+            </form>
+          </li>
+        </ul>
+      </details>
     </div>
   </main>
 </div>
