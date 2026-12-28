@@ -71,6 +71,56 @@ const FreeEditor = (function () {
     frame.classList.toggle('is-short', frame.offsetHeight < 40); // separa as bolinhas
   }
 
+  // ── Dentro da tela ──
+
+  const inside = (start, size, screen) => size >= screen ? (screen - size) / 2 : clamp(start, 0, screen - size);
+
+  // Coloca a peça inteira na tela, com o meio dela o mais perto possível de x e y. Se não couber, ela diminui.
+  function fit(i, x, y) {
+    const piece = art.pieces[i];
+    if (piece.kind === 'TEXT') {
+      const words = drawn(i).firstChild;
+      words.style.overflowWrap = words.style.wordWrap = 'normal'; // para medir, sem quebrar palavra no meio
+      for (let turn = 0; turn < 40; turn++) {
+        place(i);
+        const wide = words.scrollWidth > drawn(i).clientWidth + 1; // uma palavra não cabe na largura
+        if (!wide && piece.w <= 100 && heightOf(i) <= HEIGHT) break;
+        if (piece.w < 100) piece.w = Math.min(100, piece.w * 1.1);
+        else {
+          piece.w = 100;
+          piece.size *= 0.95;
+        }
+      }
+      words.style.overflowWrap = words.style.wordWrap = '';
+      piece.w = round(piece.w);
+      piece.size = round(piece.size);
+    } else {
+      const scale = Math.min(1, 100 / piece.w, HEIGHT / piece.h);
+      piece.w = round(piece.w * scale);
+      piece.h = round(piece.h * scale);
+    }
+    place(i);
+    const height = heightOf(i);
+    piece.x = round(inside(x - piece.w / 2, piece.w, 100));
+    piece.y = round(inside(y - height / 2, height, HEIGHT));
+    place(i);
+  }
+
+  const middle = i => [art.pieces[i].x + art.pieces[i].w / 2, art.pieces[i].y + heightOf(i) / 2];
+
+  function isOut(i) {
+    const { x, y, w } = art.pieces[i];
+    return x < -0.1 || y < -0.1 || x + w > 100.1 || y + heightOf(i) > HEIGHT + 0.1;
+  }
+
+  // A peça escolhida vai para o meio. Sem nenhuma escolhida, as que saíram da tela voltam.
+  function center() {
+    change(() => {
+      if (selected >= 0) return fit(selected, 50, HEIGHT / 2);
+      art.pieces.forEach((piece, i) => { if (isOut(i)) fit(i, ...middle(i)); });
+    });
+  }
+
   // ── Histórico ──
 
   function remember() {
@@ -147,7 +197,9 @@ const FreeEditor = (function () {
       // no canto, a peça cresce inteira, sem mudar a proporção
       const smallest = from.kind === 'TEXT' ? 1.5 / from.size : Math.max(3 / from.w, 1 / from.h);
       const largest = from.kind === 'TEXT' ? 40 / from.size : 120 / from.w;
-      const scale = clamp(Math.max((from.w + dx) / from.w, (height + dy) / height), smallest, largest);
+      // e para na borda da tela, se estava dentro dela
+      const room = [(100 - from.x) / from.w, (HEIGHT - from.y) / height].filter(n => n >= 1);
+      const scale = clamp(Math.max((from.w + dx) / from.w, (height + dy) / height), smallest, Math.min(largest, ...room));
       piece.w = round(from.w * scale);
       if (from.kind === 'TEXT') piece.size = round(from.size * scale);
       else piece.h = round(from.h * scale);
@@ -301,6 +353,7 @@ const FreeEditor = (function () {
   click('free-add-photo', () => { replacing = false; find('free-file').click(); });
   click('free-add-box', () => add({ kind: 'BOX', x: 35, y: 18, w: 30, h: 20, round: 2, color: art.background === '#ffd21a' ? '#d8141c' : '#ffd21a' }));
   click('free-undo', undo);
+  click('free-center', center);
   click('free-replace', () => { replacing = true; find('free-file').click(); });
   click('free-delete', remove);
   click('free-copy', () => add({ ...current(), x: current().x + 3, y: current().y + 3 }));
@@ -313,9 +366,13 @@ const FreeEditor = (function () {
   // Digitar e puxar a barra contam como uma mudança só, até a pessoa sair do campo.
   function field(id, write) {
     let before = null;
+    let start = null; // como a peça estava antes de a pessoa mexer no campo
     find(id).addEventListener('input', event => {
-      before = before || JSON.stringify(art);
-      write(current(), event.target.value);
+      if (!before) {
+        before = JSON.stringify(art);
+        start = { w: current().w, middle: middle(selected), out: isOut(selected) };
+      }
+      write(current(), event.target.value, start);
       draw();
     });
     find(id).addEventListener('change', () => {
@@ -324,8 +381,17 @@ const FreeEditor = (function () {
       showPanel();
     });
   }
-  field('free-text', (piece, value) => { piece.text = value; });
-  field('free-size', (piece, value) => { piece.size = Number(value); });
+  field('free-text', (piece, value, { out }) => {
+    piece.text = value;
+    draw();
+    if (!out && isOut(selected)) fit(selected, ...middle(selected));
+  });
+  // o texto cresce para todos os lados e não sai da tela
+  field('free-size', (piece, value, start) => {
+    piece.size = Number(value);
+    piece.w = start.w;
+    fit(selected, ...start.middle);
+  });
   field('free-round', (piece, value) => { piece.round = Number(value); });
 
   function showPanel() {
