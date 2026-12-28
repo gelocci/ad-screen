@@ -2,6 +2,7 @@ package br.com.locci.adscreen.ad.service;
 
 import br.com.locci.adscreen.ad.entity.*;
 import br.com.locci.adscreen.ad.repository.*;
+import br.com.locci.adscreen.common.PhotoType;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.points.service.Money;
 import br.com.locci.adscreen.screen.entity.Screen;
@@ -9,9 +10,6 @@ import br.com.locci.adscreen.screen.repository.ScreenRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -21,8 +19,6 @@ import java.util.*;
 @Service
 @Transactional
 public class AdService {
-
-    private static final long MAX_PIXELS = 40_000_000;
 
     private static final long MAX_VIDEO_BYTES = 40 * 1024 * 1024;
 
@@ -97,7 +93,7 @@ public class AdService {
         Ad ad = adRepository.saveAndFlush(target);
 
         if (draft.image() != null) {
-            imageRepository.save(new AdImage(ad.getId(), detectType(draft.image()), draft.image()));
+            imageRepository.save(new AdImage(ad.getId(), PhotoType.detect(draft.image()), draft.image()));
             ad.changeImage();
         } else if (draft.removeImage() && ad.getImageVersion() != null) {
             imageRepository.deleteById(ad.getId());
@@ -107,7 +103,7 @@ public class AdService {
         for (AdItem item : ad.getItems()) {
             AdDraft.Item typed = typedItems.get(item.getPosition());
             if (typed.image() != null) {
-                itemImageRepository.save(new AdItemImage(item.getId(), detectType(typed.image()), typed.image()));
+                itemImageRepository.save(new AdItemImage(item.getId(), PhotoType.detect(typed.image()), typed.image()));
                 item.changeImage();
             } else if (typed.removeImage() && item.getImageVersion() != null) {
                 itemImageRepository.deleteById(item.getId());
@@ -151,7 +147,7 @@ public class AdService {
         if (art != null) {
             typed.photos().forEach((key, data) -> {
                 if (used.contains(key)) {
-                    photos.put(key, artPhotoRepository.save(new AdArtPhoto(ad.getId(), detectType(data), data)).getId());
+                    photos.put(key, artPhotoRepository.save(new AdArtPhoto(ad.getId(), PhotoType.detect(data), data)).getId());
                 }
             });
             ad.updateArt(art.withPhotos(photos));
@@ -187,29 +183,6 @@ public class AdService {
             imageRepository.deleteById(id);
         }
         adRepository.deleteById(id);
-    }
-
-    /** Confere o conteúdo do arquivo, sem confiar no nome nem no tipo informado pelo navegador. */
-    private static String detectType(byte[] data) {
-        try (var input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
-            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-            if (readers.hasNext()) {
-                ImageReader reader = readers.next();
-                try {
-                    reader.setInput(input);
-                    String format = reader.getFormatName().toLowerCase(Locale.ROOT);
-                    long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
-                    if ((format.equals("jpeg") || format.equals("png")) && pixels <= MAX_PIXELS) {
-                        return "image/" + format;
-                    }
-                } finally {
-                    reader.dispose();
-                }
-            }
-        } catch (IOException e) {
-            // cai no erro abaixo
-        }
-        throw new IllegalArgumentException("Envie uma foto em JPG ou PNG.");
     }
 
     public AdPlacement place(UUID adId, UUID screenId, int seconds) {

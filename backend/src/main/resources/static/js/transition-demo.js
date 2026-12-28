@@ -7,8 +7,10 @@
     { format: 'TEXT', title: 'Pão quentinho', background: '#d8141c', ink: '#ffffff' },
     { format: 'TEXT', title: 'Café passado', background: '#ffd21a', ink: '#12123a' }
   ];
+  const newsSample = ['Feira de ciências reúne alunos no sábado (Fonte)', 'Parque ganha nova pista de caminhada (Fonte)'];
   let turn = 0;
   let qr = null;
+  let logo = field('logo').dataset.url;
 
   const live = () => {
     const place = (box.dataset.city || '').replace(/,[^,]*$/, '').trim();
@@ -40,7 +42,10 @@
 
   function columnContent() {
     const text = field('columnText').value.trim();
-    return { text: text || (qr ? 'Aponte a câmera' : ''), qr, standing, bottom: Ad.footerHeight(footerKind()) };
+    return {
+      text: text || (qr ? 'Aponte a câmera' : ''), qr, standing, bottom: Ad.footerHeight(footerKind()),
+      logo: field('columnLogo').checked ? logo : null, forecast: field('columnForecast').checked && !!live().forecast
+    };
   }
 
   function drawFixed() {
@@ -52,7 +57,7 @@
       const phrases = field('ticker').value.split('\n').map(p => p.trim()).filter(Boolean);
       box.append(scale(Ad.footer(live(), {
         kind: field('footer').value,
-        phrases: phrases.length ? phrases : [field('ticker').placeholder],
+        phrases: field('footer').value === 'NEWS' ? newsSample : phrases.length ? phrases : [field('ticker').placeholder],
         store: box.dataset.store,
         hours: field('storeHours').value.trim(),
         contact: field('storeContact').value.trim()
@@ -64,6 +69,8 @@
     document.querySelectorAll('[data-for]').forEach(el => {
       el.hidden = field(el.dataset.for).value !== el.dataset.when;
     });
+    field('logo-file').hidden = !field('columnLogo').checked;
+    field('logo').required = field('layout').value === 'COLUMN' && field('columnLogo').checked && !field('logo').dataset.url;
     field('ticker').required = field('footer').value === 'TICKER';
   }
 
@@ -81,6 +88,12 @@
   ['columnText', 'ticker', 'storeHours', 'storeContact'].forEach(id => field(id).addEventListener('input', drawFixed));
   field('columnLink').addEventListener('input', loadQr);
   ['layout', 'footer'].forEach(id => field(id).addEventListener('change', () => { applyChoices(); play(); }));
+  ['columnLogo', 'columnForecast'].forEach(id => field(id).addEventListener('change', () => { applyChoices(); play(); }));
+  field('logo').addEventListener('change', () => {
+    const file = field('logo').files[0];
+    logo = file ? URL.createObjectURL(file) : field('logo').dataset.url;
+    play();
+  });
   field('transition').addEventListener('change', play);
   field('transition-play').addEventListener('click', play);
 

@@ -54,7 +54,7 @@
       </li>
     </ol>
 
-    <form th:if="${venueManager}" class="admin-form" method="post"
+    <form th:if="${venueManager}" class="admin-form" method="post" enctype="multipart/form-data"
           th:action="@{/admin/screens/{s}/ads(s=${screen.id})}">
       <h2>Aparência</h2>
       <div class="form-group">
@@ -83,6 +83,17 @@
           <label for="columnText">Texto da coluna (opcional)</label>
           <input id="columnText" name="columnText" maxlength="40" placeholder="Veja o cardápio no celular"
                  th:value="${screen.columnText}"/>
+        </div>
+        <div class="form-group">
+          <label class="check"><input id="columnLogo" type="checkbox" name="columnLogo" value="true" th:checked="${screen.columnLogo}"/> Seu logo</label>
+          <div id="logo-file" hidden>
+            <input id="logo" type="file" name="logo" accept="image/jpeg,image/png" aria-label="Arquivo do logo"
+                   th:data-url="${screen.organization.logoVersion == null ? null : 'logo?v=' + screen.organization.logoVersion}"/>
+            <span class="text-muted">JPG ou PNG. O mesmo logo vale para todas as TVs.</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="check"><input id="columnForecast" type="checkbox" name="columnForecast" value="true" th:checked="${screen.columnForecast}"/> Previsão dos próximos dias</label>
         </div>
       </div>
       <div class="form-group">

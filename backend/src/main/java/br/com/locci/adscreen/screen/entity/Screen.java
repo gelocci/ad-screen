@@ -59,6 +59,12 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "column_link", length = 300)
     private String columnLink;
 
+    @Column(name = "column_logo", nullable = false)
+    private boolean columnLogo;
+
+    @Column(name = "column_forecast", nullable = false)
+    private boolean columnForecast;
+
     /** Uma frase por linha. */
     @Column(name = "ticker", length = 400)
     private String ticker;
@@ -166,6 +172,8 @@ public class Screen extends BaseAuditableEntity {
         this.layout = ScreenLayout.SINGLE;
         this.columnText = null;
         this.columnLink = null;
+        this.columnLogo = false;
+        this.columnForecast = false;
         this.ticker = null;
         this.storeHours = null;
         this.storeContact = null;
@@ -191,6 +199,8 @@ public class Screen extends BaseAuditableEntity {
         this.layout = other.layout;
         this.columnText = other.columnText;
         this.columnLink = other.columnLink;
+        this.columnLogo = other.columnLogo;
+        this.columnForecast = other.columnForecast;
         this.ticker = other.ticker;
         this.storeHours = other.storeHours;
         this.storeContact = other.storeContact;
@@ -302,6 +312,11 @@ public class Screen extends BaseAuditableEntity {
         this.columnText = text == null && this.columnLink != null ? "Aponte a câmera" : text;
     }
 
+    public void changeColumn(final boolean logo, final boolean forecast) {
+        this.columnLogo = logo;
+        this.columnForecast = forecast;
+    }
+
     public void changeFooter(final ScreenFooter footer, final String ticker, final String storeHours,
                              final String storeContact) {
         String phrases = ticker == null ? null : ticker.lines().map(String::strip).filter(l -> !l.isEmpty())
@@ -338,6 +353,14 @@ public class Screen extends BaseAuditableEntity {
 
     public String getColumnLink() {
         return columnLink;
+    }
+
+    public boolean isColumnLogo() {
+        return columnLogo;
+    }
+
+    public boolean isColumnForecast() {
+        return columnForecast;
     }
 
     public String getTicker() {

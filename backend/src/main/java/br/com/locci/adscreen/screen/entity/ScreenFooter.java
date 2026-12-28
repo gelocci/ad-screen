@@ -5,6 +5,7 @@ public enum ScreenFooter {
     NONE("Sem rodapé"),
     INFO("Hora, dia e temperatura"),
     TICKER("Frases correndo"),
+    NEWS("Notícias do dia"),
     STORE("Dados da loja"),
     FORECAST("Previsão dos próximos dias"),
     /** Só aparece quando há outro anúncio para mostrar. */

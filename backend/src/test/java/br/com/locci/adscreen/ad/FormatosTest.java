@@ -605,6 +605,35 @@ class FormatosTest {
                 .andExpect(content().string(containsString("Até as 20h")));
     }
 
+    @Test
+    void logoEPrevisaoNaColuna() throws Exception {
+        String url = "/admin/screens/" + tv.getId();
+        configura(Map.of("layout", "COLUMN", "columnLogo", "true")).andExpect(flash().attribute("error", containsString("logo")));
+        // com outra divisão, a opção marcada sem arquivo não atrapalha
+        configura(Map.of("layout", "SINGLE", "columnLogo", "true")).andExpect(flash().attributeExists("success"));
+        naTv("/tv/logo").andExpect(status().isNotFound());
+
+        MockMultipartFile falso = new MockMultipartFile("logo", "logo.png", "image/png", "oi".getBytes());
+        mvc.perform(multipart(url + "/ads").file(falso).param("layout", "COLUMN").param("columnLogo", "true").with(dono))
+                .andExpect(flash().attribute("error", containsString("JPG ou PNG")));
+        mvc.perform(multipart(url + "/ads").file(foto("logo")).param("layout", "COLUMN").param("columnLogo", "true")
+                .param("columnForecast", "true").with(dono)).andExpect(flash().attributeExists("success"));
+        naTv("/tv/info").andExpect(jsonPath("$.column.logo").value(containsString("/tv/logo?v=")))
+                .andExpect(jsonPath("$.column.forecast").value(true));
+        naTv("/tv/logo").andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+        mvc.perform(get(url + "/logo").with(dono)).andExpect(status().isOk());
+        mvc.perform(get(url + "/logo").with(user("outra@teste.example").roles("USER"))).andExpect(status().isForbidden());
+
+        // salvar de novo sem arquivo mantém o logo, e desmarcar tira
+        configura(Map.of("layout", "COLUMN", "columnLogo", "true"));
+        naTv("/tv/info").andExpect(jsonPath("$.column.logo").isNotEmpty()).andExpect(jsonPath("$.column.forecast").value(false));
+        configura(Map.of("layout", "COLUMN"));
+        naTv("/tv/info").andExpect(jsonPath("$.column.logo").isEmpty());
+
+        configura(Map.of("layout", "SINGLE", "footer", "NEWS")).andExpect(flash().attributeExists("success"));
+        naTv("/tv/info").andExpect(jsonPath("$.footer.kind").value("NEWS"));
+    }
+
     private long relogio() throws Exception {
         String json = naTv("/tv/info").andReturn().getResponse().getContentAsString();
         return Long.parseLong(json.replaceAll(".*\"clock\":(\\d+).*", "$1"));

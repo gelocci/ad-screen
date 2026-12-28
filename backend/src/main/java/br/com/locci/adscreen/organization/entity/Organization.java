@@ -26,6 +26,10 @@ public class Organization extends BaseAuditableEntity {
     @Column(name = "screen_limit", nullable = false)
     private int screenLimit;
 
+    /** Nulo quando não há logo. Muda a cada troca, para as TVs buscarem o novo. */
+    @Column(name = "logo_version")
+    private UUID logoVersion;
+
     protected Organization() {
     }
 
@@ -57,6 +61,14 @@ public class Organization extends BaseAuditableEntity {
             throw new IllegalArgumentException("A quantidade de TVs vai de 0 a 500.");
         }
         this.screenLimit = screenLimit;
+    }
+
+    public void changeLogo() {
+        this.logoVersion = UUID.randomUUID();
+    }
+
+    public UUID getLogoVersion() {
+        return logoVersion;
     }
 
     public int getScreenLimit() {

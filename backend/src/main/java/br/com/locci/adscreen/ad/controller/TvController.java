@@ -113,8 +113,8 @@ public class TvController {
     public record Forecast(String day, int high, int low, String icon) {
     }
 
-    /** Nulo quando a tela não tem coluna. O QR code é opcional. */
-    public record Column(String text, QrCode qr) {
+    /** Nulo quando a tela não tem coluna. Texto, QR code e logo são opcionais. forecast: mostra os próximos dias. */
+    public record Column(String text, QrCode qr, String logo, boolean forecast) {
     }
 
     /** Nulo quando a tela não tem rodapé. */
@@ -231,8 +231,10 @@ public class TvController {
     }
 
     private static Column column(Screen screen) {
+        UUID logo = screen.isColumnLogo() ? screen.getOrganization().getLogoVersion() : null;
         return screen.getLayout() != ScreenLayout.COLUMN ? null : new Column(screen.getColumnText(),
-                screen.getColumnLink() == null ? null : QrCode.of(screen.getColumnLink()));
+                screen.getColumnLink() == null ? null : QrCode.of(screen.getColumnLink()),
+                logo == null ? null : "/tv/logo?v=" + logo, screen.isColumnForecast());
     }
 
     private static Footer footer(Screen screen) {
@@ -243,6 +245,11 @@ public class TvController {
 
     private ZonedDateTime now(Screen screen) {
         return ZonedDateTime.now(cities.find(screen.getCity()).map(City::zone).orElse(ZoneId.of("America/Sao_Paulo")));
+    }
+
+    @GetMapping("/logo")
+    public ResponseEntity<byte[]> logo(@CookieValue(name = "screenId", required = false) String screenId) {
+        return AdImageResponse.ofLogo(pairedScreen(screenId).flatMap(s -> screenService.findLogo(s.getId())));
     }
 
     @GetMapping("/ads/{adId}/image")

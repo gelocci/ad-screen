@@ -649,8 +649,10 @@ var Ad = (function () {
   }
 
   // Quanto a coluna e o rodapé ocupam embaixo, na TV em pé.
-  function columnHeight(content) { return content ? (content.bare ? 0 : 14) + (content.text || content.qr ? 16 : 0) : 0; }
-  function footerHeight(content) { return content ? content.kind === 'TICKER' ? 10 : 16 : 0; }
+  function columnHeight(content) {
+    return !content ? 0 : (content.logo ? 10 : 0) + (content.bare ? 0 : 14) + (content.forecast ? 10 : 0) + (content.text || content.qr ? 16 : 0);
+  }
+  function footerHeight(content) { return content ? content.kind === 'TICKER' || content.kind === 'NEWS' ? 10 : 16 : 0; }
   function below(column, footer) { return columnHeight(column) + footerHeight(footer); }
 
   // Na TV em pé, dois anúncios ficam um em cima do outro. bottom: o que sobra embaixo, vindo de below.
@@ -755,26 +757,39 @@ var Ad = (function () {
     return el;
   }
 
-  // Hora, tempo e o QR code, nas partes que existirem. content.bare: sem a hora e o tempo, que já estão no anúncio.
+  // Logo, hora, tempo, previsão e o QR code, nas partes que existirem. content.bare: sem a hora e o tempo, que já estão no anúncio.
   function column(live, content, hasFooter) {
     if (content.standing) return band(live, content);
     var el = document.createElement('div');
     el.className = 'ad-column-side' + (hasFooter ? ' ad-column-side-short' : '') + (content.bare ? ' ad-column-side-bare' : '');
     var extra = content.text || content.qr;
     var weathered = hasWeather(live) && !content.bare;
-    var total = (content.bare ? 0 : 3) + (weathered ? 2.5 : 0) + (extra ? 4 : 0);
+    var days = weathered && content.forecast && live.forecast && live.forecast.length;
+    var total = (content.logo ? 2 : 0) + (content.bare ? 0 : 3) + (weathered ? 2.5 : 0) + (days ? 2.4 : 0) + (extra ? 4 : 0);
+    var size = Math.min(1, (hasFooter ? 46.25 : 56.25) / total / 4.8); // com muitas partes, todas encolhem para caber
     var top = 0;
     function block(className, weight) {
       var box = part(el, 'ad-side ' + className);
       box.style.top = top + '%';
       box.style.height = weight / total * 100 + '%';
       top += weight / total * 100;
-      return part(box, 'ad-side-content');
+      box = part(box, 'ad-side-content');
+      box.style.fontSize = size + 'em';
+      return box;
     }
+    if (content.logo) sideLogo(block('ad-side-top', 2), content.logo);
     if (!content.bare) sideNow(block('ad-side-now', 3), live);
     if (weathered) sideWeather(block('ad-side-weather', 2.5), live);
+    if (days) forecast(block('ad-side-days', 2.4), live.forecast, 3);
     if (extra) sideLink(block('ad-side-link' + (content.qr ? '' : ' ad-side-plain'), 4), content);
     return el;
+  }
+
+  // sem conseguir carregar o arquivo, não sobra um cartão vazio
+  function sideLogo(box, url) {
+    var probe = new Image();
+    probe.onload = function () { photo(part(box, 'ad-side-card'), 'ad-side-logo', url); };
+    probe.src = url;
   }
 
   function sideNow(box, live) {
@@ -795,7 +810,7 @@ var Ad = (function () {
     if (content.text) part(box, 'ad-side-call', content.text);
   }
 
-  // Na TV em pé a coluna vira uma faixa: a hora e o tempo lado a lado, e embaixo o QR code. bottom: a altura do rodapé.
+  // Na TV em pé a coluna vira uma faixa: o logo, a hora e o tempo lado a lado, a previsão e o QR code. bottom: a altura do rodapé.
   function band(live, content) {
     var el = document.createElement('div');
     var height = columnHeight(content);
@@ -811,13 +826,23 @@ var Ad = (function () {
       box.style.height = tall + 'em';
       return part(box, 'ad-side-content');
     }
+    var top = 0;
+    if (content.logo) {
+      sideLogo(block('ad-side-top', 0, 100, 0, 10), content.logo);
+      top = 10;
+    }
     if (!content.bare) {
       var weathered = hasWeather(live);
-      sideNow(block('ad-side-now', 0, weathered ? 50 : 100, 0, 14), live);
-      if (weathered) sideWeather(block('ad-side-weather', 50, 50, 0, 14), live);
+      sideNow(block('ad-side-now', 0, weathered ? 50 : 100, top, 14), live);
+      if (weathered) sideWeather(block('ad-side-weather', 50, 50, top, 14), live);
+      top += 14;
+    }
+    if (content.forecast) {
+      forecast(block('ad-side-days', 0, 100, top, 10), live.forecast, 4);
+      top += 10;
     }
     if (content.text || content.qr) {
-      sideLink(block('ad-side-link' + (content.qr ? '' : ' ad-side-plain'), 0, 100, content.bare ? 0 : 14, 16), content);
+      sideLink(block('ad-side-link' + (content.qr ? '' : ' ad-side-plain'), 0, 100, top, 16), content);
     }
     return el;
   }
@@ -841,6 +866,8 @@ var Ad = (function () {
     }
     if (kind === 'TICKER') {
       drawTicker(el, content.phrases);
+    } else if (kind === 'NEWS') {
+      drawNews(el, content.phrases);
     } else if (kind === 'STORE') {
       var alone = !content.hours && !content.contact;
       var wrap = !alone && content.store.length > 18; // nome comprido vai em duas linhas
@@ -893,6 +920,17 @@ var Ad = (function () {
       part(belt, 'ad-ticker-dot');
     }
     belt.style.webkitAnimationDuration = belt.style.animationDuration = Math.round(letters * times / 6) + 's';
+  }
+
+  // As manchetes entram pela direita e saem inteiras pela esquerda. Quando a última sai, já dá para trocar por outras.
+  function drawNews(el, phrases) {
+    var belt = part(el, 'ad-news-belt');
+    for (var i = 0; i < phrases.length; i++) {
+      if (i) part(belt, 'ad-ticker-dot');
+      part(belt, 'ad-ticker-phrase', phrases[i]);
+    }
+    belt.style.webkitAnimationDuration = belt.style.animationDuration = Math.round(phrases.join('').length / 6 + 8) + 's';
+    part(el, 'ad-news-label', 'Notícias');
   }
 
   // O que dá para anunciar em "A seguir". Os outros formatos não têm um nome feito para o público.
@@ -963,7 +1001,7 @@ var Ad = (function () {
   previews();
   window.addEventListener('resize', previews);
   return {
-    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images, clip: clip, release: release,
+    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images, clip: clip, release: release,
     placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

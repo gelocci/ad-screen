@@ -14,11 +14,13 @@ import br.com.locci.adscreen.weather.WeatherService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
@@ -66,19 +68,28 @@ public class AdminPlaylistController {
                             @RequestParam(defaultValue = "SINGLE") ScreenLayout layout,
                             @RequestParam(required = false) String columnText,
                             @RequestParam(required = false) String columnLink,
+                            @RequestParam(defaultValue = "false") boolean columnLogo,
+                            @RequestParam(required = false) MultipartFile logo,
+                            @RequestParam(defaultValue = "false") boolean columnForecast,
                             @RequestParam(required = false) String ticker,
                             @RequestParam(required = false) String storeHours,
                             @RequestParam(required = false) String storeContact,
-                            Authentication auth, RedirectAttributes flash) {
+                            Authentication auth, RedirectAttributes flash) throws IOException {
         context.requireAny(auth, organizationOf(screenId), Permission.SCREENS);
         try {
             screenService.configure(screenId, new ScreenSettings(transition, layout,
-                    columnText, columnLink, footer, ticker, storeHours, storeContact));
+                    columnText, columnLink, columnLogo, AdForm.bytes(logo), columnForecast, footer, ticker, storeHours, storeContact));
             flash.addFlashAttribute("success", "Aparência salva.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/admin/screens/" + screenId + "/ads";
+    }
+
+    @GetMapping("/logo")
+    public ResponseEntity<byte[]> logo(@PathVariable UUID screenId, Authentication auth) {
+        context.requireMember(auth, organizationOf(screenId));
+        return AdImageResponse.ofLogo(screenService.findLogo(screenId));
     }
 
     @PostMapping("/placements/{placementId}")
