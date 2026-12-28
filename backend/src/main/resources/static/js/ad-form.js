@@ -38,7 +38,7 @@
     form.querySelectorAll('[data-formats], [data-item]').forEach(el => { el.hidden = hiddenByFormat(el); });
     form.querySelectorAll('[data-formats] input').forEach(el => { el.disabled = hiddenByFormat(el); });
 
-    const nameOnly = ['IMAGE', 'SHOWCASE', 'CLOCK', 'NEWS', 'BIRTHDAYS', 'FREE'].includes(format);
+    const nameOnly = ['IMAGE', 'SHOWCASE', 'MENU', 'CLOCK', 'NEWS', 'BIRTHDAYS', 'FREE'].includes(format);
     document.getElementById('color-group').hidden = format === 'FREE' || format === 'IMAGE';
     customColor.name = ownColor.checked ? 'customColor' : ''; // sem nome, não é enviada
     const figured = format in FIGURED && !(format === 'NOTICE' && form.eventDate.value);
@@ -139,6 +139,12 @@
     };
   }
 
+  // Quanto o destaque do cardápio leva para passar por todos os produtos.
+  function roundSeconds(maxItems) {
+    const filled = items.slice(0, maxItems).filter(item => field(item, 'name').value.trim() || field(item, 'price').value.trim());
+    return Math.max(1, filled.length) * Number(form.querySelector('[name=itemSeconds]:checked').value);
+  }
+
   // As amostras de fundo, na cor do anúncio.
   function drawFigures() {
     const background = ownColor.checked ? customColor.value : form.querySelector('[name=color]:checked').dataset.background;
@@ -162,6 +168,12 @@
     document.getElementById('image-size').textContent = isStanding() ? '1080 x 1920' : '1920 x 1080';
     if (FreeEditor.show(format === 'FREE', isStanding())) return;
     const picture = photoOf(image, document.getElementById('removeImage'));
+    const round = format === 'MENU' ? roundSeconds(maxItems) : 0;
+    document.getElementById('menu-round').textContent = `Uma volta leva ${round} s`;
+    if (form.seconds) {
+      form.seconds.min = Math.max(4, round);
+      if (form.seconds.value && Number(form.seconds.value) < round) form.seconds.value = round;
+    }
     if (format === 'IMAGE' && !picture) return Ad.preview(live, Templates.imageSample(isStanding()));
     const filled = items.slice(0, maxItems)
       .filter((item, i) => i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
@@ -182,6 +194,7 @@
       qr,
       news: news(),
       agenda: agenda(),
+      itemSeconds: Number(form.querySelector('[name=itemSeconds]:checked').value),
       items: filled.map(item => ({
         name: field(item, 'name').value,
         price: field(item, 'price').value,
@@ -193,7 +206,8 @@
   }
 
   // Foto de celular vem enorme: reduz aqui. O canvas também acerta a rotação e descarta os dados de localização.
-  async function shrink(original, maxSide, maxBytes = MAX_BYTES) {
+  // keepClear: antes de perder o fundo transparente, tenta uma foto menor.
+  async function shrink(original, maxSide, maxBytes = MAX_BYTES, keepClear = false) {
     const url = URL.createObjectURL(original);
     try {
       const img = new Image();
@@ -205,7 +219,10 @@
       canvas.height = Math.round(img.naturalHeight * scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       const encode = type => new Promise(done => canvas.toBlob(done, type, 0.88));
-      let blob = await encode(original.type === 'image/png' ? 'image/png' : 'image/jpeg');
+      let blob = await encode(/png|svg/.test(original.type) ? 'image/png' : 'image/jpeg');
+      if (blob.size > maxBytes && keepClear && blob.type === 'image/png' && maxSide > 500) {
+        return shrink(original, maxSide * 0.7, maxBytes, true);
+      }
       if (blob.size > maxBytes) { // PNG de foto passa do limite, e JPG não tem fundo transparente
         const paper = canvas.getContext('2d');
         paper.globalCompositeOperation = 'destination-over';
@@ -229,7 +246,8 @@
     file.setCustomValidity('');
     button.disabled = ++working > 0;
     try {
-      const small = await shrink(await load(), Number(file.dataset.photo));
+      const small = await (file.closest('[data-item]') // até seis no mesmo envio
+        ? shrink(await load(), Number(file.dataset.photo), 900 * 1024, true) : shrink(await load(), Number(file.dataset.photo)));
       if (turn === file.photoTurn) {
         const transfer = new DataTransfer();
         transfer.items.add(small);
@@ -299,6 +317,7 @@
       ['name', 'price', 'detail', 'code'].forEach(name => { field(el, name).value = item[name] || ''; });
       setPhoto(el.querySelector('[data-photo]'), item.art);
     });
+    form.querySelector('[name=itemSeconds]').checked = true;
     setPhoto(image, template.art);
     if (template.free) openFree(...(isStanding() ? [template.tall, template.free] : [template.free, template.tall]));
     button.disabled = working > 0;

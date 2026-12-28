@@ -742,6 +742,11 @@ a.dash-more { text-decoration: none; text-align: center; }
 .free-figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
 .free-figure { display: grid; gap: 6px; justify-items: center; padding: 10px 4px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: #1f2937; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .free-figure:hover { border-color: #0a4fe0; color: #0a4fe0; }
+.free-figure[aria-pressed=true] { border-color: #0a4fe0; background: #eaf1ff; color: #0a3fb4; }
+strong + .free-figures { margin-top: 8px; }
+.free-motion { display: grid; place-items: center; width: 100%; height: 34px; overflow: hidden; font-size: 2px; }
+.free-motion i { width: 22px; height: 22px; border-radius: 6px; background: #ff8a00; }
+.is-dragging .ad-piece { animation: none; }
 .free-figure svg { width: 28px; height: 28px; }
 .has-rulers { margin: 20px 0 20px 24px; }
 .free-lines { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; pointer-events: none; }

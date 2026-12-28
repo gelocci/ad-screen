@@ -22,6 +22,8 @@ import java.util.UUID;
 @Table(name = "ad")
 public class Ad extends BaseAuditableEntity {
 
+    private static final List<Integer> ITEM_SECONDS = List.of(3, 5, 8);
+
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
@@ -89,6 +91,10 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "transition", length = 20)
     private Transition transition;
 
+    /** No cardápio, quanto tempo o destaque fica em cada produto. */
+    @Column(name = "item_seconds")
+    private Integer itemSeconds;
+
     /** Feito para TV em pé. */
     @Column(name = "standing", nullable = false)
     private boolean standing;
@@ -145,6 +151,7 @@ public class Ad extends BaseAuditableEntity {
         this.link = null;
         this.eventDate = null;
         this.topics = null;
+        this.itemSeconds = null;
         this.art = null;
         this.revision++;
     }
@@ -186,6 +193,19 @@ public class Ad extends BaseAuditableEntity {
             throw new IllegalArgumentException("Escolha os assuntos da lista.");
         }
         this.topics = joined.isEmpty() ? null : joined;
+    }
+
+    /** Sem escolha, 3 segundos. */
+    public void updateItemSeconds(Integer seconds) {
+        if (seconds != null && !ITEM_SECONDS.contains(seconds)) {
+            throw new IllegalArgumentException("Escolha o tempo em cada item.");
+        }
+        this.itemSeconds = seconds == null ? ITEM_SECONDS.getFirst() : seconds;
+    }
+
+    /** O tempo para o destaque passar por todos os produtos do cardápio. Zero nos outros formatos. */
+    public int getRoundSeconds() {
+        return itemSeconds == null ? 0 : itemSeconds * items.size();
     }
 
     public void updateArt(AdArt art) {
@@ -274,6 +294,7 @@ public class Ad extends BaseAuditableEntity {
     public List<String> getTopics() { return topics == null ? List.of() : List.of(topics.split(",")); }
     public AdArt getArt() { return art; }
     public LocalDate getEventDate() { return eventDate; }
+    public Integer getItemSeconds() { return itemSeconds; }
     public List<AdItem> getItems() { return items; }
     public UUID getId() { return id; }
     public Organization getOrganization() { return organization; }

@@ -22,11 +22,15 @@ public record AdDraft(AdFormat format, String title, String subtitle, String bad
         this(format, title, subtitle, badge, color, price, items, image, removeImage, transition, details, false, null, null);
     }
 
-    /** O que só um dos formatos usa: oferta relâmpago, QR code, aviso, notícias e formato livre. */
+    /** O que só um dos formatos usa: oferta relâmpago, QR code, aviso, notícias, formato livre e cardápio. */
     public record Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate,
-                          List<String> topics, Free free) {
+                          List<String> topics, Free free, Integer itemSeconds) {
 
         public static final Details NONE = new Details(null, null, null, null, List.of(), null);
+
+        public Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate, List<String> topics, Free free) {
+            this(oldPrice, endsAt, link, eventDate, topics, free, null);
+        }
     }
 
     /** art é o JSON de AdArt. photos são as fotos novas, com o nome que o desenho dá a cada uma. */

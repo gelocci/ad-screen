@@ -29,6 +29,12 @@ const Templates = (function () {
       text('Bora treinar?', 4, 52, 48, 9.5, '#ffd21a'),
       text('Primeira aula grátis para quem vier hoje', 4, 74.5, 46, 3.2, '#ffffff', { bold: false }),
       box(4, 86, 34, 9, '#d8141c', 4.5), text('Fale na recepção', 4, 88.6, 34, 3.2, '#ffffff', { align: 'CENTER' })] } },
+    { id: 'free-moving', group: 'free', format: 'FREE', title: 'Combo que se mexe', free: { background: '#d8141c', pieces: [
+      { ...figure('cut/hamburguer', 50, 5, 46, 46), motion: 'FLOAT' }, text('Combo da casa', 6, 7, 46, 9.5, '#ffffff', { motion: 'SLIDE' }),
+      { ...shape('SEAL', 7, 31, 32, 21, '#ffd21a'), motion: 'PULSE' }, text('R$ 29,90', 7, 38.5, 32, 5, DARK, { align: 'CENTER', motion: 'PULSE' })] },
+      tall: { background: '#d8141c', pieces: [
+      { ...figure('cut/hamburguer', 4, 28, 48.25, 48.25), motion: 'FLOAT' }, text('Combo da casa', 4, 6, 48.25, 10, '#ffffff', { align: 'CENTER', motion: 'SLIDE' }),
+      { ...shape('SEAL', 8, 73, 40.25, 24, '#ffd21a'), motion: 'PULSE' }, text('R$ 29,90', 8, 81.5, 40.25, 6.4, DARK, { align: 'CENTER', motion: 'PULSE' })] } },
     { id: 'free-half', group: 'free', format: 'FREE', title: 'Segunda peça', free: { background: '#6a1fe0', pieces: [
       box(27, 5.1, 46, 46, '#ffd21a', 23), text('50%', 25, 11, 50, 17, DARK, { align: 'CENTER' }),
       text('na segunda peça', 27, 32, 46, 4, DARK, { align: 'CENTER' }),
@@ -82,6 +88,8 @@ const Templates = (function () {
     { id: 'bakery-breakfast', group: 'bakery', format: 'TEXT', color: 'YELLOW', title: 'Café da manhã', subtitle: 'Pão na chapa e café com leite até as 11h', badge: 'R$ 14,90', art: 'cafe' },
     { id: 'bakery-showcase', group: 'bakery', format: 'SHOWCASE', color: 'BLUE', title: 'Lanches', items: [
       item('Café com leite', '6,50', { art: 'cafe', code: '12' }), item('Pão na chapa', '7,90', { art: 'pao', code: '27' }), item('Fatia de bolo', '9,90', { art: 'bolo', code: '31' })] },
+    { id: 'bakery-board', group: 'bakery', format: 'MENU', color: 'ORANGE', title: 'Cardápio do balcão', items: [
+      item('Café com leite', '6,50', { art: 'cut/cafe' }), item('Pão na chapa', '7,90', { art: 'cut/pao' }), item('Fatia de bolo', '9,90', { art: 'cut/bolo' }), item('Suco', '8,90', { art: 'cut/suco' })] },
     { id: 'bakery-cake', group: 'bakery', format: 'FLASH', color: 'PURPLE', title: 'Bolo pela metade', subtitle: 'Até o fim da tarde', price: '4,95', oldPrice: '9,90', art: 'bolo' },
     { id: 'bakery-bread', group: 'bakery', format: 'PRICE', color: 'RED', figure: 'RAYS', title: 'Pão quentinho', subtitle: 'O quilo, saindo do forno', price: '16,90', art: 'pao' },
 
@@ -93,6 +101,9 @@ const Templates = (function () {
     { id: 'market-wednesday', group: 'market', format: 'TEXT', color: 'ORANGE', figure: 'RAYS', title: 'Quarta da feira', subtitle: 'Frutas e verduras com preço especial o dia todo', art: 'cesta' },
 
     { id: 'food-lunch', group: 'food', format: 'PRICE', color: 'RED', figure: 'CIRCLES', title: 'Prato do dia', subtitle: 'Arroz, feijão, carne e salada', price: '24,90', art: 'prato' },
+    { id: 'food-board', group: 'food', format: 'MENU', color: 'RED', title: 'Cardápio', items: [
+      item('Hambúrguer', '29,90', { art: 'cut/hamburguer' }), item('Pizza', '39,90', { art: 'cut/pizza' }), item('Prato do dia', '24,90', { art: 'cut/prato' }),
+      item('Suco', '9,90', { art: 'cut/suco' }), item('Bolo', '12,90', { art: 'cut/bolo' }), item('Café', '6,90', { art: 'cut/cafe' })] },
     { id: 'food-showcase', group: 'food', format: 'SHOWCASE', color: 'ORANGE', title: 'Mais pedidos', items: [
       item('Hambúrguer', '29,90', { art: 'hamburguer', code: '10' }), item('Fatia de pizza', '12,90', { art: 'pizza', code: '11' }), item('Suco de laranja', '9,90', { art: 'suco', code: '12' })] },
     { id: 'food-menu', group: 'food', format: 'QR', color: 'YELLOW', figure: 'STRIPES', title: 'Cardápio no celular', subtitle: 'Aponte a câmera e escolha' },
@@ -109,7 +120,7 @@ const Templates = (function () {
   ];
 
   // o formato que não pede texto já vem com nome
-  const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes' };
+  const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes', MENU: 'Cardápio' };
   const BLANK_FREE = { format: 'FREE', color: 'BLUE', title: '', items: [], free: { background: '#0a4fe0', pieces: [
     text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] },
     tall: { background: '#0a4fe0', pieces: [text('Escreva aqui', 4, 40, 48.25, 9, '#ffffff', { align: 'CENTER' })] } };
