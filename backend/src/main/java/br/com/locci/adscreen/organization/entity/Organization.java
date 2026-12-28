@@ -57,10 +57,14 @@ public class Organization extends BaseAuditableEntity {
     }
 
     public void changeScreenLimit(final int screenLimit) {
+        requireValidLimit(screenLimit);
+        this.screenLimit = screenLimit;
+    }
+
+    public static void requireValidLimit(final int screenLimit) {
         if (screenLimit < 0 || screenLimit > 500) {
             throw new IllegalArgumentException("A quantidade de TVs vai de 0 a 500.");
         }
-        this.screenLimit = screenLimit;
     }
 
     public void changeLogo() {

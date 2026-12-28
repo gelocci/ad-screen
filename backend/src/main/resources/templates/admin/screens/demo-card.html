@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pagar com cartão — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('screens')}"></aside>
+  <main class="admin-main dash">
+    <div class="admin-header">
+      <a class="back" th:href="@{/admin/screens/activate(screens=${order.screens},change=true)}">Voltar</a>
+      <h1>Pagar com cartão</h1>
+      <p th:text="${currentOrg.name}"></p>
+    </div>
+    <section class="tv-box">
+      <p><strong>Etapa de demonstração:</strong> aqui vai entrar a página do serviço de pagamento. Nada é cobrado, e nenhum cartão de verdade é pedido.</p>
+      <form method="post" class="account-form" th:action="@{/admin/screens/pay/{id}/card(id=${order.id})}">
+        <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+        <div class="form-group">
+          <label for="sample">Cartão de teste</label>
+          <select id="sample" name="sample">
+            <option th:each="s : ${samples}" th:value="${s.name()}" th:text="${s.label + (s.refused ? ' (será recusado)' : '')}"></option>
+          </select>
+        </div>
+        <button class="btn btn-primary" th:text="${'Pagar ' + total}"></button>
+      </form>
+    </section>
+  </main>
+</div>
+</body>
+</html>

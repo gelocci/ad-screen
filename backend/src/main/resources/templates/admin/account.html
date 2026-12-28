@@ -46,11 +46,17 @@
       <div>
         <section class="tv-box" id="payment" th:if="${administrator}">
           <h2>Formas de pagamento</h2>
-          <p><strong>Etapa de demonstração:</strong> só cartões de teste, e nada é cobrado.</p>
+          <p th:if="${demonstration}"><strong>Etapa de demonstração:</strong> só cartões de teste, e nada é cobrado.</p>
           <ul class="account-list">
             <li th:each="c : ${cards}">
               <span><strong th:text="${c.label}"></strong><th:block th:text="${'Vence em ' + c.expires}"></th:block></span>
               <th:block th:replace="~{:: use(${c.id}, ${c.inUse}, ${c.label})}"/>
+              <form method="post" th:action="@{/admin/account/cards/{id}/delete(id=${c.id})}" onsubmit="return confirm(this.dataset.confirm)"
+                    th:data-confirm="${'Excluir o ' + c.label + '? As TVs que renovam nele deixam de renovar sozinhas.'}">
+                <input type="hidden" name="organizationId" th:value="${currentOrg.id}"/>
+                <button class="icon-button icon-danger" th:title="${'Excluir o ' + c.label}" th:aria-label="${'Excluir o ' + c.label}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+              </form>
             </li>
             <li>
               <span><strong>Pix</strong></span>
@@ -72,12 +78,14 @@
         <section class="tv-box" th:if="${administrator}">
           <h2>Pagamentos</h2>
           <p th:if="${#lists.isEmpty(payments)}">Nenhum pagamento ainda.</p>
+          <p th:if="${demonstration and !#lists.isEmpty(payments)}">Demonstração: nada foi cobrado.</p>
           <ul class="account-list" th:unless="${#lists.isEmpty(payments)}">
             <li th:each="p : ${payments}">
               <span><strong th:text="${#temporals.format(p.when, 'dd/MM/yyyy')}"></strong><th:block
                 th:text="${p.what}"></th:block></span>
               <strong th:text="${p.amount}"></strong>
-              <span class="badge badge-inactive">Demonstração</span>
+              <span class="badge" th:classappend="${p.look}" th:text="${p.state}"></span>
+              <a class="btn btn-secondary" th:if="${p.pix != null}" th:href="@{/admin/screens/pay/{id}(id=${p.pix})}">Ver Pix</a>
             </li>
           </ul>
         </section>

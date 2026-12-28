@@ -18,6 +18,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -103,49 +104,22 @@ public class PointService {
         ownPricingRepository.save(own);
     }
 
-    /**
-     * Contrata mais TVs, pagas à vista por um tempo, que valem na hora. Sem preço definido, elas valem por um mês.
-     * Recebe quantas a pessoa via na página: assim um clique repetido não contrata em dobro.
-     */
+    /** Contrata mais TVs, que valem na hora. Recebe quantas a pessoa via na página: assim um clique repetido não contrata em dobro. */
     public PointRequest contract(UUID organizationId, int seenPoints, int quantity, Integer months) {
-        return contract(organizationId, seenPoints, quantity, months, List.of());
+        PointRequest request = order(organizationId, seenPoints, quantity, months);
+        deliver(request, quantity, List.of());
+        return request;
     }
 
-    /** quantity: as TVs a mais. renewed: as que a organização já tem e paga junto. */
-    private PointRequest contract(UUID organizationId, int seenPoints, int quantity, Integer months, List<ScreenTerm> renewed) {
-        Organization organization = lock(organizationId);
-        int current = organization.getScreenLimit();
-        if (current != seenPoints) {
-            throw new IllegalArgumentException("Suas TVs mudaram para " + current + ". Confira antes de contratar mais.");
-        }
-        PointPricing pricing = pricingFor(organizationId);
-        boolean priced = pricing.getMonthlyCents() != null;
-        int total = quantity + renewed.size();
-        Long cost = priced ? price(pricing, total, months) : null;
-        int time = priced ? months : STANDARD_MONTHS;
-        PointRequest request = PointRequest.create(organization, total, cost, time);
-        request.renewing(renewed.size());
-        if (quantity > 0) {
-            organization.changeScreenLimit(current + quantity);
-        }
-        termRepository.grant(organizationId, quantity, time);
-        renewed.forEach(term -> term.renew(time));
-        return requestRepository.save(request);
-    }
-
-    static long price(PointPricing pricing, int quantity, Integer months) {
-        if (months == null) {
-            throw new IllegalArgumentException("Escolha por quanto tempo.");
-        }
-        return pricing.priceFor(quantity, months).total();
-    }
-
-    /** Contrata em nome de uma pessoa. Quem tem limite por mês não passa dele. */
+    /** Contrata em nome de uma pessoa. */
     public PointRequest contract(UUID organizationId, String buyerEmail, int seenPoints, int quantity, Integer months) {
-        return contract(organizationId, buyerEmail, seenPoints, quantity, months, List.of());
+        PointRequest request = order(organizationId, buyerEmail, seenPoints, quantity, months);
+        deliver(request, quantity, List.of());
+        return request;
     }
 
-    public PointRequest contract(UUID organizationId, String buyerEmail, int seenPoints, int quantity, Integer months, List<ScreenTerm> renewed) {
+    /** O pedido de uma pessoa, ainda por pagar. quantity conta as TVs novas e as renovadas. Quem tem limite por mês não passa dele. */
+    public PointRequest order(UUID organizationId, String buyerEmail, int seenPoints, int quantity, Integer months) {
         lock(organizationId);
         OrganizationUser buyer = organizationUserRepository.findByUserEmailFetchOrganization(buyerEmail).stream()
                 .filter(link -> link.getId().getOrganizationId().equals(organizationId))
@@ -155,17 +129,49 @@ public class PointService {
         PointPricing pricing = pricingFor(organizationId);
         Integer limit = buyer.access().monthlyLimitCents();
         if (limit != null && pricing.getMonthlyCents() != null) {
-            long cost = price(pricing, quantity + renewed.size(), months);
+            long cost = price(pricing, quantity, months);
             long used = requestRepository.spentBy(organizationId, buyerId,
-                    LocalDate.now(BRASILIA).withDayOfMonth(1).atStartOfDay(BRASILIA).toInstant());
+                    LocalDate.now(BRASILIA).withDayOfMonth(1).atStartOfDay(BRASILIA).toInstant(), Instant.now());
             if (used + cost > limit) {
                 throw new IllegalArgumentException("Seu limite é de " + Money.format(limit) + " por mês. Você já usou "
                         + Money.format(used) + " e isso custa " + Money.format(cost) + ". Peça a um administrador.");
             }
         }
-        PointRequest request = contract(organizationId, seenPoints, quantity, months, renewed);
+        PointRequest request = order(organizationId, seenPoints, quantity, months);
         request.requestedBy(buyerId);
         return request;
+    }
+
+    /** Sem preço definido, as TVs valem por um mês. */
+    private PointRequest order(UUID organizationId, int seenPoints, int quantity, Integer months) {
+        Organization organization = lock(organizationId);
+        int current = organization.getScreenLimit();
+        if (current != seenPoints) {
+            throw new IllegalArgumentException("Suas TVs mudaram para " + current + ". Confira antes de contratar mais.");
+        }
+        PointPricing pricing = pricingFor(organizationId);
+        boolean priced = pricing.getMonthlyCents() != null;
+        return requestRepository.save(PointRequest.create(organization, quantity,
+                priced ? price(pricing, quantity, months) : null, priced ? months : STANDARD_MONTHS));
+    }
+
+    /** O pedido foi pago: entram as vagas novas, e as outras TVs ganham o tempo contratado. */
+    void deliver(PointRequest request, int added, List<ScreenTerm> renewed) {
+        Organization organization = lock(request.getOrganization().getId());
+        if (added > 0) {
+            organization.changeScreenLimit(organization.getScreenLimit() + added);
+        }
+        termRepository.grant(organization.getId(), added, request.getMonths());
+        renewed.forEach(term -> term.renew(request.getMonths()));
+        request.renewing(renewed.size());
+        request.approve();
+    }
+
+    static long price(PointPricing pricing, int quantity, Integer months) {
+        if (months == null) {
+            throw new IllegalArgumentException("Escolha por quanto tempo.");
+        }
+        return pricing.priceFor(quantity, months).total();
     }
 
     private Organization lock(UUID organizationId) {

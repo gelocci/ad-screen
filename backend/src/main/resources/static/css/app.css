@@ -821,14 +821,19 @@ strong + .free-figures { margin-top: 8px; }
 .pay-auto input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #0a4fe0; }
 .pay-periods { grid-template-columns: 1fr 1fr; }
 @media (max-width: 480px) { .pay-periods { grid-template-columns: 1fr; } }
-.pay-options #new-card { display: none; margin: 0; }
-.pay-options:has([value=NEW_CARD]:checked) #new-card { display: block; }
 .pay-options > label > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 fieldset.tv-box { margin: 0; padding: 20px; border: 1px solid #e5e7eb; }
 fieldset.tv-box[hidden] { display: none; }
 fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 700; }
 .tv-quote .btn { justify-self: stretch; }
 .tv-quote .btn:disabled { opacity: .5; cursor: default; }
+.pix { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; justify-content: center; justify-self: stretch; }
+.pix-qr { flex: none; box-sizing: border-box; width: 256px; height: 256px; padding: 16px; border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; }
+.pix-code { flex: 1 1 240px; display: grid; gap: 14px; min-width: 0; }
+.pix-code .form-group { margin: 0; }
+.pix-code input { box-sizing: border-box; width: 100%; text-overflow: ellipsis; }
+.pix-code [role=status] strong { display: block; }
+.pix-over { display: grid; gap: 20px; justify-items: center; justify-self: stretch; padding: 24px 0; font-size: 20px; }
 .tv-drafts { border: 2px solid #0a4fe0; }
 .dash-dot-new { background: #0a4fe0; }
 .tv-names { display: flex; flex-wrap: wrap; gap: 10px 20px; padding: 0; list-style: none; }

@@ -3,11 +3,15 @@ package br.com.locci.adscreen.admin.controller;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
-import br.com.locci.adscreen.points.entity.PaymentCard.Sample;
+import br.com.locci.adscreen.points.entity.PaymentCard;
+import br.com.locci.adscreen.points.entity.PeriodDiscounts;
+import br.com.locci.adscreen.points.entity.PointRequest;
 import br.com.locci.adscreen.points.service.CheckoutService;
 import br.com.locci.adscreen.points.service.CheckoutService.Order;
 import br.com.locci.adscreen.points.service.CheckoutService.Period;
 import br.com.locci.adscreen.points.service.CheckoutService.Quote;
+import br.com.locci.adscreen.points.service.Money;
+import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.ScreenMount;
@@ -25,6 +29,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -34,8 +39,10 @@ import java.util.stream.Collectors;
 @RequestMapping("/admin/screens")
 public class NewScreenController {
 
+    private static final String REFUSED = "O cartão foi recusado. Use outro cartão ou Pix.";
     private static final String PLATFORM = "redirect:/platform/screens";
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.of("America/Sao_Paulo"));
 
     private final AdminContextService context;
     private final ScreenService screenService;
@@ -106,13 +113,22 @@ public class NewScreenController {
         }
     }
 
-    /** chosen: as TVs que já vêm marcadas. Sem nenhuma, vêm todas. */
+    /** chosen: as TVs que já vêm marcadas. Sem nenhuma, vêm todas. Se elas já têm um Pix esperando, abre o Pix; change: quer pagar de outro jeito; card: com cartão. */
     @GetMapping("/activate")
-    public String choose(@RequestParam(name = "screens", required = false) Set<UUID> chosen, Authentication auth,
+    public String choose(@RequestParam(name = "screens", required = false) Set<UUID> chosen,
+                         @RequestParam(defaultValue = "false") boolean change,
+                         @RequestParam(defaultValue = "false") boolean card, Authentication auth,
                          HttpServletRequest request, HttpServletResponse response, Model model) {
         Organization org = fill(auth, request, response, model, Permission.SCREENS, Permission.POINTS);
         if (org == null) {
             return PLATFORM;
+        }
+        boolean canContract = context.can(auth, org.getId(), Permission.POINTS);
+        if (canContract && !change && chosen != null && !chosen.isEmpty()) {
+            Optional<UUID> pix = checkoutService.waitingPix(org.getId(), chosen);
+            if (pix.isPresent()) {
+                return "redirect:/admin/screens/pay/" + pix.get();
+            }
         }
         List<Payable> payable = screenService.payable(org.getId(), chosen == null ? Set.of() : chosen);
         if (payable.isEmpty()) {
@@ -133,12 +149,16 @@ public class NewScreenController {
         boolean administrator = context.isAdministrator(auth, org.getId());
         model.addAttribute("administrator", administrator);
         model.addAttribute("canRegister", context.can(auth, org.getId(), Permission.SCREENS));
-        model.addAttribute("canContract", context.can(auth, org.getId(), Permission.POINTS));
-        model.addAttribute("companyCard", checkoutService.companyCard(org.getId()).isPresent());
-        model.addAttribute("pixInUse", checkoutService.isPixInUse(org.getId()));
+        model.addAttribute("canContract", canContract);
+        model.addAttribute("demonstration", checkoutService.isDemonstration());
+        Optional<PaymentCard> companyCard = checkoutService.companyCard(org.getId());
+        model.addAttribute("companyCard", companyCard.isPresent());
+        // o que vem marcado
+        model.addAttribute("payWith", !card && checkoutService.isPixInUse(org.getId()) ? CheckoutService.PIX
+                : companyCard.map(c -> administrator ? c.getId().toString() : CheckoutService.COMPANY_CARD)
+                .orElse(administrator ? CheckoutService.NEW_CARD : CheckoutService.PIX));
         if (administrator) {
             model.addAttribute("cards", checkoutService.cards(org.getId()));
-            model.addAttribute("samples", checkoutService.samples(org.getId()));
         }
         return "admin/screens/activate";
     }
@@ -147,20 +167,90 @@ public class NewScreenController {
     public String activate(@RequestParam UUID organizationId, @RequestParam int points,
                            @RequestParam(name = "screens", required = false) Set<UUID> chosen,
                            @RequestParam(required = false) Integer months,
-                           @RequestParam(required = false) String payment, @RequestParam(required = false) Sample sample,
+                           @RequestParam(required = false) String payment,
                            @RequestParam(required = false) String seen, @RequestParam(defaultValue = "false") boolean automatic,
                            Authentication auth, RedirectAttributes flash) {
         context.requireAny(auth, organizationId, Permission.SCREENS, Permission.POINTS);
         Set<UUID> screens = chosen == null ? Set.of() : chosen;
+        PointRequest order;
         try {
-            checkoutService.activate(organizationId, auth.getName(), context.isAdministrator(auth, organizationId),
-                    new Order(points, seen, screens, months, payment, sample, automatic));
+            order = checkoutService.order(organizationId, auth.getName(), context.isAdministrator(auth, organizationId),
+                    new Order(points, seen, screens, months, payment, automatic));
+        } catch (IllegalArgumentException e) {
+            return payAnotherWay(screens, e.getMessage(), flash);
+        }
+        if (order.isApproved()) {
+            return paid(organizationId, screens, flash);
+        }
+        if (order.isDeclined()) {
+            return payAnotherWay(screens, REFUSED, flash);
+        }
+        return "redirect:" + (order.getPixCode() == null ? checkoutService.cardPage(order) : "/admin/screens/pay/" + order.getId());
+    }
+
+    /** O Pix. O cartão novo também volta para cá quando a pessoa sai da página do serviço. */
+    @GetMapping("/pay/{id}")
+    public String pay(@PathVariable UUID id, Authentication auth, HttpServletRequest request, HttpServletResponse response,
+                      Model model, RedirectAttributes flash) {
+        Organization org = fill(auth, request, response, model, Permission.POINTS);
+        if (org == null) {
+            return PLATFORM;
+        }
+        PointRequest order = checkoutService.find(org.getId(), id).orElse(null);
+        if (order == null) {
+            return "redirect:/admin/screens";
+        }
+        if (checkoutService.isSettled(order)) {
+            return paid(org.getId(), order.getScreens(), flash);
+        }
+        if (order.getPixCode() == null) {
+            return payAnotherWay(order.getScreens(), order.isDeclined() ? REFUSED : null, flash);
+        }
+        model.addAttribute("order", order);
+        model.addAttribute("administrator", context.isAdministrator(auth, org.getId()));
+        model.addAttribute("companyCard", checkoutService.companyCard(org.getId()).isPresent());
+        model.addAttribute("what", (order.getQuantity() == 1 ? "1 TV por " : order.getQuantity() + " TVs por ") + PeriodDiscounts.label(order.getMonths()));
+        model.addAttribute("total", Money.format(order.getAddedCents()));
+        model.addAttribute("until", checkoutService.until(order));
+        model.addAttribute("validUntil", TIME.format(order.getExpiresAt()));
+        model.addAttribute("qr", QrCode.of(order.getPixCode()));
+        model.addAttribute("demonstration", checkoutService.isDemonstration());
+        return "admin/screens/pix";
+    }
+
+    /** A página pergunta enquanto espera, e recarrega quando muda. */
+    @GetMapping("/pay/{id}/waiting")
+    @ResponseBody
+    public boolean waiting(@PathVariable UUID id, @RequestParam UUID organizationId, Authentication auth) {
+        context.requireAny(auth, organizationId, Permission.POINTS);
+        return checkoutService.find(organizationId, id).filter(PointRequest::isWaiting).isPresent();
+    }
+
+    /** Outro código para um Pix que venceu. */
+    @PostMapping("/pay/{id}/again")
+    public String payAgain(@PathVariable UUID id, @RequestParam UUID organizationId, Authentication auth, RedirectAttributes flash) {
+        context.requireAny(auth, organizationId, Permission.POINTS);
+        try {
+            return "redirect:/admin/screens/pay/" + checkoutService.anotherPix(organizationId, auth.getName(),
+                    context.isAdministrator(auth, organizationId), id).getId();
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
-            flash.addAttribute("screens", screens.toArray());
-            return "redirect:/admin/screens/activate";
+            return "redirect:/admin/screens";
         }
-        if (screens.stream().noneMatch(id -> screenService.findById(id).isAwaitingDevice())) {
+    }
+
+    private static String payAnotherWay(Set<UUID> screens, String error, RedirectAttributes flash) {
+        if (error != null) {
+            flash.addFlashAttribute("error", error);
+        }
+        flash.addAttribute("screens", screens.toArray());
+        flash.addAttribute("change", true);
+        return "redirect:/admin/screens/activate";
+    }
+
+    /** Segue para o QR code das TVs sem aparelho. */
+    private String paid(UUID organizationId, Set<UUID> screens, RedirectAttributes flash) {
+        if (screenService.findByOrganizationId(organizationId).stream().noneMatch(s -> screens.contains(s.getId()) && s.isAwaitingDevice())) {
             flash.addFlashAttribute("success", screens.size() == 1 ? "TV paga." : "TVs pagas.");
             return "redirect:/admin/screens"; // os aparelhos já estão ligados
         }
