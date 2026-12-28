@@ -14,6 +14,7 @@ const FormatIcons = (function () {
     CLOCK: ['#0a4fe0', '<text x="7" y="36" font-size="22" font-weight="800" fill="#fff">10:30</text><circle cx="84" cy="16" r="10" fill="#ffd21a"/>'],
     NEWS: ['#12123a', '<rect x="8" y="8" width="24" height="7" rx="3" fill="#ffd21a"/><rect x="8" y="22" width="80" height="6" rx="1.5" fill="#fff" fill-opacity="1"/><rect x="8" y="32" width="66" height="6" rx="1.5" fill="#fff" fill-opacity="1"/><rect x="8" y="44" width="24" height="3" rx="1.5" fill="#fff" fill-opacity="0.7"/>'],
     BIRTHDAYS: ['#d8141c', '<path d="M30 30h40v18H30z" fill="#fff"/><path d="M30 36q5 6 10 0t10 0 10 0 10 0v-6H30z" fill="#ffd21a"/><path d="M40 20v10M50 20v10M60 20v10" stroke="#fff" stroke-width="3"/><path d="M40 12v4M50 12v4M60 12v4" stroke="#ffd21a" stroke-width="3" stroke-linecap="round"/>'],
+    MOTION: ['#d8141c', '<path d="M50 28L0 6v14zM50 28L20 0h18zM50 28L62 0h18zM50 28L100 8v14zM50 28L100 38v14zM50 28L60 57h18zM50 28L22 57h18zM50 28L0 34v14z" fill="#fff" fill-opacity=".2"/><text x="12" y="38" font-size="26" font-weight="800" fill="#fff">UAU!</text><circle cx="84" cy="42" r="10" fill="#ffd21a"/>'],
     IMAGE: ['#e8ebf0', '<rect x="24" y="8" width="52" height="40" rx="4" fill="none" stroke="#5b6472" stroke-width="3"/><circle cx="39" cy="21" r="5" fill="#5b6472"/><path d="M27 45l16-15 10 9 8-7 13 13z" fill="#5b6472"/>']
   };
 

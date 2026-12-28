@@ -19,6 +19,31 @@
   const CAN_BE_FREE = ['TEXT', 'PRICE', 'TABLE', 'SHOWCASE', 'PHOTO', 'NOTICE'];
 
   const field = (item, name) => item.querySelector(`[data-field=${name}]`);
+  let sample = null; // a foto do exemplo animado: { url, cutout }. Aparece até a pessoa enviar a dela
+  const effect = () => form.querySelector('[name=effect]:checked').value;
+  const cutouts = new Map(); // endereço da foto -> se ela não tem fundo
+
+  // Olha a foto em miniatura. Enquanto não sabe, vale o que está no campo.
+  function isCutout(url) {
+    if (!cutouts.has(url)) {
+      cutouts.set(url, form.cutout.value === 'true');
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 40;
+        const paper = canvas.getContext('2d');
+        paper.drawImage(img, 0, 0, 40, 40);
+        const { data } = paper.getImageData(0, 0, 40, 40);
+        let clear = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] < 20) clear++;
+        cutouts.set(url, clear > 80); // mais de 5% da foto
+        refresh();
+      };
+      img.src = url;
+    }
+    return cutouts.get(url);
+  }
+
   const isStanding = () => form.querySelector('[name=standing]:checked').value === 'true';
   const colorOf = name => form.querySelector(`.swatches [name=color][value=${name}]`).dataset;
   const labelOf = format => form.querySelector(`[name=format][value=${format}]`).nextElementSibling.textContent;
@@ -39,6 +64,24 @@
     form.querySelectorAll('[data-formats], [data-item]').forEach(el => { el.hidden = hiddenByFormat(el); });
     form.querySelectorAll('[data-formats] input').forEach(el => { el.disabled = hiddenByFormat(el); });
 
+    if (format === 'MOTION') {
+      const show = (id, on) => {
+        const group = document.getElementById(id);
+        group.hidden = !on;
+        group.querySelectorAll('input:not([type=radio])').forEach(el => { el.disabled = !on; });
+      };
+      const big = effect() === 'PRICE';
+      const stamp = form.querySelector('[name=stamp]:checked').value;
+      show('stamp-group', !big);
+      show('price-group', big || stamp === 'price');
+      show('badge-group', !big && stamp === 'badge');
+      show('badge-entrance-group', !big && !!stamp);
+      show('title-entrance-group', effect() !== 'LETTER');
+    }
+    document.getElementById('subtitle-label').textContent = format === 'MOTION' ? 'Faixa (opcional)' : 'Texto de apoio';
+    document.getElementById('badge-label').textContent = format === 'MOTION' ? 'Texto do selo' : 'Destaque, como preço ou desconto';
+    form.title.maxLength = format === 'MOTION' ? 30 : 60;
+    form.subtitle.maxLength = format === 'MOTION' ? 40 : 90;
     const nameOnly = ['IMAGE', 'SHOWCASE', 'MENU', 'CLOCK', 'NEWS', 'BIRTHDAYS', 'FREE'].includes(format);
     document.getElementById('color-group').hidden = format === 'FREE' || format === 'IMAGE';
     customColor.name = ownColor.checked ? 'customColor' : ''; // sem nome, não é enviada
@@ -46,11 +89,12 @@
     document.getElementById('figure-group').hidden = !figured;
     form.querySelectorAll('[name=figure]').forEach(el => { el.disabled = !figured; });
     if (figured && !chosenFigure()) form.querySelector(`[name=figure][value=${FIGURED[format]}]`).checked = true;
-    document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : 'Título';
+    document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : format === 'MOTION' ? 'Palavra grande' : 'Título';
     document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG) ou vídeo (MP4)' : 'Foto (JPG ou PNG, até 5 MB)';
     image.accept = format === 'IMAGE' ? 'image/jpeg,image/png,video/mp4,video/quicktime' : 'image/jpeg,image/png';
-    image.required = (format === 'IMAGE' || format === 'PHOTO') && !image.dataset.saved && !(format === 'IMAGE' && currentVideo());
-    form.price.required = format === 'PRICE' || format === 'FLASH';
+    image.required = (format === 'IMAGE' || format === 'PHOTO' || format === 'MOTION') && !image.dataset.saved && !(format === 'IMAGE' && currentVideo());
+    form.price.required = format === 'PRICE' || format === 'FLASH' || format === 'MOTION' && !form.price.disabled;
+    form.badge.required = format === 'MOTION' && !form.badge.disabled;
     items.forEach((item, i) => {
       const used = i < maxItems && (i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
       field(item, 'name').required = field(item, 'price').required = !!used;
@@ -133,7 +177,7 @@
       title: format === 'IMAGE' ? '' : values.title || 'Seu título aqui',
       background: color.background,
       ink: color.ink,
-      price: price(values.price || ''),
+      price: format === 'MOTION' && !(values.price || '').trim() ? values.motion.effect === 'PRICE' ? '0,00' : null : price(values.price || ''),
       oldPrice: (values.oldPrice || '').trim() ? price(values.oldPrice) : null,
       endsAt: values.endsAt ? Date.parse(values.endsAt + 'Z') : null,
       ...calendar(values.eventDate),
@@ -172,7 +216,11 @@
     if (makeFree) makeFree.hidden = !CAN_BE_FREE.includes(format);
     document.getElementById('image-size').textContent = isStanding() ? '1080 x 1920' : '1920 x 1080';
     if (FreeEditor.show(format === 'FREE', isStanding())) return;
-    const picture = photoOf(image, document.getElementById('removeImage'));
+    const own = photoOf(image, document.getElementById('removeImage'));
+    const animated = format === 'MOTION';
+    const picture = own || (animated && sample ? sample.url : null);
+    if (animated && own) form.cutout.value = isCutout(own);
+    document.getElementById('replay').hidden = !animated;
     const round = format === 'MENU' ? roundSeconds(maxItems) : 0;
     document.getElementById('menu-round').textContent = `Uma volta leva ${round} s`;
     if (form.seconds) {
@@ -188,13 +236,14 @@
       standing: isStanding(),
       title: form.title.value,
       subtitle: form.subtitle.value,
-      badge: form.badge.value,
+      badge: form.badge.disabled ? '' : form.badge.value,
+      motion: animated ? { effect: effect(), title: form.titleEntrance.value, badge: form.badgeEntrance.value, cutout: own ? isCutout(own) : !!sample && sample.cutout } : null,
       color: form.querySelector('[name=color]:checked').value,
       customColor: ownColor.checked ? customColor.value : null,
       figure: chosenFigure() && !chosenFigure().disabled ? chosenFigure().value : null,
       image: picture,
       video: clip,
-      price: form.price.value,
+      price: form.price.disabled ? '' : form.price.value,
       oldPrice: form.oldPrice.value,
       endsAt: form.endsAt.value,
       eventDate: form.eventDate.value,
@@ -254,7 +303,8 @@
     button.disabled = ++working > 0;
     try {
       const small = await (file.closest('[data-item]') // até seis no mesmo envio
-        ? shrink(await load(), Number(file.dataset.photo), 900 * 1024, true) : shrink(await load(), Number(file.dataset.photo)));
+        ? shrink(await load(), Number(file.dataset.photo), 900 * 1024, true)
+        : shrink(await load(), Number(file.dataset.photo), MAX_BYTES, form.querySelector('[name=format]:checked').value === 'MOTION'));
       if (turn === file.photoTurn) {
         const transfer = new DataTransfer();
         transfer.items.add(small);
@@ -361,6 +411,15 @@
       ['name', 'price', 'detail', 'code'].forEach(name => { field(el, name).value = item[name] || ''; });
       setPhoto(el.querySelector('[data-photo]'), item.art);
     });
+    ownColor.checked = !!template.customColor;
+    if (template.customColor) customColor.value = template.customColor;
+    sample = template.sample ? { url: template.sample, cutout: template.motion.cutout } : null;
+    if (template.motion) {
+      form.querySelector(`[name=effect][value=${template.motion.effect}]`).checked = true;
+      form.titleEntrance.value = template.motion.title;
+      form.badgeEntrance.value = template.motion.badge;
+      form.querySelector(`[name=stamp][value="${template.badge ? 'badge' : template.price || template.motion.effect === 'PRICE' ? 'price' : ''}"]`).checked = true;
+    }
     form.querySelector('[name=itemSeconds]').checked = true;
     setPhoto(image, template.art);
     if (template.free) openFree(...(isStanding() ? [template.tall, template.free] : [template.free, template.tall]));
@@ -372,19 +431,19 @@
     const id = location.hash.slice(1);
     const blank = id.startsWith('novo-') ? id.slice(5) : null;
     const template = blank ? Templates.blank(blank) : Templates.find(id);
-    start.hidden = !!template || id === 'criar' || id === 'modelos';
+    start.hidden = !!template || ['criar', 'modelos', 'animados'].includes(id);
     kinds.hidden = id !== 'criar';
-    gallery.hidden = id !== 'modelos';
+    gallery.hidden = id !== 'modelos' && id !== 'animados';
     document.getElementById('editor').hidden = !template;
     window.scrollTo(0, 0);
     if (!template) {
-      document.querySelector('.admin-header h1').textContent = id === 'criar' ? 'Criar anúncio' : id === 'modelos' ? 'Modelos prontos' : 'Novo anúncio';
+      document.querySelector('.admin-header h1').textContent = id === 'criar' ? 'Criar anúncio' : id === 'modelos' ? 'Modelos prontos' : id === 'animados' ? 'Anúncio animado' : 'Novo anúncio';
       if (!start.hidden) drawStart();
       if (!kinds.hidden) drawKinds();
-      if (!gallery.hidden) drawGallery();
+      if (!gallery.hidden) drawGallery(id === 'animados');
       return;
     }
-    document.getElementById('leave').href = blank ? '#criar' : '#modelos';
+    document.getElementById('leave').href = blank ? '#criar' : template.group === 'motion' ? '#animados' : '#modelos';
     if (current !== id) {
       showFormats(false);
       fill(template);
@@ -403,15 +462,17 @@
   function drawStart() {
     const icons = start.querySelector('[data-icons]');
     if (!icons.children.length) icons.innerHTML = icons.dataset.icons.split(' ').map(FormatIcons).join('');
-    const samples = start.querySelector('[data-templates]');
-    if (!samples.children.length) {
-      samples.dataset.templates.split(' ').forEach(() => {
-        const box = document.createElement('span');
-        box.className = 'ad-preview';
-        samples.append(box);
-      });
-    }
-    samples.dataset.templates.split(' ').forEach((id, i) => drawTemplate(samples.children[i], Templates.find(id), false));
+    start.querySelectorAll('[data-templates]').forEach(samples => {
+      const ids = samples.dataset.templates.split(' ');
+      if (!samples.children.length) {
+        ids.forEach(() => {
+          const box = document.createElement('span');
+          box.className = 'ad-preview';
+          samples.append(box);
+        });
+      }
+      ids.forEach((id, i) => drawTemplate(samples.children[i], Templates.find(id), false));
+    });
   }
 
   function drawKinds() {
@@ -433,7 +494,7 @@
 
   function drawTemplate(box, template, standing) {
     Ad.preview(box, template.format === 'IMAGE' ? Templates.imageSample(standing) : toAd({
-      ...template, standing, qr: sampleQr, agenda: agenda(), news: news(), image: Templates.artUrl(template.art),
+      ...template, standing, qr: sampleQr, agenda: agenda(), news: news(), image: template.sample || Templates.artUrl(template.art),
       free: template.free && Templates.drawable(standing ? template.tall : template.free),
       items: template.items.map(item => ({ ...item, image: Templates.artUrl(item.art) }))
     }));
@@ -441,7 +502,7 @@
 
   let cards = null;
   let sampleQr = null;
-  function drawGallery() {
+  function drawGallery(animated) {
     if (!cards) {
       const grid = gallery.querySelector('.ad-grid');
       cards = Templates.all().map(template => {
@@ -456,7 +517,7 @@
         name.textContent = template.title;
         const kind = document.createElement('span');
         kind.className = 'text-muted';
-        kind.textContent = labelOf(template.format);
+        kind.textContent = template.motion ? form.querySelector(`[name=effect][value=${template.motion.effect}]`).parentElement.textContent.trim() : labelOf(template.format);
         card.append(box, name, kind);
         grid.append(card);
         return { card, box, template };
@@ -467,7 +528,8 @@
         if (!gallery.hidden) drawCards();
       }).catch(() => {});
     }
-    drawCards();
+    gallery.querySelector('.chips').hidden = animated;
+    showGroup(animated ? 'motion' : '');
   }
 
   function drawCards() {
@@ -483,13 +545,16 @@
       chip.type = 'button';
       chip.textContent = label;
       chip.setAttribute('aria-pressed', String(!group));
-      chip.addEventListener('click', () => {
-        chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === chip)));
-        cards.forEach(c => { c.card.hidden = !!group && c.card.dataset.group !== group; });
-        drawCards();
-      });
+      chip.dataset.group = group;
+      chip.addEventListener('click', () => showGroup(group));
       chips.append(chip);
     });
+  }
+
+  function showGroup(group) {
+    gallery.querySelectorAll('.chips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.group === group)));
+    cards.forEach(c => { c.card.hidden = !!group && c.card.dataset.group !== group; });
+    drawCards();
   }
 
   // Só as TVs na posição do anúncio. Quem cuida de vários clientes vê só as do cliente escolhido.
@@ -528,8 +593,18 @@
   }
 
   customColor.addEventListener('input', () => { ownColor.checked = true; }); // antes do refresh, que vem do form
-  form.addEventListener('input', refresh);
+  // o anúncio animado recomeça a cada mudança: espera a pessoa parar de digitar
+  let typing;
+  form.addEventListener('input', event => {
+    clearTimeout(typing);
+    if (form.querySelector('[name=format]:checked').value === 'MOTION' && /^(title|subtitle|badge|price)$/.test(event.target.name)) typing = setTimeout(refresh, 400);
+    else refresh();
+  });
+  document.getElementById('replay').addEventListener('click', refresh);
+  let width = window.innerWidth;
   window.addEventListener('resize', () => {
+    if (window.innerWidth === width) return; // só a altura mudou, como quando a barra do navegador some
+    width = window.innerWidth;
     if (gallery && !gallery.hidden) drawCards();
     else if (start && !start.hidden) drawStart();
     else if (!kinds || kinds.hidden) refresh();
