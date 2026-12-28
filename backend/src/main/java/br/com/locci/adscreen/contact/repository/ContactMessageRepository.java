@@ -4,6 +4,7 @@ import br.com.locci.adscreen.contact.entity.ContactMessage;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ContactMessageRepository extends JpaRepository<ContactMessage, UUID> {
@@ -12,4 +13,6 @@ public interface ContactMessageRepository extends JpaRepository<ContactMessage, 
     List<ContactMessage> findTop200ByOrderByAnsweredAscCreatedAtDesc();
 
     long countByAnsweredFalse();
+
+    Optional<ContactMessage> findFirstByAnsweredFalseOrderByCreatedAt();
 }

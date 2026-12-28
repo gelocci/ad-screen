@@ -59,7 +59,7 @@ class FaleConoscoTest {
         mvc.perform(get("/contact?sent")).andExpect(content().string(containsString("Recebemos sua mensagem")));
 
         mvc.perform(get("/platform").with(adscreen()))
-                .andExpect(content().string(containsString("Mensagens para responder")));
+                .andExpect(content().string(containsString("para responder")));
         mvc.perform(get("/platform/messages").with(adscreen()))
                 .andExpect(content().string(containsString(nome)))
                 .andExpect(content().string(containsString("mailto:rosa@teste.example")))

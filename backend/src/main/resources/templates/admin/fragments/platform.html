@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<body>
+<!--/* Filtro por organização dos menus TVs, Anúncios e Usuários. */-->
+<form method="get" class="org-filter" th:fragment="filter(action)" th:action="@{${action}}">
+  <label for="organizationId">Organização</label>
+  <select id="organizationId" name="organizationId" onchange="this.form.submit()">
+    <option value="">Todas</option>
+    <option th:each="o : ${organizations}" th:value="${o.id}" th:text="${o.name}" th:selected="${o.id == organizationId}"></option>
+  </select>
+  <input type="hidden" name="show" th:if="${show != null}" th:value="${show}"/>
+  <noscript><button class="btn btn-secondary">Ver</button></noscript>
+</form>
+
+<summary th:fragment="group(title, detail)">
+  <strong th:text="${title}"></strong>
+  <span th:text="${detail}"></span>
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+</summary>
+
+<!--/* card: DashboardService.Card */-->
+<span class="badge" th:fragment="state(card)" th:with="s=${card.entry?.now?.state}"
+      th:classappend="${s == null ? 'badge-inactive' : s.cssClass}" th:text="${s == null ? 'Inativa' : s.label}"></span>
+</body>
+</html>

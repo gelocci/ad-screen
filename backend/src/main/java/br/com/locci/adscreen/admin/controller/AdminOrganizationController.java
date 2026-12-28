@@ -1,19 +1,20 @@
 package br.com.locci.adscreen.admin.controller;
 
-import br.com.locci.adscreen.screen.entity.ScreenStatus;
+import br.com.locci.adscreen.admin.service.PlatformService;
 import br.com.locci.adscreen.login.CentralLogin;
+import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.EstablishmentService;
 import br.com.locci.adscreen.organization.service.OrganizationService;
 import br.com.locci.adscreen.points.controller.PriceExample;
 import br.com.locci.adscreen.points.entity.OrganizationPricing;
 import br.com.locci.adscreen.points.entity.PeriodDiscounts;
+import br.com.locci.adscreen.points.service.CheckoutService;
 import br.com.locci.adscreen.points.service.Money;
 import br.com.locci.adscreen.points.service.PointService;
-import br.com.locci.adscreen.screen.entity.Screen;
-import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.user.service.InviteService;
 import br.com.locci.adscreen.user.service.OrganizationUserService;
+import br.com.locci.adscreen.screen.entity.ScreenTerm;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,11 +23,11 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.util.Map;
+import java.time.LocalDate;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** Estabelecimentos, vistos pelo dono do AdScreen. O SecurityConfig só deixa entrar o superadmin. */
+/** As organizações, vistas por quem administra o AdScreen. O SecurityConfig só deixa entrar o superadmin. */
 @Controller
 @RequestMapping("/platform/organizations")
 public class AdminOrganizationController {
@@ -35,7 +36,9 @@ public class AdminOrganizationController {
     private final EstablishmentService establishmentService;
     private final OrganizationUserService organizationUserService;
     private final InviteService inviteService;
-    private final ScreenService screenService;
+    private final PlatformService platformService;
+    private final CheckoutService checkoutService;
+    private final OrganizationAddress address;
     private final PointService pointService;
     private final CentralLogin centralLogin;
 
@@ -44,7 +47,9 @@ public class AdminOrganizationController {
             EstablishmentService establishmentService,
             OrganizationUserService organizationUserService,
             InviteService inviteService,
-            ScreenService screenService,
+            PlatformService platformService,
+            CheckoutService checkoutService,
+            OrganizationAddress address,
             PointService pointService,
             CentralLogin centralLogin
     ) {
@@ -52,9 +57,17 @@ public class AdminOrganizationController {
         this.establishmentService = establishmentService;
         this.organizationUserService = organizationUserService;
         this.inviteService = inviteService;
-        this.screenService = screenService;
+        this.platformService = platformService;
+        this.checkoutService = checkoutService;
+        this.address = address;
         this.pointService = pointService;
         this.centralLogin = centralLogin;
+    }
+
+    /** O que vem depois do nome no endereço de cada organização. Vazio enquanto elas não têm endereço próprio. */
+    @ModelAttribute("domain")
+    public String domain() {
+        return address.domain();
     }
 
     @ModelAttribute("superAdmin")
@@ -64,13 +77,7 @@ public class AdminOrganizationController {
 
     @GetMapping
     public String list(Model model) {
-        Map<UUID, Long> used = screenService.findAll().stream()
-                .filter(s -> s.getStatus() == ScreenStatus.ACTIVE)
-                .map(Screen::getOrganization)
-                .filter(o -> o != null)
-                .collect(Collectors.groupingBy(Organization::getId, Collectors.counting()));
-        model.addAttribute("organizations", organizationService.findAll());
-        model.addAttribute("used", used);
+        model.addAttribute("venues", platformService.venues());
         var standard = pointService.pricing();
         model.addAttribute("standardPrice", Money.format(standard.getMonthlyCents()));
         model.addAttribute("ownPrices", pointService.allOwnPricing().stream().collect(Collectors.toMap(
@@ -97,7 +104,7 @@ public class AdminOrganizationController {
             registration.inviteToken().ifPresentOrElse(
                     token -> flash.addFlashAttribute("inviteLink", inviteLink(token, ownerEmail)),
                     () -> flash.addFlashAttribute("success",
-                            "Estabelecimento cadastrado. O dono já tem conta e entra com ela."));
+                            "Organização cadastrada. O administrador já tem conta e entra com ela."));
             return "redirect:/platform/organizations/" + registration.organization().getId();
         } catch (IllegalArgumentException e) {
             model.addAttribute("error", e.getMessage());
@@ -126,7 +133,9 @@ public class AdminOrganizationController {
                 .filter(link -> link.isAdministrator())
                 .map(link -> link.getUser())
                 .toList());
-        model.addAttribute("screens", screenService.findByOrganizationId(id));
+        model.addAttribute("venue", platformService.venue(organization));
+        model.addAttribute("payments", checkoutService.payments(id).stream().map(AccountController.Payment::of).toList());
+        model.addAttribute("since", LocalDate.ofInstant(organization.getCreatedAt(), ScreenTerm.BRASILIA));
         model.addAttribute("belongings", establishmentService.belongingsOf(id));
         return "admin/organizations/detail";
     }
@@ -137,7 +146,7 @@ public class AdminOrganizationController {
         find(id);
         try {
             establishmentService.update(id, name, screenLimit);
-            flash.addFlashAttribute("success", "Estabelecimento atualizado.");
+            flash.addFlashAttribute("success", "Organização salva.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -152,7 +161,7 @@ public class AdminOrganizationController {
         find(id);
         try {
             pointService.changeOwnPricing(id, Money.parse(price), discountEvery, discountPercent, periods);
-            flash.addFlashAttribute("success", "Preço salvo. O dono já vê o novo valor.");
+            flash.addFlashAttribute("success", "Preço salvo. A organização já vê o novo valor.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }

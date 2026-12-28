@@ -3,13 +3,9 @@ package br.com.locci.adscreen.admin.controller;
 import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.admin.service.DashboardService;
-import br.com.locci.adscreen.contact.repository.ContactMessageRepository;
+import br.com.locci.adscreen.admin.service.PlatformService;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
-import br.com.locci.adscreen.organization.repository.OrganizationRepository;
-import br.com.locci.adscreen.screen.entity.ScreenStatus;
-import br.com.locci.adscreen.screen.repository.ScreenRepository;
-import br.com.locci.adscreen.user.repository.AppUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
@@ -22,30 +18,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @RequestMapping({"/admin", "/platform"})
 public class AdminDashboardController {
 
-    private final OrganizationRepository organizationRepository;
-    private final AppUserRepository appUserRepository;
-    private final ScreenRepository screenRepository;
     private final AdminContextService adminContextService;
-    private final ContactMessageRepository contactMessageRepository;
     private final DashboardService dashboardService;
+    private final PlatformService platformService;
     private final OrganizationAddress address;
 
-    public AdminDashboardController(
-            OrganizationRepository organizationRepository,
-            AppUserRepository appUserRepository,
-            ScreenRepository screenRepository,
-            AdminContextService adminContextService,
-            ContactMessageRepository contactMessageRepository,
-            DashboardService dashboardService,
-            OrganizationAddress address
-    ) {
-        this.address = address;
-        this.organizationRepository = organizationRepository;
-        this.appUserRepository = appUserRepository;
-        this.screenRepository = screenRepository;
+    public AdminDashboardController(AdminContextService adminContextService, DashboardService dashboardService,
+                                    PlatformService platformService, OrganizationAddress address) {
         this.adminContextService = adminContextService;
-        this.contactMessageRepository = contactMessageRepository;
         this.dashboardService = dashboardService;
+        this.platformService = platformService;
+        this.address = address;
     }
 
     @GetMapping
@@ -59,11 +42,7 @@ public class AdminDashboardController {
         model.addAttribute("superAdmin", superAdmin);
 
         if (superAdmin) {
-            model.addAttribute("totalOrganizations", organizationRepository.countBy());
-            model.addAttribute("totalUsers", appUserRepository.countBy());
-            model.addAttribute("activeScreens", screenRepository.countByStatus(ScreenStatus.ACTIVE));
-            model.addAttribute("pendingScreens", screenRepository.countByStatus(ScreenStatus.PENDING));
-            model.addAttribute("waitingMessages", contactMessageRepository.countByAnsweredFalse());
+            model.addAttribute("overview", platformService.overview());
         } else {
             Organization currentOrg = adminContextService.fillContext(authentication, request, response, model);
             model.addAttribute("canEdit", adminContextService.canEdit(authentication, currentOrg.getId()));

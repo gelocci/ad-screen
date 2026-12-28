@@ -5,6 +5,10 @@ import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.admin.service.DashboardService;
 import br.com.locci.adscreen.admin.service.DashboardService.Entry;
 import br.com.locci.adscreen.admin.service.DashboardService.ScreenList;
+import br.com.locci.adscreen.admin.service.PlatformService;
+import br.com.locci.adscreen.admin.service.PlatformService.Kind;
+import br.com.locci.adscreen.admin.service.PlatformService.Unclaimed;
+import br.com.locci.adscreen.admin.service.PlatformService.Venue;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.screen.entity.Screen;
@@ -24,8 +28,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.time.LocalTime;
-import java.time.ZoneId;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** O cadastro das TVs. O que passa nelas fica em AdminPlaylistController. */
@@ -37,9 +42,12 @@ public class AdminScreenController {
     private final AdminContextService context;
     private final DashboardService dashboardService;
     private final OrganizationAddress address;
+    private final PlatformService platformService;
 
     public AdminScreenController(ScreenService screenService, AdminContextService context,
-                                 DashboardService dashboardService, OrganizationAddress address) {
+                                 DashboardService dashboardService, OrganizationAddress address,
+                                 PlatformService platformService) {
+        this.platformService = platformService;
         this.address = address;
         this.dashboardService = dashboardService;
         this.screenService = screenService;
@@ -47,17 +55,38 @@ public class AdminScreenController {
     }
 
     @GetMapping
-    public String list(Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
+    public String list(@RequestParam(required = false) UUID organizationId, @RequestParam(required = false) Kind show,
+                       Authentication auth, HttpServletRequest request, HttpServletResponse response, Model model) {
         Organization org = context.fillContext(auth, request, response, model);
         if (org == null) {
-            model.addAttribute("screens", screenService.findAll());
-            model.addAttribute("zone", ZoneId.of("America/Sao_Paulo"));
+            fillPlatform(model, organizationId, show);
             return "admin/screens/platform";
         }
         fillPermissions(model, auth, org.getId());
         model.addAttribute("list", dashboardService.screensOf(org));
         model.addAttribute("activateUrl", activateUrl());
         return "admin/screens/list";
+    }
+
+    /** As TVs de todas as organizações, ou só as de uma. As não ativadas ainda não são de ninguém. */
+    private void fillPlatform(Model model, UUID organizationId, Kind show) {
+        List<Venue> all = platformService.venues();
+        List<Venue> chosen = all.stream()
+                .filter(v -> organizationId == null || v.organization().getId().equals(organizationId)).toList();
+        List<Unclaimed> unclaimed = organizationId == null ? platformService.unclaimed() : List.of();
+        Map<Kind, Long> kinds = new EnumMap<>(Kind.class);
+        for (Kind kind : Kind.values()) {
+            long n = kind == Kind.UNCLAIMED ? unclaimed.size() : chosen.stream().mapToLong(v -> v.count(kind)).sum();
+            if (n > 0 || kind == show) kinds.put(kind, n);
+        }
+        model.addAttribute("organizations", all.stream().map(Venue::organization).toList());
+        model.addAttribute("organizationId", organizationId);
+        model.addAttribute("show", show);
+        model.addAttribute("kinds", kinds);
+        model.addAttribute("total", kinds.values().stream().mapToLong(Long::longValue).sum());
+        model.addAttribute("venues", chosen.stream().map(v -> show == null ? v : v.only(show))
+                .filter(v -> !v.cards().isEmpty()).toList());
+        model.addAttribute("unclaimed", show == null || show == Kind.UNCLAIMED ? unclaimed : List.of());
     }
 
     @GetMapping("/{screenId}")

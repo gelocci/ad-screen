@@ -109,7 +109,7 @@ class ExclusaoTest {
                 .andExpect(content().string(allOf(
                         containsString("href=\"/platform/organizations/" + padaria.getId() + "\""),
                         containsString("href=\"/platform/organizations/" + mercado.getId() + "\""),
-                        containsString("Administra o AdScreen"), containsString("Nenhum"))));
+                        containsString("Administra o AdScreen"), containsString("Sem organização"))));
         mvc.perform(get("/admin/users").with(user(donoDosDois).roles("USER"))).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("/platform/"))));
     }

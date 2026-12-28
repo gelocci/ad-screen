@@ -170,11 +170,6 @@ public class PointService {
 
     private Organization lock(UUID organizationId) {
         return organizationRepository.findForUpdate(organizationId)
-                .orElseThrow(() -> new NoSuchElementException("Estabelecimento não encontrado."));
-    }
-
-    @Transactional(readOnly = true)
-    public List<PointRequest> latest() {
-        return requestRepository.findTop20ByOrderByCreatedAtDesc();
+                .orElseThrow(() -> new NoSuchElementException("Organização não encontrada."));
     }
 }

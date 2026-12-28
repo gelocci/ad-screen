@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Anúncios — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('ads')}"></aside>
+  <main class="admin-main dash">
+    <div class="admin-header header-with-action">
+      <h1>Anúncios</h1>
+      <a class="btn btn-primary" th:href="@{/platform/ads/new}">Criar anúncio</a>
+    </div>
+    <th:block th:if="${error != null or success != null}">
+      <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    </th:block>
+
+    <div class="filters"><form th:replace="~{admin/fragments/platform :: filter('/platform/ads')}"></form></div>
+
+    <p class="empty" th:if="${#maps.isEmpty(ads)}">Nenhum anúncio aqui.</p>
+    <div class="groups" th:with="open=${organizationId != null or #maps.size(ads) == 1}">
+      <details th:each="o : ${organizations}" th:if="${ads.containsKey(o.id)}" th:with="own=${ads.get(o.id)}" th:open="${open}">
+        <summary th:replace="~{admin/fragments/platform :: group(${o.name}, ${#lists.size(own) == 1 ? '1 anúncio' : #lists.size(own) + ' anúncios'})}"></summary>
+        <div class="ad-grid">
+          <a class="ad-card" th:each="ad : ${own}" th:href="@{/platform/ads/{id}(id=${ad.id})}">
+            <div class="ad-preview" th:data-ad="${@adPreviews.json(ad)}"></div>
+            <strong th:text="${ad.title}"></strong>
+            <span class="text-muted" th:if="${@adPreviews.ended(ad)}">Oferta encerrada, fora do ar</span>
+            <span th:with="places=${placements.get(ad.id)}">
+              <span class="text-muted" th:if="${#lists.isEmpty(places)}">Em nenhuma TV</span>
+              <span class="badge" th:each="p : ${places}" th:classappend="${p.status.cssClass}"
+                    th:text="${p.screen.placeName + ': ' + p.status.label}"></span>
+            </span>
+          </a>
+        </div>
+      </details>
+    </div>
+  </main>
+</div>
+<script th:src="@{/js/ad.js}"></script>
+<script>
+  // a prévia mede a largura da caixa, que é zero enquanto o grupo está fechado
+  document.querySelectorAll('.groups details').forEach(function (group) {
+    group.addEventListener('toggle', function () { window.dispatchEvent(new Event('resize')); });
+  });
+</script>
+</body>
+</html>

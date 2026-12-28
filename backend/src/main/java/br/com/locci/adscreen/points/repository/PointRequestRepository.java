@@ -14,6 +14,10 @@ public interface PointRequestRepository extends JpaRepository<PointRequest, UUID
     @Query("select coalesce(sum(r.addedCents), 0) from PointRequest r where r.organization.id = :organizationId and r.requestedBy = :userId and r.createdAt >= :since")
     long spentBy(UUID organizationId, UUID userId, Instant since);
 
+    /** Quanto as organizações contrataram desde um momento. */
+    @Query("select coalesce(sum(r.addedCents), 0) from PointRequest r where r.createdAt >= :since")
+    long soldSince(Instant since);
+
     List<PointRequest> findTop20ByOrderByCreatedAtDesc();
 
     List<PointRequest> findTop12ByOrganization_IdAndPaidWithIsNotNullOrderByCreatedAtDesc(UUID organizationId);

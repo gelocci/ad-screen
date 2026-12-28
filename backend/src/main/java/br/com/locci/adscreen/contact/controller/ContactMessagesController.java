@@ -32,7 +32,8 @@ public class ContactMessagesController {
     public String page(Model model) {
         List<Row> rows = messages.findTop200ByOrderByAnsweredAscCreatedAtDesc().stream().map(Row::of).toList();
         model.addAttribute("superAdmin", true);
-        model.addAttribute("rows", rows);
+        model.addAttribute("waiting", rows.stream().filter(r -> !r.message().isAnswered()).toList());
+        model.addAttribute("answered", rows.stream().filter(r -> r.message().isAnswered()).toList());
         return "admin/messages/list";
     }
 

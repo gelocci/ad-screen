@@ -41,7 +41,7 @@
         <a th:href="@{/admin/screens/activate}">Ative no painel</a> e leia o QR code de novo.</p>
       <fieldset id="new-screen">
       <div class="form-group" th:if="${#lists.size(organizations) > 1}">
-        <label for="organizationId">Estabelecimento</label>
+        <label for="organizationId">Organização</label>
         <select id="organizationId" name="organizationId" required>
           <option value="">Selecione...</option>
           <option th:each="org : ${organizations}" th:value="${org.id}" th:selected="${answer != null and org.id == answer.organizationId}" th:text="${org.name}"></option>

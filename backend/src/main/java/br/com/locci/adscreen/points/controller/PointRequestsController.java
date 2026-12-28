@@ -1,7 +1,9 @@
 package br.com.locci.adscreen.points.controller;
 
 import br.com.locci.adscreen.points.entity.PeriodDiscounts;
-import br.com.locci.adscreen.points.entity.PointRequest;
+import br.com.locci.adscreen.organization.entity.Organization;
+import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.points.entity.OrganizationPricing;
 import br.com.locci.adscreen.points.service.Money;
 import br.com.locci.adscreen.points.service.PointService;
 import org.springframework.stereotype.Controller;
@@ -9,44 +11,36 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
-/** Lado do AdScreen: definir o preço e acompanhar as contratações. O SecurityConfig só deixa entrar o superadmin. */
+/** Lado do AdScreen: definir o preço padrão. O SecurityConfig só deixa entrar o superadmin. */
 @Controller
 @RequestMapping("/platform/points")
 public class PointRequestsController {
 
-    public record Row(UUID organizationId, String organization, int current, String what, LocalDateTime when, String paidWith) {
-        static Row of(PointRequest r) {
-            return new Row(r.getOrganization().getId(), r.getOrganization().getName(),
-                    r.getOrganization().getScreenLimit(), describe(r),
-                    LocalDateTime.ofInstant(r.getCreatedAt(), ZoneId.of("America/Sao_Paulo")), r.getPaidWith());
-        }
-    }
-
-    /** "Mais 2 pontos, 1 renovado". */
-    private static String describe(PointRequest r) {
-        int added = r.getQuantity() - r.getRenewed();
-        String more = "Mais " + added + (added == 1 ? " ponto" : " pontos");
-        String renewed = r.getRenewed() + (r.getRenewed() == 1 ? " ponto renovado" : " pontos renovados");
-        return r.getRenewed() == 0 ? more : added == 0 ? renewed : more + " e " + renewed;
+    /** Quem tem preço próprio. O valor é o que a organização paga por TV. */
+    public record OwnPrice(Organization organization, String price) {
     }
 
     private final PointService pointService;
+    private final OrganizationService organizationService;
 
-    public PointRequestsController(PointService pointService) {
+    public PointRequestsController(PointService pointService, OrganizationService organizationService) {
+        this.organizationService = organizationService;
         this.pointService = pointService;
     }
 
     @GetMapping
     public String page(Model model) {
         var pricing = pointService.pricing();
-        List<Row> rows = pointService.latest().stream().map(Row::of).toList();
+        Map<UUID, OrganizationPricing> own = pointService.allOwnPricing().stream()
+                .collect(Collectors.toMap(OrganizationPricing::getOrganizationId, Function.identity()));
         model.addAttribute("superAdmin", true);
-        model.addAttribute("requests", rows);
+        model.addAttribute("ownPrices", organizationService.findAll().stream().filter(o -> own.containsKey(o.getId()))
+                .map(o -> new OwnPrice(o, Money.format(pricing.with(own.get(o.getId())).getMonthlyCents()))).toList());
         model.addAttribute("pricing", pricing);
         model.addAttribute("price", Money.toInput(pricing.getMonthlyCents()));
         model.addAttribute("examples", PriceExample.of(pricing));

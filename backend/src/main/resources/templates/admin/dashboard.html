@@ -10,35 +10,90 @@
 <body>
 <div class="admin-layout">
   <aside th:replace="~{admin/fragments/sidebar :: sidebar('dashboard')}"></aside>
-  <main class="admin-main">
-
-    <div class="admin-header">
+  <main class="admin-main dash">
+    <div class="admin-header header-with-action">
       <h1>Dashboard</h1>
-      <p>Visão geral do sistema.</p>
+      <a class="btn btn-primary" th:href="@{/platform/organizations/new}">Cadastrar organização</a>
     </div>
 
-    <div class="summary-grid">
-      <div class="summary-card">
-        <div class="label">Estabelecimentos</div>
-        <div class="value" th:text="${totalOrganizations}">0</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">Usuários</div>
-        <div class="value" th:text="${totalUsers}">0</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">TVs ativas</div>
-        <div class="value" th:text="${activeScreens}">0</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">TVs esperando ativação</div>
-        <div class="value" th:text="${pendingScreens}">0</div>
-      </div>
-      <a class="summary-card" th:href="@{/platform/messages}">
-        <div class="label">Mensagens para responder</div>
-        <div class="value" th:text="${waitingMessages}">0</div>
+    <div class="dash-counts">
+      <a th:each="c : ${overview.counts}" th:href="@{${c.link}}" class="dash-count">
+        <span class="dash-count-top">
+          <strong th:text="${c.value}"></strong>
+          <span th:class="${'dash-icon dash-icon-' + c.kind}">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" th:switch="${c.kind}">
+              <path th:case="'organizations'" d="M4 9l2-5h12l2 5M5 9v11h14V9M4 9h16M10 20v-6h4v6"/>
+              <path th:case="'screens'" d="M3 7h18v12H3zM8 3l4 4 4-4"/>
+              <path th:case="'ads'" d="M4 10v4h4l8 5V5l-8 5zM20 10v4"/>
+              <path th:case="'users'" d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+              <path th:case="'messages'" d="M4 5h16v11H11l-5 4v-4H4z"/>
+            </svg>
+          </span>
+        </span>
+        <strong th:text="${c.label}"></strong>
+        <span th:text="${c.detail}"></span>
       </a>
     </div>
+
+    <section>
+      <h2>Precisa de você</h2>
+      <div class="dash-row" th:if="${overview.waiting > 0}">
+        <span class="dash-dot dash-dot-new"></span>
+        <div><strong th:text="${overview.waiting == 1 ? '1 mensagem para responder' : overview.waiting + ' mensagens para responder'}"></strong>
+          <th:block th:text="${(overview.waiting == 1 ? 'Chegou em ' : 'A mais antiga é de ') + overview.oldestMessage + '.'}"></th:block></div>
+        <a class="btn btn-secondary" th:href="@{/platform/messages}">Responder</a>
+      </div>
+      <div class="dash-row" th:each="a : ${overview.absent}">
+        <span class="dash-dot"></span>
+        <div><strong th:text="${a.organization.name + ' ainda não entrou'}"></strong>
+          <th:block th:text="${a.user.name + ', cadastro de ' + #temporals.format(a.since, 'dd/MM/yyyy') + '.'}"></th:block></div>
+        <form method="post" th:action="@{/platform/organizations/{id}/owners/{u}/invite(id=${a.organization.id},u=${a.user.id})}">
+          <button class="btn btn-secondary" th:aria-label="${'Gerar link de acesso para ' + a.user.name}">Gerar link</button>
+        </form>
+      </div>
+      <p class="dash-row" th:if="${overview.waiting == 0 and #lists.isEmpty(overview.absent)}">Tudo certo por aqui.</p>
+    </section>
+
+    <section>
+      <h2>Vencem em breve</h2>
+      <p class="dash-row" th:if="${#lists.isEmpty(overview.due)}">Nenhuma TV vence nos próximos 7 dias.</p>
+      <div class="table-wrapper" th:unless="${#lists.isEmpty(overview.due)}">
+        <table class="stack">
+          <thead><tr><th>Organização</th><th>TVs</th><th class="end">Vence em</th></tr></thead>
+          <tbody>
+            <tr th:each="d : ${overview.due}">
+              <td><a th:href="@{/platform/organizations/{id}(id=${d.organization.id})}" th:text="${d.organization.name}"></a></td>
+              <td data-label="TVs" th:text="${d.screens}"></td>
+              <td class="end" data-label="Vence em"><strong th:classappend="${d.expired ? 'is-late' : ''}"
+                  th:text="${#temporals.format(d.day, 'dd/MM/yyyy') + (d.expired ? ', vencida' : '')}"></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="title-row">
+        <h2>Contratações</h2>
+        <span class="text-muted"><th:block th:text="${#strings.capitalize(overview.month) + ': '}"></th:block><strong th:text="${overview.soldThisMonth}"></strong> (demonstração)</span>
+      </div>
+      <p class="dash-row" th:if="${#lists.isEmpty(overview.sales)}">Nenhuma ainda.</p>
+      <div class="table-wrapper" th:unless="${#lists.isEmpty(overview.sales)}">
+        <table class="stack">
+          <thead><tr><th>Organização</th><th>Contratou</th><th>Quando</th><th>Pagou com</th><th class="end">Valor</th></tr></thead>
+          <tbody>
+            <tr th:each="s : ${overview.sales}">
+              <td><a th:href="@{/platform/organizations/{id}(id=${s.organization.id})}" th:text="${s.organization.name}"></a></td>
+              <td data-label="Contratou" th:text="${s.what}"></td>
+              <td data-label="Quando" th:text="${#temporals.format(s.day, 'dd/MM/yyyy')}"></td>
+              <td data-label="Pagou com" th:text="${s.paidWith ?: '-'}"></td>
+              <td class="end" data-label="Valor" th:text="${s.amount}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 </div>
 </body>

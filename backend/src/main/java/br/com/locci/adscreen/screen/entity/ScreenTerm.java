@@ -116,6 +116,7 @@ public class ScreenTerm {
         return paidUntil.equals(notifiedFor);
     }
 
+    public UUID getOrganizationId() { return organizationId; }
     public UUID getRenewCardId() { return renewCardId; }
     public int getMonths() { return months; }
 
