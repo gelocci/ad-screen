@@ -208,6 +208,14 @@
     });
   }
 
+  // O anúncio fica na TV pelo menos uma volta do cardápio ou do quadro de fotos.
+  function needSeconds(round) {
+    if (!form.seconds) return;
+    round = Math.min(60, round); // acima disso, quem avisa é o editor
+    form.seconds.min = Math.max(4, round);
+    if (form.seconds.value && Number(form.seconds.value) < round) form.seconds.value = round;
+  }
+
   function refresh() {
     const choice = form.querySelector('[name=format]:checked');
     const format = choice.value;
@@ -226,10 +234,7 @@
     document.getElementById('replay').hidden = !animated;
     const round = format === 'MENU' ? roundSeconds(maxItems) : 0;
     document.getElementById('menu-round').textContent = `Uma volta leva ${round} s`;
-    if (form.seconds) {
-      form.seconds.min = Math.max(4, round);
-      if (form.seconds.value && Number(form.seconds.value) < round) form.seconds.value = round;
-    }
+    needSeconds(round);
     const clip = format === 'IMAGE' ? currentVideo() : null;
     if (format === 'IMAGE' && !picture && !clip) return Ad.preview(live, Templates.imageSample(isStanding()));
     const filled = items.slice(0, maxItems)
@@ -371,7 +376,7 @@
     refresh();
   }));
 
-  FreeEditor.init({ shrink });
+  FreeEditor.init({ shrink, needSeconds });
   if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding());
   form.addEventListener('submit', event => {
     if (!FreeEditor.prepare(form)) return event.preventDefault();

@@ -958,3 +958,14 @@ fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 
   .stack td[data-label] > * { text-align: right; }
   .stack td[data-label]::before { content: attr(data-label); color: #5b6472; }
 }
+
+/* Fotos do quadro e bolinha de inclinar, no formato livre */
+.free-grips { position: absolute; min-width: 12px; min-height: 12px; pointer-events: none; }
+.free-grips > * { pointer-events: auto; }
+.free-tilt { bottom: -13px; left: -13px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid #ffffff; background: #0a4fe0; color: #ffffff; font: 700 15px/1 Arial, sans-serif; cursor: grab; }
+#free-tilt-now { min-width: 40px; font-weight: 400; text-align: right; }
+.free-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.free-thumb { position: relative; width: 84px; height: 64px; border-radius: 9px; background: #e5e7eb center / cover; }
+.free-thumb button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #111827; color: #fff; font: 700 15px/1 Arial, sans-serif; cursor: pointer; }
+.free-thumb button::after { content: ""; position: absolute; inset: -8px; }
+.free-more { width: 84px; height: 64px; border: 2px dashed #8a93a1; border-radius: 9px; background: #fff; color: #1f2937; font: inherit; font-weight: 700; cursor: pointer; }

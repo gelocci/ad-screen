@@ -228,10 +228,13 @@ public class Ad extends BaseAuditableEntity {
         this.itemSeconds = seconds == null ? ITEM_SECONDS.getFirst() : seconds;
     }
 
-    /** O tempo do vídeo, ou o de o destaque passar por todos os produtos do cardápio. Zero nos outros anúncios. */
+    /** O tempo do vídeo, o de o destaque passar por todos os produtos do cardápio, ou o de uma volta do quadro de fotos. Zero nos outros anúncios. */
     public int getRoundSeconds() {
         if (videoSeconds != null) {
             return videoSeconds;
+        }
+        if (art != null) {
+            return art.roundSeconds();
         }
         return itemSeconds == null ? 0 : itemSeconds * items.size();
     }
