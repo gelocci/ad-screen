@@ -86,7 +86,10 @@ public class AdService {
             case NEWS -> target.updateTopics(draft.details().topics());
             case MENU -> target.updateItemSeconds(draft.details().itemSeconds());
             case MOTION -> target.updateMotion(draft.details().motion());
-            case FREE -> free = AdArtConverter.read(draft.details().free() == null ? null : draft.details().free().art()).checked();
+            case FREE -> {
+                target.updateEnd(draft.details().endsAt());
+                free = AdArtConverter.read(draft.details().free() == null ? null : draft.details().free().art()).checked();
+            }
             default -> { }
         }
         List<AdDraft.Item> typedItems = fillItems(target, draft);

@@ -360,6 +360,43 @@ class FormatosTest {
         recusa(livre("#0a4fe0", peca("\"kind\":\"BOX\",\"color\":\"#ffffff\",\"motion\":\"JUMP\"")), "Não consegui ler");
     }
 
+    @Test
+    void textoRiscadoEFaixaQueCorre() throws Exception {
+        String riscado = peca("\"kind\":\"TEXT\",\"text\":\"De R$ 49,90\",\"size\":4,\"color\":\"#ffffff\",\"underline\":true,"
+                + "\"strike\":\"SLANTED\",\"strikeColor\":\"#D8141C\",\"outline\":true,\"edgeColor\":\"#12123a\"");
+        String faixa = "\"kind\":\"BAND\",\"text\":\"Só hoje!\\n10h às 14h\",\"color\":\"#d8141c\",\"speed\":\"FAST\"";
+        envia(post("/admin/ads"), livre("#0a4fe0", riscado, peca(faixa + ",\"ink\":\"#ffffff\"")))
+                .andExpect(flash().attributeExists("success"));
+        adService.place(unico().getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].art.pieces[0].strike").value("SLANTED"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].strikeColor").value("#d8141c"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].underline").value(true))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].edgeColor").value("#12123a"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[1].text").value("Só hoje!\n10h às 14h"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[1].speed").value("FAST"));
+        adService.delete(unico().getId());
+        recusa(livre("#0a4fe0", peca(faixa)), "Escolha uma cor");
+        recusa(livre("#0a4fe0", "{\"x\":0,\"y\":0,\"w\":100,\"h\":0.01," + faixa + ",\"ink\":\"#ffffff\"}"), "Não consegui ler");
+        recusa(livre("#0a4fe0", riscado.replace("#D8141C", "red;x")), "Escolha uma cor");
+    }
+
+    @Test
+    void formatoLivreSaiDaTvNoPrazo() throws Exception {
+        LocalDateTime agora = LocalDateTime.now(RIO).truncatedTo(ChronoUnit.MINUTES);
+        Map<String, String> desenho = livre("#0a4fe0", peca("\"kind\":\"BOX\",\"color\":\"#ffffff\""));
+        recusa(com(desenho, "endsAt", agora.minusDays(1).toString()), "quando o anúncio sai");
+        envia(post("/admin/ads"), com(desenho, "endsAt", agora.plusMinutes(30).toString()))
+                .andExpect(flash().attributeExists("success"));
+        adService.place(unico().getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides.length()").value(1));
+        // em Noronha já é uma hora mais tarde
+        configura(Map.of("city", "Fernando de Noronha, PE"));
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides").isEmpty());
+        envia(post("/admin/ads/" + unico().getId()), desenho).andExpect(flash().attributeExists("success"));
+        assertNull(unico().getEndsAt());
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides.length()").value(1));
+    }
+
     /** Só as partes que o sistema lê: o tipo, o índice com a duração e o codec, e o resto. */
     private static MockMultipartFile video(double segundos, String codec) {
         ByteBuffer mvhd = ByteBuffer.allocate(108).putInt(108).put("mvhd".getBytes()).position(20).putInt(1000).putInt((int) (segundos * 1000));

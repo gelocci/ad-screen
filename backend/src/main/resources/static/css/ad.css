@@ -729,3 +729,16 @@
   .ad-preview .ad-slide, .ad-preview .ad-piece, .ad-preview .ad-menu-belt, .ad-preview .ad-menu-photo, .ad-preview .ad-menu-price, .ad-ticker, .ad-news-belt, .ad-footer-progress { -webkit-animation: none; animation: none; }
   .ad-news-belt { padding-left: 20em; }
 }
+
+/* Riscado, sublinhado e faixa que corre */
+.ad-piece-text { position: relative; }
+.ad-piece-underline { text-decoration: underline; }
+.ad-piece-strike { position: absolute; top: 0; left: 0; width: 100%; color: transparent; text-shadow: none; }
+.ad-piece-strike span { background-size: 100% 100%; background-repeat: no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ad-band { overflow: hidden; }
+.ad-band-track { position: absolute; top: 50%; left: 0; margin-top: -.65em; line-height: 1.3; font-weight: 800; white-space: nowrap; -webkit-animation: ad-band 20s linear infinite; animation: ad-band 20s linear infinite; }
+.ad-band-track.is-still { left: 50%; -webkit-animation: none; animation: none; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+.ad-band-phrase { display: inline-block; vertical-align: middle; }
+.ad-band-dot { display: inline-block; vertical-align: middle; width: .3em; height: .3em; margin: 0 .65em; border-radius: 50%; background: currentColor; }
+@-webkit-keyframes ad-band { to { -webkit-transform: translateX(-50%); } }
+@keyframes ad-band { to { transform: translateX(-50%); } }

@@ -115,7 +115,7 @@ class DashboardTest {
                 .andExpect(content().string(containsString("Você ainda não tem anúncio")))
                 .andExpect(content().string(containsString("Nenhuma TV ativa")))
                 .andExpect(content().string(containsString("Você só paga quando ativar")))
-                .andExpect(content().string(containsString("Nenhuma oferta acaba nos próximos 7 dias.")));
+                .andExpect(content().string(containsString("Nenhum anúncio acaba nos próximos 7 dias.")));
         mvc.perform(get("/admin").with(usuario(OrganizationUserRole.VIEWER))).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("/admin/screens/new"))))
                 .andExpect(content().string(not(containsString("/admin/ads/new"))));

@@ -273,7 +273,7 @@ const FreeEditor = (function () {
   function add(piece) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
     change(() => {
-      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, ...piece });
+      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, ...piece });
       selected = art.pieces.length - 1;
     });
   }
@@ -358,6 +358,24 @@ const FreeEditor = (function () {
     find('free-text').focus();
     find('free-text').select();
   });
+  click('free-add-band', () => {
+    add({ kind: 'BAND', text: 'Só hoje!', x: 0, y: 0, w: WIDTH, h: 7, color: '#d8141c', ink: '#ffffff', speed: 'NORMAL' });
+    find('free-text').focus();
+    find('free-text').select();
+  });
+  swatches(find('free-ink'), color => change(() => { current().ink = color; }));
+  swatches(find('free-strike-color'), color => change(() => { current().strikeColor = color; }));
+  swatches(find('free-edge-color'), color => change(() => { current().edgeColor = color; }));
+  click('free-strike', () => change(() => {
+    current().strike = current().strike ? null : 'SLANTED';
+    current().strikeColor = current().strikeColor || '#d8141c';
+  }));
+  ['underline', 'outline', 'shadow'].forEach(name => click('free-' + name, () => change(() => {
+    current()[name] = !current()[name];
+    current().edgeColor = current().edgeColor || Ad.ink(current().color); // que apareça em volta da letra
+  })));
+  panel.querySelectorAll('[data-strike]').forEach(b => b.addEventListener('click', () => change(() => { current().strike = b.dataset.strike; })));
+  panel.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => change(() => { current().speed = b.dataset.speed || null; })));
   click('free-add-photo', () => { replacing = false; find('free-file').click(); });
 
   // Cada forma do painel. O quadrado e a linha são caixas de cor; as outras, os desenhos do ad.js.
@@ -501,18 +519,33 @@ const FreeEditor = (function () {
     find('free-steps').hidden = !rulers.on;
     if (!piece) return;
     const text = piece.kind === 'TEXT';
-    find('free-text-fields').hidden = !text;
+    const band = piece.kind === 'BAND';
+    find('free-text-fields').hidden = !text && !band;
+    find('free-size-row').hidden = find('free-style-row').hidden = find('free-align-row').hidden = !text;
+    find('free-band-hint').hidden = find('free-ink-field').hidden = find('free-speed-field').hidden = !band;
+    find('free-motion-field').hidden = band;
+    find('free-strike-field').hidden = !text || !piece.strike;
+    find('free-edge-field').hidden = !text || !(piece.outline || piece.shadow);
+    find('free-color-label').textContent = band ? 'Cor da faixa' : 'Cor';
+    if (band) {
+      if (find('free-text').value !== piece.text) find('free-text').value = piece.text;
+      markSwatch(find('free-ink'), piece.ink);
+      panel.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.speed === (piece.speed || ''))));
+    }
     find('free-color-field').hidden = piece.kind === 'PHOTO';
-    find('free-round-field').hidden = text || piece.kind === 'SHAPE';
+    find('free-round-field').hidden = text || piece.kind === 'SHAPE' || band;
     panel.querySelectorAll('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === (piece.motion || ''))));
     find('free-replace').hidden = piece.kind !== 'PHOTO';
     markSwatch(find('free-color'), piece.color);
     if (text) {
       if (find('free-text').value !== piece.text) find('free-text').value = piece.text;
       find('free-size').value = piece.size;
-      find('free-bold').setAttribute('aria-pressed', String(piece.bold));
+      ['bold', 'underline', 'outline', 'shadow', 'strike'].forEach(name => find('free-' + name).setAttribute('aria-pressed', String(!!piece[name])));
+      markSwatch(find('free-strike-color'), piece.strikeColor);
+      markSwatch(find('free-edge-color'), piece.edgeColor);
+      panel.querySelectorAll('[data-strike]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.strike === piece.strike)));
       panel.querySelectorAll('[data-align]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.align === piece.align)));
-    } else {
+    } else if (!band) {
       find('free-round').value = Math.min(30, piece.round);
     }
   }
@@ -587,7 +620,7 @@ const FreeEditor = (function () {
     const ready = design => ({
       background: design.background,
       pieces: design.pieces.map(({ url, ...p }) => ({
-        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, ...p, photo: url ? byUrl[url] : p.photo || null
+        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, ...p, photo: url ? byUrl[url] : p.photo || null
       }))
     });
     art = ready(source);
@@ -611,17 +644,21 @@ const FreeEditor = (function () {
       const [oldWidth, oldHeight] = [WIDTH, HEIGHT];
       const places = art.pieces.map((piece, i) => {
         const [x, y] = middle(i);
-        return { x: x / oldWidth, y: y / oldHeight, wide: piece.kind !== 'TEXT' && piece.w >= oldWidth * 0.98, high: piece.kind !== 'TEXT' && piece.h >= oldHeight * 0.98 };
+        return { x: x / oldWidth, y: y / oldHeight, wide: piece.kind !== 'TEXT' && piece.w >= oldWidth * 0.98, high: piece.kind !== 'TEXT' && piece.h >= oldHeight * 0.98,
+          edge: piece.kind !== 'BAND' ? null : piece.y <= 0.1 ? 'TOP' : piece.y + piece.h >= oldHeight - 0.1 ? 'BOTTOM' : null };
       });
       setSize(standing);
       art.pieces.forEach((piece, i) => {
         piece.w = places[i].wide ? WIDTH : round(piece.w * scale);
-        piece.h = places[i].high ? HEIGHT : round(piece.h * scale);
+        piece.h = places[i].high ? HEIGHT : piece.kind === 'BAND' ? piece.h : round(piece.h * scale); // a faixa fica da mesma altura
         piece.size = round(piece.size && Math.max(1.5, piece.size * scale));
         piece.round = round(piece.round * scale);
       });
       Ad.preview(live, toAd());
-      art.pieces.forEach((piece, i) => fitQuietly(i, places[i].x * WIDTH, places[i].y * HEIGHT));
+      art.pieces.forEach((piece, i) => {
+        fitQuietly(i, places[i].x * WIDTH, places[i].y * HEIGHT);
+        if (places[i].edge) piece.y = places[i].edge === 'TOP' ? 0 : round(HEIGHT - piece.h);
+      });
     }
     twin = { now: JSON.stringify(art), other: before };
     selected = -1;
@@ -659,7 +696,7 @@ const FreeEditor = (function () {
   function prepare(form) {
     form.querySelectorAll('[data-free]').forEach(el => el.remove());
     if (!active) return true;
-    art.pieces = art.pieces.filter(p => p.kind !== 'TEXT' || p.text.trim());
+    art.pieces = art.pieces.filter(p => !['TEXT', 'BAND'].includes(p.kind) || p.text.trim());
     selected = -1;
     draw();
     if (!art.pieces.length) {
