@@ -101,6 +101,10 @@ var Ad = (function () {
       video.preload = 'metadata';
       return;
     }
+    start(video, live);
+  }
+
+  function start(video, live) {
     // no painel, cada TV começa do ponto em que as outras estão
     if (live.since) {
       video.addEventListener('loadedmetadata', function () {
@@ -111,10 +115,21 @@ var Ad = (function () {
     if (playing && playing['catch']) playing['catch'](function () {});
   }
 
+  // O vídeo como peça do formato livre: enche o espaço dela. O arquivo é o do anúncio, ou piece.clip no editor.
+  function drawFilm(el, piece, live) {
+    var video = piece.clip || live.film.clip || live.film.video && clip(live.film.video);
+    if (!video) return;
+    video.className = 'ad-film';
+    el.appendChild(video);
+    if (live.still) video.preload = 'metadata';
+    else start(video, live);
+  }
+
   // Solta o vídeo que saiu da tela: a TV só consegue abrir um ou dois por vez.
   function release(root) {
     var videos = root.getElementsByTagName('video');
     for (var i = 0; i < videos.length; i++) {
+      if (videos[i].kept) continue; // o editor desenha de novo com o mesmo vídeo, sem recomeçar
       videos[i].pause();
       videos[i].removeAttribute('src');
       videos[i].load();
@@ -553,6 +568,7 @@ var Ad = (function () {
     live = liveNow(live, Date.now());
     live.feeds = ad.feeds || {};
     live.lap = ad.lap || 0;
+    live.film = ad;
     var box = part(el, 'ad-free-box' + (ad.standing ? ' ad-free-tall' : ''));
     box.style.fontSize = Math.min(width / (ad.standing ? 56.25 : 100), height / (ad.standing ? 100 : 56.25)) + 'em';
     if (ad.deep) { // uma tela do quadro, sozinha no editor: 100 de largura e a altura do quadro
@@ -583,6 +599,8 @@ var Ad = (function () {
         drawBoard(piecePart, piece, live, gone);
       } else if (piece.kind === 'FEED') {
         drawFeed(piecePart, piece, live, gone);
+      } else if (piece.kind === 'VIDEO') {
+        drawFilm(piecePart, piece, live);
       } else if (piece.photo) {
         piecePart.className += ' ad-piece-photo';
         if (piece.photos && piece.photos.length > 1) drawTurn(piecePart, piece, gone);
@@ -1273,7 +1291,7 @@ var Ad = (function () {
     var written = 0;
     for (var i = 0; i < pieces.length; i++) {
       var piece = pieces[i];
-      if (piece.kind === 'PHOTO' || piece.kind === 'FEED' || piece.kind === 'BOARD') return false;
+      if (piece.kind === 'PHOTO' || piece.kind === 'VIDEO' || piece.kind === 'FEED' || piece.kind === 'BOARD') return false;
       if (piece.kind !== 'TEXT' && piece.kind !== 'BAND') continue;
       written++;
       if (piece.kind === 'BAND' ? strips(piece, live).length : fillText(piece.text, piece.api, live) !== null) return false;

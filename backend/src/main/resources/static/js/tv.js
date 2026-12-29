@@ -242,7 +242,7 @@
     var mine = ++turn;
     var group = upcoming(index, columns);
     // um vídeo sozinho na programação recomeça sem emenda, sem ser montado de novo
-    if (onTime && group.ads.length === 1 && group.ads[0].video && group.ads[0].id === onScreen) {
+    if (onTime && group.ads.length === 1 && group.ads[0].video && !group.ads[0].art && group.ads[0].id === onScreen) {
       current = index;
       index = group.after;
       count(group.ads[0]);
@@ -267,8 +267,8 @@
       for (var i = 0; i < group.ads.length; i++) {
         var ad = group.ads[i];
         stay = Math.max(stay, ad.seconds);
-        // imagem ou vídeo em tela cheia que não carregou: mantém o que está passando e segue adiante
-        if (!ad.fullScreen || loaded[ad.video || ad.image]) ads.push(only(ad, loaded, nextMoment(ad)));
+        // vídeo ou imagem em tela cheia que não carregou: mantém o que está passando e segue adiante
+        if (!ad.fullScreen && !ad.video || loaded[ad.video || ad.image]) ads.push(only(ad, loaded, nextMoment(ad)));
       }
       try {
         if (ads.length) put(ads, stay);

@@ -354,19 +354,24 @@
     file.setCustomValidity('');
   }
 
+  const checkVideo = (file, url) => new Promise(done => {
+    if (file.size > 40 * 1024 * 1024) return done({ problem: 'O vídeo pode ter até 40 MB.' });
+    const probe = document.createElement('video');
+    const unreadable = { problem: 'Este vídeo não roda na TV. Salve em MP4 (H.264) e envie de novo.' };
+    probe.preload = 'metadata';
+    probe.onloadedmetadata = () => done(!probe.videoWidth ? unreadable
+      : probe.duration > 60.25 ? { problem: 'O vídeo pode ter até 60 segundos.' }
+      : { seconds: Math.max(1, Math.round(probe.duration)) });
+    probe.onerror = () => done(unreadable);
+    probe.src = url;
+  });
+
   // Confere aqui o que der, para a pessoa não esperar o envio à toa. O servidor confere tudo de novo.
   async function useVideo(original) {
     clearPhoto(image);
     clearPhoto(video);
     const url = URL.createObjectURL(original);
-    const problem = original.size > 40 * 1024 * 1024 ? 'O vídeo pode ter até 40 MB.' : await new Promise(done => {
-      const probe = document.createElement('video');
-      probe.preload = 'metadata';
-      probe.onloadedmetadata = () => done(!probe.videoWidth ? 'Este vídeo não roda na TV. Salve em MP4 (H.264) e envie de novo.'
-        : probe.duration > 60.25 ? 'O vídeo pode ter até 60 segundos.' : '');
-      probe.onerror = () => done('Este vídeo não roda na TV. Salve em MP4 (H.264) e envie de novo.');
-      probe.src = url;
-    });
+    const { problem } = await checkVideo(original, url);
     if (problem) {
       URL.revokeObjectURL(url);
       refresh();
@@ -393,8 +398,8 @@
     refresh();
   }));
 
-  FreeEditor.init({ shrink, needSeconds, findQr, apiUrl: live.dataset.api, content: () => ({ city: live.dataset.city, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
-  if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding());
+  FreeEditor.init({ shrink, checkVideo, needSeconds, findQr, apiUrl: live.dataset.api, content: () => ({ city: live.dataset.city, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
+  if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding(), { url: video.dataset.saved, seconds: Number(video.dataset.seconds) });
   form.addEventListener('submit', event => {
     if (!FreeEditor.prepare(form)) return event.preventDefault();
     if (video.files.length && !video.disabled) { // demora: mostra que está indo

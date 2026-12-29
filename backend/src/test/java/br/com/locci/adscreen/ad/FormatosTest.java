@@ -627,6 +627,34 @@ class FormatosTest {
     }
 
     @Test
+    void videoDentroDoFormatoLivre() throws Exception {
+        String filme = peca("\"kind\":\"VIDEO\",\"round\":2,\"photo\":\"sobra\"");
+        String texto = peca("\"kind\":\"TEXT\",\"text\":\"Happy hour\",\"size\":6,\"color\":\"#ffffff\"");
+        String quadro = peca("\"kind\":\"BOARD\",\"enter\":\"FADE\",\"screens\":[{\"background\":\"#0a4fe0\",\"seconds\":5,\"pieces\":[" + filme + "]}]");
+        recusa(livre("#0a4fe0", filme, texto), "O vídeo não chegou");
+        recusa(livre("#0a4fe0", filme, filme), "pode ter um vídeo");
+        recusa(livre("#0a4fe0", quadro), "Não consegui ler");
+
+        envia(multipart("/admin/ads").file(video(12, "avc1")), livre("#0a4fe0", filme, texto)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        String endereco = "/tv/ads/" + ad.getId() + "/video";
+        adService.place(ad.getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].video", containsString(endereco + "?v=")))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].kind").value("VIDEO"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].photo").isEmpty())
+                .andExpect(jsonPath("$.slides[0].seconds").value(12));
+        naTv(endereco).andExpect(status().isOk());
+        mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(content().string(containsString("data-seconds=\"12\"")));
+
+        // salvar sem escolher outro mantém o vídeo, e sem a peça ele é apagado
+        envia(post("/admin/ads/{id}", ad.getId()), livre("#0a4fe0", texto, filme)).andExpect(flash().attributeExists("success"));
+        assertEquals(ad.getVideoVersion(), unico().getVideoVersion());
+        envia(multipart("/admin/ads/" + ad.getId()).file(video(5, "avc1")), livre("#0a4fe0", texto)).andExpect(flash().attributeExists("success"));
+        assertNull(unico().getVideoVersion());
+        naTv(endereco).andExpect(status().isNotFound());
+    }
+
+    @Test
     void videoQueATvNaoTocaERecusado() throws Exception {
         recusaVideo(video(7, "hvc1"), "MP4 (H.264)");
         recusaVideo(video(61, "avc1"), "até 60 segundos");
