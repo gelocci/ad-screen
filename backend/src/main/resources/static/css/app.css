@@ -981,3 +981,15 @@ fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 
 .free-effect { position: relative; display: block; width: 100%; height: 34px; overflow: hidden; }
 .free-effect b { position: absolute; inset: 0; display: grid; place-items: center; }
 .free-effect i { width: 20px; height: 20px; border-radius: 6px; background: #ff8a00; }
+
+/* A telinha: a tela do formato livre, pequena, enquanto a grande está fora da vista */
+.free-float { display: grid; gap: 20px; justify-items: start; }
+.free-float > .free-stage { width: 100%; }
+.free-float > .free-stage.has-rulers { width: auto; justify-self: stretch; }
+.free-float.is-mini { position: fixed; z-index: 9; gap: 10px; padding: 10px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 8px 24px rgba(17, 24, 39, .18); }
+.free-float.is-mini > .free-stage { grid-area: 1 / 1; justify-self: start; width: var(--width); max-width: none; height: var(--height);
+  margin: 0 calc(var(--width) * (var(--scale) - 1)) calc(var(--height) * (var(--scale) - 1)) 0; transform: scale(var(--scale)); transform-origin: 0 0; }
+.free-float.is-mini :is(.free-ruler, .free-lines) { display: none; }
+.free-enlarge { grid-area: 1 / 1; z-index: 1; place-self: stretch; padding: 0; background: none; border: 0; border-radius: 10px; cursor: zoom-in; }
+.free-enlarge[hidden] { display: none; }
+.free-float.is-bar { right: 0; grid-template-columns: auto 1fr; align-items: center; border-width: 0 0 1px; border-radius: 0; }

@@ -67,6 +67,48 @@ const FreeEditor = (function () {
     find('free-play').classList.remove('is-on');
   }
 
+  // ── A telinha ──
+
+  // Quando a tela sai da vista, ela continua à mostra em tamanho pequeno: embaixo do formulário,
+  // ou no alto quando a página é uma coluna só. Ela só encolhe, sem ser redesenhada, para o efeito não recomeçar.
+  const holder = document.getElementById('free-holder');
+  const float = document.getElementById('free-float');
+  const stage = layer.parentNode;
+
+  function dock() {
+    if (!float.classList.contains('is-mini')) return;
+    float.classList.remove('is-mini', 'is-bar');
+    float.style.cssText = holder.style.height = '';
+    document.getElementById('free-enlarge').hidden = true;
+  }
+
+  function follow() {
+    const mini = float.classList.contains('is-mini');
+    const menu = document.querySelector('.admin-sidebar').getBoundingClientRect();
+    const place = holder.getBoundingClientRect();
+    const form = document.getElementById('ad-form').getBoundingClientRect();
+    const bar = Math.abs(form.left - place.left) < 1; // o formulário fica embaixo da tela, e não ao lado
+    const top = bar ? menu.bottom : 0;
+    const height = mini ? parseFloat(float.style.getPropertyValue('--height')) : stage.offsetHeight;
+    if (!active || place.top + height * 0.6 > top || panel.getBoundingClientRect().bottom < top + 200) return dock();
+    if (!mini) {
+      const width = stage.offsetWidth;
+      holder.style.height = holder.offsetHeight + 'px';
+      const scale = Math.min(1, (bar ? window.innerWidth * 0.6 : form.width - 22) / width, (bar ? 150 : window.innerHeight * 0.5) / height);
+      float.style.setProperty('--width', width + 'px');
+      float.style.setProperty('--height', height + 'px');
+      float.style.setProperty('--scale', scale);
+      float.classList.add('is-mini');
+      float.classList.toggle('is-bar', bar);
+      document.getElementById('free-enlarge').hidden = false;
+    }
+    float.style.left = bar ? 0 : form.left + 'px';
+    float.style.top = bar ? top + 'px' : Math.min(window.innerHeight - float.offsetHeight - 16, Math.max(16, form.bottom + 16)) + 'px';
+  }
+
+  window.addEventListener('scroll', follow, { passive: true });
+  document.getElementById('free-enlarge').addEventListener('click', () => holder.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+
   // ── Desenho ──
 
   const drawn = i => live.querySelectorAll('.ad-piece')[i];
@@ -569,7 +611,6 @@ const FreeEditor = (function () {
   }
 
   function drawRulers() {
-    const stage = layer.parentNode;
     stage.querySelectorAll('.free-ruler, .free-lines').forEach(el => el.remove());
     stage.classList.toggle('has-rulers', active && rulers.on);
     if (!active || !rulers.on) return;
@@ -605,8 +646,10 @@ const FreeEditor = (function () {
     try {
       localStorage.setItem('free-rulers', JSON.stringify(rulers));
     } catch (e) { /* vale só enquanto a página estiver aberta */ }
+    dock();
     drawRulers();
     draw(); // a coluna do desenho pode ter mudado de largura
+    follow();
   }
   panel.querySelectorAll('[data-rulers]').forEach(b => b.addEventListener('click', () => chooseRulers({ on: b.dataset.rulers === 'on' })));
   panel.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => chooseRulers({ step: Number(b.dataset.step) })));
@@ -900,12 +943,14 @@ const FreeEditor = (function () {
   /** Mostra ou esconde o editor. Devolve false quando o formato não é o livre. */
   function show(on, standing) {
     stop();
+    dock();
     active = on;
     if (on && standing !== isTall()) turn(standing);
     layer.hidden = panel.hidden = find('free-play').hidden = !on;
     document.getElementById('editor').classList.toggle('is-free', on);
     drawRulers();
     if (on) draw();
+    follow();
     return on;
   }
 
