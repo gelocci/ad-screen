@@ -320,15 +320,20 @@
 
       <section>
         <h2>Como fica na TV</h2>
-        <div class="free-stage">
-          <div id="live" class="ad-preview" data-shaped th:data-week="${agendaWeek}" th:data-city="${weatherCity}"
-               th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
-          <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
+        <div id="free-holder">
+          <div id="free-float" class="free-float">
+            <div class="free-stage">
+              <div id="live" class="ad-preview" data-shaped th:data-week="${agendaWeek}" th:data-city="${weatherCity}"
+                   th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
+              <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
+            </div>
+            <button type="button" id="free-enlarge" class="free-enlarge" aria-label="Voltar para a tela grande" hidden></button>
+            <button type="button" id="free-play" class="btn btn-primary free-play" hidden>
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Play</span>
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>Stop</span>
+            </button>
+          </div>
         </div>
-        <button type="button" id="free-play" class="btn btn-primary free-play" hidden>
-          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Play</span>
-          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>Stop</span>
-        </button>
         <button type="button" id="replay" class="btn btn-sm btn-secondary" hidden>Ver de novo</button>
         <button type="button" id="make-free" class="btn btn-sm btn-secondary" th:if="${canEdit}" hidden>Mudar tudo de lugar neste anúncio</button>
         <div id="free-panel" class="free-panel" hidden>
