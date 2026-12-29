@@ -2,6 +2,7 @@ package br.com.locci.adscreen.ad.service;
 
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.agenda.AgendaService;
+import br.com.locci.adscreen.feeds.FeedService;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import java.time.LocalDate;
@@ -20,8 +21,10 @@ public class AdPreviews {
     private final JsonMapper mapper;
     private final NewsService newsService;
     private final AgendaService agendaService;
+    private final FeedService feedService;
 
-    public AdPreviews(JsonMapper mapper, NewsService newsService, AgendaService agendaService) {
+    public AdPreviews(JsonMapper mapper, NewsService newsService, AgendaService agendaService, FeedService feedService) {
+        this.feedService = feedService;
         this.agendaService = agendaService;
         this.newsService = newsService;
         this.mapper = mapper;
@@ -46,6 +49,7 @@ public class AdPreviews {
         return mapper.writeValueAsString(switch (ad.getFormat()) {
             case NEWS -> view.withNews(newsService.first(ad.getTopics()).orElse(null));
             case BIRTHDAYS -> view.withAgenda(agendaService.week(owner, LocalDate.now(BRASILIA)));
+            case FREE -> view.withFeeds(feedService.forPreview(ad.getArt(), owner, LocalDate.now(BRASILIA)));
             default -> view;
         });
     }
@@ -54,6 +58,11 @@ public class AdPreviews {
     public String week(UUID organizationId) {
         return organizationId == null ? null
                 : mapper.writeValueAsString(agendaService.week(organizationId, LocalDate.now(BRASILIA)));
+    }
+
+    /** O que as peças que se atualizam mostram no editor. ad nulo é um anúncio novo. */
+    public String feeds(Ad ad, UUID organizationId) {
+        return mapper.writeValueAsString(feedService.forEditor(ad == null ? null : ad.getArt(), organizationId, LocalDate.now(BRASILIA)));
     }
 
     /** O desenho do formato livre, com o id de cada foto. */

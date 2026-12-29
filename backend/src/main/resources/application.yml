@@ -106,6 +106,9 @@ app:
   news:
     # de onde vêm as notícias do dia. Em branco, nenhuma TV mostra notícias
     url: ${DIGEST_URL:https://digest.gelocci.com.br}
+  market:
+    # euro e inflação, do Banco Central. O dólar, a bolsa e a Selic vêm do Digest
+    url: ${BCB_URL:https://api.bcb.gov.br}
   jwt:
     secret: ${JWT_SECRET}
     access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}

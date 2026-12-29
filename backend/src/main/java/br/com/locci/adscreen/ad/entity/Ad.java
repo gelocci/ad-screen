@@ -347,6 +347,12 @@ public class Ad extends BaseAuditableEntity {
     public List<String> getTopics() { return topics == null ? List.of() : List.of(topics.split(",")); }
     public AdMotion getMotion() { return motion; }
     public AdArt getArt() { return art; }
+
+    /** Mostra dados da empresa, que mudam sem nova aprovação: só passa nas TVs dela. */
+    public boolean isInternal() {
+        return format.isInternal() || art != null && art.shows(AdArt.What.BIRTHDAYS);
+    }
+
     public LocalDate getEventDate() { return eventDate; }
     public Integer getItemSeconds() { return itemSeconds; }
     public List<AdItem> getItems() { return items; }

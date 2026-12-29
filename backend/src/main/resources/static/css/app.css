@@ -750,7 +750,7 @@ strong + .free-figures { margin-top: 8px; }
 #free-underline { text-decoration: underline; }
 .free-piece-text { display: grid; gap: 10px; }
 .free-piece-text p { margin: 0; }
-.free-panel textarea { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+.free-panel textarea, #free-place, #free-until { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
 .free-piece { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
 .free-colors { display: flex; flex-wrap: wrap; gap: 8px; }
 .free-colors button, .free-colors input { width: 34px; height: 34px; padding: 0; border: 1px solid #9ca3af; border-radius: 9px; cursor: pointer; }
@@ -993,3 +993,18 @@ fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 
 .free-enlarge { grid-area: 1 / 1; z-index: 1; place-self: stretch; padding: 0; background: none; border: 0; border-radius: 10px; cursor: zoom-in; }
 .free-enlarge[hidden] { display: none; }
 .free-float.is-bar { right: 0; grid-template-columns: auto 1fr; align-items: center; border-width: 0 0 1px; border-radius: 0; }
+
+/* As telas do quadro */
+.free-screens { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.free-screen { display: grid; gap: 6px; width: 150px; }
+.free-screen > .ad-preview { padding: 0; cursor: pointer; border: 1px solid #d1d5db; }
+.free-screen > .ad-preview:hover { border-color: #0a4fe0; }
+.free-screen .free-row { gap: 4px; }
+.free-screen .free-row button { min-width: 34px; padding: 6px 8px; }
+.free-screen .free-row button:first-child:not([aria-label]) { flex: 1; }
+.free-screens > .free-more { width: 150px; }
+.free-path { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.free-path[hidden] { display: none; }
+.free-path button[aria-pressed=true] { background: #0a4fe0; color: #ffffff; }
+.free-figure .format-icon { width: 64px; height: auto; }
+#free-feeds { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); margin-top: 8px; }

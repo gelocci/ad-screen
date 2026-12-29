@@ -29,20 +29,15 @@
         <button type="button" data-standing="true"><svg viewBox="0 0 40 40" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="11" y="4" width="18" height="32" rx="3"/></svg>Em pé</button>
       </div>
       <div class="ad-starts">
-        <a class="ad-card" href="#animados">
-          <span class="ad-samples" data-templates="motion-price motion-rain motion-letter motion-jump"></span>
-          <strong>Anúncio animado</strong>
-          <span class="text-muted">Sua foto e seu preço, com movimento</span>
-        </a>
         <a class="ad-card" href="#criar">
-          <span class="ad-samples" data-icons="FREE PRICE QR IMAGE"></span>
+          <span class="ad-samples" data-icons="FREE NEWS CLOCK MARKET"></span>
           <strong>Criar anúncio</strong>
-          <span class="text-muted">Escolha o tipo e comece em branco</span>
+          <span class="text-muted">Comece em branco ou com notícias, tempo, bolsa</span>
         </a>
         <a class="ad-card" href="#modelos">
-          <span class="ad-samples" data-templates="bakery-breakfast bakery-bread bakery-cake market-produce"></span>
+          <span class="ad-samples" data-templates="office-board food-smash gym-start bakery-hot"></span>
           <strong>Usar modelo pronto</strong>
-          <span class="text-muted">Já vem com texto e foto, é só trocar</span>
+          <span class="text-muted">Já vem montado, é só trocar</span>
         </a>
       </div>
     </section>
@@ -54,8 +49,10 @@
 
     <section id="gallery" th:if="${ad == null and canEdit}" hidden>
       <a class="back" href="#">Voltar</a>
-      <div class="chips" role="group" aria-label="Tipo de negócio"></div>
+      <div class="chips" id="kinds-chips" role="group" aria-label="Tipo de modelo"></div>
+      <div class="chips" id="group-chips" role="group" aria-label="Tipo de negócio"></div>
       <div class="ad-grid"></div>
+      <p class="text-muted" id="no-templates" hidden>Nenhum modelo com essa combinação.</p>
     </section>
 
     <a class="ask-team" id="ask" href="#pedir" th:if="${ad == null and canEdit and !superAdmin}" hidden>
@@ -320,10 +317,11 @@
 
       <section>
         <h2>Como fica na TV</h2>
+        <div id="free-path" class="free-path" hidden></div>
         <div id="free-holder">
           <div id="free-float" class="free-float">
             <div class="free-stage">
-              <div id="live" class="ad-preview" data-shaped th:data-week="${agendaWeek}" th:data-city="${weatherCity}"
+              <div id="live" class="ad-preview" data-shaped th:data-week="${agendaWeek}" th:data-feeds="${feeds}" data-qr="/admin/qr" th:data-city="${weatherCity}"
                    th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
               <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
             </div>
@@ -337,16 +335,23 @@
         <button type="button" id="replay" class="btn btn-sm btn-secondary" hidden>Ver de novo</button>
         <button type="button" id="make-free" class="btn btn-sm btn-secondary" th:if="${canEdit}" hidden>Mudar tudo de lugar neste anúncio</button>
         <div id="free-panel" class="free-panel" hidden>
+          <div id="free-screen-seconds" class="free-row" hidden><span>Tempo desta tela</span>
+            <button type="button" id="free-screen-less" class="btn btn-sm btn-secondary" aria-label="Diminuir o tempo desta tela">−</button>
+            <span id="free-screen-time"></span>
+            <button type="button" id="free-screen-more" class="btn btn-sm btn-secondary" aria-label="Aumentar o tempo desta tela">+</button>
+          </div>
           <div class="free-row">
             <button type="button" id="free-add-text" class="btn btn-sm btn-secondary">+ Texto</button>
             <button type="button" id="free-add-band" class="btn btn-sm btn-secondary">+ Faixa</button>
             <button type="button" id="free-add-photo" class="btn btn-sm btn-secondary">+ Foto</button>
             <button type="button" id="free-add-turn" class="btn btn-sm btn-secondary">+ Quadro de fotos</button>
+            <button type="button" id="free-add-board" class="btn btn-sm btn-secondary">+ Quadro com telas</button>
             <button type="button" id="free-center" class="btn btn-sm btn-secondary">Centralizar</button>
             <button type="button" id="free-undo" class="btn btn-sm btn-secondary">Desfazer</button>
             <input id="free-files" type="file" accept="image/jpeg,image/png" multiple hidden/>
             <input id="free-file" type="file" accept="image/jpeg,image/png" hidden/>
           </div>
+          <div><strong>Conteúdo automático</strong><div id="free-feeds" class="free-figures" role="group" aria-label="Conteúdo automático"></div></div>
           <div id="free-figures" class="free-figures" role="group" aria-label="Formas"></div>
           <div class="free-row" role="group" aria-label="Réguas"><span>Réguas</span>
             <button type="button" data-rulers="on" class="btn btn-sm btn-secondary">Mostrar</button>
@@ -380,6 +385,40 @@
                 <button type="button" data-align="CENTER" class="btn btn-sm btn-secondary">Centro</button>
                 <button type="button" data-align="RIGHT" class="btn btn-sm btn-secondary">Direita</button>
               </div>
+            </div>
+            <div id="free-board-field" class="free-piece-text">
+              <strong>Telas do quadro</strong>
+              <div id="free-screens" class="free-screens"></div>
+              <p class="text-muted" id="free-board-round"></p>
+            </div>
+            <div id="free-show-row" class="free-row" role="group" aria-label="O que mostrar"></div>
+            <div id="free-place-field" class="free-piece-text">
+              <label for="free-place" id="free-place-label"></label>
+              <input type="text" id="free-place" maxlength="200"/>
+            </div>
+            <div id="free-until-field" class="free-piece-text">
+              <label for="free-until" id="free-until-label"></label>
+              <input type="datetime-local" id="free-until"/>
+            </div>
+            <div id="free-count-row" class="free-row" role="group" aria-label="Quantas"><span>Quantas</span>
+              <button type="button" data-count="1" class="btn btn-sm btn-secondary">1</button>
+              <button type="button" data-count="2" class="btn btn-sm btn-secondary">2</button>
+              <button type="button" data-count="3" class="btn btn-sm btn-secondary">3</button>
+              <button type="button" data-count="5" class="btn btn-sm btn-secondary">5</button>
+            </div>
+            <div id="free-stay-row" class="free-row" role="group" aria-label="Tempo em cada uma"><span>Tempo em cada uma</span>
+              <button type="button" data-stay="3" class="btn btn-sm btn-secondary">3 s</button>
+              <button type="button" data-stay="4" class="btn btn-sm btn-secondary">4 s</button>
+              <button type="button" data-stay="5" class="btn btn-sm btn-secondary">5 s</button>
+              <button type="button" data-stay="8" class="btn btn-sm btn-secondary">8 s</button>
+            </div>
+            <div id="free-change-row" class="free-row" role="group" aria-label="Troca"><span>Troca</span>
+              <button type="button" data-change="SLIDE" class="btn btn-sm btn-secondary">Deslizar</button>
+              <button type="button" data-change="FADE" class="btn btn-sm btn-secondary">Suave</button>
+              <button type="button" data-change="ZOOM" class="btn btn-sm btn-secondary">Aproximar</button>
+              <button type="button" data-change="CURTAIN" class="btn btn-sm btn-secondary">Cortina</button>
+              <button type="button" data-change="ARCHES" class="btn btn-sm btn-secondary">Arco</button>
+              <button type="button" data-change="NONE" class="btn btn-sm btn-secondary">Direto</button>
             </div>
             <div id="free-photos-field" class="free-piece-text">
               <strong>Fotos</strong>
@@ -526,6 +565,7 @@
   </main>
 </div>
 <script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/free-templates.js}"></script>
 <script th:src="@{/js/templates.js}"></script>
 <script th:src="@{/js/format-icons.js}"></script>
 <script th:src="@{/js/free-editor.js}"></script>

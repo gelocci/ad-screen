@@ -1,12 +1,14 @@
 package br.com.locci.adscreen.ad.controller;
 
 import br.com.locci.adscreen.ad.entity.Ad;
-import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.ad.service.AdView;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.agenda.AgendaService;
+import br.com.locci.adscreen.feeds.FeedService;
+import br.com.locci.adscreen.feeds.MarketService;
+import br.com.locci.adscreen.feeds.MarketService.Quote;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.qr.QrCode;
@@ -60,10 +62,15 @@ public class TvController {
     private final NewsService newsService;
     private final AgendaService agendaService;
     private final AdVideoResponse adVideo;
+    private final FeedService feedService;
+    private final MarketService marketService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
-                        AgendaService agendaService, AdVideoResponse adVideo) {
+                        AgendaService agendaService, AdVideoResponse adVideo,
+                        FeedService feedService, MarketService marketService) {
+        this.feedService = feedService;
+        this.marketService = marketService;
         this.adVideo = adVideo;
         this.agendaService = agendaService;
         this.newsService = newsService;
@@ -92,9 +99,10 @@ public class TvController {
      * news é a versão das notícias: quando muda, a TV busca /tv/news. Nulo quando ainda não há nenhuma.
      * clock é a hora do local em milissegundos, para a TV ler como UTC: o relógio dela pode estar errado.
      * ends é quando o tempo pago acaba, na mesma conta do clock. Daí em diante a tela fica preta. Nulo quando não há prazo.
+     * market: dólar, bolsa e os outros, para as peças do formato livre.
      */
     public record Info(String version, long clock, String city, Integer temperature, String icon, List<Forecast> forecast,
-                       Column column, Footer footer, String news, Hours hours, Long ends) {
+                       Column column, Footer footer, String news, Hours hours, Long ends, List<Quote> market) {
     }
 
     /** Em minutos do dia, na hora do local. Fora deles a tela fica preta. */
@@ -216,7 +224,7 @@ public class TvController {
                 weather == null ? List.of() : forecast(weather, now.toLocalDate()),
                 alone ? column(screen) : null, alone ? footer(screen) : null,
                 newsService.latest().map(Edition::version).orElse(null), Hours.of(screen),
-                ends(own, now.getZone()));
+                ends(own, now.getZone()), marketService.now());
     }
 
     private Long ends(Screen own, ZoneId zone) {
@@ -298,11 +306,14 @@ public class TvController {
                 .filter(p -> screen.getWall() != null || !p.getAd().hasEnded(now)).map(p -> Slide.of(p, view(p.getAd(), now.toLocalDate()))).toList();
     }
 
-    /** Os aniversariantes mudam com o dia: vão na programação, que a TV pergunta a toda hora. */
+    /** Os aniversariantes e os feriados mudam com o dia: vão na programação, que a TV pergunta a toda hora. */
     private AdView view(Ad ad, LocalDate today) {
         AdView view = AdView.of(ad, "/tv/ads");
-        return ad.getFormat() == AdFormat.BIRTHDAYS
-                ? view.withAgenda(agendaService.week(ad.getOrganization().getId(), today)) : view;
+        return switch (ad.getFormat()) {
+            case BIRTHDAYS -> view.withAgenda(agendaService.week(ad.getOrganization().getId(), today));
+            case FREE -> view.withFeeds(feedService.forTv(ad.getArt(), ad.getOrganization().getId(), today));
+            default -> view;
+        };
     }
 
     private Optional<Screen> pairedScreen(String cookie) {

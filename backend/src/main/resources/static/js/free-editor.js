@@ -14,14 +14,17 @@ const FreeEditor = (function () {
   const layer = document.getElementById('free-layer');
   const panel = document.getElementById('free-panel');
   const photos = new Map(); // chave -> { url, file }: sem file, a foto já está guardada
+  const BLANK = { x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, what: null, count: 0, show: null, until: null, screens: null };
   let art = { background: '#0a4fe0', pieces: [] };
   let twin = null; // { now, other }: enquanto o desenho for now, virar a TV mostra other
   let selected = -1;
   let history = [];
   let active = false;
   let keys = 0;
-  let shrink; // os três vêm do ad-form.js
+  let shrink; // estes vêm do ad-form.js
   let needSeconds;
+  let content; // a cidade e o que as peças que se atualizam mostram agora: { city, feeds }
+  let findQr; // busca o QR code de um endereço
   let givenSeconds; // quanto o anúncio fica na TV, se a tela já pergunta
 
   const find = id => document.getElementById(id);
@@ -32,9 +35,172 @@ const FreeEditor = (function () {
 
   function toAd() {
     return {
-      format: 'FREE', standing: isTall(), background: art.background, ink: '#12123a', items: [],
-      art: { ...art, pieces: art.pieces.map(p => p.kind === 'PHOTO' ? { ...p, photo: photos.get(p.photo)?.url, photos: p.photos && p.photos.map(key => photos.get(key)?.url) } : p).map(timed) }
+      format: 'FREE', standing: !inside && isTall(), background: art.background, ink: '#12123a', items: [],
+      deep: inside ? HEIGHT : 0, feeds: content().feeds, art: { ...art, pieces: art.pieces.map(timed).map(ready) }
     };
+  }
+
+  // A peça como o ad.js espera: com o endereço das fotos, e o quadro parado na tela que está aberta.
+  function ready(piece) {
+    if (piece.kind === 'PHOTO') return { ...piece, photo: photos.get(piece.photo)?.url, photos: piece.photos && piece.photos.map(key => photos.get(key)?.url) };
+    if (piece.kind !== 'BOARD') return piece;
+    return { ...piece, only: playing?.all ? -1 : Math.min(piece.only || 0, piece.screens.length - 1),
+      screens: piece.screens.map(s => ({ ...s, pieces: s.pieces.map(p => ready(playing?.all ? p : { ...p, arrive: null, leave: null, crooked: 0 })) })) };
+  }
+
+  // O que cada conteúdo automático deixa escolher, além do tempo e da troca.
+  const CHOICES = {
+    MARKET: [['DOLLAR', 'Dólar'], ['EURO', 'Euro'], ['IBOV', 'Ibovespa'], ['SELIC', 'Selic'], ['IPCA', 'Inflação']],
+    HOLIDAYS: [['HOLIDAY', 'Feriados'], ['DATE', 'Datas do comércio']],
+    COUNTER: [['DAYS', 'Dias'], ['YEARS', 'Anos']]
+  };
+  const pad = n => String(n).padStart(2, '0');
+  const dateIn = days => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  };
+  // Como cada um nasce. Os que têm várias cenas ganham o tempo e a troca.
+  const several = { photoSeconds: 4, enter: 'SLIDE' };
+  const FEED = {
+    NEWS: () => ({ ...several, count: 3, color: '#12123a' }),
+    CLOCK: () => ({ color: '#0a4fe0' }),
+    MARKET: () => ({ show: ['DOLLAR', 'EURO', 'IBOV', 'SELIC'], color: '#12123a' }),
+    HOLIDAYS: () => ({ ...several, count: 3, show: ['HOLIDAY'], color: '#6a1fe0' }),
+    BIRTHDAYS: () => ({ ...several, color: '#d8141c' }),
+    QR: () => ({ text: 'www.sualoja.com.br', color: '#ffffff' }),
+    COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
+    COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
+  };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador' };
+  Object.entries(LABELS).forEach(([what, label]) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'free-figure';
+    el.dataset.feed = what;
+    el.innerHTML = FormatIcons(what);
+    el.append(label);
+    find('free-feeds').append(el);
+  });
+
+  // ── O quadro com telas ──
+
+  // Dentro de uma tela, o editor é o mesmo, só que art é a tela. O anúncio espera em inside.
+  let inside = null; // { ad, board, screen, history, width, height, before }
+
+  const freshScreen = background => ({ background, seconds: 6, pieces: [{ ...BLANK, kind: 'TEXT', text: 'Escreva aqui', size: 8, bold: true, align: 'CENTER', color: Ad.ink(background), x: 5, y: 20, w: 90 }] });
+
+  function enter(index, at) {
+    if (inside) leave();
+    const board = art.pieces[index];
+    inside = { ad: art, board, index, screen: at, history, width: WIDTH, height: HEIGHT, before: JSON.stringify(art) };
+    board.only = at;
+    art = board.screens[at];
+    HEIGHT = round(100 * board.h / board.w);
+    WIDTH = 100;
+    reopen();
+  }
+
+  function leave() {
+    const { ad, index, before, width, height } = inside;
+    history = inside.history;
+    if (JSON.stringify(ad) !== before) history.push(before);
+    [art, WIDTH, HEIGHT, inside] = [ad, width, height, null];
+    reopen(index);
+  }
+
+  function reopen(index = -1) {
+    if (inside) history = [];
+    selected = index;
+    say('');
+    dock();
+    live.style.paddingTop = inside ? HEIGHT + '%' : '';
+    stage.style.maxWidth = inside && HEIGHT > 60 ? 6000 / HEIGHT + '%' : '';
+    drawRulers();
+    draw();
+    showPath();
+    follow();
+  }
+
+  function button(label, act, pressed, title) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'btn btn-sm btn-secondary';
+    el.textContent = label;
+    if (pressed !== undefined) el.setAttribute('aria-pressed', String(pressed));
+    if (title) el.setAttribute('aria-label', title);
+    el.addEventListener('click', act);
+    return el;
+  }
+
+  // O caminho de volta, em cima da tela.
+  function showPath() {
+    const path = find('free-path');
+    path.hidden = !inside;
+    if (!inside) return;
+    const { index, screen, board } = inside;
+    path.replaceChildren(button('← Voltar ao anúncio', leave),
+      ...board.screens.map((s, i) => button('Tela ' + (i + 1), () => { leave(); enter(index, i); }, i === screen)));
+  }
+
+  function showScreens(board) {
+    const deep = 100 * board.h / board.w;
+    const box = find('free-screens');
+    box.replaceChildren(...board.screens.map((screen, i) => {
+      const card = document.createElement('div');
+      card.className = 'free-screen';
+      const small = document.createElement('div');
+      small.className = 'ad-preview';
+      small.style.height = Math.min(150, 1.5 * deep) + 'px';
+      small.style.width = Math.min(150, 15000 / deep) + 'px';
+      small.addEventListener('click', () => enter(selected, i));
+      const row = document.createElement('div');
+      row.className = 'free-row';
+      const edit = act => () => change(() => act(current().screens));
+      row.append(button('Editar', () => enter(selected, i)));
+      if (i) row.append(button('←', edit(all => all.splice(i - 1, 0, ...all.splice(i, 1))), undefined, `Passar a tela ${i + 1} antes`));
+      if (board.screens.length > 1) row.append(button('×', edit(all => all.splice(i, 1)), undefined, `Excluir a tela ${i + 1}`));
+      const time = document.createElement('div');
+      time.className = 'free-row';
+      const label = document.createElement('span');
+      label.textContent = screen.seconds + ' s';
+      const step = by => edit(all => { all[i].seconds = clamp(all[i].seconds + by, Math.max(3, lasts(all[i].pieces)), 60); });
+      time.append(button('−', step(-1), undefined, `Diminuir o tempo da tela ${i + 1}`), label, button('+', step(1), undefined, `Aumentar o tempo da tela ${i + 1}`));
+      card.append(small, row, time);
+      return card;
+    }));
+    if (board.screens.length < 8) {
+      const more = button('+ Tela', () => {
+        change(() => { current().screens.push(freshScreen(current().screens.at(-1).background)); });
+        enter(selected, current().screens.length - 1);
+      });
+      more.className = 'free-more';
+      box.append(more);
+    }
+    board.screens.forEach((screen, i) => Ad.preview(box.children[i].firstChild, { format: 'FREE', deep, feeds: content().feeds, background: screen.background, ink: '#12123a', items: [],
+      art: { ...screen, pieces: screen.pieces.map(ready) } }));
+    find('free-board-round').textContent = `Uma volta leva ${board.screens.reduce((sum, s) => sum + s.seconds, 0)} s`;
+  }
+
+  // O quadro mudou de proporção: o que está nas telas se espalha pelo espaço novo.
+  function reshape(board, before) {
+    const [old, deep] = [before.h / before.w * 100, board.h / board.w * 100];
+    const grow = deep / old;
+    if (Math.abs(grow - 1) < 0.01) return;
+    const scale = Math.min(1, grow);
+    board.screens.flatMap(s => s.pieces).forEach(p => {
+      const [wide, high] = [p.w >= 98, p.h >= old * 0.98];
+      const bottom = p.y + p.h >= old - 0.5;
+      const height = p.kind === 'TEXT' ? p.size * 1.1 : p.h;
+      const middle = p.y + height / 2;
+      if (!wide) { p.x = round(p.x + p.w * (1 - scale) / 2); p.w = round(p.w * scale); }
+      p.size = round(p.size * scale);
+      if (p.kind === 'BAND') { p.y = p.y < 0.5 ? 0 : bottom ? round(deep - p.h) : round(middle * grow - p.h / 2); return; }
+      if (high) { p.h = round(deep); return; }
+      if (p.kind === 'FEED') { p.y = round(p.y * grow); p.h = round(p.h * grow); return; }
+      p.h = round(p.h * scale);
+      p.y = round(middle * grow - height * scale / 2);
+    });
   }
 
   // ── Aparecer e sumir ──
@@ -42,7 +208,7 @@ const FreeEditor = (function () {
   // Editando, tudo fica parado e à vista. all: o anúncio inteiro, como na TV. Senão, só o efeito de uma peça.
   let playing = null;
   let playTimer;
-  const seconds = () => Math.max(givenSeconds() || 10, longestRound());
+  const seconds = () => inside ? art.seconds : Math.max(givenSeconds() || 10, longestRound());
 
   function timed(piece, i) {
     if (playing?.all) return piece;
@@ -55,7 +221,7 @@ const FreeEditor = (function () {
   function play(what, time) {
     clearTimeout(playTimer);
     playing = what;
-    Ad.preview(live, toAd());
+    Ad.preview(live, toAd(), content().city);
     layer.classList.add('is-playing');
     find('free-play').classList.add('is-on');
     playTimer = setTimeout(draw, time * 1000);
@@ -112,11 +278,11 @@ const FreeEditor = (function () {
 
   // ── Desenho ──
 
-  const drawn = i => live.querySelectorAll('.ad-piece')[i];
+  const drawn = i => live.querySelector('.ad-free-box').children[i].querySelector('.ad-piece'); // as telas do quadro também têm peças
 
   function draw() {
     stop();
-    Ad.preview(live, toAd());
+    Ad.preview(live, toAd(), content().city);
     layer.innerHTML = '';
     let grips = null;
     art.pieces.forEach((piece, i) => {
@@ -148,12 +314,18 @@ const FreeEditor = (function () {
       place(selected);
     }
     showPanel();
-    needSeconds(longestRound());
+    if (inside) art.seconds = Math.max(art.seconds, longestRound());
+    else needSeconds(longestRound());
+    find('free-screen-seconds').hidden = !inside;
+    find('free-add-board').hidden = !!inside;
+    if (inside) find('free-screen-time').textContent = art.seconds + ' s';
   }
 
   // Quanto o quadro mais demorado leva para mostrar todas as fotos.
   // o anúncio dura uma volta do quadro de fotos e até a última peça aparecer ou sumir
-  const longestRound = () => Math.max(0, ...art.pieces.map(p => Math.max(p.photos ? p.photos.length * p.photoSeconds : 0,
+  const longestRound = () => lasts(art.pieces);
+  const lasts = pieces => Math.max(0, ...pieces.map(p => Math.max(p.photos ? p.photos.length * p.photoSeconds : 0,
+    p.count * p.photoSeconds, p.kind === 'BOARD' ? p.screens.reduce((sum, s) => sum + s.seconds, 0) : 0,
     p.arrive ? Math.ceil(p.arriveAt + 1) : 0, p.leave ? Math.ceil(p.leaveAt + 1) : 0,
     p.crooked ? Math.ceil(p.straightAt + p.straightSeconds) : 0)));
 
@@ -179,7 +351,7 @@ const FreeEditor = (function () {
 
   // ── Dentro da tela ──
 
-  const inside = (start, size, screen) => size >= screen ? (screen - size) / 2 : clamp(start, 0, screen - size);
+  const within = (start, size, screen) => size >= screen ? (screen - size) / 2 : clamp(start, 0, screen - size);
 
   // Coloca a peça inteira na tela, com o meio dela o mais perto possível de x e y. Se não couber, ela diminui.
   function fit(i, x, y) {
@@ -207,8 +379,8 @@ const FreeEditor = (function () {
     }
     place(i);
     const height = heightOf(i);
-    piece.x = round(inside(x - piece.w / 2, piece.w, WIDTH));
-    piece.y = round(inside(y - height / 2, height, HEIGHT));
+    piece.x = round(within(x - piece.w / 2, piece.w, WIDTH));
+    piece.y = round(within(y - height / 2, height, HEIGHT));
     place(i);
   }
 
@@ -245,7 +417,8 @@ const FreeEditor = (function () {
 
   function undo() {
     if (!history.length) return;
-    art = JSON.parse(history.pop());
+    if (inside) Object.assign(art, JSON.parse(history.pop())); // a tela continua sendo a do quadro
+    else art = JSON.parse(history.pop());
     selected = -1;
     draw();
   }
@@ -291,13 +464,21 @@ const FreeEditor = (function () {
     place(selected);
   });
 
+  let tapped = { index: -1, at: 0 };
+
   function endDrag() {
     if (!drag) return;
-    if (drag.moved) history.push(drag.before);
+    const twice = !drag.moved && !drag.side && tapped.index === selected && Date.now() - tapped.at < 400; // o toque duplo abre a tela do quadro
+    tapped = { index: drag.moved ? -1 : selected, at: Date.now() };
+    if (drag.moved) {
+      history.push(drag.before);
+      if (current().kind === 'BOARD') reshape(current(), drag.from);
+    }
     drag = null;
     live.classList.remove('is-dragging');
     showGuides([], []);
     draw();
+    if (twice && current().kind === 'BOARD') enter(selected, Math.min(current().only || 0, current().screens.length - 1));
   }
   layer.addEventListener('pointerup', endDrag);
   layer.addEventListener('pointercancel', endDrag);
@@ -409,11 +590,13 @@ const FreeEditor = (function () {
 
   // ── Peças ──
 
-  function add(piece) {
+  // behind: por trás do que já está na tela. Conteúdo e quadro entram no lugar do texto de começo.
+  function add(piece, behind) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
     change(() => {
-      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, ...piece });
-      selected = art.pieces.length - 1;
+      if (piece.kind === 'FEED' || piece.kind === 'BOARD') art.pieces = art.pieces.filter(p => p.text !== 'Escreva aqui');
+      art.pieces[behind ? 'unshift' : 'push']({ ...BLANK, ...piece });
+      selected = behind ? 0 : art.pieces.length - 1;
     });
   }
 
@@ -428,7 +611,9 @@ const FreeEditor = (function () {
     find('free-message').textContent = text;
   }
 
-  const usedPhotos = () => new Set(art.pieces.flatMap(p => p.photos || [p.photo]).filter(Boolean));
+  // As peças do anúncio e as de dentro das telas.
+  const inner = pieces => pieces.flatMap(p => p.screens ? p.screens.flatMap(s => s.pieces) : p);
+  const usedPhotos = () => new Set(inner((inside?.ad || art).pieces).flatMap(p => p.photos || [p.photo]).filter(Boolean));
 
   async function storePhoto(source) {
     const file = await shrink(source, 1400, 800 * 1024);
@@ -576,6 +761,25 @@ const FreeEditor = (function () {
   })));
   panel.querySelectorAll('[data-strike]').forEach(b => b.addEventListener('click', () => change(() => { current().strike = b.dataset.strike; })));
   panel.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => change(() => { current().speed = b.dataset.speed || null; })));
+  click('free-add-board', () => {
+    const h = isTall() ? 40 : 34;
+    add({ kind: 'BOARD', screens: [freshScreen('#0a4fe0')], enter: 'SLIDE', round: 2, w: round(WIDTH * 0.6), h, x: round(WIDTH * 0.2), y: round((HEIGHT - h) / 2) });
+  });
+  // As que chegam sozinhas ocupam a tela do quadro inteira; soltas no anúncio, um pedaço dele.
+  panel.querySelectorAll('[data-feed]').forEach(b => b.addEventListener('click', () => {
+    const what = b.dataset.feed;
+    const fills = inside && what !== 'QR' && !art.pieces.some(p => p.kind === 'FEED');
+    const [w, h] = what === 'QR' ? [22, 22] : fills ? [WIDTH, HEIGHT] : what.startsWith('COUNT') ? [round(WIDTH * 0.6), 20]
+      : [round(WIDTH * 0.6), isTall() ? 36 : round(HEIGHT * 0.6)];
+    add({ kind: 'FEED', what, ...FEED[what](), round: fills ? 0 : 2, w, h, x: round((WIDTH - w) / 2), y: round((HEIGHT - h) / 2) }, fills);
+    if (what === 'QR') showQr();
+  }));
+  const longer = by => () => change(() => { art.seconds = clamp(art.seconds + by, Math.max(3, longestRound()), 60); });
+  click('free-screen-less', longer(-1));
+  click('free-screen-more', longer(1));
+  panel.querySelectorAll('[data-count]').forEach(b => b.addEventListener('click', () => change(() => { current().count = Number(b.dataset.count); })));
+  panel.querySelectorAll('[data-change]').forEach(b => b.addEventListener('click', () => change(() => { current().enter = b.dataset.change; })));
+  panel.querySelectorAll('[data-stay]').forEach(b => b.addEventListener('click', () => change(() => { current().photoSeconds = Number(b.dataset.stay); })));
   click('free-add-turn', () => { filling = null; find('free-files').click(); });
   click('free-add-photo', () => { replacing = false; find('free-file').click(); });
 
@@ -660,7 +864,7 @@ const FreeEditor = (function () {
   click('free-center', center);
   click('free-replace', () => { replacing = true; find('free-file').click(); });
   click('free-delete', remove);
-  click('free-copy', () => add({ ...current(), x: current().x + 3, y: current().y + 3 }));
+  click('free-copy', () => add({ ...structuredClone(current()), x: current().x + 3, y: current().y + 3 }));
   click('free-front', () => change(() => { art.pieces.push(...art.pieces.splice(selected, 1)); selected = art.pieces.length - 1; }));
   click('free-back', () => change(() => { art.pieces.unshift(...art.pieces.splice(selected, 1)); selected = 0; }));
   click('free-bold', () => change(() => { current().bold = !current().bold; }));
@@ -760,6 +964,16 @@ const FreeEditor = (function () {
   ['free-crooked', 'free-straight-for'].forEach(id => find(id).addEventListener('input', () => {
     if (current().crooked) play({ part: 'straight', index: selected }, 1.2 + current().straightSeconds);
   }));
+  field('free-place', (piece, value) => { piece.text = value; });
+  field('free-until', (piece, value) => { if (value) piece.until = value; });
+
+  // O QR code vem do servidor, um pouco depois de a pessoa parar de digitar.
+  let asking;
+  function showQr() {
+    clearTimeout(asking);
+    asking = setTimeout(async () => { if (await findQr(current()?.text)) draw(); }, 300);
+  }
+  find('free-place').addEventListener('input', () => { if (current().what === 'QR') showQr(); });
   field('free-tilt', (piece, value) => { piece.tilt = Number(value); });
   click('free-straight', () => change(() => { current().tilt = 0; }));
   field('free-round', (piece, value) => { piece.round = Number(value); });
@@ -781,15 +995,48 @@ const FreeEditor = (function () {
     find('free-band-hint').hidden = find('free-ink-field').hidden = find('free-speed-field').hidden = !band;
     find('free-strike-field').hidden = !text || !piece.strike;
     find('free-edge-field').hidden = !text || !(piece.outline || piece.shadow);
-    find('free-color-label').textContent = band ? 'Cor da faixa' : 'Cor';
+    find('free-color-label').textContent = band ? 'Cor da faixa' : piece.kind === 'FEED' ? piece.what === 'QR' ? 'Moldura' : 'Fundo' : 'Cor';
     if (band) {
       if (find('free-text').value !== piece.text) find('free-text').value = piece.text;
       markSwatch(find('free-ink'), piece.ink);
       panel.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.speed === (piece.speed || ''))));
     }
-    find('free-color-field').hidden = piece.kind === 'PHOTO';
+    find('free-color-field').hidden = piece.kind === 'PHOTO' || piece.kind === 'BOARD';
     find('free-round-field').hidden = text || piece.kind === 'SHAPE' || band;
     panel.querySelectorAll('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === (piece.motion || ''))));
+    const board = piece.kind === 'BOARD';
+    const feed = piece.kind === 'FEED';
+    find('free-board-field').hidden = !board;
+    if (board) showScreens(piece);
+    find('free-count-row').hidden = !feed || !piece.count;
+    const changes = feed && !!piece.enter;
+    find('free-stay-row').hidden = !changes;
+    find('free-change-row').hidden = !board && !changes;
+    const choices = feed && CHOICES[piece.what];
+    find('free-show-row').hidden = !choices;
+    if (choices) find('free-show-row').replaceChildren(...choices.map(([id, label]) => {
+      const el = button(label, () => change(() => { // sempre na mesma ordem, e nunca vazio
+        const show = current().show;
+        const next = piece.what === 'COUNTER' ? [id] : choices.map(c => c[0]).filter(c => (c === id) !== show.includes(c));
+        if (next.length) current().show = next;
+      }), piece.show.includes(id));
+      return el;
+    }));
+    const counts = feed && piece.what.startsWith('COUNT');
+    find('free-place-field').hidden = !counts && piece.what !== 'QR';
+    find('free-place-label').textContent = counts ? 'Frase' : 'Endereço que o QR code abre';
+    find('free-until-field').hidden = !counts;
+    if (counts) {
+      const until = find('free-until');
+      const type = piece.what === 'COUNTER' ? 'date' : 'datetime-local';
+      if (until.type !== type) until.type = type;
+      if (until.value !== piece.until) until.value = piece.until;
+      find('free-until-label').textContent = piece.what === 'COUNTER' ? 'Conta desde' : 'Conta até';
+    }
+    if (feed && find('free-place').value !== piece.text) find('free-place').value = piece.text || '';
+    panel.querySelectorAll('[data-count]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.count) === piece.count)));
+    panel.querySelectorAll('[data-change]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.change === piece.enter)));
+    panel.querySelectorAll('[data-stay]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.stay) === piece.photoSeconds)));
     find('free-photos-field').hidden = piece.kind !== 'PHOTO';
     if (piece.kind === 'PHOTO') showPhotos(piece);
     find('free-replace').hidden = piece.kind !== 'PHOTO' || !!piece.photos;
@@ -896,17 +1143,15 @@ const FreeEditor = (function () {
   // other: o mesmo desenho para a TV na outra posição, se houver.
   async function load(source, standing, other) {
     const byUrl = {};
-    await Promise.all([...new Set([...source.pieces, ...(other ? other.pieces : [])].map(p => p.url).filter(Boolean))].map(async url => {
+    await Promise.all([...new Set([source, other].flatMap(design => design ? inner(design.pieces) : []).map(p => p.url).filter(Boolean))].map(async url => {
       byUrl[url] = await storePhoto(await (await fetch(url)).blob());
     }));
+    if (inside) leave();
     history = [];
     selected = -1;
-    const ready = design => ({
-      background: design.background,
-      pieces: design.pieces.map(({ url, ...p }) => ({
-        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, ...p, photo: url ? byUrl[url] : p.photo || null
-      }))
-    });
+    const filled = pieces => pieces.map(({ url, ...p }) => ({ ...BLANK, ...p, photo: url ? byUrl[url] : p.photo || null,
+      screens: p.screens ? p.screens.map(s => ({ ...s, pieces: filled(s.pieces) })) : null }));
+    const ready = design => ({ background: design.background, pieces: filled(design.pieces) });
     art = ready(source);
     twin = other ? { now: JSON.stringify(art), other: JSON.stringify(ready(other)) } : null;
     setSize(standing);
@@ -923,9 +1168,10 @@ const FreeEditor = (function () {
       art = JSON.parse(twin.other);
       setSize(standing);
     } else {
-      Ad.preview(live, toAd()); // para medir a altura dos textos
+      Ad.preview(live, toAd(), content().city); // para medir a altura dos textos
       const scale = SHORT / LONG;
       const [oldWidth, oldHeight] = [WIDTH, HEIGHT];
+      const sizes = art.pieces.map(({ w, h }) => ({ w, h }));
       const places = art.pieces.map((piece, i) => {
         const [x, y] = middle(i);
         return { x: x / oldWidth, y: y / oldHeight, wide: piece.kind !== 'TEXT' && piece.w >= oldWidth * 0.98, high: piece.kind !== 'TEXT' && piece.h >= oldHeight * 0.98,
@@ -937,8 +1183,9 @@ const FreeEditor = (function () {
         piece.h = places[i].high ? HEIGHT : piece.kind === 'BAND' ? piece.h : round(piece.h * scale); // a faixa fica da mesma altura
         piece.size = round(piece.size && Math.max(1.5, piece.size * scale));
         piece.round = round(piece.round * scale);
+        if (piece.kind === 'BOARD') reshape(piece, sizes[i]);
       });
-      Ad.preview(live, toAd());
+      Ad.preview(live, toAd(), content().city);
       art.pieces.forEach((piece, i) => {
         fitQuietly(i, places[i].x * WIDTH, places[i].y * HEIGHT);
         if (places[i].edge) piece.y = places[i].edge === 'TOP' ? 0 : round(HEIGHT - piece.h);
@@ -953,13 +1200,15 @@ const FreeEditor = (function () {
   function fitQuietly(i, x, y) {
     const piece = art.pieces[i];
     Ad.placePiece(drawn(i), piece);
-    piece.x = round(inside(x - piece.w / 2, piece.w, WIDTH));
-    piece.y = round(inside(y - heightOf(i) / 2, heightOf(i), HEIGHT));
+    piece.x = round(within(x - piece.w / 2, piece.w, WIDTH));
+    piece.y = round(within(y - heightOf(i) / 2, heightOf(i), HEIGHT));
   }
 
   function open(saved, base, standing) {
+    if (inside) leave();
+    [selected, history] = [-1, []];
     setSize(standing);
-    saved.pieces.forEach(p => {
+    inner(saved.pieces).forEach(p => {
       (p.photos || [p.photo]).forEach(key => { if (key && !photos.has(key)) photos.set(key, { url: base + key }); });
     });
     art = saved;
@@ -982,8 +1231,11 @@ const FreeEditor = (function () {
   // Antes de enviar o formulário: o desenho em JSON e as fotos novas que ele usa.
   function prepare(form) {
     form.querySelectorAll('[data-free]').forEach(el => el.remove());
+    if (inside) leave();
     if (!active) return true;
-    art.pieces = art.pieces.filter(p => !['TEXT', 'BAND'].includes(p.kind) || p.text.trim());
+    const written = pieces => pieces.filter(p => !['TEXT', 'BAND'].includes(p.kind) || p.text.trim());
+    art.pieces = written(art.pieces);
+    art.pieces.forEach(p => (p.screens || []).forEach(s => { s.pieces = written(s.pieces); }));
     selected = -1;
     draw();
     if (!art.pieces.length) {
@@ -992,7 +1244,7 @@ const FreeEditor = (function () {
       return false;
     }
     if (longestRound() > 60) {
-      say('Uma volta do quadro pode levar até 60 segundos. Tire uma foto ou diminua o tempo.');
+      say('Uma volta do quadro pode levar até 60 segundos. Diminua o tempo ou tire uma parte.');
       panel.scrollIntoView({ block: 'center' });
       return false;
     }
@@ -1017,5 +1269,5 @@ const FreeEditor = (function () {
     return true;
   }
 
-  return { init: tools => { ({ shrink, needSeconds, givenSeconds } = tools); }, show, load, open, read, prepare };
+  return { init: tools => { ({ shrink, needSeconds, givenSeconds, content, findQr } = tools); }, show, load, open, read, prepare };
 })();

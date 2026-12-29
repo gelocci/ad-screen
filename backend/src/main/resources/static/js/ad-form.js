@@ -171,7 +171,7 @@
   // O anúncio que ad.js desenha. values tem os campos do formulário, e em image vai o endereço da foto.
   function toAd(values) {
     if (values.format === 'FREE') {
-      return { format: 'FREE', standing: values.standing, background: values.free.background, ink: '#12123a', items: [], art: values.free };
+      return { format: 'FREE', standing: values.standing, background: values.free.background, ink: '#12123a', items: [], art: values.free, feeds };
     }
     const color = values.customColor ? { background: values.customColor, ink: Ad.ink(values.customColor) } : colorOf(values.color);
     const { format } = values;
@@ -189,6 +189,20 @@
         return { ...item, name: item.name || 'Produto', price: price(item.price), background: own.background, ink: own.ink };
       })
     };
+  }
+
+  // O que as peças que se atualizam mostram no formato livre.
+  const feeds = live.dataset.feeds ? JSON.parse(live.dataset.feeds) : {};
+  feeds.agenda = agenda();
+  feeds.qrs = feeds.qrs || {};
+  const EXAMPLE_LINK = 'www.sualoja.com.br';
+
+  // Devolve se o endereço tem um QR code.
+  async function findQr(link) {
+    if (!link || feeds.qrs[link]) return !!link;
+    const answer = await fetch(live.dataset.qr + '?link=' + encodeURIComponent(link));
+    if (answer.status === 200) feeds.qrs[link] = await answer.json();
+    return answer.status === 200;
   }
 
   // Quanto o destaque do cardápio leva para passar por todos os produtos.
@@ -377,7 +391,7 @@
     refresh();
   }));
 
-  FreeEditor.init({ shrink, needSeconds, givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
+  FreeEditor.init({ shrink, needSeconds, findQr, content: () => ({ city: live.dataset.city, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
   if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding());
   form.addEventListener('submit', event => {
     if (!FreeEditor.prepare(form)) return event.preventDefault();
@@ -399,6 +413,7 @@
       button.disabled = --working > 0;
     }
     refresh();
+    if (source.pieces.some(p => p.what === 'QR') && !feeds.qrs[EXAMPLE_LINK] && await findQr(EXAMPLE_LINK)) refresh();
   }
 
   if (makeFree) {
@@ -441,6 +456,7 @@
     });
   }
 
+  const changeFormat = document.getElementById('change-format');
   let current = null;
   function openChoice() {
     const id = location.hash.slice(1);
@@ -459,19 +475,19 @@
       document.querySelector('.admin-header h1').textContent = id === 'criar' ? 'Criar anúncio' : id === 'modelos' ? 'Modelos prontos' : id === 'animados' ? 'Anúncio animado' : id === 'pedir' ? 'Nossa equipe cria pra você' : 'Novo anúncio';
       if (!start.hidden) drawStart();
       if (!kinds.hidden) drawKinds();
-      if (!gallery.hidden) drawGallery(id === 'animados');
+      if (!gallery.hidden) drawGallery(id === 'animados' ? 'animated' : null);
       return;
     }
-    document.getElementById('leave').href = blank ? '#criar' : template.group === 'motion' ? '#animados' : '#modelos';
+    document.getElementById('leave').href = blank ? '#criar' : '#modelos';
     if (current !== id) {
       showFormats(false);
+      changeFormat.hidden = !!blank || template.format === 'FREE'; // os formatos antigos ficam só para os modelos que já os usam
       fill(template);
     }
     current = id;
     refresh();
   }
 
-  const changeFormat = document.getElementById('change-format');
   function showFormats(open) {
     document.getElementById('formats').hidden = !open;
     changeFormat.setAttribute('aria-expanded', String(open));
@@ -494,18 +510,19 @@
     });
   }
 
+  // Só o que não dá para montar à mão. O resto é formato livre ou modelo pronto.
+  const KINDS = { FREE: 'Formato livre', NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes',
+    IMAGE: 'Minha imagem ou vídeo' };
   function drawKinds() {
     const list = kinds.querySelector('.ad-kinds');
     if (list.children.length) return;
-    const formats = [...form.querySelectorAll('[name=format]')].map(radio => radio.value);
-    // o formato livre primeiro
-    ['FREE', ...formats.filter(format => format !== 'FREE')].forEach(format => {
+    Object.entries(KINDS).forEach(([kind, label]) => {
       const card = document.createElement('a');
       card.className = 'ad-card';
-      card.href = '#novo-' + format;
-      card.innerHTML = FormatIcons(format);
+      card.href = '#novo-' + kind;
+      card.innerHTML = FormatIcons(kind);
       const name = document.createElement('strong');
-      name.textContent = labelOf(format);
+      name.textContent = label;
       card.append(name);
       list.append(card);
     });
@@ -521,14 +538,22 @@
 
   let cards = null;
   let sampleQr = null;
-  function drawGallery(animated) {
+  const filter = { kind: '', group: '' };
+  // Só os modelos que estão à vista se mexem, para a página não pesar.
+  const seen = gallery && new IntersectionObserver(entries => entries.forEach(entry => {
+    const card = cards.find(c => c.card === entry.target);
+    card.visible = entry.isIntersecting;
+    if (card.visible) drawCard(card);
+    else card.box.replaceChildren();
+  }), { rootMargin: '150px' });
+
+  function drawGallery(kind) {
     if (!cards) {
       const grid = gallery.querySelector('.ad-grid');
       cards = Templates.all().map(template => {
         const card = document.createElement('a');
         card.className = 'ad-card';
         card.href = '#' + template.id;
-        card.dataset.group = template.group;
         const box = document.createElement('div');
         box.className = 'ad-preview';
         box.dataset.shaped = '';
@@ -539,40 +564,50 @@
         kind.textContent = template.motion ? form.querySelector(`[name=effect][value=${template.motion.effect}]`).parentElement.textContent.trim() : labelOf(template.format);
         card.append(box, name, kind);
         grid.append(card);
-        return { card, box, template };
+        seen.observe(card);
+        return { card, box, template, visible: false };
       });
-      drawChips();
-      fetch(form.link.dataset.qr + '?link=www.sualoja.com.br').then(async answer => {
-        if (answer.status === 200) sampleQr = await answer.json();
+      drawChips('kinds-chips', Templates.kinds, 'kind');
+      drawChips('group-chips', Templates.groups, 'group');
+      findQr(EXAMPLE_LINK).then(() => {
+        sampleQr = feeds.qrs[EXAMPLE_LINK];
         if (!gallery.hidden) drawCards();
       }).catch(() => {});
     }
-    gallery.querySelector('.chips').hidden = animated;
-    showGroup(animated ? 'motion' : '');
+    if (kind) filter.kind = kind;
+    showCards();
   }
+
+  const drawCard = ({ box, template }) => drawTemplate(box, template, isStanding());
 
   function drawCards() {
-    const standing = isStanding();
-    gallery.querySelector('.ad-grid').classList.toggle('is-standing', standing);
-    cards.filter(c => !c.card.hidden).forEach(({ box, template }) => drawTemplate(box, template, standing));
+    gallery.querySelector('.ad-grid').classList.toggle('is-standing', isStanding());
+    cards.filter(c => c.visible && !c.card.hidden).forEach(drawCard);
   }
 
-  function drawChips() {
-    const chips = gallery.querySelector('.chips');
-    [['', 'Todos'], ...Templates.groups].forEach(([group, label]) => {
+  function drawChips(id, options, name) {
+    const chips = document.getElementById(id);
+    [['', 'Todos'], ...options].forEach(([value, label]) => {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.textContent = label;
-      chip.setAttribute('aria-pressed', String(!group));
-      chip.dataset.group = group;
-      chip.addEventListener('click', () => showGroup(group));
+      chip.dataset.value = value;
+      chip.addEventListener('click', () => {
+        filter[name] = value;
+        showCards();
+      });
       chips.append(chip);
     });
   }
 
-  function showGroup(group) {
-    gallery.querySelectorAll('.chips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.group === group)));
-    cards.forEach(c => { c.card.hidden = !!group && c.card.dataset.group !== group; });
+  // Os dois filtros valem juntos.
+  function showCards() {
+    [['kinds-chips', 'kind'], ['group-chips', 'group']].forEach(([id, name]) => document.getElementById(id).querySelectorAll('button')
+      .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === filter[name]))));
+    cards.forEach(({ card, template }) => {
+      card.hidden = !!filter.kind && !template.kinds.includes(filter.kind) || !!filter.group && template.group !== filter.group;
+    });
+    document.getElementById('no-templates').hidden = cards.some(c => !c.card.hidden);
     drawCards();
   }
 
