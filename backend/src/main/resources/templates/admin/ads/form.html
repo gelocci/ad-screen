@@ -332,8 +332,10 @@
             <button type="button" id="free-add-text" class="btn btn-sm btn-secondary">+ Texto</button>
             <button type="button" id="free-add-band" class="btn btn-sm btn-secondary">+ Faixa</button>
             <button type="button" id="free-add-photo" class="btn btn-sm btn-secondary">+ Foto</button>
+            <button type="button" id="free-add-turn" class="btn btn-sm btn-secondary">+ Quadro de fotos</button>
             <button type="button" id="free-center" class="btn btn-sm btn-secondary">Centralizar</button>
             <button type="button" id="free-undo" class="btn btn-sm btn-secondary">Desfazer</button>
+            <input id="free-files" type="file" accept="image/jpeg,image/png" multiple hidden/>
             <input id="free-file" type="file" accept="image/jpeg,image/png" hidden/>
           </div>
           <div id="free-figures" class="free-figures" role="group" aria-label="Formas"></div>
@@ -370,6 +372,27 @@
                 <button type="button" data-align="RIGHT" class="btn btn-sm btn-secondary">Direita</button>
               </div>
             </div>
+            <div id="free-photos-field" class="free-piece-text">
+              <strong>Fotos</strong>
+              <div id="free-photos" class="free-photos"></div>
+              <div id="free-turn" class="free-piece-text">
+                <div class="free-row" role="group" aria-label="Troca"><span>Troca</span>
+                <button type="button" data-enter="SLIDE" class="btn btn-sm btn-secondary">Deslizar</button>
+                <button type="button" data-enter="FADE" class="btn btn-sm btn-secondary">Suave</button>
+                <button type="button" data-enter="ZOOM" class="btn btn-sm btn-secondary">Aproximar</button>
+                <button type="button" data-enter="CURTAIN" class="btn btn-sm btn-secondary">Cortina</button>
+                <button type="button" data-enter="ARCHES" class="btn btn-sm btn-secondary">Arco</button>
+                <button type="button" data-enter="NONE" class="btn btn-sm btn-secondary">Direto</button>
+                </div>
+                <div class="free-row" role="group" aria-label="Tempo em cada foto"><span>Tempo em cada foto</span>
+                <button type="button" data-every="2" class="btn btn-sm btn-secondary">2 s</button>
+                <button type="button" data-every="3" class="btn btn-sm btn-secondary">3 s</button>
+                <button type="button" data-every="5" class="btn btn-sm btn-secondary">5 s</button>
+                <button type="button" data-every="8" class="btn btn-sm btn-secondary">8 s</button>
+                </div>
+                <p class="text-muted" id="free-turn-round"></p>
+              </div>
+            </div>
             <div class="free-row" id="free-strike-field"><span>Risco</span>
               <button type="button" data-strike="SLANTED" class="btn btn-sm btn-secondary">Inclinado</button>
               <button type="button" data-strike="STRAIGHT" class="btn btn-sm btn-secondary">Reto</button>
@@ -385,6 +408,12 @@
             <div class="free-row" id="free-color-field"><span id="free-color-label">Cor</span><div id="free-color" class="free-colors"></div></div>
             <div class="free-row" id="free-ink-field"><span>Cor da letra</span><div id="free-ink" class="free-colors"></div></div>
             <div id="free-motion-field" role="group" aria-label="Movimento"><strong>Movimento</strong><div id="free-motions" class="free-figures"></div></div>
+            <div class="free-row" id="free-tilt-field">
+              <label for="free-tilt">Inclinar</label>
+              <input id="free-tilt" type="range" min="-90" max="90" step="1"/>
+              <span id="free-tilt-now"></span>
+              <button type="button" id="free-straight" class="btn btn-sm btn-secondary">Endireitar</button>
+            </div>
             <div class="free-row" id="free-round-field">
               <label for="free-round">Cantos redondos</label>
               <input id="free-round" type="range" min="0" max="30" step="0.5"/>

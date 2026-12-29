@@ -1,6 +1,6 @@
 /*
  * O formato livre: arrastar, mudar o tamanho e trocar as peças em cima da prévia. Quem desenha é o ad.js.
- * Uma peça tem os campos de AdArt.Piece. Em photo vai a chave da foto, e em photos fica o endereço e o arquivo dela.
+ * Uma peça tem os campos de AdArt.Piece. Em photo e photos dela vão as chaves, e no mapa photos, o endereço e o arquivo de cada uma.
  */
 const FreeEditor = (function () {
   const COLORS = ['#12123a', '#ffffff', '#ffd21a', '#ff8a00', '#d8141c', '#6a1fe0', '#0a4fe0', '#0b7a3c', '#ffe1c2', '#cdeee9'];
@@ -9,7 +9,7 @@ const FreeEditor = (function () {
   let WIDTH = LONG; // na TV em pé, os dois trocam
   let HEIGHT = SHORT;
   const MAX_PIECES = 30;
-  const MAX_PHOTOS = 6;
+  const MAX_PHOTOS = 12;
   const live = document.getElementById('live');
   const layer = document.getElementById('free-layer');
   const panel = document.getElementById('free-panel');
@@ -20,7 +20,8 @@ const FreeEditor = (function () {
   let history = [];
   let active = false;
   let keys = 0;
-  let shrink; // vem do ad-form.js
+  let shrink; // os dois vêm do ad-form.js
+  let needSeconds;
 
   const find = id => panel.querySelector('#' + id);
   const round = n => Math.round(n * 100) / 100;
@@ -31,7 +32,7 @@ const FreeEditor = (function () {
   function toAd() {
     return {
       format: 'FREE', standing: isTall(), background: art.background, ink: '#12123a', items: [],
-      art: { ...art, pieces: art.pieces.map(p => p.kind === 'PHOTO' ? { ...p, photo: photos.get(p.photo)?.url } : p) }
+      art: { ...art, pieces: art.pieces.map(p => p.kind === 'PHOTO' ? { ...p, photo: photos.get(p.photo)?.url, photos: p.photos && p.photos.map(key => photos.get(key)?.url) } : p) }
     };
   }
 
@@ -42,24 +43,41 @@ const FreeEditor = (function () {
   function draw() {
     Ad.preview(live, toAd());
     layer.innerHTML = '';
+    let grips = null;
     art.pieces.forEach((piece, i) => {
       const frame = document.createElement('div');
       frame.className = 'free-frame' + (i === selected ? ' is-selected' : '');
       frame.dataset.piece = i;
       if (i === selected) {
+        grips = document.createElement('div');
+        grips.className = 'free-grips';
+        grips.dataset.piece = i;
         const sides = piece.kind === 'TEXT' ? ['e', 'se'] : ['e', 's', 'se'];
         sides.forEach(side => {
           const handle = document.createElement('span');
           handle.className = 'free-handle free-' + side;
           handle.dataset.side = side;
-          frame.append(handle);
+          grips.append(handle);
         });
+        const turn = document.createElement('span');
+        turn.className = 'free-handle free-tilt';
+        turn.dataset.side = 'tilt';
+        turn.textContent = '↻';
+        grips.append(turn);
       }
       layer.append(frame);
       place(i);
     });
+    if (grips) {
+      layer.append(grips);
+      place(selected);
+    }
     showPanel();
+    needSeconds(longestRound());
   }
+
+  // Quanto o quadro mais demorado leva para mostrar todas as fotos.
+  const longestRound = () => Math.max(0, ...art.pieces.map(p => p.photos ? p.photos.length * p.photoSeconds : 0));
 
   function heightOf(i) {
     return art.pieces[i].kind === 'TEXT' ? drawn(i).offsetHeight / live.clientWidth * WIDTH : art.pieces[i].h;
@@ -74,7 +92,11 @@ const FreeEditor = (function () {
     frame.style.top = piece.y / HEIGHT * 100 + '%';
     frame.style.width = piece.w / WIDTH * 100 + '%';
     frame.style.height = heightOf(i) / HEIGHT * 100 + '%';
-    frame.classList.toggle('is-short', frame.offsetHeight < 40); // separa as bolinhas
+    frame.style.transform = piece.tilt ? `rotate(${piece.tilt}deg)` : '';
+    const grips = i === selected && layer.querySelector('.free-grips');
+    if (!grips) return;
+    grips.style.cssText = frame.style.cssText;
+    grips.classList.toggle('is-short', frame.offsetHeight < 40); // separa as bolinhas
   }
 
   // ── Dentro da tela ──
@@ -154,7 +176,7 @@ const FreeEditor = (function () {
   let drag = null;
 
   layer.addEventListener('pointerdown', event => {
-    const frame = event.target.closest('.free-frame');
+    const frame = event.target.closest('.free-frame, .free-grips');
     const index = frame ? Number(frame.dataset.piece) : -1;
     const side = event.target.dataset.side;
     if (index !== selected) {
@@ -180,8 +202,13 @@ const FreeEditor = (function () {
     drag.moved = true;
     live.classList.add('is-dragging'); // parada, para acertar o lugar
     const piece = art.pieces[selected];
-    if (drag.side) resize(piece, drag, dx, dy);
-    else move(piece, drag, dx, dy);
+    if (drag.side === 'tilt') tilt(piece, event);
+    else if (drag.side) {
+      const [alongX, alongY] = rotate(dx, dy, -(piece.tilt || 0)); // na direção da peça
+      resize(piece, drag, alongX, alongY);
+      place(selected);
+      keepCorner(piece, drag);
+    } else move(piece, drag, dx, dy);
     place(selected);
   });
 
@@ -195,6 +222,39 @@ const FreeEditor = (function () {
   }
   layer.addEventListener('pointerup', endDrag);
   layer.addEventListener('pointercancel', endDrag);
+
+  function rotate(x, y, degrees) {
+    const turn = degrees * Math.PI / 180;
+    return [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)];
+  }
+
+  // A peça gira pelo meio. Ao mudar o tamanho, o canto de cima à esquerda fica onde estava.
+  function keepCorner(piece, { from, height }) {
+    if (!piece.tilt) return;
+    const now = heightOf(selected);
+    const [x0, y0] = rotate(-from.w / 2, -height / 2, piece.tilt);
+    const [x1, y1] = rotate(-piece.w / 2, -now / 2, piece.tilt);
+    piece.x = round(from.x + from.w / 2 + x0 - x1 - piece.w / 2);
+    piece.y = round(from.y + height / 2 + y0 - y1 - now / 2);
+  }
+
+  // A bolinha de inclinar fica no canto de baixo à esquerda.
+  function tilt(piece, event) {
+    const box = live.getBoundingClientRect();
+    const unit = box.width / WIDTH;
+    const [x, y] = middle(selected);
+    const pointer = Math.atan2(event.clientY - box.top - y * unit, event.clientX - box.left - x * unit);
+    const corner = Math.atan2(heightOf(selected) / 2, -piece.w / 2);
+    let degrees = Math.round((pointer - corner) * 180 / Math.PI);
+    degrees = ((degrees + 180) % 360 + 360) % 360 - 180;
+    piece.tilt = Math.abs(degrees) < 3 ? 0 : clamp(degrees, -90, 90);
+    showTilt(piece);
+  }
+
+  function showTilt(piece) {
+    find('free-tilt').value = piece.tilt || 0;
+    find('free-tilt-now').textContent = (piece.tilt || 0) + '°';
+  }
 
   function resize(piece, { side, from, height }, dx, dy) {
     if (side === 'e') {
@@ -273,7 +333,7 @@ const FreeEditor = (function () {
   function add(piece) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
     change(() => {
-      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, ...piece });
+      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, ...piece });
       selected = art.pieces.length - 1;
     });
   }
@@ -289,7 +349,7 @@ const FreeEditor = (function () {
     find('free-message').textContent = text;
   }
 
-  const usedPhotos = () => new Set(art.pieces.map(p => p.photo).filter(Boolean));
+  const usedPhotos = () => new Set(art.pieces.flatMap(p => p.photos || [p.photo]).filter(Boolean));
 
   async function storePhoto(source) {
     const file = await shrink(source, 1400, 800 * 1024);
@@ -314,7 +374,7 @@ const FreeEditor = (function () {
     if (!target && usedPhotos().size >= MAX_PHOTOS) return say(`O anúncio pode ter até ${MAX_PHOTOS} fotos.`);
     try {
       const key = await storePhoto(source);
-      if (target) return change(() => { target.photo = key; });
+      if (target) return change(() => { target.photo = key; if (target.photos) target.photos = [key, ...target.photos.slice(1)]; });
       const ratio = await sizeOf(photos.get(key).url);
       const h = Math.min(36, WIDTH * 0.44 / ratio);
       add({ kind: 'PHOTO', photo: key, w: round(h * ratio), h: round(h), x: round((WIDTH - h * ratio) / 2), y: round((HEIGHT - h) / 2) });
@@ -322,6 +382,67 @@ const FreeEditor = (function () {
       say('Não consegui abrir esta foto. Use JPG ou PNG.');
     }
   });
+
+  // ── Quadro que troca de foto ──
+
+  // Uma foto vira quadro quando ganha a segunda. Sem peça escolhida, as fotos viram um quadro novo.
+  let filling = null;
+  find('free-files').addEventListener('change', async event => {
+    const sources = [...event.target.files];
+    event.target.value = '';
+    if (!sources.length) return;
+    const room = MAX_PHOTOS - usedPhotos().size;
+    if (room <= 0) return say(`O anúncio pode ter até ${MAX_PHOTOS} fotos.`);
+    if (sources.length > room) say(`O anúncio pode ter até ${MAX_PHOTOS} fotos.`);
+    try {
+      const keys = [];
+      for (const source of sources.slice(0, room)) keys.push(await storePhoto(source));
+      if (filling) return change(() => setPhotos(filling, [...(filling.photos || [filling.photo]), ...keys]));
+      add({ kind: 'PHOTO', photo: keys[0], w: 36, h: 36, x: round((WIDTH - 36) / 2), y: round((HEIGHT - 36) / 2), round: 2 });
+      setPhotos(current(), keys);
+      draw();
+    } catch (e) {
+      say('Não consegui abrir esta foto. Use JPG ou PNG.');
+    }
+  });
+
+  function setPhotos(piece, keys) {
+    piece.photo = keys[0];
+    piece.photos = keys.length > 1 ? keys : null;
+    piece.enter = piece.enter || 'SLIDE';
+    piece.photoSeconds = piece.photoSeconds || 3;
+  }
+
+  function showPhotos(piece) {
+    const keys = piece.photos || [piece.photo];
+    const list = find('free-photos');
+    list.replaceChildren(...keys.map((key, i) => {
+      const thumb = document.createElement('div');
+      thumb.className = 'free-thumb';
+      thumb.style.backgroundImage = `url("${photos.get(key).url}")`;
+      if (keys.length > 1) {
+        const drop = document.createElement('button');
+        drop.type = 'button';
+        drop.textContent = '×';
+        drop.setAttribute('aria-label', `Tirar a foto ${i + 1}`);
+        drop.addEventListener('click', () => change(() => setPhotos(current(), keys.filter((k, n) => n !== i))));
+        thumb.append(drop);
+      }
+      return thumb;
+    }));
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'free-more';
+    more.textContent = '+ Foto';
+    more.addEventListener('click', () => { filling = current(); find('free-files').click(); });
+    list.append(more);
+    find('free-turn').hidden = !piece.photos;
+    find('free-turn-round').textContent = `Uma volta leva ${keys.length * piece.photoSeconds} s`;
+    panel.querySelectorAll('[data-enter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.enter === piece.enter)));
+    panel.querySelectorAll('[data-every]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.every) === piece.photoSeconds)));
+  }
+  panel.querySelectorAll('[data-enter]').forEach(b => b.addEventListener('click', () => change(() => { current().enter = b.dataset.enter; })));
+  panel.querySelectorAll('[data-every]').forEach(b => b.addEventListener('click', () => change(() => { current().photoSeconds = Number(b.dataset.every); })));
 
   // ── Painel ──
 
@@ -376,6 +497,7 @@ const FreeEditor = (function () {
   })));
   panel.querySelectorAll('[data-strike]').forEach(b => b.addEventListener('click', () => change(() => { current().strike = b.dataset.strike; })));
   panel.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => change(() => { current().speed = b.dataset.speed || null; })));
+  click('free-add-turn', () => { filling = null; find('free-files').click(); });
   click('free-add-photo', () => { replacing = false; find('free-file').click(); });
 
   // Cada forma do painel. O quadrado e a linha são caixas de cor; as outras, os desenhos do ad.js.
@@ -506,6 +628,8 @@ const FreeEditor = (function () {
     piece.w = start.w;
     fit(selected, ...start.middle);
   });
+  field('free-tilt', (piece, value) => { piece.tilt = Number(value); });
+  click('free-straight', () => change(() => { current().tilt = 0; }));
   field('free-round', (piece, value) => { piece.round = Number(value); });
 
   function showPanel() {
@@ -535,7 +659,10 @@ const FreeEditor = (function () {
     find('free-color-field').hidden = piece.kind === 'PHOTO';
     find('free-round-field').hidden = text || piece.kind === 'SHAPE' || band;
     panel.querySelectorAll('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === (piece.motion || ''))));
-    find('free-replace').hidden = piece.kind !== 'PHOTO';
+    find('free-photos-field').hidden = piece.kind !== 'PHOTO';
+    if (piece.kind === 'PHOTO') showPhotos(piece);
+    find('free-replace').hidden = piece.kind !== 'PHOTO' || !!piece.photos;
+    showTilt(piece);
     markSwatch(find('free-color'), piece.color);
     if (text) {
       if (find('free-text').value !== piece.text) find('free-text').value = piece.text;
@@ -620,7 +747,7 @@ const FreeEditor = (function () {
     const ready = design => ({
       background: design.background,
       pieces: design.pieces.map(({ url, ...p }) => ({
-        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, ...p, photo: url ? byUrl[url] : p.photo || null
+        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, ...p, photo: url ? byUrl[url] : p.photo || null
       }))
     });
     art = ready(source);
@@ -676,7 +803,7 @@ const FreeEditor = (function () {
   function open(saved, base, standing) {
     setSize(standing);
     saved.pieces.forEach(p => {
-      if (p.photo && !photos.has(p.photo)) photos.set(p.photo, { url: base + p.photo });
+      (p.photos || [p.photo]).forEach(key => { if (key && !photos.has(key)) photos.set(key, { url: base + key }); });
     });
     art = saved;
   }
@@ -704,6 +831,11 @@ const FreeEditor = (function () {
       panel.scrollIntoView({ block: 'center' });
       return false;
     }
+    if (longestRound() > 60) {
+      say('Uma volta do quadro pode levar até 60 segundos. Tire uma foto ou diminua o tempo.');
+      panel.scrollIntoView({ block: 'center' });
+      return false;
+    }
     const input = (name, type) => {
       const el = document.createElement('input');
       el.type = type;
@@ -725,5 +857,5 @@ const FreeEditor = (function () {
     return true;
   }
 
-  return { init: tools => { shrink = tools.shrink; }, show, load, open, read, prepare };
+  return { init: tools => { ({ shrink, needSeconds } = tools); }, show, load, open, read, prepare };
 })();

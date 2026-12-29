@@ -551,7 +551,7 @@ var Ad = (function () {
     box.style.fontSize = Math.min(width / (ad.standing ? 56.25 : 100), height / (ad.standing ? 100 : 56.25)) + 'em';
     for (var i = 0; i < art.pieces.length; i++) {
       var piece = art.pieces[i];
-      var piecePart = part(box, 'ad-piece');
+      var piecePart = part(part(box, 'ad-spot'), 'ad-piece');
       if (piece.kind === 'TEXT') {
         drawWords(piecePart, piece);
       } else if (piece.kind === 'BAND') {
@@ -564,7 +564,8 @@ var Ad = (function () {
         piecePart.style.color = piece.color;
       } else if (piece.photo) {
         piecePart.className += ' ad-piece-photo';
-        piecePart.style.backgroundImage = 'url("' + piece.photo + '")';
+        if (piece.photos && piece.photos.length > 1) drawTurn(piecePart, piece);
+        else piecePart.style.backgroundImage = 'url("' + piece.photo + '")';
       }
       if (piece.motion) piecePart.className += ' ad-motion-' + piece.motion.toLowerCase();
       placePiece(piecePart, piece);
@@ -873,7 +874,7 @@ var Ad = (function () {
     var size = piece.h * 0.5;
     var round = 0;
     for (var i = 0; i < phrases.length; i++) round += phrases[i].length * 0.6 + 1.6;
-    var times = Math.ceil(piece.w / size / round) + 1;
+    var times = Math.ceil((piece.tilt ? 115 + piece.h : piece.w) / size / round) + 1;
     var track = part(el, 'ad-band-track');
     track.style.fontSize = size + 'em';
     for (var turn = 0; turn < times * 2; turn++) {
@@ -888,10 +889,45 @@ var Ad = (function () {
     track.style.webkitAnimationDelay = track.style.animationDelay = -(Date.now() / 1000 % seconds) + 's';
   }
 
+  // O quadro que troca de foto: a nova entra por cima da que estava, com o mesmo efeito que os anúncios usam.
+  function drawTurn(el, piece) {
+    el.className += ' ad-turn';
+    el.turn = { photos: piece.photos, ms: piece.photoSeconds * 1000, enter: piece.enter, now: -1, start: Date.now() };
+    turnPhoto(el);
+  }
+
+  function turnPhoto(el) {
+    var turn = el.turn;
+    var now = Math.floor(Math.max(0, Date.now() - turn.start) / turn.ms) % turn.photos.length;
+    if (now === turn.now) return;
+    var first = turn.now < 0;
+    turn.now = now;
+    var old = el.lastChild;
+    var next = part(el, 'ad-turn-photo' + (first ? '' : ' ad-enter-' + turn.enter.toLowerCase()));
+    next.style.backgroundImage = 'url("' + turn.photos[now] + '")';
+    if (old) setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, turn.enter === 'NONE' ? 0 : 850);
+  }
+
+  setInterval(function () {
+    var all = document.querySelectorAll('.ad-turn');
+    for (var i = 0; i < all.length; i++) turnPhoto(all[i]);
+  }, 100);
+
+  // A faixa de lado a lado cresce ao inclinar, para as pontas não aparecerem.
+  function drawnWidth(piece, tall) {
+    var screen = tall ? 56.25 : 100;
+    var turn = Math.abs(piece.tilt || 0) * Math.PI / 180;
+    if (piece.kind !== 'BAND' || !turn || piece.w < screen * 0.98) return piece.w;
+    return Math.min(115 + piece.h, (piece.w + piece.h * Math.sin(turn)) / Math.max(0.01, Math.cos(turn)));
+  }
+
   function placePiece(el, piece) {
-    el.style.left = piece.x + 'em';
-    el.style.top = piece.y + 'em';
-    el.style.width = piece.w + 'em';
+    var spot = el.parentNode;
+    var width = drawnWidth(piece, spot.parentNode.className.indexOf('ad-free-tall') >= 0);
+    spot.style.left = piece.x - (width - piece.w) / 2 + 'em';
+    spot.style.top = piece.y + 'em';
+    spot.style.width = width + 'em';
+    spot.style.webkitTransform = spot.style.transform = piece.tilt ? 'rotate(' + piece.tilt + 'deg)' : '';
     if (piece.kind === 'TEXT') {
       el.firstChild.style.fontSize = piece.size + 'em';
       el.style.color = piece.color;
@@ -918,7 +954,7 @@ var Ad = (function () {
   function images(ad) {
     var list = ad.image && / (TEXT|PRICE|IMAGE|PHOTO|FLASH|MOTION) /.test(' ' + ad.format + ' ') ? [ad.image] : [];
     for (var i = 0; ad.items && i < ad.items.length; i++) if (ad.items[i].image) list.push(ad.items[i].image);
-    for (i = 0; ad.art && i < ad.art.pieces.length; i++) if (ad.art.pieces[i].photo) list.push(ad.art.pieces[i].photo);
+    for (i = 0; ad.art && i < ad.art.pieces.length; i++) if (ad.art.pieces[i].photo) list = list.concat(ad.art.pieces[i].photos || [ad.art.pieces[i].photo]);
     return list;
   }
 
@@ -1311,6 +1347,9 @@ var Ad = (function () {
       el.style.left = (box.clientWidth - width) / 2 + 'px';
     }
     box.appendChild(el);
+    // no editor a volta segue o relógio, para não recomeçar a cada mudança no desenho
+    var turning = el.querySelectorAll('.ad-turn');
+    for (var i = 0; i < turning.length; i++) turning[i].turn.start = 0;
     tickPreviews();
   }
 

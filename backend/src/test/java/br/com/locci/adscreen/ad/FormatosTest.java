@@ -381,6 +381,38 @@ class FormatosTest {
     }
 
     @Test
+    void quadroQueTrocaDeFotoEPecaInclinada() throws Exception {
+        String quadro = "\"kind\":\"PHOTO\",\"photo\":\"new-1\",\"photos\":[\"new-1\",\"new-2\"],\"enter\":\"SLIDE\",\"photoSeconds\":8,\"tilt\":-12.5";
+        envia(multipart("/admin/ads").file(foto("photos")).file(foto("photos")).param("photoKeys", "new-1", "new-2"),
+                livre("#0a4fe0", peca(quadro))).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        AdArt.Piece peca = ad.getArt().pieces().getFirst();
+        assertEquals(2, ad.getArt().photos().size());
+        assertEquals(peca.photo(), peca.photos().getFirst());
+        assertEquals(16, ad.getRoundSeconds());
+        adService.place(ad.getId(), tv.getId(), 10);
+        String segunda = "/tv/ads/" + ad.getId() + "/photos/" + peca.photos().get(1);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].art.pieces[0].photos[1]").value(segunda))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].enter").value("SLIDE"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].tilt").value(-12.5))
+                .andExpect(jsonPath("$.slides[0].seconds").value(16)); // uma volta inteira
+        naTv(segunda).andExpect(status().isOk());
+
+        // sem a segunda foto, volta a ser uma foto comum e a outra é apagada
+        envia(post("/admin/ads/{id}", ad.getId()), livre("#0a4fe0", peca("\"kind\":\"PHOTO\",\"photo\":\"" + peca.photo() + "\",\"photos\":[\"" + peca.photo() + "\"]")))
+                .andExpect(flash().attributeExists("success"));
+        assertNull(unico().getArt().pieces().getFirst().photos());
+        assertEquals(0, unico().getRoundSeconds());
+        naTv(segunda).andExpect(status().isNotFound());
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", peca(quadro)), "não chegou");
+        recusa(livre("#0a4fe0", peca(quadro.replace(":8,", ":4,"))), "Não consegui ler");
+        recusa(livre("#0a4fe0", peca(quadro.replace("-12.5", "91"))), "Não consegui ler");
+        recusa(livre("#0a4fe0", peca(quadro.replace("\"new-2\"", "\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\""))), "até 60 segundos");
+    }
+
+    @Test
     void formatoLivreSaiDaTvNoPrazo() throws Exception {
         LocalDateTime agora = LocalDateTime.now(RIO).truncatedTo(ChronoUnit.MINUTES);
         Map<String, String> desenho = livre("#0a4fe0", peca("\"kind\":\"BOX\",\"color\":\"#ffffff\""));

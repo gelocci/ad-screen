@@ -87,6 +87,9 @@ public class AdPlacement extends BaseAuditableEntity {
     /** O cardápio e o vídeo passam sempre inteiros: ficam por uma ou mais voltas, sem parar no meio. */
     public int getDurationSeconds() {
         int round = ad.getRoundSeconds();
+        if (ad.getArt() != null) {
+            return Math.max(durationSeconds, round); // o quadro de fotos pode parar no meio da segunda volta
+        }
         return round == 0 ? durationSeconds : round * Math.clamp(Math.ceilDiv(durationSeconds, round), 1, MAX_SECONDS / round);
     }
     public int getPosition() { return position; }
