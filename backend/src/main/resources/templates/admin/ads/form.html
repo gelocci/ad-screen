@@ -421,6 +421,7 @@
                 <button type="button" data-open="arrive" class="btn btn-sm btn-secondary">Aparecer</button>
                 <button type="button" data-open="leave" class="btn btn-sm btn-secondary">Sumir</button>
                 <button type="button" data-open="motion" class="btn btn-sm btn-secondary">Movimento</button>
+                <button type="button" data-open="straight" class="btn btn-sm btn-secondary">Endireitar</button>
               </div>
               <div data-tab="arrive" class="free-tab">
                 <div id="free-arrive" class="free-figures" role="group" aria-label="Aparecer"></div>
@@ -438,6 +439,24 @@
                   <span id="free-leave-moment" class="free-moment"></span>
                 </div>
               </div>
+              <div data-tab="straight" class="free-tab" role="group" aria-label="Endireitar">
+                <div class="free-row">
+                  <label for="free-crooked">Começa torta</label>
+                  <input id="free-crooked" type="range" min="-90" max="90" step="1"/>
+                  <span id="free-crooked-now" class="free-moment"></span>
+                  <button type="button" id="free-uncrook" class="btn btn-sm btn-secondary">Zerar</button>
+                </div>
+                <div class="free-row">
+                  <label for="free-straight-at">Quando</label>
+                  <input id="free-straight-at" type="range" min="0" max="9" step="0.1"/>
+                  <span id="free-straight-moment" class="free-moment"></span>
+                </div>
+                <div class="free-row">
+                  <label for="free-straight-for">Duração</label>
+                  <input id="free-straight-for" type="range" min="0.3" max="5" step="0.1"/>
+                  <span id="free-straight-time" class="free-moment"></span>
+                </div>
+              </div>
               <div data-tab="motion" id="free-motion-field">
                 <div id="free-motions" class="free-figures" role="group" aria-label="Movimento"></div>
               </div>
@@ -446,7 +465,7 @@
               <label for="free-tilt">Inclinar</label>
               <input id="free-tilt" type="range" min="-90" max="90" step="1"/>
               <span id="free-tilt-now"></span>
-              <button type="button" id="free-straight" class="btn btn-sm btn-secondary">Endireitar</button>
+              <button type="button" id="free-straight" class="btn btn-sm btn-secondary">Zerar</button>
             </div>
             <div class="free-row" id="free-round-field">
               <label for="free-round">Cantos redondos</label>

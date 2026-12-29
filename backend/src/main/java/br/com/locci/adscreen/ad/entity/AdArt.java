@@ -52,6 +52,7 @@ public record AdArt(String background, List<Piece> pieces) {
      * Faixa: text, com uma frase por linha, color, ink (a cor da letra) e speed. Sem speed, o texto fica parado.
      * Em todas, tilt é a inclinação em graus, para a direita.
      * Em todas, arrive e leave são como ela aparece e some, aos arriveAt e leaveAt segundos do anúncio. Nulo: sempre à vista.
+     * Em todas, crooked é quantos graus a mais ela começa torta, até endireitar aos straightAt segundos, em straightSeconds.
      * Em todas, menos na faixa, motion é o movimento. Nulo é parada.
      */
     public record Piece(Kind kind, double x, double y, double w, double h, String text, double size, boolean bold,
@@ -59,25 +60,29 @@ public record AdArt(String background, List<Piece> pieces) {
                         boolean underline, Strike strike, String strikeColor, boolean outline, boolean shadow,
                         String edgeColor, String ink, Speed speed, double tilt,
                         List<String> photos, Transition enter, int photoSeconds,
-                        Arrive arrive, double arriveAt, Leave leave, double leaveAt) {
+                        Arrive arrive, double arriveAt, Leave leave, double leaveAt,
+                        double crooked, double straightAt, double straightSeconds) {
 
         private static Piece simple(Kind kind, double x, double y, double w, double h, String color, double round,
                                     String photo, Shape shape, Motion motion, double tilt) {
             return new Piece(kind, x, y, w, h, null, 0, false, null, color, round, photo, shape, motion,
-                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0);
+                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0);
         }
 
         private Piece checked() {
             if (arrive == Arrive.LETTERS && kind != Kind.TEXT
                     || arrive != null && !within(arriveAt, 0, MAX_ROUND - 1)
-                    || leave != null && !within(leaveAt, arrive == null ? 0 : arriveAt + 1, MAX_ROUND - 1)) {
+                    || leave != null && !within(leaveAt, arrive == null ? 0 : arriveAt + 1, MAX_ROUND - 1)
+                    || !within(crooked, -90, 90)
+                    || crooked != 0 && (!within(straightSeconds, 0.3, 5) || !within(straightAt, 0, MAX_ROUND - straightSeconds + 0.01))) {
                 throw invalid();
             }
             Piece p = shaped();
             return new Piece(p.kind, p.x, p.y, p.w, p.h, p.text, p.size, p.bold, p.align, p.color, p.round, p.photo,
                     p.shape, p.motion, p.underline, p.strike, p.strikeColor, p.outline, p.shadow, p.edgeColor, p.ink,
                     p.speed, p.tilt, p.photos, p.enter, p.photoSeconds,
-                    arrive, arrive == null ? 0 : arriveAt, leave, leave == null ? 0 : leaveAt);
+                    arrive, arrive == null ? 0 : arriveAt, leave, leave == null ? 0 : leaveAt,
+                    crooked, crooked == 0 ? 0 : straightAt, crooked == 0 ? 0 : straightSeconds);
         }
 
         private Piece shaped() {
@@ -95,7 +100,7 @@ public record AdArt(String background, List<Piece> pieces) {
                             validColor(color), 0, null, null, motion, underline,
                             strike, strike == null ? null : validColor(strikeColor),
                             outline, shadow, outline || shadow ? validColor(edgeColor) : null, null, null,
-                            tilt, null, null, 0, null, 0, null, 0);
+                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0);
                 }
                 case PHOTO -> {
                     if (photos != null && photos.size() > 1) {
@@ -120,7 +125,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     }
                     yield new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), 0, null, null, null,
                             false, null, null, false, false, null, validColor(ink), speed,
-                            tilt, null, null, 0, null, 0, null, 0);
+                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0);
                 }
             };
         }
@@ -142,24 +147,25 @@ public record AdArt(String background, List<Piece> pieces) {
             }
             return new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photos.getFirst(), null, motion,
                     false, null, null, false, false, null, null, null, tilt, List.copyOf(photos), enter, photoSeconds,
-                    null, 0, null, 0);
+                    null, 0, null, 0, 0, 0, 0);
         }
 
         private int roundSeconds() {
             return photos == null ? 0 : photos.size() * photoSeconds;
         }
 
-        /** Uma volta das fotos, e até a peça acabar de aparecer e de sumir. */
+        /** Uma volta das fotos, e até a peça acabar de aparecer, de endireitar e de sumir. */
         private int neededSeconds() {
             return Math.max(roundSeconds(), Math.max(arrive == null ? 0 : (int) Math.ceil(arriveAt + 1),
-                    leave == null ? 0 : (int) Math.ceil(leaveAt + 1)));
+                    Math.max(leave == null ? 0 : (int) Math.ceil(leaveAt + 1),
+                            crooked == 0 ? 0 : (int) Math.ceil(straightAt + straightSeconds))));
         }
 
         private Piece mapPhotos(UnaryOperator<String> change) {
             return kind != Kind.PHOTO ? this : new Piece(kind, x, y, w, h, text, size, bold, align, color, round,
                     change.apply(photo), shape, motion, underline, strike, strikeColor, outline, shadow, edgeColor, ink,
                     speed, tilt, photos == null ? null : photos.stream().map(change).toList(), enter, photoSeconds,
-                    arrive, arriveAt, leave, leaveAt);
+                    arrive, arriveAt, leave, leaveAt, crooked, straightAt, straightSeconds);
         }
     }
 
@@ -208,7 +214,7 @@ public record AdArt(String background, List<Piece> pieces) {
                 .flatMap(p -> p.photos() == null ? Stream.of(p.photo()) : p.photos().stream()).collect(Collectors.toSet());
     }
 
-    /** O tempo da peça mais demorada: todas as fotos do quadro, ou até aparecer e sumir. Zero sem nenhuma. */
+    /** O tempo da peça mais demorada: todas as fotos do quadro, ou até aparecer, endireitar e sumir. Zero sem nenhuma. */
     int neededSeconds() {
         return pieces.stream().mapToInt(Piece::neededSeconds).max().orElse(0);
     }

@@ -571,7 +571,10 @@ var Ad = (function () {
       }
       if (piece.motion) piecePart.className += ' ad-motion-' + piece.motion.toLowerCase();
       placePiece(piecePart, piece);
-      if (!live.still) drawEntrance(piecePart, piece, gone);
+      if (!live.still) {
+        drawEntrance(piecePart, piece, gone);
+        if (piece.crooked) straighten(piecePart.parentNode.parentNode, piece, gone);
+      }
     }
   }
 
@@ -603,6 +606,27 @@ var Ad = (function () {
     if (piece.leave === 'BURST') setTimeout(function () {
       if (document.documentElement.contains(el)) shatter(el, piece);
     }, (piece.leaveAt - gone) * 1000);
+  }
+
+  // A peça fica torta até a hora de endireitar. Cada ângulo tem a sua animação, criada na primeira vez,
+  // porque navegador antigo de TV não aceita variável dentro dela.
+  var turnsMade = {};
+  var turnsSheet;
+  function straighten(spot, piece, gone) {
+    var end = piece.tilt || 0;
+    var name = ('ad-straight-' + piece.crooked + '-' + end).replace(/\./g, '_');
+    if (!turnsMade[name]) {
+      if (!turnsSheet) turnsSheet = document.head.appendChild(document.createElement('style')).sheet;
+      var prefixes = ['-webkit-', ''];
+      for (var i = 0; i < 2; i++) {
+        var turn = function (degrees) { return '{' + prefixes[i] + 'transform:rotate(' + degrees + 'deg)}'; };
+        try {
+          turnsSheet.insertRule('@' + prefixes[i] + 'keyframes ' + name + '{0%' + turn(end + piece.crooked) + '70%' + turn(end - piece.crooked * .1) + '100%' + turn(end) + '}', turnsSheet.cssRules.length);
+        } catch (e) { /* o navegador só conhece a outra forma */ }
+      }
+      turnsMade[name] = true;
+    }
+    spot.style.webkitAnimation = spot.style.animation = name + ' ' + piece.straightSeconds + 's ease-in-out ' + (piece.straightAt - gone) + 's backwards';
   }
 
   // As faíscas de quem aparece explodindo. Cada uma é girada, e a de dentro só anda para a frente.
@@ -975,7 +999,7 @@ var Ad = (function () {
     var size = piece.h * 0.5;
     var round = 0;
     for (var i = 0; i < phrases.length; i++) round += phrases[i].length * 0.6 + 1.6;
-    var times = Math.ceil((piece.tilt ? 115 + piece.h : piece.w) / size / round) + 1;
+    var times = Math.ceil((piece.tilt || piece.crooked ? 115 + piece.h : piece.w) / size / round) + 1;
     var track = part(el, 'ad-band-track');
     track.style.fontSize = size + 'em';
     for (var turn = 0; turn < times * 2; turn++) {
@@ -1017,7 +1041,7 @@ var Ad = (function () {
   // A faixa de lado a lado cresce ao inclinar, para as pontas não aparecerem.
   function drawnWidth(piece, tall) {
     var screen = tall ? 56.25 : 100;
-    var turn = Math.abs(piece.tilt || 0) * Math.PI / 180;
+    var turn = Math.max(Math.abs(piece.tilt || 0), Math.abs((piece.tilt || 0) + (piece.crooked || 0))) * Math.PI / 180;
     if (piece.kind !== 'BAND' || !turn || piece.w < screen * 0.98) return piece.w;
     return Math.min(115 + piece.h, (piece.w + piece.h * Math.sin(turn)) / Math.max(0.01, Math.cos(turn)));
   }
