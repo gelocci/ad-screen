@@ -745,8 +745,63 @@
 
 /* Inclinar */
 .ad-spot { position: absolute; }
-.ad-spot > .ad-piece { position: relative; }
 
 /* Quadro que troca de foto */
 .ad-turn { overflow: hidden; }
 .ad-turn-photo { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-position: center; background-size: cover; }
+
+/* Aparecer e sumir */
+.ad-stage { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.ad-own { position: relative; }
+.ad-own > .ad-piece, .ad-bit .ad-piece { position: relative; }
+.ad-ray { position: absolute; top: 50%; left: 50%; height: 0; -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+.ad-spark { position: absolute; top: -.8em; width: 1.6em; height: 1.6em; border-radius: 50%; opacity: 0; -webkit-animation: ad-spark .8s ease-out both; animation: ad-spark .8s ease-out both; }
+.ad-bit { position: absolute; overflow: hidden; -webkit-transition: -webkit-transform .9s cubic-bezier(.1,.7,.4,1), opacity .9s ease-in; transition: transform .9s cubic-bezier(.1,.7,.4,1), opacity .9s ease-in; }
+.ad-bit-whole { position: absolute; }
+.ad-bit .ad-letter-come, .ad-bit .ad-piece-strike { -webkit-animation: none !important; animation: none !important; } /* a cópia não aparece de novo */
+.ad-letters-word { display: inline-block; white-space: nowrap; text-decoration: inherit; }
+.ad-letter-come { display: inline-block; text-decoration: inherit; -webkit-animation: ad-come-letter .55s ease-out both; animation: ad-come-letter .55s ease-out both; }
+@-webkit-keyframes ad-come-fade { from{opacity:0} }
+@keyframes ad-come-fade { from{opacity:0} }
+@-webkit-keyframes ad-come-drop { 0%{opacity:0;-webkit-transform:translateY(-130%);-webkit-animation-timing-function:ease-in}1%{opacity:1}50%{-webkit-transform:none;-webkit-animation-timing-function:ease-out}66%{-webkit-transform:translateY(-9%);-webkit-animation-timing-function:ease-in}80%{-webkit-transform:none;-webkit-animation-timing-function:ease-out}90%{-webkit-transform:translateY(-2.5%);-webkit-animation-timing-function:ease-in}100%{-webkit-transform:none} }
+@keyframes ad-come-drop { 0%{opacity:0;transform:translateY(-130%);animation-timing-function:ease-in}1%{opacity:1}50%{transform:none;animation-timing-function:ease-out}66%{transform:translateY(-9%);animation-timing-function:ease-in}80%{transform:none;animation-timing-function:ease-out}90%{transform:translateY(-2.5%);animation-timing-function:ease-in}100%{transform:none} }
+@-webkit-keyframes ad-come-rise { 0%{opacity:0;-webkit-transform:translateY(130%)}1%{opacity:1}100%{-webkit-transform:none} }
+@keyframes ad-come-rise { 0%{opacity:0;transform:translateY(130%)}1%{opacity:1}100%{transform:none} }
+@-webkit-keyframes ad-come-left { 0%{opacity:0;-webkit-transform:translateX(-130%)}1%{opacity:1}100%{-webkit-transform:none} }
+@keyframes ad-come-left { 0%{opacity:0;transform:translateX(-130%)}1%{opacity:1}100%{transform:none} }
+@-webkit-keyframes ad-come-right { 0%{opacity:0;-webkit-transform:translateX(130%)}1%{opacity:1}100%{-webkit-transform:none} }
+@keyframes ad-come-right { 0%{opacity:0;transform:translateX(130%)}1%{opacity:1}100%{transform:none} }
+@-webkit-keyframes ad-come-near { 0%{opacity:0;-webkit-transform:scale(7)}35%{opacity:1}100%{-webkit-transform:none} }
+@keyframes ad-come-near { 0%{opacity:0;transform:scale(7)}35%{opacity:1}100%{transform:none} }
+@-webkit-keyframes ad-come-far { 0%{opacity:0;-webkit-transform:scale(.01)}15%{opacity:1}80%{-webkit-transform:scale(1.08)}100%{-webkit-transform:none} }
+@keyframes ad-come-far { 0%{opacity:0;transform:scale(.01)}15%{opacity:1}80%{transform:scale(1.08)}100%{transform:none} }
+@-webkit-keyframes ad-come-burst { 0%{opacity:0;-webkit-transform:scale(.01)}10%{opacity:1}45%{-webkit-transform:scale(1.35)}70%{-webkit-transform:scale(.92)}100%{-webkit-transform:none} }
+@keyframes ad-come-burst { 0%{opacity:0;transform:scale(.01)}10%{opacity:1}45%{transform:scale(1.35)}70%{transform:scale(.92)}100%{transform:none} }
+@-webkit-keyframes ad-come-stamp { 0%{opacity:0;-webkit-transform:scale(4.5) rotate(18deg)}40%{opacity:1}70%{-webkit-transform:none}80%{-webkit-transform:scale(1.08) rotate(-2deg)}100%{-webkit-transform:none} }
+@keyframes ad-come-stamp { 0%{opacity:0;transform:scale(4.5) rotate(18deg)}40%{opacity:1}70%{transform:none}80%{transform:scale(1.08) rotate(-2deg)}100%{transform:none} }
+@-webkit-keyframes ad-come-spin { 0%{opacity:0;-webkit-transform:scale(.01) rotate(-720deg)}10%{opacity:1}100%{-webkit-transform:none} }
+@keyframes ad-come-spin { 0%{opacity:0;transform:scale(.01) rotate(-720deg)}10%{opacity:1}100%{transform:none} }
+@-webkit-keyframes ad-come-flip { 0%{opacity:0;-webkit-transform:perspective(60em) rotateY(-100deg)}20%{opacity:1}65%{-webkit-transform:perspective(60em) rotateY(20deg)}100%{-webkit-transform:perspective(60em) rotateY(0deg)} }
+@keyframes ad-come-flip { 0%{opacity:0;transform:perspective(60em) rotateY(-100deg)}20%{opacity:1}65%{transform:perspective(60em) rotateY(20deg)}100%{transform:perspective(60em) rotateY(0deg)} }
+@-webkit-keyframes ad-come-letter { 0%{opacity:0;-webkit-transform:translateY(-2.2em) rotate(-25deg)}30%{opacity:1}65%{-webkit-transform:translateY(.1em)}100%{-webkit-transform:none} }
+@keyframes ad-come-letter { 0%{opacity:0;transform:translateY(-2.2em) rotate(-25deg)}30%{opacity:1}65%{transform:translateY(.1em)}100%{transform:none} }
+@-webkit-keyframes ad-go-fade { to{opacity:0} }
+@keyframes ad-go-fade { to{opacity:0} }
+@-webkit-keyframes ad-go-drop { 99%{opacity:1}100%{opacity:0;-webkit-transform:translateY(130%)} }
+@keyframes ad-go-drop { 99%{opacity:1}100%{opacity:0;transform:translateY(130%)} }
+@-webkit-keyframes ad-go-rise { 99%{opacity:1}100%{opacity:0;-webkit-transform:translateY(-130%)} }
+@keyframes ad-go-rise { 99%{opacity:1}100%{opacity:0;transform:translateY(-130%)} }
+@-webkit-keyframes ad-go-left { 99%{opacity:1}100%{opacity:0;-webkit-transform:translateX(-130%)} }
+@keyframes ad-go-left { 99%{opacity:1}100%{opacity:0;transform:translateX(-130%)} }
+@-webkit-keyframes ad-go-right { 99%{opacity:1}100%{opacity:0;-webkit-transform:translateX(130%)} }
+@keyframes ad-go-right { 99%{opacity:1}100%{opacity:0;transform:translateX(130%)} }
+@-webkit-keyframes ad-go-near { 60%{opacity:1}100%{opacity:0;-webkit-transform:scale(7)} }
+@keyframes ad-go-near { 60%{opacity:1}100%{opacity:0;transform:scale(7)} }
+@-webkit-keyframes ad-go-far { 80%{opacity:1}100%{opacity:0;-webkit-transform:scale(.01)} }
+@keyframes ad-go-far { 80%{opacity:1}100%{opacity:0;transform:scale(.01)} }
+@-webkit-keyframes ad-go-spin { 85%{opacity:1}100%{opacity:0;-webkit-transform:scale(.01) rotate(720deg)} }
+@keyframes ad-go-spin { 85%{opacity:1}100%{opacity:0;transform:scale(.01) rotate(720deg)} }
+@-webkit-keyframes ad-go-flip { 80%{opacity:1}100%{opacity:0;-webkit-transform:perspective(60em) rotateY(100deg)} }
+@keyframes ad-go-flip { 80%{opacity:1}100%{opacity:0;transform:perspective(60em) rotateY(100deg)} }
+@-webkit-keyframes ad-spark { 0%{left:10%;opacity:0}5%{opacity:1}70%{opacity:1}100%{left:100%;opacity:0;-webkit-transform:scale(.3)} }
+@keyframes ad-spark { 0%{left:10%;opacity:0}5%{opacity:1}70%{opacity:1}100%{left:100%;opacity:0;transform:scale(.3)} }

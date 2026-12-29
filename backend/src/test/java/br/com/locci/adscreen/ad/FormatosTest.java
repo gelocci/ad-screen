@@ -413,6 +413,24 @@ class FormatosTest {
     }
 
     @Test
+    void pecaApareceESome() throws Exception {
+        String texto = "\"kind\":\"TEXT\",\"text\":\"R$ 9,90\",\"size\":8,\"color\":\"#ffffff\",\"arrive\":\"LETTERS\",\"arriveAt\":2.5,\"leave\":\"BURST\",\"leaveAt\":12.4";
+        envia(post("/admin/ads"), livre("#0a4fe0", peca(texto))).andExpect(flash().attributeExists("success"));
+        assertEquals(14, unico().getRoundSeconds());
+        adService.place(unico().getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].art.pieces[0].arrive").value("LETTERS"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].arriveAt").value(2.5))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].leave").value("BURST"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].leaveAt").value(12.4))
+                .andExpect(jsonPath("$.slides[0].seconds").value(14)); // dá tempo de sumir
+        adService.delete(unico().getId());
+
+        recusa(livre("#0a4fe0", peca(texto.replace("12.4", "3"))), "Não consegui ler"); // some antes de aparecer
+        recusa(livre("#0a4fe0", peca(texto.replace("12.4", "60"))), "Não consegui ler");
+        recusa(livre("#0a4fe0", peca("\"kind\":\"BOX\",\"color\":\"#ffffff\",\"arrive\":\"LETTERS\"")), "Não consegui ler");
+    }
+
+    @Test
     void formatoLivreSaiDaTvNoPrazo() throws Exception {
         LocalDateTime agora = LocalDateTime.now(RIO).truncatedTo(ChronoUnit.MINUTES);
         Map<String, String> desenho = livre("#0a4fe0", peca("\"kind\":\"BOX\",\"color\":\"#ffffff\""));
