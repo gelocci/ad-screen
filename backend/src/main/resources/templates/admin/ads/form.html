@@ -321,7 +321,7 @@
         <div id="free-holder">
           <div id="free-float" class="free-float">
             <div class="free-stage">
-              <div id="live" class="ad-preview" data-shaped th:data-week="${agendaWeek}" th:data-feeds="${feeds}" data-qr="/admin/qr" th:data-city="${weatherCity}"
+              <div id="live" class="ad-preview" data-shaped th:data-week="${agendaWeek}" th:data-feeds="${feeds}" data-qr="/admin/qr" data-api="/admin/api" th:data-city="${weatherCity}"
                    th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
               <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
             </div>
@@ -366,6 +366,15 @@
           <p id="free-message" class="free-message" role="status"></p>
           <p id="free-hint" class="text-muted">Toque em uma peça para escolher. Arraste para mover e puxe as bolinhas para mudar o tamanho.</p>
           <div id="free-piece" class="free-piece" hidden>
+            <div id="free-api-field" class="free-piece-text" hidden>
+              <label for="free-api">Endereço da API</label>
+              <div class="free-row">
+                <input type="url" id="free-api" maxlength="300" placeholder="https://"/>
+                <button type="button" id="free-api-read" class="btn btn-sm btn-primary">Buscar</button>
+              </div>
+              <p id="free-api-hint" class="text-muted">Toque no que vai para o texto.</p>
+              <div id="free-api-fields" class="free-row" role="group" aria-label="Campos da API"></div>
+            </div>
             <div id="free-text-fields" class="free-piece-text">
               <textarea id="free-text" rows="2" maxlength="200" aria-label="Texto"></textarea>
               <p id="free-band-hint" class="text-muted">Uma frase por linha.</p>

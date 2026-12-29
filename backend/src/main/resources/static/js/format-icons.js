@@ -19,6 +19,7 @@ const FormatIcons = (function () {
     MARKET: ['#12123a', '<path d="M10 44l20-14 14 8 18-20 12 8 16-18" fill="none" stroke="#27c46b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M80 6h12v12" fill="none" stroke="#27c46b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'],
     COUNTDOWN: ['#ff8a00', '<circle cx="50" cy="30" r="19" fill="#fff"/><path d="M44 5h12M50 5v7" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M50 30V19M50 30l8 5" stroke="#12123a" stroke-width="4" stroke-linecap="round"/>'],
     COUNTER: ['#0b7a3c', '<rect x="14" y="13" width="22" height="30" rx="4" fill="#fff"/><rect x="39" y="13" width="22" height="30" rx="4" fill="#fff"/><rect x="64" y="13" width="22" height="30" rx="4" fill="#ffd21a"/><g font-size="22" font-weight="800" fill="#12123a" text-anchor="middle"><text x="25" y="36">0</text><text x="50" y="36">8</text><text x="75" y="36">7</text></g>'],
+    API: ['#0b7a3c', '<path d="M30 16L16 28l14 12M70 16l14 12-14 12" fill="none" stroke="#ffd21a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="38" font-size="28" font-weight="800" fill="#fff" text-anchor="middle">A</text>'],
     IMAGE: ['#e8ebf0', '<rect x="24" y="8" width="52" height="40" rx="4" fill="none" stroke="#5b6472" stroke-width="3"/><circle cx="39" cy="21" r="5" fill="#5b6472"/><path d="M27 45l16-15 10 9 8-7 13 13z" fill="#5b6472"/>']
   };
 

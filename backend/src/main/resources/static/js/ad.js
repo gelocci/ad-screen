@@ -567,6 +567,7 @@ var Ad = (function () {
     for (var i = 0; i < art.pieces.length; i++) {
       var piece = art.pieces[i];
       var piecePart = part(part(part(part(box, 'ad-stage'), 'ad-spot'), 'ad-own'), 'ad-piece');
+      if (piece.api != null) piece = filled(piece, live.feeds);
       if (piece.kind === 'TEXT') {
         drawWords(piecePart, piece, live.still ? null : gone);
       } else if (piece.kind === 'BAND') {
@@ -593,6 +594,15 @@ var Ad = (function () {
         if (piece.crooked) straighten(piecePart.parentNode.parentNode, piece, gone);
       }
     }
+  }
+
+  // O texto com os valores da API no lugar de cada {campo}. Enquanto não há valor, fica o nome do campo.
+  function filled(piece, feeds) {
+    var values = feeds && feeds.apis && feeds.apis[piece.api] || {};
+    var copy = {};
+    for (var key in piece) copy[key] = piece[key];
+    copy.text = piece.text.replace(/\{([^{}]+)\}/g, function (all, field) { return values[field] == null ? all : values[field]; });
+    return copy;
   }
 
   // Como cada peça aparece e some. STAGE mexe a tela inteira em volta da peça: ela cruza a borda, e a profundidade sai

@@ -14,7 +14,7 @@ const FreeEditor = (function () {
   const layer = document.getElementById('free-layer');
   const panel = document.getElementById('free-panel');
   const photos = new Map(); // chave -> { url, file }: sem file, a foto já está guardada
-  const BLANK = { x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, what: null, count: 0, show: null, until: null, screens: null };
+  const BLANK = { x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, what: null, count: 0, show: null, until: null, screens: null, api: null };
   let art = { background: '#0a4fe0', pieces: [] };
   let twin = null; // { now, other }: enquanto o desenho for now, virar a TV mostra other
   let selected = -1;
@@ -24,6 +24,7 @@ const FreeEditor = (function () {
   let shrink; // estes vêm do ad-form.js
   let needSeconds;
   let content; // a cidade e o que as peças que se atualizam mostram agora: { city, feeds }
+  let findApi; // busca os campos de uma API e devolve o erro, se houver
   let findQr; // busca o QR code de um endereço
   let givenSeconds; // quanto o anúncio fica na TV, se a tela já pergunta
 
@@ -82,6 +83,12 @@ const FreeEditor = (function () {
     el.append(label);
     find('free-feeds').append(el);
   });
+  const fromApi = document.createElement('button');
+  fromApi.type = 'button';
+  fromApi.className = 'free-figure';
+  fromApi.innerHTML = FormatIcons('API');
+  fromApi.append('Texto por API');
+  find('free-feeds').append(fromApi);
 
   // ── O quadro com telas ──
 
@@ -594,7 +601,7 @@ const FreeEditor = (function () {
   function add(piece, behind) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
     change(() => {
-      if (piece.kind === 'FEED' || piece.kind === 'BOARD') art.pieces = art.pieces.filter(p => p.text !== 'Escreva aqui');
+      if (piece.kind === 'FEED' || piece.kind === 'BOARD' || piece.api != null) art.pieces = art.pieces.filter(p => p.text !== 'Escreva aqui');
       art.pieces[behind ? 'unshift' : 'push']({ ...BLANK, ...piece });
       selected = behind ? 0 : art.pieces.length - 1;
     });
@@ -742,6 +749,49 @@ const FreeEditor = (function () {
     add({ kind: 'TEXT', text: 'Escreva aqui', size: 6, bold: true, w: 50, x: round((WIDTH - 50) / 2), y: round(HEIGHT / 2 - 4), align: 'CENTER', color: ink() });
     find('free-text').focus();
     find('free-text').select();
+  });
+  fromApi.addEventListener('click', () => {
+    add({ kind: 'TEXT', api: '', text: 'Escreva aqui', size: 8, bold: true, w: round(WIDTH * 0.8), x: round(WIDTH * 0.1), y: round(HEIGHT / 2 - 6), align: 'CENTER', color: ink() });
+    find('free-api').focus();
+  });
+  // Cada campo da API é um botão, que entra no texto onde está o cursor.
+  function showApi(piece) {
+    find('free-api-field').hidden = piece.api == null;
+    if (piece.api == null) return;
+    if (find('free-api').value !== piece.api) find('free-api').value = piece.api;
+    const fields = Object.entries(content().feeds.apis[piece.api] || {});
+    find('free-api-hint').hidden = !fields.length;
+    find('free-api-fields').replaceChildren(...fields.map(([name, value]) => {
+      const el = button(name, () => {
+        const box = find('free-text');
+        const fresh = current().text === 'Escreva aqui';
+        const [from, to] = fresh ? [0, box.value.length] : [box.selectionStart, box.selectionEnd];
+        const word = `{${name}}`;
+        change(() => { current().text = box.value.slice(0, from) + word + box.value.slice(to); });
+        box.value = current().text;
+        box.focus();
+        box.setSelectionRange(from + word.length, from + word.length);
+      }, piece.text.includes(`{${name}}`));
+      const now = document.createElement('small');
+      now.textContent = value;
+      el.append(now);
+      el.addEventListener('mousedown', event => event.preventDefault()); // o cursor fica no texto
+      return el;
+    }));
+  }
+  async function readApi() {
+    const piece = current();
+    const address = find('free-api').value.trim();
+    const error = await findApi(address);
+    if (current() !== piece) return;
+    say(error || '');
+    if (!error) change(() => { current().api = address; });
+  }
+  click('free-api-read', readApi);
+  find('free-api').addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    readApi();
   });
   click('free-add-band', () => {
     add({ kind: 'BAND', text: 'Só hoje!', x: 0, y: 0, w: WIDTH, h: 7, color: '#d8141c', ink: '#ffffff', speed: 'NORMAL' });
@@ -1001,6 +1051,7 @@ const FreeEditor = (function () {
       markSwatch(find('free-ink'), piece.ink);
       panel.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.speed === (piece.speed || ''))));
     }
+    showApi(piece);
     find('free-color-field').hidden = piece.kind === 'PHOTO' || piece.kind === 'BOARD';
     find('free-round-field').hidden = text || piece.kind === 'SHAPE' || band;
     panel.querySelectorAll('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === (piece.motion || ''))));
@@ -1269,5 +1320,5 @@ const FreeEditor = (function () {
     return true;
   }
 
-  return { init: tools => { ({ shrink, needSeconds, givenSeconds, content, findQr } = tools); }, show, load, open, read, prepare };
+  return { init: tools => { ({ shrink, needSeconds, givenSeconds, content, findQr, findApi } = tools); }, show, load, open, read, prepare };
 })();
