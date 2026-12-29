@@ -3,6 +3,7 @@ package br.com.locci.adscreen.screen.entity;
 /** O que fica fixo embaixo dos anúncios. */
 public enum ScreenFooter {
     NONE("Sem rodapé"),
+    FREE("Faixa livre, você escolhe o que passa"),
     INFO("Hora, dia e temperatura"),
     TICKER("Frases correndo"),
     NEWS("Notícias do dia"),

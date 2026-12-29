@@ -13,6 +13,9 @@
   var version = null;
   var clockAhead = 0; // quanto a hora certa está à frente do relógio da TV
   var infoAt = 0;
+  var VALUES_AGE_MS = 5 * 60 * 1000;
+  var valuesAt = 0; // quando chegaram os valores das APIs
+  var valuesFull = false;
   var MAX_AGE_MS = 3 * 3600 * 1000;
   var playlist = [];
   var columns = 1;
@@ -186,6 +189,17 @@
     if (Ad.uses(ad.art, 'NEWS')) feeds.topics = topicsNow();
     if (Ad.uses(ad.art, 'MARKET')) feeds.market = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.market : [];
     return feeds;
+  }
+
+  // O que passa no rodapé livre, com o que chega à parte.
+  function stripNow() {
+    var strip = {};
+    for (var key in info.footer.strip) strip[key] = info.footer.strip[key];
+    strip.feeds = {};
+    for (key in info.footer.strip.feeds) strip.feeds[key] = info.footer.strip.feeds[key];
+    if (strip.show.indexOf('NEWS') >= 0) strip.feeds.topics = topicsNow();
+    if (strip.show.indexOf('MARKET') >= 0) strip.feeds.market = Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.market : [];
+    return strip;
   }
 
   // O que o anúncio mostra em cada vez que aparece: uma notícia ou uma página de aniversariantes. No formato livre, vai o número da vez.
@@ -499,6 +513,7 @@
   function footerBelow(hasClock) {
     var footer = info && info.footer;
     if (footer && footer.kind === 'NEWS') footer = newsFooter();
+    if (footer && footer.kind === 'FREE') footer = freeFooter();
     if (!footer || !hasClock) return footer;
     var forecast = live().forecast;
     var repeats = footer.kind === 'INFO' || footer.kind === 'NEXT' && !teaser ||
@@ -515,6 +530,14 @@
     var phrases = [];
     for (var i = from; i < Math.min(from + 4, news.length); i++) phrases.push(news[i].title + ' (' + news[i].source + ')');
     return { kind: 'NEWS', phrases: phrases };
+  }
+
+  // Sem nada para passar, mostra a hora.
+  function freeFooter() {
+    var strip = stripNow();
+    var now = live();
+    now.feeds = strip.feeds;
+    return Ad.strips(strip, now).length ? { kind: 'FREE', strip: strip } : { kind: 'INFO' };
   }
 
   function nextNews() {
@@ -537,6 +560,10 @@
     });
     // frases correndo não dependem do tempo, e recomeçariam do início
     var running = footer && (footer.kind === 'TICKER' || footer.kind === 'NEWS');
+    if (footer && footer.kind === 'FREE') { // acerta a hora e os valores sozinho; só a cidade e o tempo pedem outro
+      now.feeds = footer.strip.feeds;
+      weather = [now.city, now.temperature];
+    }
     redraw(bar, on && footer && [footer, running || weather], function () {
       var el = Ad.footer(now, footer, teaser, !!standing);
       if (footer.kind === 'NEWS') el.firstChild.onanimationiteration = el.firstChild.onwebkitanimationiteration = nextNews;
@@ -607,7 +634,8 @@
 
   // Só as TVs com notícias na programação ou no rodapé buscam, e só quando muda.
   function refreshNews() {
-    var wanted = !!(info && info.footer && info.footer.kind === 'NEWS');
+    var footer = info && info.footer;
+    var wanted = !!(footer && (footer.kind === 'NEWS' || footer.kind === 'FREE' && footer.strip.show.indexOf('NEWS') >= 0));
     for (var i = 0; i < playlist.length; i++) if (playlist[i].format === 'NEWS' || playlist[i].art && Ad.uses(playlist[i].art, 'NEWS')) wanted = true;
     if (!wanted || !info || !info.news || edition && edition.version === info.news) return;
     var request = new XMLHttpRequest();
@@ -627,6 +655,56 @@
       if (idle.style.display === 'none') return;
       if (!wall) next(); // só faltavam as notícias
       else if (!wall.number) showTile();
+    };
+    request.send();
+  }
+
+  // Os valores das APIs. every: a mais apressada de todas, em segundos.
+  function apiEvery() {
+    var strip = info && info.footer && info.footer.strip;
+    var every = strip && strip.api ? strip.api.every : 0;
+    function look(art) {
+      for (var i = 0; i < art.pieces.length; i++) {
+        var piece = art.pieces[i];
+        if (piece.api) every = every ? Math.min(every, piece.api.every) : piece.api.every;
+        for (var j = 0; piece.screens && j < piece.screens.length; j++) look(piece.screens[j]);
+      }
+    }
+    for (var i = 0; i < playlist.length; i++) if (playlist[i].art) look(playlist[i].art);
+    return every;
+  }
+
+  function refreshValues() {
+    var every = apiEvery();
+    if (!every) return;
+    if (valuesAt && ticks() - valuesAt > VALUES_AGE_MS) Ad.feed({}); // sem internet, uma senha velha confunde
+    // o servidor responde com o que tem e busca depois: enquanto falta algum valor, pergunta de novo logo
+    if (valuesFull && ticks() - valuesAt < Math.min(every, 60) * 1000 - 500) return;
+    var request = new XMLHttpRequest();
+    request.open('GET', '/tv/values');
+    request.timeout = 4500;
+    request.onload = function () {
+      if (request.status !== 200) return;
+      var values;
+      try {
+        values = JSON.parse(request.responseText);
+      } catch (e) {
+        return;
+      }
+      valuesAt = ticks();
+      valuesFull = true;
+      for (var key in values) {
+        var some = false;
+        for (var field in values[key]) some = true;
+        if (!some) valuesFull = false;
+      }
+      Ad.feed(values);
+      if (!wall && reshaped() && playlist.length) {
+        index = current;
+        next();
+      } else if (!wall && idle.style.display !== 'none' && playlist.length) {
+        next(); // só faltavam os valores
+      }
     };
     request.send();
   }
@@ -658,6 +736,8 @@
         fit();
         drawn = {};
         start();
+        valuesFull = false;
+        refreshValues();
       }
       refreshNews();
     };
@@ -677,6 +757,7 @@
   fit();
   refresh();
   setInterval(refresh, REFRESH_MS);
+  setInterval(refreshValues, 5000);
   signal();
   setInterval(signal, REFRESH_MS);
   refreshIdentity();

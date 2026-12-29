@@ -42,6 +42,8 @@ class AuditBatch {
     private static final Map<String, String> SCREEN = fields("name", "Nome", "place", "Onde fica", "city", "Cidade", "opensAt", "Começa às",
             "closesAt", "Para às", "mount", "Posição", "layout", "Tela", "columnText", "Texto da coluna", "columnLink", "Link da coluna",
             "columnLogo", "Logo na coluna", "columnForecast", "Previsão na coluna", "footer", "Rodapé", "ticker", "Frases do rodapé",
+            "stripShows", "!O que passa na faixa mudou", "stripText", "Texto da faixa",
+            "stripApi", "!API da faixa mudada", "stripEvery", "!Tempo da API da faixa mudado", "stripStill", "Faixa parada",
             "storeHours", "Horário no rodapé", "storeContact", "Contato no rodapé", "transition", "Transição",
             "varyTransition", "Variar a transição", "acceptsThirdParty", "Aceita anúncios de fora");
     private static final Map<String, String> WALL = fields("name", "Nome", "shape", "Forma", "gap", "Espaço entre as TVs",

@@ -205,6 +205,8 @@
     return answer.status === 200;
   }
 
+  feeds.apis = Object.assign(ApiFields.known, feeds.apis);
+
   // Quanto o destaque do cardápio leva para passar por todos os produtos.
   function roundSeconds(maxItems) {
     const filled = items.slice(0, maxItems).filter(item => field(item, 'name').value.trim() || field(item, 'price').value.trim());
@@ -391,7 +393,7 @@
     refresh();
   }));
 
-  FreeEditor.init({ shrink, needSeconds, findQr, content: () => ({ city: live.dataset.city, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
+  FreeEditor.init({ shrink, needSeconds, findQr, apiUrl: live.dataset.api, content: () => ({ city: live.dataset.city, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
   if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding());
   form.addEventListener('submit', event => {
     if (!FreeEditor.prepare(form)) return event.preventDefault();

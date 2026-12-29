@@ -112,6 +112,48 @@
         <textarea id="ticker" name="ticker" rows="4" maxlength="400"
                   placeholder="Pão quentinho às 7h e às 16h" th:text="${screen.ticker}"></textarea>
       </div>
+      <div data-for="footer" data-when="FREE" id="strip">
+        <div class="form-group">
+          <label>O que passa na faixa</label>
+          <div class="chips strip-shows">
+            <label th:each="c : ${ {'TEXT:Texto', 'CLOCK:Hora e tempo', 'NEWS:Notícias', 'MARKET:Bolsa e moedas', 'HOLIDAYS:Feriados', 'BIRTHDAYS:Aniversariantes'} }"
+                   th:with="id=${#strings.substringBefore(c, ':')}" class="check">
+              <input type="checkbox" name="stripShows" th:value="${id}" th:checked="${screen.stripShows.isEmpty() ? id == 'TEXT' : screen.stripShows.contains(id)}"/>
+              <span th:text="${#strings.substringAfter(c, ':')}"></span>
+            </label>
+          </div>
+        </div>
+        <div id="strip-words">
+          <div class="form-group">
+            <label for="stripText">Texto, uma frase por linha</label>
+            <textarea id="stripText" name="stripText" rows="3" maxlength="400" placeholder="Seja bem-vindo" th:text="${screen.stripText}"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="stripApi">Endereço de uma API (opcional)</label>
+            <div class="free-row">
+              <input id="stripApi" type="url" name="stripApi" maxlength="300" placeholder="https://" data-url="/admin/api-fields" th:value="${screen.stripApi?.address}"/>
+              <button type="button" id="strip-read" class="btn btn-sm btn-primary">Buscar</button>
+            </div>
+            <p class="text-muted" id="strip-hint">Vale qualquer endereço aberto que responda em JSON. Por exemplo: <code>{"senha": "A047", "guiche": "3"}</code></p>
+            <div id="strip-fields" class="free-row api-fields" role="group" aria-label="Campos da API"></div>
+          </div>
+          <div class="form-group" id="strip-every" hidden>
+            <label for="stripEvery">Atualizar a cada</label>
+            <select id="stripEvery" name="stripEvery">
+              <option value="5">5 segundos</option>
+              <option value="60" th:selected="${screen.stripApi?.every == 60}">1 minuto</option>
+              <option value="600" th:selected="${screen.stripApi?.every == 600}">10 minutos</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="stripStill">Movimento</label>
+          <select id="stripStill" name="stripStill">
+            <option value="false">Correndo</option>
+            <option value="true" th:selected="${screen.stripStill}">Parada, uma coisa de cada vez</option>
+          </select>
+        </div>
+      </div>
       <div data-for="footer" data-when="STORE">
         <div class="form-group">
           <label for="storeHours">Horário (opcional)</label>
@@ -126,7 +168,7 @@
       </div>
       <span class="text-muted">Abaixo, os anúncios e o tempo são exemplos.</span>
       <div class="transition-demo">
-        <div id="transition-demo" class="ad-preview" th:classappend="${screen.standing ? 'is-standing' : ''}" th:data-weather="${weatherOn}" th:data-city="${screen.city}" th:data-store="${screen.organization.name}"></div>
+        <div id="transition-demo" class="ad-preview" th:classappend="${screen.standing ? 'is-standing' : ''}" th:data-weather="${weatherOn}" th:data-city="${screen.city}" th:data-store="${screen.organization.name}" th:data-feeds="${feeds}"></div>
         <button type="button" id="transition-play" class="btn btn-sm btn-secondary">Ver de novo</button>
       </div>
       <div class="actions"><button class="btn btn-primary">Salvar</button></div>
@@ -134,6 +176,7 @@
   </main>
 </div>
 <script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/api-fields.js}"></script>
 <script th:src="@{/js/transition-demo.js}"></script>
 </body>
 </html>
