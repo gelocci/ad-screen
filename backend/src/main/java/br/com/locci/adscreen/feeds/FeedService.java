@@ -28,8 +28,13 @@ public class FeedService {
     private final AgendaService agenda;
     private final MarketService market;
     private final ApiService apis;
+    private final SayingService sayings;
+    private final HistoryService history;
 
-    public FeedService(NewsService news, AgendaService agenda, MarketService market, ApiService apis) {
+    public FeedService(NewsService news, AgendaService agenda, MarketService market, ApiService apis,
+                       SayingService sayings, HistoryService history) {
+        this.sayings = sayings;
+        this.history = history;
         this.apis = apis;
         this.news = news;
         this.agenda = agenda;
@@ -49,7 +54,8 @@ public class FeedService {
     public Feeds forEditor(AdArt art, UUID organizationId, LocalDate today) {
         return new Feeds(topics(Set.of()), organizationId == null ? null : agenda.week(organizationId, today),
                 Holidays.from(today), market.now(), art == null ? Map.of() : qrs(art),
-                art == null ? Map.of() : values(art.fromApis().map(AdArt.Piece::api), UnaryOperator.identity()));
+                art == null ? Map.of() : values(art.fromApis().map(AdArt.Piece::api), UnaryOperator.identity()),
+                sayings.phrases(), sayings.trivia(), history.on(today));
     }
 
     private Feeds of(AdArt art, UUID organizationId, LocalDate today, boolean preview) {
@@ -58,8 +64,11 @@ public class FeedService {
                 art.shows(What.HOLIDAYS) ? Holidays.from(today) : null,
                 preview && art.shows(What.MARKET) ? market.now() : null,
                 art.shows(What.QR) ? qrs(art) : null,
-                preview && art.fromApis().findAny().isPresent() ? values(art.fromApis().map(AdArt.Piece::api), ApiAddress::alias) : null);
-        return feeds.equals(new Feeds(null, null, null, null, null, null)) ? null : feeds;
+                preview && art.fromApis().findAny().isPresent() ? values(art.fromApis().map(AdArt.Piece::api), ApiAddress::alias) : null,
+                art.shows(What.PHRASE) ? sayings.phrases() : null,
+                art.shows(What.TRIVIA) ? sayings.trivia() : null,
+                art.shows(What.HISTORY) ? history.on(today) : null);
+        return feeds.equals(new Feeds(null, null, null, null, null, null, null, null, null)) ? null : feeds;
     }
 
     private List<Edition.Topic> topics(Set<String> chosen) {
@@ -71,7 +80,15 @@ public class FeedService {
     /** O que o rodapé da TV mostra. As notícias, a bolsa e as APIs a TV recebe à parte. */
     public Feeds forFooter(List<String> show, UUID organizationId, LocalDate today) {
         return new Feeds(null, show.contains(What.BIRTHDAYS.name()) ? agenda.week(organizationId, today) : null,
-                show.contains(What.HOLIDAYS.name()) ? Holidays.from(today) : null, null, null, null);
+                show.contains(What.HOLIDAYS.name()) ? Holidays.from(today) : null, null, null, null,
+                show.contains(What.PHRASE.name()) ? ofDay(sayings.phrases(), today) : null,
+                show.contains(What.TRIVIA.name()) ? ofDay(sayings.trivia(), today) : null,
+                show.contains(What.HISTORY.name()) ? ofDay(history.on(today), today) : null);
+    }
+
+    /** Só a do dia, a mesma que o ad.js escolheria: o rodapé vai para a TV a toda hora. */
+    private static List<Saying> ofDay(List<Saying> all, LocalDate today) {
+        return all.isEmpty() ? all : List.of(all.get((int) (today.toEpochDay() % all.size())));
     }
 
     /** Os valores de agora de cada API. A mais apressada dita o ritmo. */

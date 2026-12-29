@@ -98,8 +98,9 @@ class CadastroTest {
     @Test
     void nomeLugarECidade() throws Exception {
         Screen tv = novaTv("Tela");
-        salva(tv, dono, "name", "Balcão", "place", " Atrás do balcão ", "city", "campinas, sp", "opensAt", "", "closesAt", "")
+        salva(tv, dono, "name", "Balcão", "place", " Atrás do balcão ", "city", "campinas, sp", "address", " Rua A, 1 ", "opensAt", "", "closesAt", "")
                 .andExpect(flash().attributeExists("success"));
+        assertEquals("Rua A, 1, Campinas, SP", screenService.findById(tv.getId()).getDeparture());
         assertEquals("Atrás do balcão", atual(tv).getPlace());
         assertEquals("Campinas, SP", atual(tv).getCity());
         assertNull(atual(tv).getOpensAt());

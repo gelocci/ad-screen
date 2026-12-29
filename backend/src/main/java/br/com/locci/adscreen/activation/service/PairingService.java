@@ -115,7 +115,7 @@ public class PairingService {
         Screen screen = screenService.assignOrganization(screenId, resolveOrganization(answer.organizationId(), orgs));
         boolean named = answer.name() != null && !answer.name().isBlank();
         screenService.register(screenId, new ScreenRegistration(named ? answer.name() : screen.getName(),
-                answer.place(), answer.city(), screen.getOpensAt(), screen.getClosesAt(), screen.getMount()));
+                answer.place(), answer.city(), screen.getOpensAt(), screen.getClosesAt(), screen.getMount(), screen.getAddress()));
         return session;
     }
 }

@@ -468,6 +468,10 @@
   function openChoice() {
     const id = location.hash.slice(1);
     const blank = id.startsWith('novo-') ? id.slice(5) : null;
+    if (Extras.isLocked(blank)) { // o endereço foi digitado
+      location.hash = 'criar';
+      return;
+    }
     const template = blank ? Templates.blank(blank) : Templates.find(id);
     start.hidden = !!template || ['criar', 'modelos', 'animados', 'pedir'].includes(id);
     kinds.hidden = id !== 'criar';
@@ -519,7 +523,7 @@
 
   // Só o que não dá para montar à mão. O resto é formato livre ou modelo pronto.
   const KINDS = { FREE: 'Formato livre', NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes',
-    IMAGE: 'Minha imagem ou vídeo' };
+    PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', ...Extras.NAMES, IMAGE: 'Minha imagem ou vídeo' };
   function drawKinds() {
     const list = kinds.querySelector('.ad-kinds');
     if (list.children.length) return;
@@ -527,12 +531,14 @@
       const card = document.createElement('a');
       card.className = 'ad-card';
       card.href = '#novo-' + kind;
+      card.dataset.kind = kind;
       card.innerHTML = FormatIcons(kind);
       const name = document.createElement('strong');
       name.textContent = label;
       card.append(name);
       list.append(card);
     });
+    Extras.watch(list, card => card.dataset.kind);
   }
 
   function drawTemplate(box, template, standing) {

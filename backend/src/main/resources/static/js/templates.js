@@ -136,14 +136,18 @@ const Templates = (function () {
   ];
 
   // o formato que não pede texto já vem com nome
-  const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', MENU: 'Cardápio' };
+  const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', MENU: 'Cardápio',
+    PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', TRAFFIC: 'Trânsito' };
   const BLANK_FREE = { format: 'FREE', color: 'BLUE', title: '', items: [], free: { background: '#0a4fe0', pieces: [
     text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] },
     tall: { background: '#0a4fe0', pieces: [text('Escreva aqui', 4, 40, 48.25, 9, '#ffffff', { align: 'CENTER' })] } };
   // Os conteúdos automáticos já abrem no formato livre, na tela toda.
   const FEEDS = {
     NEWS: { color: DARK, count: 3, photoSeconds: 4, enter: 'SLIDE' }, CLOCK: { color: '#0a4fe0' }, MARKET: { color: DARK, show: ['DOLLAR', 'EURO', 'IBOV', 'SELIC'] },
-    HOLIDAYS: { color: '#6a1fe0', count: 3, photoSeconds: 4, enter: 'SLIDE', show: ['HOLIDAY'] }, BIRTHDAYS: { color: '#d8141c', photoSeconds: 4, enter: 'SLIDE' }
+    HOLIDAYS: { color: '#6a1fe0', count: 3, photoSeconds: 4, enter: 'SLIDE', show: ['HOLIDAY'] }, BIRTHDAYS: { color: '#d8141c', photoSeconds: 4, enter: 'SLIDE' },
+    PHRASE: { color: '#ff8a00', count: 1, photoSeconds: 8, enter: 'SLIDE', show: ['SAYINGS', 'MOTIVATION', 'AUTHORS'] },
+    TRAFFIC: { color: DARK, text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca' },
+    TRIVIA: { color: '#6a1fe0', count: 1, photoSeconds: 8, enter: 'SLIDE', show: ['ANIMALS', 'SCIENCE', 'FOOD', 'BRAZIL', 'SPORTS'] }, HISTORY: { color: '#12123a', count: 1, photoSeconds: 8, enter: 'SLIDE' }
   };
   const alone = (what, w, h) => ({ background: FEEDS[what].color, pieces: [{ kind: 'FEED', what, x: 0, y: 0, w, h, ...FEEDS[what] }] });
 

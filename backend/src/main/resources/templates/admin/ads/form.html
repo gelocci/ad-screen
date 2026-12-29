@@ -321,7 +321,7 @@
         <div id="free-holder">
           <div id="free-float" class="free-float">
             <div class="free-stage">
-              <div id="live" class="ad-preview" data-shaped th:data-week="${agendaWeek}" th:data-feeds="${feeds}" data-qr="/admin/qr" data-api="/admin/api-fields" th:data-city="${weatherCity}"
+              <div id="live" class="ad-preview" data-shaped th:data-road-traffic="${roadTraffic}" th:data-week="${agendaWeek}" th:data-feeds="${feeds}" data-qr="/admin/qr" data-api="/admin/api-fields" th:data-city="${weatherCity}"
                    th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
               <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
             </div>
@@ -411,9 +411,24 @@
               <div id="free-screens" class="free-screens"></div>
               <p class="text-muted" id="free-board-round"></p>
             </div>
+            <div id="free-own-field" class="free-piece-text" hidden>
+              <label for="free-own">Minhas frases, uma por linha</label>
+              <textarea id="free-own" rows="4" maxlength="2000"></textarea>
+            </div>
             <div id="free-place-field" class="free-piece-text">
               <label for="free-place" id="free-place-label"></label>
               <input type="text" id="free-place" maxlength="200"/>
+            </div>
+            <div id="free-routes-field" class="free-piece-text" hidden>
+              <strong>Para onde</strong>
+              <div id="free-routes"></div>
+              <button type="button" id="free-route-add" class="btn btn-sm btn-secondary">+ Destino</button>
+              <p class="text-muted">A partida é o endereço da TV.</p>
+              <p class="notice" th:unless="${#lists.isEmpty(screensWithoutAddress)}">
+                Falta o endereço:
+                <th:block th:each="s, it : ${screensWithoutAddress}"><a th:href="@{/admin/screens/{s}(s=${s.id})} + '#address'"
+                  th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.
+              </p>
             </div>
             <div id="free-until-field" class="free-piece-text">
               <label for="free-until" id="free-until-label"></label>
@@ -597,6 +612,7 @@
 <script th:src="@{/js/templates.js}"></script>
 <script th:src="@{/js/format-icons.js}"></script>
 <script th:src="@{/js/api-fields.js}"></script>
+<script th:src="@{/js/extras.js}"></script>
 <script th:src="@{/js/free-editor.js}"></script>
 <script th:src="@{/js/ad-form.js}"></script>
 </body>

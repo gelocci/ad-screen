@@ -711,6 +711,9 @@ var Ad = (function () {
       } else if (show[part] === 'HOLIDAYS') {
         var coming = scenes({ what: 'HOLIDAYS', count: 2 }, { clock: live.clock, feeds: feeds });
         for (i = 0; i < coming.length; i++) list.push(coming[i].name + ', ' + coming[i].day + ' de ' + coming[i].month.toLowerCase());
+      } else if (SAYINGS[show[part]]) {
+        var saying = scenes({ what: show[part], count: 1 }, { clock: live.clock, feeds: feeds })[0];
+        if (saying) list.push((saying.year ? 'Hoje na história, em ' + saying.year + ': ' : show[part] === 'TRIVIA' ? 'Você sabia? ' : '') + saying.text + (saying.who ? ' (' + saying.who + ')' : saying.year ? ' (Wikipédia)' : ''));
       } else if (show[part] === 'BIRTHDAYS' && feeds.agenda && !(feeds.agenda.until <= live.clock)) {
         for (i = 0; i < feeds.agenda.week.length; i++) {
           var person = feeds.agenda.week[i];
@@ -1237,6 +1240,41 @@ var Ad = (function () {
       left: left > 1 ? 'Faltam ' + left + ' dias' : left ? 'É amanhã' : 'É hoje' };
   }
 
+  // Frase do dia, curiosidade e hoje na história. Cada uma vem em feeds como { group, text, who } ou { year, text }.
+  var SAYINGS = { PHRASE: 'phrases', TRIVIA: 'trivia', HISTORY: 'history' };
+
+  var LEVELS = { FREE: ['Livre', '#1fa34a', '#ffffff'], SLOW: ['Lento', '#ffd21a', '#12123a'], STUCK: ['Parado', '#d8141c', '#ffffff'] };
+  var ROAD_SAMPLES = [[41, 'SLOW'], [15, 'FREE'], [68, 'STUCK'], [27, 'FREE'], [52, 'SLOW']];
+
+  // Um destino por linha: o nome que aparece e o lugar. Na TV, só os que já têm o tempo.
+  function roadsOf(piece, live) {
+    var lines = (piece.text || '').split('\n');
+    var trips = live.feeds && live.feeds.roads && live.feeds.roads.trips;
+    var list = [];
+    for (var i = 0; i < lines.length; i++) {
+      var at = lines[i].indexOf('|');
+      var name = lines[i].slice(0, at).trim();
+      var trip = live.preview ? { minutes: ROAD_SAMPLES[i % 5][0], level: ROAD_SAMPLES[i % 5][1] } : trips && trips[lines[i].slice(at + 1)];
+      if (name && trip) list.push({ name: name, minutes: trip.minutes, level: trip.level });
+    }
+    return list;
+  }
+
+  function sayingsOf(piece, live) {
+    var all = live.feeds && live.feeds[SAYINGS[piece.what]] || [];
+    var show = piece.show || [];
+    var list = [];
+    var i;
+    for (i = 0; i < all.length; i++) {
+      if (piece.what === 'HISTORY' || !show.length || show.indexOf(all[i].group) >= 0) list.push({ format: piece.what, text: all[i].text, who: all[i].who, year: all[i].year, day: date(live.clock) });
+    }
+    if (piece.what === 'PHRASE' && show.indexOf('OWN') >= 0) {
+      var own = (piece.text || '').split('\n');
+      for (i = 0; i < own.length; i++) if (own[i].trim()) list.push({ format: 'PHRASE', text: own[i].trim() });
+    }
+    return list;
+  }
+
   // O que uma peça que se atualiza passa, uma cena de cada vez. Vazio quando não há o que mostrar.
   // live.lap: a volta da programação, para não repetir sempre as primeiras.
   function scenes(piece, live) {
@@ -1263,11 +1301,18 @@ var Ad = (function () {
       var items = [];
       for (i = 0; feeds.market && i < feeds.market.length; i++) if (!piece.show || !piece.show.length || piece.show.indexOf(feeds.market[i].id) >= 0) items.push(feeds.market[i]);
       if (items.length) list.push({ format: 'MARKET', items: items });
+    } else if (SAYINGS[piece.what]) {
+      var sayings = sayingsOf(piece, live);
+      var first = Math.floor(live.clock / DAY) * piece.count; // as do dia: amanhã vêm as seguintes
+      for (i = 0; i < Math.min(piece.count, sayings.length); i++) list.push(sayings[(first + i) % sayings.length]);
+    } else if (piece.what === 'TRAFFIC') {
+      var roads = roadsOf(piece, live);
+      if (roads.length) list.push({ format: 'TRAFFIC', roads: roads, at: live.preview ? null : feeds.roads.at });
     } else {
       list.push({ format: piece.what, text: piece.text, until: piece.until, years: !!piece.show && piece.show[0] === 'YEARS' });
     }
     // nas prévias, a peça não some
-    if (!list.length && live.preview && piece.what !== 'HOLIDAYS') list.push(piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
+    if (!list.length && live.preview && piece.what !== 'HOLIDAYS' && piece.what !== 'TRAFFIC') list.push(SAYINGS[piece.what] ? { format: piece.what, text: piece.what === 'HISTORY' ? 'A história de hoje aparece aqui.' : 'Escreva suas frases.', day: date(live.clock) } : piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
     return list;
   }
 
@@ -1331,6 +1376,39 @@ var Ad = (function () {
       part(words, 'ad-sheet-name', scene.name);
       part(words, 'ad-sheet-left', scene.left);
     },
+    PHRASE: function (el, scene, half) {
+      part(el, 'ad-say-mark', '\u201c');
+      var box = part(el, 'ad-say');
+      part(box, 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 46 : 34, 8.5);
+      if (scene.who) part(box, 'ad-say-who', scene.who);
+    },
+    TRIVIA: function (el, scene, half) {
+      part(el, 'ad-say-tag', 'Você sabia?');
+      part(part(el, 'ad-say is-low'), 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 46 : 32, 8);
+    },
+    HISTORY: function (el, scene, half) {
+      part(el, 'ad-say-day', 'Hoje na história, ' + scene.day);
+      var box = part(el, 'ad-say is-low');
+      if (scene.year) part(box, 'ad-say-year', scene.year);
+      part(box, 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 32 : 20, 6);
+      part(el, 'ad-say-from', 'Fonte: Wikipédia');
+    },
+    TRAFFIC: function (el, scene, half) {
+      part(el, 'ad-road-title', 'Trânsito agora');
+      var box = part(el, 'ad-road');
+      for (var i = 0; i < scene.roads.length; i++) {
+        var road = scene.roads[i];
+        var level = LEVELS[road.level];
+        var row = part(box, 'ad-road-row');
+        row.style.height = 100 / Math.max(scene.roads.length, 2) - 3 + '%';
+        row.style.fontSize = '1em';
+        color(row, level[1], level[2]);
+        var parts = [part(row, 'ad-road-name', road.name), part(row, 'ad-road-time', road.minutes + ' min')];
+        if (!half) parts.push(part(row, 'ad-road-state', level[0]));
+        for (var j = 0; j < parts.length; j++) parts[j].style.fontSize = Math.min(5, 27 / scene.roads.length) + 'em';
+      }
+      part(el, 'ad-road-from', scene.at ? 'Saindo daqui, às ' + scene.at + '. Fonte: TomTom' : 'Tempos de exemplo. Fonte: TomTom');
+    },
     COUNTDOWN: function (el, scene, half, clock) {
       count(el, scene, half, clock);
     },
@@ -1338,6 +1416,11 @@ var Ad = (function () {
       count(el, scene, half, clock);
     }
   };
+
+  // A maior letra em que a frase cabe no espaço dela.
+  function sayingSize(text, half, height, max) {
+    return Math.min(max, Math.sqrt((half ? 61 : 88) * height / (text.length * 0.72))) + 'em';
+  }
 
   // Quanto falta, ou há quanto tempo. Quem acerta a cada segundo é o tick.
   function count(el, scene, half, clock) {

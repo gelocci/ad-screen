@@ -154,6 +154,14 @@ public class AdminOrganizationController {
         return "redirect:/platform/organizations/" + id;
     }
 
+    @PostMapping("/{id}/services")
+    public String services(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean roadTraffic, RedirectAttributes flash) {
+        find(id);
+        establishmentService.changeServices(id, roadTraffic);
+        flash.addFlashAttribute("success", "Serviços à parte salvos.");
+        return "redirect:/platform/organizations/" + id;
+    }
+
     @PostMapping("/{id}/pricing")
     public String pricing(@PathVariable UUID id, @RequestParam String price,
                           @RequestParam(required = false) Integer discountEvery,

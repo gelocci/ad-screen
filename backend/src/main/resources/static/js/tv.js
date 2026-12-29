@@ -187,6 +187,7 @@
     var feeds = {};
     for (var key in ad.feeds) feeds[key] = ad.feeds[key];
     if (Ad.uses(ad.art, 'NEWS')) feeds.topics = topicsNow();
+    if (Ad.uses(ad.art, 'TRAFFIC')) feeds.roads = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.roads : null;
     if (Ad.uses(ad.art, 'MARKET')) feeds.market = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.market : [];
     return feeds;
   }

@@ -12,6 +12,7 @@ import br.com.locci.adscreen.feeds.FeedService;
 import br.com.locci.adscreen.feeds.Feeds;
 import br.com.locci.adscreen.feeds.MarketService;
 import br.com.locci.adscreen.feeds.MarketService.Quote;
+import br.com.locci.adscreen.feeds.RoadService;
 import br.com.locci.adscreen.monitor.ScreenTest;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
@@ -46,12 +47,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -74,11 +78,13 @@ public class TvController {
     private final ScreenTest screenTest;
     private final FeedService feedService;
     private final MarketService marketService;
+    private final RoadService roadService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
                         AgendaService agendaService, AdVideoResponse adVideo,
-                        FeedService feedService, MarketService marketService, ScreenTest screenTest) {
+                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService) {
+        this.roadService = roadService;
         this.feedService = feedService;
         this.marketService = marketService;
         this.adVideo = adVideo;
@@ -111,9 +117,14 @@ public class TvController {
      * clock é a hora do local em milissegundos, para a TV ler como UTC: o relógio dela pode estar errado.
      * ends é quando o tempo pago acaba, na mesma conta do clock. Daí em diante a tela fica preta. Nulo quando não há prazo.
      * market: dólar, bolsa e os outros, para as peças do formato livre.
+     * roads: o trânsito até os destinos dos anúncios desta TV. Nulo quando nenhum mostra, ou ainda não se sabe.
      */
     public record Info(String version, long clock, String city, Integer temperature, String icon, List<Forecast> forecast,
-                       Column column, Footer footer, String news, Hours hours, Long ends, List<Quote> market) {
+                       Column column, Footer footer, String news, Hours hours, Long ends, List<Quote> market, Roads roads) {
+    }
+
+    /** O tempo até cada lugar, e a hora local da consulta mais antiga, como "17:30". */
+    public record Roads(String at, Map<String, RoadService.Trip> trips) {
     }
 
     /** Em minutos do dia, na hora do local. Fora deles a tela fica preta. */
@@ -277,7 +288,28 @@ public class TvController {
                 weather == null ? List.of() : forecast(weather, now.toLocalDate()),
                 alone ? column(screen) : null, alone ? footer(screen, now.toLocalDate()) : null,
                 newsService.latest().map(Edition::version).orElse(null), Hours.of(screen),
-                ends(own, now.getZone()), marketService.now());
+                ends(own, now.getZone()), marketService.now(), roads(screen, now));
+    }
+
+    /** Fora do horário a tela está preta, e a consulta é paga. */
+    private Roads roads(Screen screen, ZonedDateTime now) {
+        if (screen.getAddress() == null || screen.getStatus() != ScreenStatus.ACTIVE || !isOpen(Hours.of(screen), now)
+                || screenService.isExpired(screen.getId())) {
+            return null;
+        }
+        Set<String> places = adService.playlist(screen.getId()).stream().map(AdPlacement::getAd)
+                .filter(ad -> ad.getArt() != null && ad.getOrganization().isRoadTraffic() && !ad.hasEnded(now.toLocalDateTime()))
+                .flatMap(ad -> ad.getArt().places().stream()).collect(Collectors.toSet());
+        Map<String, RoadService.Trip> trips = places.isEmpty() ? Map.of() : roadService.from(screen.getDeparture(), places);
+        return trips.values().stream().map(RoadService.Trip::at).min(Comparator.naturalOrder())
+                .map(at -> new Roads(at.atZone(now.getZone()).format(DateTimeFormatter.ofPattern("HH:mm")), trips)).orElse(null);
+    }
+
+    private static boolean isOpen(Hours hours, ZonedDateTime now) {
+        int minute = now.toLocalTime().toSecondOfDay() / 60;
+        return hours == null || hours.opens() == hours.closes()
+                || (hours.opens() < hours.closes() ? minute >= hours.opens() && minute < hours.closes()
+                : minute >= hours.opens() || minute < hours.closes());
     }
 
     private Long ends(Screen own, ZoneId zone) {

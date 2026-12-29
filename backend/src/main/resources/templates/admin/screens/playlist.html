@@ -116,7 +116,7 @@
         <div class="form-group">
           <label>O que passa na faixa</label>
           <div class="chips strip-shows">
-            <label th:each="c : ${ {'TEXT:Texto', 'CLOCK:Hora e tempo', 'NEWS:Notícias', 'MARKET:Bolsa e moedas', 'HOLIDAYS:Feriados', 'BIRTHDAYS:Aniversariantes'} }"
+            <label th:each="c : ${ {'TEXT:Texto', 'CLOCK:Hora e tempo', 'NEWS:Notícias', 'MARKET:Bolsa e moedas', 'HOLIDAYS:Feriados', 'BIRTHDAYS:Aniversariantes', 'PHRASE:Frase do dia', 'TRIVIA:Curiosidade', 'HISTORY:Hoje na história'} }"
                    th:with="id=${#strings.substringBefore(c, ':')}" class="check">
               <input type="checkbox" name="stripShows" th:value="${id}" th:checked="${screen.stripShows.isEmpty() ? id == 'TEXT' : screen.stripShows.contains(id)}"/>
               <span th:text="${#strings.substringAfter(c, ':')}"></span>

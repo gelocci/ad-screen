@@ -25,17 +25,21 @@ public record AdArt(String background, List<Piece> pieces) {
     public static final int MAX_PIECES = 30;
     public static final int MAX_PHOTOS = 12;
     private static final int MAX_SCREENS = 8;
+    private static final int MAX_ROUTES = 5;
     private static final Set<Integer> PHOTO_SECONDS = Set.of(2, 3, 5, 8);
     private static final int MAX_ROUND = 60; // o tempo máximo de um anúncio na TV
 
     private static final String BAND_TEXT = "TEXT";
     /** O que pode passar na faixa, no anúncio e no rodapé da TV. */
-    public static final Set<String> BAND_SHOWS = Set.of(BAND_TEXT, "CLOCK", "NEWS", "MARKET", "HOLIDAYS", "BIRTHDAYS");
+    public static final Set<String> BAND_SHOWS = Set.of(BAND_TEXT, "CLOCK", "NEWS", "MARKET", "HOLIDAYS", "BIRTHDAYS",
+            "PHRASE", "TRIVIA", "HISTORY");
+
+    private static final String OWN_PHRASES = "OWN";
 
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -83,6 +87,8 @@ public record AdArt(String background, List<Piece> pieces) {
      * No texto e na faixa, api é de onde vêm os valores do texto. Nulo quando ele não usa nenhuma.
      * Conteúdo que se atualiza (FEED): what, color (o fundo) e round. enter e photoSeconds são a troca de uma notícia ou página
      * para a outra, e count, quantas passam. show são os assuntos das notícias, ou o que aparece da bolsa e dos feriados.
+     * Nas frases (PHRASE) e nas curiosidades (TRIVIA), show são os assuntos. Com OWN, valem também as frases de text, uma por linha.
+     * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * Quadro com telas (BOARD): screens, enter e round. Cada tela é um desenho de 100 de largura, com o tempo dela.
      * Vídeo (VIDEO): round. Só um, fora do quadro com telas, e o arquivo é o vídeo do anúncio.
@@ -189,8 +195,11 @@ public record AdArt(String background, List<Piece> pieces) {
             if (what == null || h < 1) {
                 throw invalid();
             }
-            boolean several = what == What.NEWS || what == What.BIRTHDAYS || what == What.HOLIDAYS;
-            boolean counted = what == What.NEWS || what == What.HOLIDAYS;
+            boolean counted = switch (what) {
+                case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY -> true;
+                default -> false;
+            };
+            boolean several = counted || what == What.BIRTHDAYS;
             if (several && (enter == null || !within(photoSeconds, 2, 10)) || counted && !within(count, 1, 6)
                     || show != null && (show.size() > 30 || show.stream().anyMatch(s -> s == null || !s.matches("[\\w-]{1,60}")))) {
                 throw invalid();
@@ -198,11 +207,39 @@ public record AdArt(String background, List<Piece> pieces) {
             String words = switch (what) {
                 case QR -> validLink();
                 case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
+                case PHRASE -> show != null && show.contains(OWN_PHRASES) ? validPhrases() : null;
+                case TRAFFIC -> validRoutes();
                 default -> null;
             };
             return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
                     false, null, null, false, false, null, null, null, tilt, null, several ? enter : null, several ? photoSeconds : 0,
                     null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, null);
+        }
+
+        private String validRoutes() {
+            List<String> routes = (text == null ? "" : text).lines().map(l -> l.split("\\|", -1))
+                    .filter(r -> !String.join("", r).isBlank())
+                    .map(r -> {
+                        if (r.length != 2 || r[0].isBlank() || r[1].isBlank() || r[0].length() > 20 || r[1].length() > 120) {
+                            throw new IllegalArgumentException("No trânsito, cada destino precisa do nome na TV e do bairro ou endereço.");
+                        }
+                        return r[0].strip() + "|" + r[1].strip();
+                    }).toList();
+            if (routes.isEmpty() || routes.size() > MAX_ROUTES) {
+                throw new IllegalArgumentException("Escolha de 1 a " + MAX_ROUTES + " destinos para o trânsito.");
+            }
+            return String.join("\n", routes);
+        }
+
+        private String validPhrases() {
+            String phrases = text == null ? "" : text.lines().map(String::strip).filter(l -> !l.isEmpty()).collect(Collectors.joining("\n"));
+            if (phrases.isEmpty()) {
+                throw new IllegalArgumentException("Escreva pelo menos uma frase.");
+            }
+            if (phrases.length() > 2000 || phrases.lines().anyMatch(l -> l.length() > 200)) {
+                throw new IllegalArgumentException("Cada frase pode ter até 200 letras, e todas juntas, 2000.");
+            }
+            return phrases;
         }
 
         private String validLink() {
@@ -349,6 +386,12 @@ public record AdArt(String background, List<Piece> pieces) {
 
     public boolean shows(What what) {
         return all().anyMatch(p -> p.shows(what));
+    }
+
+    /** Os lugares para onde o trânsito é medido. */
+    public Set<String> places() {
+        return all().filter(p -> p.what() == What.TRAFFIC).flatMap(p -> p.text().lines())
+                .map(l -> l.substring(l.indexOf('|') + 1)).collect(Collectors.toSet());
     }
 
     /** Os endereços dos QR codes. */

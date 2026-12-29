@@ -235,6 +235,7 @@ public class ScreenService {
     private void apply(Screen screen, ScreenRegistration r) {
         screen.rename(r.name());
         screen.locate(r.place(), cityLabel(r.city()));
+        screen.changeAddress(r.address());
         screen.changeHours(r.opensAt(), r.closesAt());
         screen.mount(r.mount());
     }

@@ -88,6 +88,9 @@ public class AdService {
             case FREE -> {
                 target.updateEnd(draft.details().endsAt());
                 free = AdArtConverter.read(draft.details().free() == null ? null : draft.details().free().art()).checked();
+                if (free.shows(AdArt.What.TRAFFIC) && !target.getOrganization().isRoadTraffic()) {
+                    throw new IllegalArgumentException("O trânsito é um serviço à parte. Fale conosco para contratar.");
+                }
             }
             default -> { }
         }
