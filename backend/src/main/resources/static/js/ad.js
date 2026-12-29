@@ -71,7 +71,7 @@ var Ad = (function () {
     } else if (ad.format === 'MOTION') {
       drawMotion(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25));
     } else if (ad.format === 'FREE') {
-      drawFree(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25));
+      drawFree(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25), live);
     } else {
       drawText(el, ad);
     }
@@ -545,15 +545,17 @@ var Ad = (function () {
   }
 
   // O desenho tem sempre a proporção da TV. Quando sobra ou falta espaço, ele encolhe e fica no meio.
-  function drawFree(el, ad, width, height) {
+  // Na miniatura as peças ficam todas à vista. No painel, a TV que ligou no meio entra no ponto em que as outras estão.
+  function drawFree(el, ad, width, height, live) {
     var art = ad.art;
+    var gone = live.since ? (live.clock - live.since) / 1000 : 0;
     var box = part(el, 'ad-free-box' + (ad.standing ? ' ad-free-tall' : ''));
     box.style.fontSize = Math.min(width / (ad.standing ? 56.25 : 100), height / (ad.standing ? 100 : 56.25)) + 'em';
     for (var i = 0; i < art.pieces.length; i++) {
       var piece = art.pieces[i];
-      var piecePart = part(part(box, 'ad-spot'), 'ad-piece');
+      var piecePart = part(part(part(part(box, 'ad-stage'), 'ad-spot'), 'ad-own'), 'ad-piece');
       if (piece.kind === 'TEXT') {
-        drawWords(piecePart, piece);
+        drawWords(piecePart, piece, live.still ? null : gone);
       } else if (piece.kind === 'BAND') {
         drawBand(piecePart, piece);
       } else if (piece.kind === 'BOX') {
@@ -569,7 +571,102 @@ var Ad = (function () {
       }
       if (piece.motion) piecePart.className += ' ad-motion-' + piece.motion.toLowerCase();
       placePiece(piecePart, piece);
+      if (!live.still) drawEntrance(piecePart, piece, gone);
     }
+  }
+
+  // Como cada peça aparece e some. STAGE mexe a tela inteira em volta da peça: ela cruza a borda, e a profundidade sai
+  // do meio da tela. OWN mexe a peça no lugar dela.
+  var ARRIVE = {
+    FADE: ['STAGE', .8, 'ease-out'], DROP: ['STAGE', 1.1, 'linear'], RISE: ['STAGE', .8, 'cubic-bezier(.15,.8,.3,1)'],
+    LEFT: ['STAGE', .8, 'cubic-bezier(.15,.8,.3,1)'], RIGHT: ['STAGE', .8, 'cubic-bezier(.15,.8,.3,1)'],
+    NEAR: ['STAGE', .9, 'cubic-bezier(.2,.7,.3,1)'], FAR: ['STAGE', 1, 'cubic-bezier(.2,.7,.3,1)'],
+    BURST: ['OWN', .7, 'ease-out'], STAMP: ['OWN', .5, 'ease-in'], SPIN: ['OWN', .9, 'ease-out'], FLIP: ['OWN', .9, 'ease-out']
+  };
+  var LEAVE = {
+    FADE: ['STAGE', .8, 'ease-in'], DROP: ['STAGE', .8, 'ease-in'], RISE: ['STAGE', .7, 'ease-in'], LEFT: ['STAGE', .7, 'ease-in'],
+    RIGHT: ['STAGE', .7, 'ease-in'], NEAR: ['STAGE', .8, 'ease-in'], FAR: ['STAGE', .8, 'ease-in'], SPIN: ['OWN', .8, 'ease-in'], FLIP: ['OWN', .7, 'ease-in']
+  };
+
+  // gone: há quantos segundos o anúncio entrou.
+  function drawEntrance(el, piece, gone) {
+    var own = el.parentNode;
+    var stage = own.parentNode.parentNode;
+    var steps = { STAGE: [], OWN: [] };
+    var come = ARRIVE[piece.arrive];
+    var go = LEAVE[piece.leave];
+    if (come) steps[come[0]].push('ad-come-' + piece.arrive.toLowerCase() + ' ' + come[1] + 's ' + come[2] + ' ' + (piece.arriveAt - gone) + 's backwards');
+    if (go) steps[go[0]].push('ad-go-' + piece.leave.toLowerCase() + ' ' + go[1] + 's ' + go[2] + ' ' + (piece.leaveAt - gone) + 's forwards');
+    stage.style.webkitAnimation = stage.style.animation = steps.STAGE.join(',');
+    own.style.webkitAnimation = own.style.animation = steps.OWN.join(',');
+    if (piece.arrive === 'BURST') sparks(own, piece, gone);
+    if (piece.leave === 'BURST') setTimeout(function () {
+      if (document.documentElement.contains(el)) shatter(el, piece);
+    }, (piece.leaveAt - gone) * 1000);
+  }
+
+  // As faíscas de quem aparece explodindo. Cada uma é girada, e a de dentro só anda para a frente.
+  function sparks(own, piece, gone) {
+    var reach = Math.max(piece.w, piece.h || piece.size * 2) * 0.75 + 4;
+    for (var i = 0; i < 14; i++) {
+      var ray = part(own, 'ad-ray');
+      ray.style.webkitTransform = ray.style.transform = 'rotate(' + (i * 360 / 14 + i % 3 * 7) + 'deg)';
+      ray.style.width = reach * (i % 2 ? 1 : .75) + 'em';
+      var spark = part(ray, 'ad-spark');
+      spark.style.backgroundColor = piece.color || ['#ffd21a', '#ff8a00', '#d8141c'][i % 3];
+      spark.style.webkitAnimationDelay = spark.style.animationDelay = piece.arriveAt - gone + .12 + 's';
+    }
+  }
+
+  // A peça se parte em pedaços iguais, que voam para longe do meio dela.
+  function shatter(el, piece) {
+    var columns = 5, rows = piece.kind === 'TEXT' || piece.kind === 'BAND' ? 2 : 4;
+    var bits = [];
+    for (var i = 0; i < columns * rows; i++) {
+      var column = i % columns, row = Math.floor(i / columns);
+      var bit = part(el.parentNode, 'ad-bit');
+      bit.style.left = column * 100 / columns + '%';
+      bit.style.top = row * 100 / rows + '%';
+      bit.style.width = 100 / columns + '%';
+      bit.style.height = 100 / rows + '%';
+      var whole = part(bit, 'ad-bit-whole');
+      whole.style.width = columns * 100 + '%';
+      whole.style.height = rows * 100 + '%';
+      whole.style.left = -column * 100 + '%';
+      whole.style.top = -row * 100 + '%';
+      var copy = el.cloneNode(true);
+      copy.className = copy.className.replace(/ ad-(turn|motion-\w+)(?= |$)/g, '');
+      whole.appendChild(copy);
+      var x = column - (columns - 1) / 2, y = row - (rows - 1) / 2;
+      bits.push([bit, 'translate(' + x * 14 + 'em,' + (y * 14 + 6) + 'em) rotate(' + (x * 70 + y * 40) + 'deg) scale(' + (1 + (i * 7 % 5) * .25) + ')']);
+    }
+    el.style.visibility = 'hidden';
+    el.offsetWidth; // aplica o começo antes de soltar os pedaços
+    bits.forEach(function (b) {
+      b[0].style.webkitTransform = b[0].style.transform = b[1];
+      b[0].style.opacity = 0;
+    });
+  }
+
+  // Letra por letra: cada palavra fica inteira na mesma linha.
+  function drawLetters(words, piece, gone) {
+    var step = Math.min(.07, 1.6 / piece.text.length);
+    var n = 0;
+    words.textContent = '';
+    piece.text.split(/(\s+)/).forEach(function (word) {
+      if (!word.trim()) return void words.appendChild(document.createTextNode(word));
+      var holder = document.createElement('span');
+      holder.className = 'ad-letters-word';
+      var each = letters(word);
+      for (var i = 0; i < each.length; i++) {
+        var letter = document.createElement('span');
+        letter.className = 'ad-letter-come';
+        letter.textContent = each[i];
+        letter.style.webkitAnimationDelay = letter.style.animationDelay = piece.arriveAt - gone + n++ * step + 's';
+        holder.appendChild(letter);
+      }
+      words.appendChild(holder);
+    });
   }
 
   // A largura das letras maiúsculas da Archivo Ads, em centésimos do tamanho dela. O que falta aqui conta como 100.
@@ -838,9 +935,11 @@ var Ad = (function () {
   }
 
   // O risco e a sombra usam só o que navegador antigo de TV já tem.
-  function drawWords(el, piece) {
+  function drawWords(el, piece, gone) {
+    var spelled = gone !== null && piece.arrive === 'LETTERS';
     var words = part(el, 'ad-piece-text' + (piece.bold ? ' ad-piece-bold' : '') + (piece.underline ? ' ad-piece-underline' : ''), piece.text);
     words.style.textShadow = shadows(piece);
+    if (spelled) drawLetters(words, piece, gone);
     if (!piece.strike) return;
     // uma cópia invisível do texto, por cima, para o risco passar em cada linha
     var points = piece.strike === 'SLANTED' ? '0,66 100,36 100,45 0,75' : '0,50 100,50 100,59 0,59';
@@ -848,7 +947,9 @@ var Ad = (function () {
     var over = document.createElement('span');
     over.textContent = piece.text;
     over.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
-    part(words, 'ad-piece-strike').appendChild(over);
+    var strike = part(words, 'ad-piece-strike');
+    strike.appendChild(over);
+    if (spelled) strike.style.webkitAnimation = strike.style.animation = 'ad-come-fade .4s ' + (piece.arriveAt - gone + 1.2) + 's backwards';
   }
 
   function shadows(piece) {
@@ -922,8 +1023,8 @@ var Ad = (function () {
   }
 
   function placePiece(el, piece) {
-    var spot = el.parentNode;
-    var width = drawnWidth(piece, spot.parentNode.className.indexOf('ad-free-tall') >= 0);
+    var spot = el.parentNode.parentNode;
+    var width = drawnWidth(piece, spot.parentNode.parentNode.className.indexOf('ad-free-tall') >= 0);
     spot.style.left = piece.x - (width - piece.w) / 2 + 'em';
     spot.style.top = piece.y + 'em';
     spot.style.width = width + 'em';

@@ -300,7 +300,7 @@
     var now = live();
     now.since = time - left;
     var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
-    var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather, moment, ad.agenda]);
+    var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather, moment, ad.agenda, comesAndGoes(ad) && Math.floor(time / total)]);
     var missing = ad ? JSON.stringify(only(ad, photos, moment)) : '';
     if (drawn.tile === key && drawn.photos === missing) return;
     var entering = drawn.tile !== key;
@@ -315,6 +315,12 @@
     stage.appendChild(el);
     document.body.style.backgroundColor = ad ? ad.background : '';
     leave(old);
+  }
+
+  // As peças que sumiram precisam voltar quando o anúncio passa de novo.
+  function comesAndGoes(ad) {
+    for (var i = 0; ad.art && i < ad.art.pieces.length; i++) if (ad.art.pieces[i].arrive || ad.art.pieces[i].leave) return true;
+    return false;
   }
 
   function rest() {

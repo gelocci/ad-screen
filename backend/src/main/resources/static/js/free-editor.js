@@ -20,10 +20,11 @@ const FreeEditor = (function () {
   let history = [];
   let active = false;
   let keys = 0;
-  let shrink; // os dois vêm do ad-form.js
+  let shrink; // os três vêm do ad-form.js
   let needSeconds;
+  let givenSeconds; // quanto o anúncio fica na TV, se a tela já pergunta
 
-  const find = id => panel.querySelector('#' + id);
+  const find = id => document.getElementById(id);
   const round = n => Math.round(n * 100) / 100;
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
@@ -32,8 +33,38 @@ const FreeEditor = (function () {
   function toAd() {
     return {
       format: 'FREE', standing: isTall(), background: art.background, ink: '#12123a', items: [],
-      art: { ...art, pieces: art.pieces.map(p => p.kind === 'PHOTO' ? { ...p, photo: photos.get(p.photo)?.url, photos: p.photos && p.photos.map(key => photos.get(key)?.url) } : p) }
+      art: { ...art, pieces: art.pieces.map(p => p.kind === 'PHOTO' ? { ...p, photo: photos.get(p.photo)?.url, photos: p.photos && p.photos.map(key => photos.get(key)?.url) } : p).map(timed) }
     };
+  }
+
+  // ── Aparecer e sumir ──
+
+  // Editando, tudo fica parado e à vista. all: o anúncio inteiro, como na TV. Senão, só o efeito de uma peça.
+  let playing = null;
+  let playTimer;
+  const seconds = () => Math.max(givenSeconds() || 10, longestRound());
+
+  function timed(piece, i) {
+    if (playing?.all) return piece;
+    const mine = playing && playing.index === i;
+    return { ...piece, arrive: mine && playing.part === 'arrive' ? piece.arrive : null, arriveAt: 0.1,
+      leave: mine && playing.part === 'leave' ? piece.leave : null, leaveAt: 0.5 };
+  }
+
+  function play(what, time) {
+    clearTimeout(playTimer);
+    playing = what;
+    Ad.preview(live, toAd());
+    layer.classList.add('is-playing');
+    find('free-play').classList.add('is-on');
+    playTimer = setTimeout(draw, time * 1000);
+  }
+
+  function stop() {
+    playing = null;
+    clearTimeout(playTimer);
+    layer.classList.remove('is-playing');
+    find('free-play').classList.remove('is-on');
   }
 
   // ── Desenho ──
@@ -41,6 +72,7 @@ const FreeEditor = (function () {
   const drawn = i => live.querySelectorAll('.ad-piece')[i];
 
   function draw() {
+    stop();
     Ad.preview(live, toAd());
     layer.innerHTML = '';
     let grips = null;
@@ -77,7 +109,9 @@ const FreeEditor = (function () {
   }
 
   // Quanto o quadro mais demorado leva para mostrar todas as fotos.
-  const longestRound = () => Math.max(0, ...art.pieces.map(p => p.photos ? p.photos.length * p.photoSeconds : 0));
+  // o anúncio dura uma volta do quadro de fotos e até a última peça aparecer ou sumir
+  const longestRound = () => Math.max(0, ...art.pieces.map(p => Math.max(p.photos ? p.photos.length * p.photoSeconds : 0,
+    p.arrive ? Math.ceil(p.arriveAt + 1) : 0, p.leave ? Math.ceil(p.leaveAt + 1) : 0)));
 
   function heightOf(i) {
     return art.pieces[i].kind === 'TEXT' ? drawn(i).offsetHeight / live.clientWidth * WIDTH : art.pieces[i].h;
@@ -159,6 +193,7 @@ const FreeEditor = (function () {
 
   // Muda o desenho e guarda como estava antes, para o Desfazer.
   function change(edit) {
+    if (playing) draw(); // as medidas vêm das peças paradas
     remember();
     edit();
     draw();
@@ -179,7 +214,7 @@ const FreeEditor = (function () {
     const frame = event.target.closest('.free-frame, .free-grips');
     const index = frame ? Number(frame.dataset.piece) : -1;
     const side = event.target.dataset.side;
-    if (index !== selected) {
+    if (index !== selected || playing) {
       selected = index;
       draw();
     }
@@ -333,7 +368,7 @@ const FreeEditor = (function () {
   function add(piece) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
     change(() => {
-      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, ...piece });
+      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, ...piece });
       selected = art.pieces.length - 1;
     });
   }
@@ -599,6 +634,39 @@ const FreeEditor = (function () {
     find('free-motions').append(button);
   });
 
+  const COME = [['Direto', ''], ['Cair', 'DROP'], ['Subir', 'RISE'], ['Da esquerda', 'LEFT'], ['Da direita', 'RIGHT'], ['De fora da tela', 'NEAR'],
+    ['Do fundo', 'FAR'], ['Explodir', 'BURST'], ['Carimbo', 'STAMP'], ['Girar', 'SPIN'], ['Virar', 'FLIP'], ['Letra por letra', 'LETTERS'], ['Suave', 'FADE']];
+  const GO = [['Não some', ''], ['Cair', 'DROP'], ['Subir', 'RISE'], ['Para a esquerda', 'LEFT'], ['Para a direita', 'RIGHT'], ['Para fora da tela', 'NEAR'],
+    ['Para o fundo', 'FAR'], ['Explodir', 'BURST'], ['Girar', 'SPIN'], ['Virar', 'FLIP'], ['Suave', 'FADE']];
+  function effects(part, list) {
+    list.forEach(([label, name]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'free-figure';
+      button.dataset[part] = name;
+      const sample = { LETTERS: 'letter' }[name] || (part === 'leave' && name === 'BURST' ? 'near' : name.toLowerCase());
+      button.innerHTML = '<span class="free-effect"><b' + (name ? ` style="animation: ad-${part === 'arrive' ? 'come' : 'go'}-${sample} 1.8s ease-out infinite"` : '') + '><i></i></b></span>';
+      button.append(label);
+      button.addEventListener('click', () => {
+        change(() => {
+          const piece = current();
+          if (name && part === 'leave') piece.arriveAt = Math.min(piece.arriveAt, 57.5);
+          if (name && !piece[part] && part === 'leave') piece.leaveAt = Math.max(piece.arriveAt + 1.5, seconds() - 2);
+          if (name && !piece[part] && part === 'arrive') piece.arriveAt = 0.5; // depois da troca de anúncio
+          piece[part] = name || null;
+          if (part === 'arrive' && !name) piece.arriveAt = 0;
+        });
+        if (name) play({ part, index: selected }, 2.4);
+      });
+      find('free-' + part).append(button);
+    });
+  }
+  let tab = 'arrive';
+  panel.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.open; showPanel(); }));
+  effects('arrive', COME);
+  effects('leave', GO);
+  find('free-play').addEventListener('click', () => playing ? draw() : play({ all: true }, seconds()));
+
   // Digitar e puxar a barra contam como uma mudança só, até a pessoa sair do campo.
   function field(id, write) {
     let before = null;
@@ -628,6 +696,11 @@ const FreeEditor = (function () {
     piece.w = start.w;
     fit(selected, ...start.middle);
   });
+  field('free-arrive-at', (piece, value) => {
+    piece.arriveAt = Math.min(Number(value), piece.leave ? 57.5 : 59);
+    piece.leaveAt = Math.max(piece.leaveAt, piece.arriveAt + 1.5);
+  });
+  field('free-leave-at', (piece, value) => { piece.leaveAt = Math.max(Number(value), piece.arriveAt + 1.5); });
   field('free-tilt', (piece, value) => { piece.tilt = Number(value); });
   click('free-straight', () => change(() => { current().tilt = 0; }));
   field('free-round', (piece, value) => { piece.round = Number(value); });
@@ -647,7 +720,6 @@ const FreeEditor = (function () {
     find('free-text-fields').hidden = !text && !band;
     find('free-size-row').hidden = find('free-style-row').hidden = find('free-align-row').hidden = !text;
     find('free-band-hint').hidden = find('free-ink-field').hidden = find('free-speed-field').hidden = !band;
-    find('free-motion-field').hidden = band;
     find('free-strike-field').hidden = !text || !piece.strike;
     find('free-edge-field').hidden = !text || !(piece.outline || piece.shadow);
     find('free-color-label').textContent = band ? 'Cor da faixa' : 'Cor';
@@ -662,6 +734,23 @@ const FreeEditor = (function () {
     find('free-photos-field').hidden = piece.kind !== 'PHOTO';
     if (piece.kind === 'PHOTO') showPhotos(piece);
     find('free-replace').hidden = piece.kind !== 'PHOTO' || !!piece.photos;
+    const open = piece.kind === 'BAND' && tab === 'motion' ? 'arrive' : tab; // a faixa já tem a velocidade
+    panel.querySelectorAll('[data-tab]').forEach(el => { el.hidden = el.dataset.tab !== open; });
+    panel.querySelectorAll('[data-open]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.open === open));
+      b.hidden = piece.kind === 'BAND' && b.dataset.open === 'motion';
+    });
+    ['arrive', 'leave'].forEach(part => {
+      panel.querySelectorAll(`[data-${part}]`).forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset[part] === (piece[part] || '')));
+        b.hidden = b.dataset[part] === 'LETTERS' && piece.kind !== 'TEXT';
+      });
+      const at = piece[part + 'At'];
+      find(`free-${part}-at-row`).hidden = !piece[part];
+      find(`free-${part}-at`).max = Math.max(givenSeconds() || 31, longestRound()) - 1;
+      find(`free-${part}-at`).value = at;
+      find(`free-${part}-moment`).textContent = at ? `aos ${String(at).replace('.', ',')} s` : 'no começo';
+    });
     showTilt(piece);
     markSwatch(find('free-color'), piece.color);
     if (text) {
@@ -747,7 +836,7 @@ const FreeEditor = (function () {
     const ready = design => ({
       background: design.background,
       pieces: design.pieces.map(({ url, ...p }) => ({
-        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, ...p, photo: url ? byUrl[url] : p.photo || null
+        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, ...p, photo: url ? byUrl[url] : p.photo || null
       }))
     });
     art = ready(source);
@@ -810,9 +899,10 @@ const FreeEditor = (function () {
 
   /** Mostra ou esconde o editor. Devolve false quando o formato não é o livre. */
   function show(on, standing) {
+    stop();
     active = on;
     if (on && standing !== isTall()) turn(standing);
-    layer.hidden = panel.hidden = !on;
+    layer.hidden = panel.hidden = find('free-play').hidden = !on;
     document.getElementById('editor').classList.toggle('is-free', on);
     drawRulers();
     if (on) draw();
@@ -857,5 +947,5 @@ const FreeEditor = (function () {
     return true;
   }
 
-  return { init: tools => { ({ shrink, needSeconds } = tools); }, show, load, open, read, prepare };
+  return { init: tools => { ({ shrink, needSeconds, givenSeconds } = tools); }, show, load, open, read, prepare };
 })();

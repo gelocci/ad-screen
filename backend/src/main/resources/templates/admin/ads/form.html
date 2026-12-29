@@ -325,6 +325,10 @@
                th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
           <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
         </div>
+        <button type="button" id="free-play" class="btn btn-primary free-play" hidden>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Play</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>Stop</span>
+        </button>
         <button type="button" id="replay" class="btn btn-sm btn-secondary" hidden>Ver de novo</button>
         <button type="button" id="make-free" class="btn btn-sm btn-secondary" th:if="${canEdit}" hidden>Mudar tudo de lugar neste anúncio</button>
         <div id="free-panel" class="free-panel" hidden>
@@ -407,7 +411,32 @@
             </div>
             <div class="free-row" id="free-color-field"><span id="free-color-label">Cor</span><div id="free-color" class="free-colors"></div></div>
             <div class="free-row" id="free-ink-field"><span>Cor da letra</span><div id="free-ink" class="free-colors"></div></div>
-            <div id="free-motion-field" role="group" aria-label="Movimento"><strong>Movimento</strong><div id="free-motions" class="free-figures"></div></div>
+            <div class="free-tab">
+              <div class="free-row" role="group" aria-label="Efeitos">
+                <button type="button" data-open="arrive" class="btn btn-sm btn-secondary">Aparecer</button>
+                <button type="button" data-open="leave" class="btn btn-sm btn-secondary">Sumir</button>
+                <button type="button" data-open="motion" class="btn btn-sm btn-secondary">Movimento</button>
+              </div>
+              <div data-tab="arrive" class="free-tab">
+                <div id="free-arrive" class="free-figures" role="group" aria-label="Aparecer"></div>
+                <div class="free-row" id="free-arrive-at-row">
+                  <label for="free-arrive-at">Quando</label>
+                  <input id="free-arrive-at" type="range" min="0" max="9" step="0.1"/>
+                  <span id="free-arrive-moment" class="free-moment"></span>
+                </div>
+              </div>
+              <div data-tab="leave" class="free-tab">
+                <div id="free-leave" class="free-figures" role="group" aria-label="Sumir"></div>
+                <div class="free-row" id="free-leave-at-row">
+                  <label for="free-leave-at">Quando</label>
+                  <input id="free-leave-at" type="range" min="0" max="9" step="0.1"/>
+                  <span id="free-leave-moment" class="free-moment"></span>
+                </div>
+              </div>
+              <div data-tab="motion" id="free-motion-field">
+                <div id="free-motions" class="free-figures" role="group" aria-label="Movimento"></div>
+              </div>
+            </div>
             <div class="free-row" id="free-tilt-field">
               <label for="free-tilt">Inclinar</label>
               <input id="free-tilt" type="range" min="-90" max="90" step="1"/>

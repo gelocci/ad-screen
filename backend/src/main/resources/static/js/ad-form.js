@@ -213,6 +213,7 @@
     if (!form.seconds) return;
     round = Math.min(60, round); // acima disso, quem avisa é o editor
     form.seconds.min = Math.max(4, round);
+    if (document.activeElement === form.seconds) return; // ainda está digitando: o próprio campo avisa
     if (form.seconds.value && Number(form.seconds.value) < round) form.seconds.value = round;
   }
 
@@ -376,7 +377,7 @@
     refresh();
   }));
 
-  FreeEditor.init({ shrink, needSeconds });
+  FreeEditor.init({ shrink, needSeconds, givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
   if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding());
   form.addEventListener('submit', event => {
     if (!FreeEditor.prepare(form)) return event.preventDefault();
