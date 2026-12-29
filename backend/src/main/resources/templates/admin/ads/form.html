@@ -344,10 +344,12 @@
             <button type="button" id="free-add-text" class="btn btn-sm btn-secondary">+ Texto</button>
             <button type="button" id="free-add-band" class="btn btn-sm btn-secondary">+ Faixa</button>
             <button type="button" id="free-add-photo" class="btn btn-sm btn-secondary">+ Foto</button>
+            <button type="button" id="free-add-video" class="btn btn-sm btn-secondary">+ Vídeo</button>
             <button type="button" id="free-add-turn" class="btn btn-sm btn-secondary">+ Quadro de fotos</button>
             <button type="button" id="free-add-board" class="btn btn-sm btn-secondary">+ Quadro com telas</button>
             <button type="button" id="free-center" class="btn btn-sm btn-secondary">Centralizar</button>
             <button type="button" id="free-undo" class="btn btn-sm btn-secondary">Desfazer</button>
+            <input id="free-video-file" type="file" accept="video/mp4,video/quicktime" hidden/>
             <input id="free-files" type="file" accept="image/jpeg,image/png" multiple hidden/>
             <input id="free-file" type="file" accept="image/jpeg,image/png" hidden/>
           </div>
@@ -436,6 +438,15 @@
               <button type="button" data-change="CURTAIN" class="btn btn-sm btn-secondary">Cortina</button>
               <button type="button" data-change="ARCHES" class="btn btn-sm btn-secondary">Arco</button>
               <button type="button" data-change="NONE" class="btn btn-sm btn-secondary">Direto</button>
+            </div>
+            <div id="free-video-field" class="free-piece-text" hidden>
+              <strong>Vídeo</strong>
+              <p id="free-video-name" class="text-muted"></p>
+              <div class="free-row" role="group" aria-label="Tamanho do vídeo">
+                <button type="button" id="free-video-full" class="btn btn-sm btn-secondary">Tela inteira</button>
+                <button type="button" id="free-video-part" class="btn btn-sm btn-secondary">Um pedaço da tela</button>
+                <button type="button" id="free-video-replace" class="btn btn-sm btn-secondary">Trocar vídeo</button>
+              </div>
             </div>
             <div id="free-photos-field" class="free-piece-text">
               <strong>Fotos</strong>

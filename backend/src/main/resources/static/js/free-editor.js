@@ -13,8 +13,9 @@ const FreeEditor = (function () {
   const live = document.getElementById('live');
   const layer = document.getElementById('free-layer');
   const panel = document.getElementById('free-panel');
+  const films = new Map(); // chave -> { clip, file, name, seconds, ratio }
   const photos = new Map(); // chave -> { url, file }: sem file, a foto já está guardada
-  const BLANK = { x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, what: null, count: 0, show: null, until: null, screens: null, api: null };
+  const BLANK = { x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, video: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, what: null, count: 0, show: null, until: null, screens: null, api: null };
   let art = { background: '#0a4fe0', pieces: [] };
   let twin = null; // { now, other }: enquanto o desenho for now, virar a TV mostra other
   let selected = -1;
@@ -22,6 +23,7 @@ const FreeEditor = (function () {
   let active = false;
   let keys = 0;
   let shrink; // estes vêm do ad-form.js
+  let checkVideo;
   let needSeconds;
   let content; // a cidade e o que as peças que se atualizam mostram agora: { city, feeds }
   let apiUrl; // onde perguntar os campos de uma API
@@ -44,6 +46,7 @@ const FreeEditor = (function () {
   // A peça como o ad.js espera: com o endereço das fotos, e o quadro parado na tela que está aberta.
   function ready(piece) {
     if (piece.kind === 'PHOTO') return { ...piece, photo: photos.get(piece.photo)?.url, photos: piece.photos && piece.photos.map(key => photos.get(key)?.url) };
+    if (piece.kind === 'VIDEO') return { ...piece, clip: films.get(piece.video).clip };
     if (piece.kind !== 'BOARD') return piece;
     return { ...piece, only: playing?.all ? -1 : Math.min(piece.only || 0, piece.screens.length - 1),
       screens: piece.screens.map(s => ({ ...s, pieces: s.pieces.map(p => ready(playing?.all ? p : { ...p, arrive: null, leave: null, crooked: 0 })) })) };
@@ -229,6 +232,7 @@ const FreeEditor = (function () {
   function play(what, time) {
     clearTimeout(playTimer);
     playing = what;
+    if (what.all) films.forEach(film => { film.clip.currentTime = 0; });
     Ad.preview(live, toAd(), content().city);
     layer.classList.add('is-playing');
     find('free-play').classList.add('is-on');
@@ -325,14 +329,14 @@ const FreeEditor = (function () {
     if (inside) art.seconds = Math.max(art.seconds, longestRound());
     else needSeconds(longestRound());
     find('free-screen-seconds').hidden = !inside;
-    find('free-add-board').hidden = !!inside;
+    find('free-add-board').hidden = find('free-add-video').hidden = !!inside;
     if (inside) find('free-screen-time').textContent = art.seconds + ' s';
   }
 
   // Quanto o quadro mais demorado leva para mostrar todas as fotos.
   // o anúncio dura uma volta do quadro de fotos e até a última peça aparecer ou sumir
   const longestRound = () => lasts(art.pieces);
-  const lasts = pieces => Math.max(0, ...pieces.map(p => Math.max(p.photos ? p.photos.length * p.photoSeconds : 0,
+  const lasts = pieces => Math.max(0, ...pieces.map(p => Math.max(p.photos ? p.photos.length * p.photoSeconds : 0, p.kind === 'VIDEO' ? films.get(p.video).seconds : 0,
     p.count * p.photoSeconds, p.kind === 'BOARD' ? p.screens.reduce((sum, s) => sum + s.seconds, 0) : 0,
     p.arrive ? Math.ceil(p.arriveAt + 1) : 0, p.leave ? Math.ceil(p.leaveAt + 1) : 0,
     p.crooked ? Math.ceil(p.straightAt + p.straightSeconds) : 0)));
@@ -655,6 +659,56 @@ const FreeEditor = (function () {
     }
   });
 
+  const click = (id, action) => find(id).addEventListener('click', () => { say(''); action(); });
+
+  // ── Vídeo ──
+
+  // Um por anúncio: a TV só consegue abrir um ou dois ao mesmo tempo. Entra na tela inteira, atrás de tudo.
+  const filmPiece = () => art.pieces.find(p => p.kind === 'VIDEO');
+  async function useFilm(file) {
+    const url = URL.createObjectURL(file);
+    say('Abrindo o vídeo…');
+    const { problem, seconds, ratio } = await checkVideo(file, url);
+    say(problem || '');
+    if (problem) return URL.revokeObjectURL(url);
+    const key = 'new-' + ++keys;
+    const clip = Ad.clip(url);
+    clip.kept = true;
+    films.set(key, { clip, file, name: file.name, seconds, ratio });
+    const before = filmPiece();
+    if (before) change(() => { before.video = key; });
+    else add({ kind: 'VIDEO', video: key, x: 0, y: 0, w: WIDTH, h: HEIGHT }, true);
+  }
+  find('free-video-file').addEventListener('change', event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (file) useFilm(file);
+  });
+  click('free-add-video', () => {
+    if (filmPiece()) return say('O anúncio pode ter um vídeo. Para usar outro, toque nele e em "Trocar vídeo".');
+    find('free-video-file').click();
+  });
+  click('free-video-replace', () => find('free-video-file').click());
+  click('free-video-full', () => change(() => {
+    const piece = current();
+    Object.assign(piece, { x: 0, y: 0, w: WIDTH, h: HEIGHT, round: 0, tilt: 0 });
+    art.pieces.splice(selected, 1);
+    art.pieces.unshift(piece);
+    selected = 0;
+  }));
+  click('free-video-part', () => change(() => {
+    const { ratio } = films.get(current().video);
+    const h = Math.min(HEIGHT * 0.6, WIDTH * 0.6 / ratio);
+    Object.assign(current(), { w: round(h * ratio), h: round(h), x: round((WIDTH - h * ratio) / 2), y: round((HEIGHT - h) / 2), round: 2 });
+  }));
+  const fillsAll = p => !p.x && !p.y && p.w === WIDTH && p.h === HEIGHT;
+  function showFilm(piece) {
+    const film = films.get(piece.video);
+    find('free-video-name').textContent = `${film.name}, ${film.seconds} s, sem som`;
+    find('free-video-full').setAttribute('aria-pressed', String(fillsAll(piece)));
+    find('free-video-part').setAttribute('aria-pressed', String(!fillsAll(piece)));
+  }
+
   // ── Quadro que troca de foto ──
 
   // Uma foto vira quadro quando ganha a segunda. Sem peça escolhida, as fotos viram um quadro novo.
@@ -742,7 +796,6 @@ const FreeEditor = (function () {
 
   const ink = () => ['#ffffff', '#ffd21a', '#ff8a00', '#ffe1c2', '#cdeee9'].includes(art.background) ? '#12123a' : '#ffffff';
   const current = () => art.pieces[selected];
-  const click = (id, action) => find(id).addEventListener('click', () => { say(''); action(); });
 
   swatches(find('free-background'), color => change(() => { art.background = color; }));
   swatches(find('free-color'), color => change(() => { current().color = color; }));
@@ -1060,7 +1113,7 @@ const FreeEditor = (function () {
       panel.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.speed === (piece.speed || ''))));
     }
     showApi(piece);
-    find('free-color-field').hidden = piece.kind === 'PHOTO' || piece.kind === 'BOARD';
+    find('free-color-field').hidden = piece.kind === 'PHOTO' || piece.kind === 'VIDEO' || piece.kind === 'BOARD';
     find('free-round-field').hidden = text || piece.kind === 'SHAPE' || band;
     panel.querySelectorAll('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === (piece.motion || ''))));
     const board = piece.kind === 'BOARD';
@@ -1097,6 +1150,8 @@ const FreeEditor = (function () {
     panel.querySelectorAll('[data-count]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.count) === piece.count)));
     panel.querySelectorAll('[data-change]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.change === piece.enter)));
     panel.querySelectorAll('[data-stay]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.stay) === piece.photoSeconds)));
+    find('free-video-field').hidden = piece.kind !== 'VIDEO';
+    if (piece.kind === 'VIDEO') showFilm(piece);
     find('free-photos-field').hidden = piece.kind !== 'PHOTO';
     if (piece.kind === 'PHOTO') showPhotos(piece);
     find('free-replace').hidden = piece.kind !== 'PHOTO' || !!piece.photos;
@@ -1329,5 +1384,5 @@ const FreeEditor = (function () {
     return true;
   }
 
-  return { init: tools => { ({ shrink, needSeconds, givenSeconds, content, findQr, apiUrl } = tools); }, show, load, open, read, prepare };
+  return { init: tools => { ({ shrink, checkVideo, needSeconds, givenSeconds, content, findQr, apiUrl } = tools); }, show, load, open, read, prepare };
 })();
