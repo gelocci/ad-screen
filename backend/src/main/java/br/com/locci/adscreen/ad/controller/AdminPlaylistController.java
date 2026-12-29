@@ -2,6 +2,7 @@ package br.com.locci.adscreen.ad.controller;
 
 import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
+import br.com.locci.adscreen.ad.service.AdPreviews;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.admin.service.AdminContextService;
 import br.com.locci.adscreen.screen.entity.Screen;
@@ -24,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 
 /** Programação e aparência de uma TV. */
@@ -35,9 +37,11 @@ public class AdminPlaylistController {
     private final ScreenService screenService;
     private final AdminContextService context;
     private final WeatherService weatherService;
+    private final AdPreviews adPreviews;
 
     public AdminPlaylistController(AdService adService, ScreenService screenService, AdminContextService context,
-                                   WeatherService weatherService) {
+                                   WeatherService weatherService, AdPreviews adPreviews) {
+        this.adPreviews = adPreviews;
         this.weatherService = weatherService;
         this.adService = adService;
         this.screenService = screenService;
@@ -55,6 +59,7 @@ public class AdminPlaylistController {
         model.addAttribute("canEdit", context.canEdit(auth, organizationId));
         model.addAttribute("venueManager", context.can(auth, organizationId, Permission.SCREENS));
         model.addAttribute("layouts", ScreenLayout.values());
+        model.addAttribute("feeds", adPreviews.feeds(null, organizationId));
         model.addAttribute("footers", ScreenFooter.values());
         model.addAttribute("transitions", Transition.values());
         model.addAttribute("playlist", adService.playlistForManagement(screenId));
@@ -74,11 +79,17 @@ public class AdminPlaylistController {
                             @RequestParam(required = false) String ticker,
                             @RequestParam(required = false) String storeHours,
                             @RequestParam(required = false) String storeContact,
+                            @RequestParam(required = false) List<String> stripShows,
+                            @RequestParam(required = false) String stripText,
+                            @RequestParam(required = false) String stripApi,
+                            @RequestParam(defaultValue = "5") int stripEvery,
+                            @RequestParam(defaultValue = "false") boolean stripStill,
                             Authentication auth, RedirectAttributes flash) throws IOException {
         context.requireAny(auth, organizationOf(screenId), Permission.SCREENS);
         try {
             screenService.configure(screenId, new ScreenSettings(transition, layout,
-                    columnText, columnLink, columnLogo, AdForm.bytes(logo), columnForecast, footer, ticker, storeHours, storeContact));
+                    columnText, columnLink, columnLogo, AdForm.bytes(logo), columnForecast, footer, ticker, storeHours, storeContact,
+                    new ScreenSettings.Strip(stripShows, stripText, stripApi, stripEvery, stripStill)));
             flash.addFlashAttribute("success", "Aparência salva.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

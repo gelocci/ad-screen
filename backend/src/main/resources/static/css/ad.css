@@ -737,6 +737,14 @@
 .ad-piece-strike span { background-size: 100% 100%; background-repeat: no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ad-band { overflow: hidden; }
 .ad-band-track { position: absolute; top: 50%; left: 0; margin-top: -.65em; line-height: 1.3; font-weight: 800; white-space: nowrap; -webkit-animation: ad-band 20s linear infinite; animation: ad-band 20s linear infinite; }
+.ad-fresh { -webkit-animation: ad-fresh .5s ease-in-out 3; animation: ad-fresh .5s ease-in-out 3; }
+@-webkit-keyframes ad-fresh { 50% { -webkit-transform: scale(1.08); opacity: .75; } }
+@keyframes ad-fresh { 50% { transform: scale(1.08); opacity: .75; } }
+.ad-strip-line { position: absolute; top: 50%; right: 4em; left: 4em; text-align: center; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-strip-line > div { font-weight: 800; line-height: 1.15; -webkit-animation: ad-strip .4s ease-out; animation: ad-strip .4s ease-out; }
+.ad-strip-line > .ad-strip-long { white-space: normal; }
+@-webkit-keyframes ad-strip { from { -webkit-transform: translateY(40%); opacity: 0; } }
+@keyframes ad-strip { from { transform: translateY(40%); opacity: 0; } }
 .ad-band-track.is-still { left: 50%; -webkit-animation: none; animation: none; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
 .ad-band-phrase { display: inline-block; vertical-align: middle; }
 .ad-band-dot { display: inline-block; vertical-align: middle; width: .3em; height: .3em; margin: 0 .65em; border-radius: 50%; background: currentColor; }

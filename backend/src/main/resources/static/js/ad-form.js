@@ -205,15 +205,7 @@
     return answer.status === 200;
   }
 
-  // Os campos de uma API, com o valor de agora. Devolve o que deu errado.
-  feeds.apis = feeds.apis || {};
-  async function findApi(address) {
-    if (!address) return 'Escreva o endereço da API.';
-    const answer = await fetch(live.dataset.api + '?address=' + encodeURIComponent(address));
-    if (!answer.ok) return 'Não consegui ler esse endereço. Ele precisa abrir sem senha e responder em JSON.';
-    feeds.apis[address] = await answer.json();
-    return Object.keys(feeds.apis[address]).length ? '' : 'Esse endereço não tem nenhum texto ou número.';
-  }
+  feeds.apis = Object.assign(ApiFields.known, feeds.apis);
 
   // Quanto o destaque do cardápio leva para passar por todos os produtos.
   function roundSeconds(maxItems) {
@@ -401,7 +393,7 @@
     refresh();
   }));
 
-  FreeEditor.init({ shrink, needSeconds, findQr, findApi, content: () => ({ city: live.dataset.city, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
+  FreeEditor.init({ shrink, needSeconds, findQr, apiUrl: live.dataset.api, content: () => ({ city: live.dataset.city, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
   if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding());
   form.addEventListener('submit', event => {
     if (!FreeEditor.prepare(form)) return event.preventDefault();

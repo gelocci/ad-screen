@@ -53,7 +53,7 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean stand
                 ad.getTopics(), null, null,
                 IntStream.range(0, ad.getItems().size())
                         .mapToObj(i -> item(ad, i, base)).toList(), ad.getItemSeconds(),
-                ad.getArt() == null ? null : ad.getArt().withAddresses(base + "/photos/"), null,
+                ad.getArt() == null ? null : ad.getArt().withAddresses(base + "/photos/").withoutAddresses(), null,
                 ad.getMotion());
     }
 

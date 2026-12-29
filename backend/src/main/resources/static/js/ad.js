@@ -567,11 +567,12 @@ var Ad = (function () {
     for (var i = 0; i < art.pieces.length; i++) {
       var piece = art.pieces[i];
       var piecePart = part(part(part(part(box, 'ad-stage'), 'ad-spot'), 'ad-own'), 'ad-piece');
-      if (piece.api != null) piece = filled(piece, live.feeds);
+      if (piece.api || piece.kind === 'BAND') fed(piecePart, piece, live);
+      if (piece.api) piece = filled(piece, live);
       if (piece.kind === 'TEXT') {
         drawWords(piecePart, piece, live.still ? null : gone);
       } else if (piece.kind === 'BAND') {
-        drawBand(piecePart, piece);
+        drawBand(piecePart, piece, live);
       } else if (piece.kind === 'BOX') {
         piecePart.style.backgroundColor = piece.color;
       } else if (piece.kind === 'SHAPE') {
@@ -596,14 +597,113 @@ var Ad = (function () {
     }
   }
 
-  // O texto com os valores da API no lugar de cada {campo}. Enquanto não há valor, fica o nome do campo.
-  function filled(piece, feeds) {
-    var values = feeds && feeds.apis && feeds.apis[piece.api] || {};
+  var apis = {}; // na TV, os valores de agora de cada API. Nas prévias, eles vêm nos feeds.
+
+  // O texto com os valores da API no lugar de cada {campo}. Sem algum deles, a TV não mostra o texto: devolve nulo.
+  function fillText(text, api, live) {
+    if (!api) return text;
+    var values = apis[api.address] || live.feeds && live.feeds.apis && live.feeds.apis[api.address] || {};
+    var missing = false;
+    var words = text.replace(/\{([^{}]+)\}/g, function (all, field) {
+      if (Object.prototype.hasOwnProperty.call(values, field)) return values[field];
+      missing = true;
+      return all;
+    });
+    return missing && !live.preview ? null : words;
+  }
+
+  function filled(piece, live) {
     var copy = {};
     for (var key in piece) copy[key] = piece[key];
-    copy.text = piece.text.replace(/\{([^{}]+)\}/g, function (all, field) { return values[field] == null ? all : values[field]; });
+    copy.text = fillText(piece.text, piece.api, live) || '';
     return copy;
   }
+
+  // O texto e a faixa que mudam com o anúncio na tela. O tick chama refresh a cada segundo.
+  function fed(el, piece, live) {
+    var drawnAt = Date.now();
+    var stage = el.parentNode.parentNode.parentNode;
+    var last;
+    el.className += ' ad-fed';
+    if (piece.kind === 'TEXT') {
+      last = fillText(piece.text, piece.api, live);
+      if (last === null) stage.style.display = 'none';
+      el.refresh = function () {
+        var now = fillText(piece.text, piece.api, live);
+        if (now === last) return;
+        last = now;
+        stage.style.display = now === null ? 'none' : '';
+        el.innerHTML = '';
+        drawWords(el, filled(piece, live), null);
+        el.firstChild.className += ' ad-fresh';
+      };
+      return;
+    }
+    if (!strips(piece, live).length) stage.style.display = 'none';
+    el.refresh = function () {
+      var phrases = strips(piece, liveNow(live, drawnAt));
+      stage.style.display = phrases.length ? '' : 'none';
+      if (!sameBelt(el, phrases, 'ad-band-phrase')) {
+        el.innerHTML = '';
+        drawBand(el, piece, liveNow(live, drawnAt));
+      }
+    };
+  }
+
+  // Troca as frases sem a faixa recomeçar. Se mudou quantas são, é preciso desenhar de novo.
+  function sameBelt(el, phrases, name) {
+    var shown = el.getElementsByClassName(name);
+    if (el.phrases !== phrases.length) return false;
+    for (var i = 0; i < shown.length; i++) {
+      var words = phrases[i % phrases.length];
+      if (shown[i].textContent !== words) shown[i].textContent = words;
+    }
+    return true;
+  }
+
+  // O que passa em uma faixa, no anúncio ou no rodapé: { show, text, api }. Sem show, só o texto.
+  function strips(strip, live) {
+    var show = strip.show && strip.show.length ? strip.show : ['TEXT'];
+    var feeds = live.feeds || {};
+    var list = [];
+    var i;
+    for (var part = 0; part < show.length; part++) {
+      if (show[part] === 'TEXT') {
+        var lines = (strip.text || '').split('\n');
+        for (i = 0; i < lines.length; i++) {
+          var words = lines[i].trim() && fillText(lines[i].trim(), strip.api, live);
+          if (words) list.push(words);
+        }
+      } else if (show[part] === 'CLOCK') {
+        list.push(time(live.clock), day(live.clock) + ', ' + date(live.clock));
+        if (hasWeather(live)) list.push(live.temperature + '° em ' + live.city + ' (OpenWeather)');
+      } else if (show[part] === 'NEWS') {
+        // quatro de cada vez, para a faixa não ficar comprida demais para a TV
+        var news = headlines(feeds.topics);
+        var from = Math.floor(live.clock / 120000) * 4;
+        for (i = 0; i < Math.min(4, news.length); i++) {
+          var one = news[(from + i) % news.length];
+          list.push(one.title + ' (' + one.source + ')');
+        }
+      } else if (show[part] === 'MARKET') {
+        for (i = 0; feeds.market && i < feeds.market.length; i++) {
+          var quote = feeds.market[i];
+          list.push(quote.name + ' ' + quote.value + (quote.change ? ' ' + arrow(quote.change) : ''));
+        }
+      } else if (show[part] === 'HOLIDAYS') {
+        var coming = scenes({ what: 'HOLIDAYS', count: 2 }, { clock: live.clock, feeds: feeds });
+        for (i = 0; i < coming.length; i++) list.push(coming[i].name + ', ' + coming[i].day + ' de ' + coming[i].month.toLowerCase());
+      } else if (show[part] === 'BIRTHDAYS' && feeds.agenda && !(feeds.agenda.until <= live.clock)) {
+        for (i = 0; i < feeds.agenda.week.length; i++) {
+          var person = feeds.agenda.week[i];
+          list.push(person.today ? 'Hoje é aniversário de ' + person.name : 'Aniversário de ' + person.name + ', dia ' + person.day);
+        }
+      }
+    }
+    return list;
+  }
+
+  function arrow(change) { return (change.charAt(0) === '-' ? '▼ ' : '▲ ') + change.replace(/^[-+]/, ''); }
 
   // Como cada peça aparece e some. STAGE mexe a tela inteira em volta da peça: ela cruza a borda, e a profundidade sai
   // do meio da tela. OWN mexe a peça no lugar dela.
@@ -1017,11 +1117,12 @@ var Ad = (function () {
   var BAND_SPEED = { SLOW: 5, NORMAL: 10, FAST: 18 }; // centésimos da tela por segundo
 
   // Duas metades iguais: quando a primeira sai inteira, a volta não aparece.
-  function drawBand(el, piece) {
-    el.className += ' ad-band';
+  function drawBand(el, piece, live) {
+    if (el.className.indexOf('ad-band') < 0) el.className += ' ad-band';
     el.style.backgroundColor = piece.color;
     el.style.color = piece.ink;
-    var phrases = piece.text.split('\n').filter(function (p) { return p.trim(); });
+    var phrases = strips(piece, live);
+    el.phrases = phrases.length;
     if (!phrases.length) return;
     var size = piece.h * 0.5;
     var round = 0;
@@ -1082,10 +1183,14 @@ var Ad = (function () {
   function uses(art, what) {
     for (var i = 0; i < art.pieces.length; i++) {
       var piece = art.pieces[i];
-      if (piece.what === what) return true;
+      if (piece.what === what || piece.kind === 'BAND' && piece.show && piece.show.indexOf(what) >= 0) return true;
       for (var j = 0; piece.screens && j < piece.screens.length; j++) if (uses(piece.screens[j], what)) return true;
     }
     return false;
+  }
+
+  function usesApi(art) {
+    return art.pieces.some(function (piece) { return piece.api || piece.screens && piece.screens.some(usesApi); });
   }
 
   // As manchetes dos assuntos escolhidos, uma de cada assunto por vez. Sem escolha, todos.
@@ -1150,6 +1255,7 @@ var Ad = (function () {
 
   // Ficou sem o que mostrar: uma peça vazia ocupa a maior parte do espaço.
   function hollow(pieces, area, live) {
+    if (silent(pieces, live)) return true;
     for (var i = 0; i < pieces.length; i++) {
       var piece = pieces[i];
       if (piece.w * piece.h < area * 0.6) continue;
@@ -1160,6 +1266,19 @@ var Ad = (function () {
       if (!left) return true;
     }
     return false;
+  }
+
+  // Só tem texto, e todos esperam por uma API que não responde.
+  function silent(pieces, live) {
+    var written = 0;
+    for (var i = 0; i < pieces.length; i++) {
+      var piece = pieces[i];
+      if (piece.kind === 'PHOTO' || piece.kind === 'FEED' || piece.kind === 'BOARD') return false;
+      if (piece.kind !== 'TEXT' && piece.kind !== 'BAND') continue;
+      written++;
+      if (piece.kind === 'BAND' ? strips(piece, live).length : fillText(piece.text, piece.api, live) !== null) return false;
+    }
+    return written > 0;
   }
 
   // O anúncio livre tem o que mostrar agora.
@@ -1182,7 +1301,7 @@ var Ad = (function () {
         var words = part(cell, 'ad-quote-words');
         part(words, 'ad-quote-name', item.name);
         part(words, 'ad-quote-value', item.value);
-        if (item.change) part(words, 'ad-quote-change ' + (item.change.charAt(0) === '-' ? 'is-down' : 'is-up'), (item.change.charAt(0) === '-' ? '▼ ' : '▲ ') + item.change.replace(/^[-+]/, ''));
+        if (item.change) part(words, 'ad-quote-change ' + (item.change.charAt(0) === '-' ? 'is-down' : 'is-up'), arrow(item.change));
       }
     },
     HOLIDAY: function (el, scene) {
@@ -1399,7 +1518,7 @@ var Ad = (function () {
   function columnHeight(content) {
     return !content ? 0 : (content.logo ? 10 : 0) + (content.bare ? 0 : 14) + (content.forecast ? 10 : 0) + (content.text || content.qr ? 16 : 0);
   }
-  function footerHeight(content) { return content ? content.kind === 'TICKER' || content.kind === 'NEWS' ? 10 : 16 : 0; }
+  function footerHeight(content) { return content ? content.kind === 'TICKER' || content.kind === 'NEWS' || content.kind === 'FREE' ? 10 : 16 : 0; }
   function below(column, footer) { return columnHeight(column) + footerHeight(footer); }
 
   // Na TV em pé, dois anúncios ficam um em cima do outro. bottom: o que sobra embaixo, vindo de below.
@@ -1613,6 +1732,8 @@ var Ad = (function () {
     }
     if (kind === 'TICKER') {
       drawTicker(el, content.phrases);
+    } else if (kind === 'FREE') {
+      drawStrip(el, live, content.strip, tall);
     } else if (kind === 'NEWS') {
       drawHeadlines(el, content.phrases);
     } else if (kind === 'STORE') {
@@ -1655,6 +1776,33 @@ var Ad = (function () {
     var place = part(weather, 'ad-footer-place');
     part(place, live.city.length > 16 ? 'ad-footer-city-long' : '', live.city);
     part(place, 'ad-footer-credit', 'OpenWeather');
+  }
+
+  // A faixa livre do rodapé. Parada, mostra uma coisa de cada vez.
+  function drawStrip(el, live, strip, tall) {
+    var drawnAt = Date.now();
+    var last;
+    el.className += ' ad-fed';
+    el.refresh = function () {
+      var now = liveNow(live, drawnAt);
+      var phrases = strips(strip, now);
+      if (!strip.still) {
+        if (sameBelt(el, phrases, 'ad-ticker-phrase')) return;
+        el.innerHTML = '';
+        el.phrases = phrases.length;
+        if (phrases.length) drawTicker(el, phrases);
+        return;
+      }
+      var words = phrases.length ? phrases[Math.floor(now.clock / 6000) % phrases.length] : '';
+      if (words === last) return;
+      last = words;
+      el.innerHTML = '';
+      var line = part(el, 'ad-strip-line');
+      var text = part(line, words.length > (tall ? 24 : 44) ? 'ad-strip-long' : '', words);
+      // o que é comprido vai em duas linhas
+      text.style.fontSize = Math.min(5, (tall ? 50 : 92) * (words.length > (tall ? 24 : 44) ? 1.7 : 1) / (words.length * 0.6)) + 'em';
+    };
+    el.refresh();
   }
 
   // Duas metades iguais, cada uma mais larga que a tela: a animação anda uma metade e recomeça sem emenda.
@@ -1700,7 +1848,12 @@ var Ad = (function () {
     for (i = 0; i < counts.length; i++) countdown(counts[i], clock);
     counts = root.getElementsByClassName('ad-count-now');
     for (i = 0; i < counts.length; i++) counting(counts[i], clock);
+    var changing = root.getElementsByClassName('ad-fed');
+    for (i = 0; i < changing.length; i++) if (changing[i].refresh) changing[i].refresh();
   }
+
+  // Os valores novos das APIs. O que está na tela muda no próximo tick.
+  function feed(values) { apis = values; }
 
   // Nas prévias: a hora deste computador e um tempo de exemplo.
   function localClock() {
@@ -1768,7 +1921,7 @@ var Ad = (function () {
   // a letra do anúncio animado já fica pronta para quando ele entrar
   if (document.fonts && document.fonts.load) document.fonts.load('900 1em "Archivo Ads"');
   return {
-    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, worth: worth, tick: tick, images: images, clip: clip, release: release,
+    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, usesApi: usesApi, strips: strips, feed: feed, worth: worth, tick: tick, images: images, clip: clip, release: release,
     placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

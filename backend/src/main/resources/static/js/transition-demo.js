@@ -48,6 +48,28 @@
     };
   }
 
+  // A faixa livre: o que está marcado, com os valores de agora.
+  const feeds = { ...JSON.parse(box.dataset.feeds || '{}'), apis: ApiFields.known };
+  const shows = () => [...document.querySelectorAll('[name=stripShows]:checked')].map(el => el.value);
+  const strip = () => ({
+    show: shows(), text: field('stripText').value.trim() || field('stripText').placeholder,
+    api: field('stripApi').value.trim() ? { address: field('stripApi').value.trim() } : null, still: field('stripStill').value === 'true'
+  });
+  function showFields() {
+    const some = ApiFields.show(field('strip-fields'), field('stripApi').value.trim(), field('stripText'), () => false, () => { showFields(); drawFixed(); });
+    field('strip-hint').hidden = some;
+    field('strip-every').hidden = !field('stripApi').value.trim();
+  }
+  async function readApi() {
+    const error = await ApiFields.find(field('stripApi').value.trim(), field('stripApi').dataset.url);
+    showFields();
+    if (error) {
+      field('strip-hint').hidden = false;
+      field('strip-hint').textContent = error;
+    }
+    drawFixed();
+  }
+
   function drawFixed() {
     box.querySelectorAll('.ad-column-side, .ad-footer').forEach(el => el.remove());
     if (hasColumn()) {
@@ -55,12 +77,13 @@
     }
     if (hasFooter()) {
       const phrases = field('ticker').value.split('\n').map(p => p.trim()).filter(Boolean);
-      box.append(scale(Ad.footer(live(), {
+      box.append(scale(Ad.footer({ ...live(), feeds, preview: true }, {
         kind: field('footer').value,
         phrases: field('footer').value === 'NEWS' ? newsSample : phrases.length ? phrases : [field('ticker').placeholder],
         store: box.dataset.store,
         hours: field('storeHours').value.trim(),
-        contact: field('storeContact').value.trim()
+        contact: field('storeContact').value.trim(),
+        strip: strip()
       }, { title: 'Bolo de cenoura', price: '9,90', seconds: 10 }, standing)));
     }
   }
@@ -72,6 +95,8 @@
     field('logo-file').hidden = !field('columnLogo').checked;
     field('logo').required = field('layout').value === 'COLUMN' && field('columnLogo').checked && !field('logo').dataset.url;
     field('ticker').required = field('footer').value === 'TICKER';
+    field('strip-words').hidden = !shows().includes('TEXT');
+    field('stripText').required = field('footer').value === 'FREE' && shows().includes('TEXT');
   }
 
   let qrSearch;
@@ -85,7 +110,17 @@
     }, 250);
   }
 
-  ['columnText', 'ticker', 'storeHours', 'storeContact'].forEach(id => field(id).addEventListener('input', drawFixed));
+  ['columnText', 'ticker', 'stripText', 'storeHours', 'storeContact'].forEach(id => field(id).addEventListener('input', drawFixed));
+  field('stripText').addEventListener('input', showFields);
+  field('stripApi').addEventListener('input', showFields);
+  field('stripApi').addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    readApi();
+  });
+  field('strip-read').addEventListener('click', readApi);
+  field('stripStill').addEventListener('change', drawFixed);
+  document.querySelectorAll('[name=stripShows]').forEach(el => el.addEventListener('change', () => { applyChoices(); drawFixed(); }));
   field('columnLink').addEventListener('input', loadQr);
   ['layout', 'footer'].forEach(id => field(id).addEventListener('change', () => { applyChoices(); play(); }));
   ['columnLogo', 'columnForecast'].forEach(id => field(id).addEventListener('change', () => { applyChoices(); play(); }));
@@ -100,5 +135,7 @@
   applyChoices();
   play();
   if (field('columnLink').value) loadQr();
+  showFields();
+  if (field('stripApi').value) readApi();
   Ad.tickPreviews();
 })();

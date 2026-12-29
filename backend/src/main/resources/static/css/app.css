@@ -750,9 +750,12 @@ strong + .free-figures { margin-top: 8px; }
 #free-underline { text-decoration: underline; }
 .free-piece-text { display: grid; gap: 10px; }
 .free-piece-text p { margin: 0; }
-#free-api { flex: 1 1 220px; min-width: 0; }
-#free-api-fields button { display: grid; gap: 2px; justify-items: start; max-width: 100%; text-align: left; }
-#free-api-fields small { overflow: hidden; max-width: 220px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.free-show-label { font-weight: 700; }
+#free-api, #stripApi { flex: 1 1 220px; min-width: 0; width: auto; }
+.api-fields button { display: grid; gap: 2px; justify-items: start; max-width: 100%; text-align: left; }
+.free-piece-text code { overflow-wrap: anywhere; }
+.api-fields button[aria-pressed=true] { background: #0a4fe0; color: #fff; }
+.api-fields small { overflow: hidden; max-width: 220px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .free-panel textarea, #free-api, #free-place, #free-until { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
 .free-piece { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
 .free-colors { display: flex; flex-wrap: wrap; gap: 8px; }

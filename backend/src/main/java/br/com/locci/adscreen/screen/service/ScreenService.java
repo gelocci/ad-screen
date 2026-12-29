@@ -246,6 +246,7 @@ public class ScreenService {
         screen.changeTransition(s.transition());
         screen.changeLayout(s.layout(), s.columnText(), s.columnLink());
         screen.changeColumn(s.columnLogo() && changeLogo(screen, s), s.columnForecast());
+        screen.changeStrip(s.strip().shows(), s.strip().text(), s.strip().api(), s.strip().every(), s.strip().still());
         screen.changeFooter(s.footer(), s.ticker(), s.storeHours(), s.storeContact());
     }
 

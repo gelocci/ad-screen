@@ -24,7 +24,7 @@ const FreeEditor = (function () {
   let shrink; // estes vêm do ad-form.js
   let needSeconds;
   let content; // a cidade e o que as peças que se atualizam mostram agora: { city, feeds }
-  let findApi; // busca os campos de uma API e devolve o erro, se houver
+  let apiUrl; // onde perguntar os campos de uma API
   let findQr; // busca o QR code de um endereço
   let givenSeconds; // quanto o anúncio fica na TV, se a tela já pergunta
 
@@ -53,7 +53,8 @@ const FreeEditor = (function () {
   const CHOICES = {
     MARKET: [['DOLLAR', 'Dólar'], ['EURO', 'Euro'], ['IBOV', 'Ibovespa'], ['SELIC', 'Selic'], ['IPCA', 'Inflação']],
     HOLIDAYS: [['HOLIDAY', 'Feriados'], ['DATE', 'Datas do comércio']],
-    COUNTER: [['DAYS', 'Dias'], ['YEARS', 'Anos']]
+    COUNTER: [['DAYS', 'Dias'], ['YEARS', 'Anos']],
+    BAND: [['TEXT', 'Texto'], ['CLOCK', 'Hora e tempo'], ['NEWS', 'Notícias'], ['MARKET', 'Bolsa e moedas'], ['HOLIDAYS', 'Feriados'], ['BIRTHDAYS', 'Aniversariantes']]
   };
   const pad = n => String(n).padStart(2, '0');
   const dateIn = days => {
@@ -601,7 +602,7 @@ const FreeEditor = (function () {
   function add(piece, behind) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
     change(() => {
-      if (piece.kind === 'FEED' || piece.kind === 'BOARD' || piece.api != null) art.pieces = art.pieces.filter(p => p.text !== 'Escreva aqui');
+      if (piece.kind === 'FEED' || piece.kind === 'BOARD' || piece.api) art.pieces = art.pieces.filter(p => p.text !== 'Escreva aqui');
       art.pieces[behind ? 'unshift' : 'push']({ ...BLANK, ...piece });
       selected = behind ? 0 : art.pieces.length - 1;
     });
@@ -751,42 +752,49 @@ const FreeEditor = (function () {
     find('free-text').select();
   });
   fromApi.addEventListener('click', () => {
-    add({ kind: 'TEXT', api: '', text: 'Escreva aqui', size: 8, bold: true, w: round(WIDTH * 0.8), x: round(WIDTH * 0.1), y: round(HEIGHT / 2 - 6), align: 'CENTER', color: ink() });
+    add({ kind: 'TEXT', api: { address: '', every: 5 }, text: 'Escreva aqui', size: 8, bold: true, w: round(WIDTH * 0.8), x: round(WIDTH * 0.1), y: round(HEIGHT / 2 - 6), align: 'CENTER', color: ink() });
     find('free-api').focus();
   });
-  // Cada campo da API é um botão, que entra no texto onde está o cursor.
   function showApi(piece) {
-    find('free-api-field').hidden = piece.api == null;
-    if (piece.api == null) return;
-    if (find('free-api').value !== piece.api) find('free-api').value = piece.api;
-    const fields = Object.entries(content().feeds.apis[piece.api] || {});
-    find('free-api-hint').hidden = !fields.length;
-    find('free-api-fields').replaceChildren(...fields.map(([name, value]) => {
-      const el = button(name, () => {
-        const box = find('free-text');
-        const fresh = current().text === 'Escreva aqui';
-        const [from, to] = fresh ? [0, box.value.length] : [box.selectionStart, box.selectionEnd];
-        const word = `{${name}}`;
-        change(() => { current().text = box.value.slice(0, from) + word + box.value.slice(to); });
-        box.value = current().text;
-        box.focus();
-        box.setSelectionRange(from + word.length, from + word.length);
-      }, piece.text.includes(`{${name}}`));
-      const now = document.createElement('small');
-      now.textContent = value;
-      el.append(now);
-      el.addEventListener('mousedown', event => event.preventDefault()); // o cursor fica no texto
-      return el;
-    }));
+    const written = piece.kind === 'TEXT' || piece.kind === 'BAND' && says(piece, 'TEXT');
+    find('free-api-toggle-row').hidden = !written;
+    find('free-api-toggle').setAttribute('aria-pressed', String(!!piece.api));
+    find('free-api-field').hidden = !written || !piece.api;
+    if (!written || !piece.api) return;
+    const { address, every } = piece.api;
+    if (find('free-api').value !== address && document.activeElement !== find('free-api')) find('free-api').value = address;
+    panel.querySelectorAll('[data-api-every]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.apiEvery) === every)));
+    const some = ApiFields.show(find('free-api-fields'), address, find('free-text'), () => current().text === 'Escreva aqui',
+      text => change(() => { current().text = text; }));
+    find('free-api-hint').hidden = !some;
+    find('free-api-example').hidden = some;
+    if (address && !some && !asked.has(address)) { // aberto de novo: o servidor ainda não tinha os valores
+      asked.add(address);
+      ApiFields.find(address, apiUrl).then(error => { if (!error) draw(); });
+    }
   }
+  const asked = new Set();
+  const says = (piece, what) => !piece.show || !piece.show.length ? what === 'TEXT' : piece.show.includes(what);
   async function readApi() {
     const piece = current();
     const address = find('free-api').value.trim();
-    const error = await findApi(address);
-    if (current() !== piece) return;
+    const read = find('free-api-read');
+    asked.add(address);
+    read.disabled = true;
+    const error = await ApiFields.find(address, apiUrl);
+    read.disabled = false;
+    const now = art.pieces.find(p => p === piece) || current();
+    if (!now || !now.api) return;
     say(error || '');
-    if (!error) change(() => { current().api = address; });
+    if (!error) change(() => { now.api = { ...now.api, address }; });
   }
+  click('free-api-toggle', () => change(() => { current().api = current().api ? null : { address: '', every: 5 }; }));
+  panel.querySelectorAll('[data-api-every]').forEach(b => b.addEventListener('click', () => change(() => { current().api = { ...current().api, every: Number(b.dataset.apiEvery) }; })));
+  // quem não toca em Buscar também espera que o endereço fique
+  find('free-api').addEventListener('change', () => {
+    const address = find('free-api').value.trim();
+    if (current()?.api && current().api.address !== address) change(() => { current().api = { ...current().api, address }; });
+  });
   click('free-api-read', readApi);
   find('free-api').addEventListener('keydown', event => {
     if (event.key !== 'Enter') return;
@@ -1040,7 +1048,7 @@ const FreeEditor = (function () {
     if (!piece) return;
     const text = piece.kind === 'TEXT';
     const band = piece.kind === 'BAND';
-    find('free-text-fields').hidden = !text && !band;
+    find('free-text-fields').hidden = !text && !(band && says(piece, 'TEXT'));
     find('free-size-row').hidden = find('free-style-row').hidden = find('free-align-row').hidden = !text;
     find('free-band-hint').hidden = find('free-ink-field').hidden = find('free-speed-field').hidden = !band;
     find('free-strike-field').hidden = !text || !piece.strike;
@@ -1063,14 +1071,15 @@ const FreeEditor = (function () {
     const changes = feed && !!piece.enter;
     find('free-stay-row').hidden = !changes;
     find('free-change-row').hidden = !board && !changes;
-    const choices = feed && CHOICES[piece.what];
+    const choices = band ? CHOICES.BAND : feed && CHOICES[piece.what];
     find('free-show-row').hidden = !choices;
+    find('free-show-label').hidden = !band;
     if (choices) find('free-show-row').replaceChildren(...choices.map(([id, label]) => {
       const el = button(label, () => change(() => { // sempre na mesma ordem, e nunca vazio
-        const show = current().show;
+        const show = current().show || ['TEXT'];
         const next = piece.what === 'COUNTER' ? [id] : choices.map(c => c[0]).filter(c => (c === id) !== show.includes(c));
         if (next.length) current().show = next;
-      }), piece.show.includes(id));
+      }), band ? says(piece, id) : piece.show.includes(id));
       return el;
     }));
     const counts = feed && piece.what.startsWith('COUNT');
@@ -1284,7 +1293,7 @@ const FreeEditor = (function () {
     form.querySelectorAll('[data-free]').forEach(el => el.remove());
     if (inside) leave();
     if (!active) return true;
-    const written = pieces => pieces.filter(p => !['TEXT', 'BAND'].includes(p.kind) || p.text.trim());
+    const written = pieces => pieces.filter(p => p.kind !== 'TEXT' && !(p.kind === 'BAND' && says(p, 'TEXT')) || p.text.trim());
     art.pieces = written(art.pieces);
     art.pieces.forEach(p => (p.screens || []).forEach(s => { s.pieces = written(s.pieces); }));
     selected = -1;
@@ -1320,5 +1329,5 @@ const FreeEditor = (function () {
     return true;
   }
 
-  return { init: tools => { ({ shrink, needSeconds, givenSeconds, content, findQr, findApi } = tools); }, show, load, open, read, prepare };
+  return { init: tools => { ({ shrink, needSeconds, givenSeconds, content, findQr, apiUrl } = tools); }, show, load, open, read, prepare };
 })();
