@@ -711,6 +711,9 @@ var Ad = (function () {
       } else if (show[part] === 'HOLIDAYS') {
         var coming = scenes({ what: 'HOLIDAYS', count: 2 }, { clock: live.clock, feeds: feeds });
         for (i = 0; i < coming.length; i++) list.push(coming[i].name + ', ' + coming[i].day + ' de ' + coming[i].month.toLowerCase());
+      } else if (SAYINGS[show[part]]) {
+        var saying = scenes({ what: show[part], count: 1 }, { clock: live.clock, feeds: feeds })[0];
+        if (saying) list.push((saying.year ? 'Hoje na história, em ' + saying.year + ': ' : show[part] === 'TRIVIA' ? 'Você sabia? ' : '') + saying.text + (saying.who ? ' (' + saying.who + ')' : ''));
       } else if (show[part] === 'BIRTHDAYS' && feeds.agenda && !(feeds.agenda.until <= live.clock)) {
         for (i = 0; i < feeds.agenda.week.length; i++) {
           var person = feeds.agenda.week[i];
@@ -1237,6 +1240,24 @@ var Ad = (function () {
       left: left > 1 ? 'Faltam ' + left + ' dias' : left ? 'É amanhã' : 'É hoje' };
   }
 
+  // Frase do dia, curiosidade e hoje na história. Cada uma vem em feeds como { group, text, who } ou { year, text }.
+  var SAYINGS = { PHRASE: 'phrases', TRIVIA: 'trivia', HISTORY: 'history' };
+
+  function sayingsOf(piece, live) {
+    var all = live.feeds && live.feeds[SAYINGS[piece.what]] || [];
+    var show = piece.show || [];
+    var list = [];
+    var i;
+    for (i = 0; i < all.length; i++) {
+      if (piece.what === 'HISTORY' || !show.length || show.indexOf(all[i].group) >= 0) list.push({ format: piece.what, text: all[i].text, who: all[i].who, year: all[i].year, day: date(live.clock) });
+    }
+    if (piece.what === 'PHRASE' && show.indexOf('OWN') >= 0) {
+      var own = (piece.text || '').split('\n');
+      for (i = 0; i < own.length; i++) if (own[i].trim()) list.push({ format: 'PHRASE', text: own[i].trim() });
+    }
+    return list;
+  }
+
   // O que uma peça que se atualiza passa, uma cena de cada vez. Vazio quando não há o que mostrar.
   // live.lap: a volta da programação, para não repetir sempre as primeiras.
   function scenes(piece, live) {
@@ -1263,11 +1284,15 @@ var Ad = (function () {
       var items = [];
       for (i = 0; feeds.market && i < feeds.market.length; i++) if (!piece.show || !piece.show.length || piece.show.indexOf(feeds.market[i].id) >= 0) items.push(feeds.market[i]);
       if (items.length) list.push({ format: 'MARKET', items: items });
+    } else if (SAYINGS[piece.what]) {
+      var sayings = sayingsOf(piece, live);
+      var first = Math.floor(live.clock / DAY) * piece.count; // as do dia: amanhã vêm as seguintes
+      for (i = 0; i < Math.min(piece.count, sayings.length); i++) list.push(sayings[(first + i) % sayings.length]);
     } else {
       list.push({ format: piece.what, text: piece.text, until: piece.until, years: !!piece.show && piece.show[0] === 'YEARS' });
     }
     // nas prévias, a peça não some
-    if (!list.length && live.preview && piece.what !== 'HOLIDAYS') list.push(piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
+    if (!list.length && live.preview && piece.what !== 'HOLIDAYS' && !SAYINGS[piece.what]) list.push(piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
     return list;
   }
 
@@ -1331,6 +1356,23 @@ var Ad = (function () {
       part(words, 'ad-sheet-name', scene.name);
       part(words, 'ad-sheet-left', scene.left);
     },
+    PHRASE: function (el, scene, half) {
+      part(el, 'ad-say-mark', '\u201c');
+      var box = part(el, 'ad-say');
+      part(box, 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 46 : 34, 8.5);
+      if (scene.who) part(box, 'ad-say-who', scene.who);
+    },
+    TRIVIA: function (el, scene, half) {
+      part(el, 'ad-say-tag', 'Você sabia?');
+      part(part(el, 'ad-say is-low'), 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 46 : 32, 8);
+    },
+    HISTORY: function (el, scene, half) {
+      part(el, 'ad-say-day', 'Hoje na história, ' + scene.day);
+      var box = part(el, 'ad-say is-low');
+      part(box, 'ad-say-year', scene.year);
+      part(box, 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 32 : 20, 6);
+      part(el, 'ad-say-from', 'Fonte: Wikipédia');
+    },
     COUNTDOWN: function (el, scene, half, clock) {
       count(el, scene, half, clock);
     },
@@ -1338,6 +1380,11 @@ var Ad = (function () {
       count(el, scene, half, clock);
     }
   };
+
+  // A maior letra em que a frase cabe no espaço dela.
+  function sayingSize(text, half, height, max) {
+    return Math.min(max, Math.sqrt((half ? 61 : 88) * height / (text.length * 0.72))) + 'em';
+  }
 
   // Quanto falta, ou há quanto tempo. Quem acerta a cada segundo é o tick.
   function count(el, scene, half, clock) {

@@ -57,7 +57,10 @@ const FreeEditor = (function () {
     MARKET: [['DOLLAR', 'Dólar'], ['EURO', 'Euro'], ['IBOV', 'Ibovespa'], ['SELIC', 'Selic'], ['IPCA', 'Inflação']],
     HOLIDAYS: [['HOLIDAY', 'Feriados'], ['DATE', 'Datas do comércio']],
     COUNTER: [['DAYS', 'Dias'], ['YEARS', 'Anos']],
-    BAND: [['TEXT', 'Texto'], ['CLOCK', 'Hora e tempo'], ['NEWS', 'Notícias'], ['MARKET', 'Bolsa e moedas'], ['HOLIDAYS', 'Feriados'], ['BIRTHDAYS', 'Aniversariantes']]
+    BAND: [['TEXT', 'Texto'], ['CLOCK', 'Hora e tempo'], ['NEWS', 'Notícias'], ['MARKET', 'Bolsa e moedas'], ['HOLIDAYS', 'Feriados'], ['BIRTHDAYS', 'Aniversariantes'],
+      ['PHRASE', 'Frase do dia'], ['TRIVIA', 'Curiosidade'], ['HISTORY', 'Hoje na história']],
+    PHRASE: [['SAYINGS', 'Ditados'], ['MOTIVATION', 'Motivação'], ['AUTHORS', 'Autores'], ['OWN', 'Minhas frases']],
+    TRIVIA: [['ANIMALS', 'Animais'], ['SCIENCE', 'Ciência'], ['FOOD', 'Comida'], ['BRAZIL', 'Brasil'], ['SPORTS', 'Esportes']]
   };
   const pad = n => String(n).padStart(2, '0');
   const dateIn = days => {
@@ -73,11 +76,14 @@ const FreeEditor = (function () {
     MARKET: () => ({ show: ['DOLLAR', 'EURO', 'IBOV', 'SELIC'], color: '#12123a' }),
     HOLIDAYS: () => ({ ...several, count: 3, show: ['HOLIDAY'], color: '#6a1fe0' }),
     BIRTHDAYS: () => ({ ...several, color: '#d8141c' }),
+    PHRASE: () => ({ ...several, photoSeconds: 8, count: 1, show: ['SAYINGS', 'MOTIVATION', 'AUTHORS'], color: '#ff8a00' }),
+    TRIVIA: () => ({ ...several, photoSeconds: 8, count: 1, show: CHOICES.TRIVIA.map(c => c[0]), color: '#6a1fe0' }),
+    HISTORY: () => ({ ...several, photoSeconds: 8, count: 1, color: '#12123a' }),
     QR: () => ({ text: 'www.sualoja.com.br', color: '#ffffff' }),
     COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
     COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
   };
-  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador' };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador' };
   Object.entries(LABELS).forEach(([what, label]) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -1079,6 +1085,7 @@ const FreeEditor = (function () {
   ['free-crooked', 'free-straight-for'].forEach(id => find(id).addEventListener('input', () => {
     if (current().crooked) play({ part: 'straight', index: selected }, 1.2 + current().straightSeconds);
   }));
+  field('free-own', (piece, value) => { piece.text = value; });
   field('free-place', (piece, value) => { piece.text = value; });
   field('free-until', (piece, value) => { if (value) piece.until = value; });
 
@@ -1139,6 +1146,9 @@ const FreeEditor = (function () {
       }), band ? says(piece, id) : piece.show.includes(id));
       return el;
     }));
+    const own = feed && piece.what === 'PHRASE' && piece.show.includes('OWN');
+    find('free-own-field').hidden = !own;
+    if (own && find('free-own').value !== (piece.text || '')) find('free-own').value = piece.text || '';
     const counts = feed && piece.what.startsWith('COUNT');
     find('free-place-field').hidden = !counts && piece.what !== 'QR';
     find('free-place-label').textContent = counts ? 'Frase' : 'Endereço que o QR code abre';
