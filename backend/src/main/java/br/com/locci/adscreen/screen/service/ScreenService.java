@@ -1,5 +1,7 @@
 package br.com.locci.adscreen.screen.service;
 
+import br.com.locci.adscreen.audit.AuditKind;
+import br.com.locci.adscreen.audit.AuditTrail;
 import br.com.locci.adscreen.common.PhotoType;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.entity.OrganizationLogo;
@@ -47,6 +49,7 @@ public class ScreenService {
     private final WallService wallService;
     private final ScreenTermRepository termRepository;
     private final OrganizationLogoRepository logoRepository;
+    private final AuditTrail audit;
 
     public ScreenService(
             ScreenRepository screenRepository,
@@ -54,8 +57,10 @@ public class ScreenService {
             Cities cities,
             WallService wallService,
             ScreenTermRepository termRepository,
-            OrganizationLogoRepository logoRepository
+            OrganizationLogoRepository logoRepository,
+            AuditTrail audit
     ) {
+        this.audit = audit;
         this.wallService = wallService;
         this.termRepository = termRepository;
         this.logoRepository = logoRepository;
@@ -246,6 +251,7 @@ public class ScreenService {
         screen.changeTransition(s.transition());
         screen.changeLayout(s.layout(), s.columnText(), s.columnLink());
         screen.changeColumn(s.columnLogo() && changeLogo(screen, s), s.columnForecast());
+        screen.changeStrip(s.strip().shows(), s.strip().text(), s.strip().api(), s.strip().every(), s.strip().still());
         screen.changeFooter(s.footer(), s.ticker(), s.storeHours(), s.storeContact());
     }
 
@@ -294,11 +300,16 @@ public class ScreenService {
         leaveWall(screenId);
         screenRepository.deletePlacements(screenId);
         screenRepository.deleteSignal(screenId);
+        screenRepository.deleteHistory(screenId);
         findById(screenId).release();
     }
 
     /** Apaga a TV e a programação dela. Se o aparelho ainda estiver ligado, ele volta como uma TV nova, com QR code. */
     public void delete(UUID screenId) {
+        Screen screen = findById(screenId);
+        Organization owner = screen.getOrganization();
+        audit.record(AuditKind.SCREEN, owner == null ? null : owner.getId(),
+                owner == null ? "Excluiu uma TV não ativada" : "Excluiu a TV " + screen.getName(), null, screenId);
         freeTerm(screenId);
         leaveWall(screenId);
         screenRepository.deleteWithEverything(findById(screenId).getId());
@@ -306,7 +317,11 @@ public class ScreenService {
 
     /** Apaga as TVs que abriram o QR code, nunca foram ativadas e estão fechadas há mais de uma hora. */
     public int deleteAbandoned() {
-        return screenRepository.deleteAbandoned(Instant.now().minus(1, ChronoUnit.HOURS));
+        int deleted = screenRepository.deleteAbandoned(Instant.now().minus(1, ChronoUnit.HOURS));
+        if (deleted > 0) {
+            audit.record(AuditKind.SCREEN, null, "Limpou " + deleted + (deleted == 1 ? " TV não ativada" : " TVs não ativadas"), null, null);
+        }
+        return deleted;
     }
 
     public Screen assignOrganization(UUID screenId, UUID organizationId) {
@@ -360,6 +375,8 @@ public class ScreenService {
         termRepository.findByScreenId(oldId).ifPresent(term -> term.assignTo(newId));
         int number = old.getNumber();
         boolean awaiting = old.isAwaitingDevice();
+        audit.quiet(oldId, newId);
+        audit.record(AuditKind.SCREEN, organization.getId(), (awaiting ? "Ativou a TV " : "Trocou o aparelho da TV ") + old.getName(), null, newId);
         Wall wall = old.getWall();
         Integer position = old.getWallPosition();
         fresh.copySettingsFrom(old);
@@ -372,6 +389,7 @@ public class ScreenService {
         }
         screenRepository.movePlacements(old, fresh);
         screenRepository.moveWallLead(oldId, newId);
+        screenRepository.moveHistory(oldId, newId);
         screenRepository.deleteSignal(oldId);
         if (awaiting) {
             screenRepository.deleteWithEverything(oldId); // não há aparelho para voltar ao QR code

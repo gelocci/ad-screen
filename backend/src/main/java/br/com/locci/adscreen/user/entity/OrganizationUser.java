@@ -35,6 +35,10 @@ public class OrganizationUser {
     @Column(name = "monthly_limit_cents")
     private Integer monthlyLimitCents;
 
+    /** Recebe o e-mail quando uma TV sai do ar. */
+    @Column(name = "gets_alerts", nullable = false)
+    private boolean getsAlerts;
+
     @Column(name = "joined_at", nullable = false)
     private Instant joinedAt;
 
@@ -66,6 +70,14 @@ public class OrganizationUser {
         }
         permissions = access.permissions();
         monthlyLimitCents = access.monthlyLimitCents();
+    }
+
+    public void changeAlerts(final boolean getsAlerts) {
+        this.getsAlerts = getsAlerts;
+    }
+
+    public boolean isGettingAlerts() {
+        return getsAlerts;
     }
 
     public boolean isAdministrator() {

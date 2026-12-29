@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.ad.entity;
 
+import br.com.locci.adscreen.feeds.ApiAddress;
 import br.com.locci.adscreen.qr.Links;
 import br.com.locci.adscreen.screen.entity.Transition;
 
@@ -27,6 +28,10 @@ public record AdArt(String background, List<Piece> pieces) {
     private static final Set<Integer> PHOTO_SECONDS = Set.of(2, 3, 5, 8);
     private static final int MAX_ROUND = 60; // o tempo máximo de um anúncio na TV
 
+    private static final String BAND_TEXT = "TEXT";
+    /** O que pode passar na faixa, no anúncio e no rodapé da TV. */
+    public static final Set<String> BAND_SHOWS = Set.of(BAND_TEXT, "CLOCK", "NEWS", "MARKET", "HOLIDAYS", "BIRTHDAYS");
+
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
@@ -52,12 +57,30 @@ public record AdArt(String background, List<Piece> pieces) {
     public enum Align { LEFT, CENTER, RIGHT }
 
     /**
+     * De onde vêm os valores que entram no lugar de cada {campo} do texto. every: de quantos em quantos segundos.
+     * Para fora do editor, no lugar do endereço vai um apelido, porque ele pode ter uma chave.
+     */
+    public record Api(String address, int every) {
+
+        private static final Set<Integer> EVERY = Set.of(5, 60, 600);
+
+        public Api checked() {
+            if (!EVERY.contains(every)) {
+                throw invalid();
+            }
+            return new Api(ApiAddress.checked(address), every);
+        }
+    }
+
+    /**
      * Texto: text, size, bold, align e color; h não conta, porque a altura vem do texto. Também underline,
      * strike com strikeColor, e outline (contorno) e shadow (sombra), os dois em edgeColor.
      * Foto: photo. No quadro que troca, photos tem todas, na ordem, enter é como a nova entra, e cada uma fica
      * photoSeconds. Caixa: color. round é o raio dos cantos, na foto e na caixa.
      * Forma: shape e color.
      * Faixa: text, com uma frase por linha, color, ink (a cor da letra) e speed. Sem speed, o texto fica parado.
+     * Em show, o que passa nela, de BAND_SHOWS. Nulo é só o texto.
+     * No texto e na faixa, api é de onde vêm os valores do texto. Nulo quando ele não usa nenhuma.
      * Conteúdo que se atualiza (FEED): what, color (o fundo) e round. enter e photoSeconds são a troca de uma notícia ou página
      * para a outra, e count, quantas passam. show são os assuntos das notícias, ou o que aparece da bolsa e dos feriados.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
@@ -74,12 +97,12 @@ public record AdArt(String background, List<Piece> pieces) {
                         List<String> photos, Transition enter, int photoSeconds,
                         Arrive arrive, double arriveAt, Leave leave, double leaveAt,
                         double crooked, double straightAt, double straightSeconds,
-                        What what, int count, List<String> show, String until, List<Screen> screens) {
+                        What what, int count, List<String> show, String until, List<Screen> screens, Api api) {
 
         private static Piece simple(Kind kind, double x, double y, double w, double h, String color, double round,
                                     String photo, Shape shape, Motion motion, double tilt) {
             return new Piece(kind, x, y, w, h, null, 0, false, null, color, round, photo, shape, motion,
-                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null);
+                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null);
         }
 
         private Piece checked() {
@@ -96,7 +119,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     p.speed, p.tilt, p.photos, p.enter, p.photoSeconds,
                     arrive, arrive == null ? 0 : arriveAt, leave, leave == null ? 0 : leaveAt,
                     crooked, crooked == 0 ? 0 : straightAt, crooked == 0 ? 0 : straightSeconds,
-                    p.what, p.count, p.show, p.until, p.screens);
+                    p.what, p.count, p.show, p.until, p.screens, p.api);
         }
 
         private Piece shaped() {
@@ -114,7 +137,7 @@ public record AdArt(String background, List<Piece> pieces) {
                             validColor(color), 0, null, null, motion, underline,
                             strike, strike == null ? null : validColor(strikeColor),
                             outline, shadow, outline || shadow ? validColor(edgeColor) : null, null, null,
-                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null);
+                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, api == null ? null : api.checked());
                 }
                 case PHOTO -> {
                     if (photos != null && photos.size() > 1) {
@@ -133,13 +156,16 @@ public record AdArt(String background, List<Piece> pieces) {
                     yield simple(kind, x, y, w, h, validColor(color), 0, null, shape, motion, tilt);
                 }
                 case BAND -> {
-                    String words = validText();
-                    if (h < 1) { // a letra tem metade da altura
+                    boolean free = show != null && !show.isEmpty();
+                    boolean written = !free || show.contains(BAND_TEXT);
+                    String words = written ? validText() : null;
+                    if (h < 1 || free && !BAND_SHOWS.containsAll(show)) { // a letra tem metade da altura
                         throw invalid();
                     }
                     yield new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), 0, null, null, null,
                             false, null, null, false, false, null, validColor(ink), speed,
-                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null);
+                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, free ? show.stream().distinct().toList() : null,
+                            null, null, written && api != null ? api.checked() : null);
                 }
                 case FEED -> feed();
                 case BOARD -> {
@@ -152,7 +178,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     }
                     yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, null, null, motion,
                             false, null, null, false, false, null, null, null, tilt, null, enter, 0,
-                            null, 0, null, 0, 0, 0, 0, null, 0, null, null, clean);
+                            null, 0, null, 0, 0, 0, 0, null, 0, null, null, clean, null);
                 }
             };
         }
@@ -174,7 +200,7 @@ public record AdArt(String background, List<Piece> pieces) {
             };
             return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
                     false, null, null, false, false, null, null, null, tilt, null, several ? enter : null, several ? photoSeconds : 0,
-                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null);
+                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, null);
         }
 
         private String validLink() {
@@ -214,7 +240,7 @@ public record AdArt(String background, List<Piece> pieces) {
             }
             return new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photos.getFirst(), null, motion,
                     false, null, null, false, false, null, null, null, tilt, List.copyOf(photos), enter, photoSeconds,
-                    null, 0, null, 0, 0, 0, 0, null, 0, null, null, null);
+                    null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null);
         }
 
         private int roundSeconds() {
@@ -228,17 +254,20 @@ public record AdArt(String background, List<Piece> pieces) {
                             crooked == 0 ? 0 : (int) Math.ceil(straightAt + straightSeconds))));
         }
 
-        private Piece mapPhotos(UnaryOperator<String> change) {
-            if (screens != null) {
-                return new Piece(kind, x, y, w, h, text, size, bold, align, color, round, photo, shape, motion, underline, strike,
-                        strikeColor, outline, shadow, edgeColor, ink, speed, tilt, photos, enter, photoSeconds, arrive, arriveAt,
-                        leave, leaveAt, crooked, straightAt, straightSeconds, what, count, show, until,
-                        screens.stream().map(s -> new Screen(s.background, s.seconds, s.pieces.stream().map(p -> p.mapPhotos(change)).toList())).toList());
-            }
-            return kind != Kind.PHOTO ? this : new Piece(kind, x, y, w, h, text, size, bold, align, color, round,
-                    change.apply(photo), shape, motion, underline, strike, strikeColor, outline, shadow, edgeColor, ink,
-                    speed, tilt, photos == null ? null : photos.stream().map(change).toList(), enter, photoSeconds,
-                    arrive, arriveAt, leave, leaveAt, crooked, straightAt, straightSeconds, what, count, show, until, null);
+        /** Troca o nome das fotos e o endereço das APIs, também dentro das telas. */
+        private Piece map(UnaryOperator<String> photoChange, UnaryOperator<String> apiChange) {
+            return new Piece(kind, x, y, w, h, text, size, bold, align, color, round,
+                    photo == null ? null : photoChange.apply(photo), shape, motion, underline, strike, strikeColor, outline,
+                    shadow, edgeColor, ink, speed, tilt, photos == null ? null : photos.stream().map(photoChange).toList(),
+                    enter, photoSeconds, arrive, arriveAt, leave, leaveAt, crooked, straightAt, straightSeconds,
+                    what, count, show, until,
+                    screens == null ? null : screens.stream().map(s -> new Screen(s.background, s.seconds,
+                            s.pieces.stream().map(p -> p.map(photoChange, apiChange)).toList())).toList(),
+                    api == null ? null : new Api(apiChange.apply(api.address), api.every));
+        }
+
+        private boolean shows(What wanted) {
+            return what == wanted || kind == Kind.BAND && show != null && show.contains(wanted.name());
         }
     }
 
@@ -291,7 +320,17 @@ public record AdArt(String background, List<Piece> pieces) {
     }
 
     private AdArt mapPhotos(UnaryOperator<String> change) {
-        return new AdArt(background, pieces.stream().map(p -> p.mapPhotos(change)).toList());
+        return new AdArt(background, pieces.stream().map(p -> p.map(change, UnaryOperator.identity())).toList());
+    }
+
+    /** Para fora do editor: no lugar do endereço de cada API, o apelido. */
+    public AdArt withoutAddresses() {
+        return new AdArt(background, pieces.stream().map(p -> p.map(UnaryOperator.identity(), ApiAddress::alias)).toList());
+    }
+
+    /** Os textos que usam uma API. */
+    public Stream<Piece> fromApis() {
+        return all().filter(p -> p.api() != null);
     }
 
     /** As peças do anúncio e as de dentro das telas. */
@@ -300,7 +339,7 @@ public record AdArt(String background, List<Piece> pieces) {
     }
 
     public boolean shows(What what) {
-        return all().anyMatch(p -> p.what() == what);
+        return all().anyMatch(p -> p.shows(what));
     }
 
     /** Os endereços dos QR codes. */
@@ -310,8 +349,8 @@ public record AdArt(String background, List<Piece> pieces) {
 
     /** Os assuntos que as notícias mostram. Vazio quando alguma delas mostra todos. */
     public Set<String> topics() {
-        List<Piece> news = all().filter(p -> p.what() == What.NEWS).toList();
-        return news.stream().anyMatch(p -> p.show().isEmpty()) ? Set.of()
+        List<Piece> news = all().filter(p -> p.shows(What.NEWS)).toList();
+        return news.stream().anyMatch(p -> p.kind() == Kind.BAND || p.show().isEmpty()) ? Set.of()
                 : news.stream().flatMap(p -> p.show().stream()).collect(Collectors.toSet());
     }
 

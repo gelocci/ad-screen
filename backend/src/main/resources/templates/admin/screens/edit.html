@@ -31,8 +31,12 @@
         : 'O número ' + s.number + ' aparece nela em alguns segundos.'}"></th:block>
     </p>
 
-    <div class="tv-edit">
+    <div class="tv-edit" th:classappend="${history != null ? 'is-watched' : ''}">
       <div>
+        <th:block th:if="${history != null}">
+        <section th:replace="~{admin/fragments/monitor :: week(${history})}"></section>
+        <section th:replace="~{admin/fragments/monitor :: falls(${history})}"></section>
+        </th:block>
         <section class="tv-box">
           <h2>Cadastro</h2>
           <form method="post" th:action="@{/admin/screens/{id}(id=${s.id})}">
@@ -75,8 +79,16 @@
         <section class="tv-box" id="tv-now" th:classappend="${identifying} ? 'is-identifying'">
           <h2>Passando agora</h2>
           <div th:replace="~{admin/fragments/screen :: now(${entry})}"></div>
-          <a class="btn btn-secondary" th:unless="${state == 'DRAFT'}" th:href="@{/admin/screens/{id}/ads(id=${s.id})}">Ver anúncios desta TV</a>
+          <div class="screen-actions">
+            <th:block th:if="${history != null}"><button th:replace="~{admin/fragments/monitor :: test(${s})}"></button></th:block>
+            <a class="btn btn-secondary" th:unless="${state == 'DRAFT'}" th:href="@{/admin/screens/{id}/ads(id=${s.id})}">Ver anúncios desta TV</a>
+          </div>
+          <th:block th:if="${history != null}"><span th:replace="~{admin/fragments/monitor :: answer(${s})}"></span></th:block>
         </section>
+        <th:block th:if="${history != null}">
+        <section th:replace="~{admin/fragments/monitor :: plays(${history})}"></section>
+        <section th:replace="~{admin/fragments/monitor :: device(${history})}"></section>
+        </th:block>
         <section class="tv-box" th:if="${(canEdit or venueManager) and !superAdmin and state != 'WAITING' and state != 'DRAFT' and state != 'EXPIRED'}">
           <h2>Qual é esta TV?</h2>
           <p th:text="${'O número ' + s.number + ' aparece bem grande nela, com o nome e o lugar.'}"></p>
@@ -96,5 +108,6 @@
 <script th:src="@{/js/ad.js}"></script>
 <script th:src="@{/js/city-search.js}"></script>
 <script th:src="@{/js/screens.js}"></script>
+<script th:if="${history != null}" th:src="@{/js/monitor.js}"></script>
 </body>
 </html>

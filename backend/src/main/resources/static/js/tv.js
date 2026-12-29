@@ -13,6 +13,9 @@
   var version = null;
   var clockAhead = 0; // quanto a hora certa está à frente do relógio da TV
   var infoAt = 0;
+  var VALUES_AGE_MS = 5 * 60 * 1000;
+  var valuesAt = 0; // quando chegaram os valores das APIs
+  var valuesFull = false;
   var MAX_AGE_MS = 3 * 3600 * 1000;
   var playlist = [];
   var columns = 1;
@@ -34,13 +37,61 @@
   var newsGroup = 0; // quais manchetes correm no rodapé
   var teaser = null; // o que o rodapé mostra em "A seguir"
   var onScreen = ''; // o anúncio que o painel de controle vê em "Passando agora"
+  var opened = ticks();
+  var page = new Date().getTime() + '-' + Math.random().toString(36).slice(2, 10); // esta abertura da página
+  var closedBefore = remember('adscreen-closed'); // a página anterior foi fechada, e não cortada com a TV
+  var failed = 0; // avisos que não saíram desde o último que deu certo
+  var refused = 0; // e os que o servidor não aceitou
+  var trip = 0; // quantos milissegundos o último aviso levou para ir e voltar
+  var plays = {}; // quantas vezes cada anúncio passou desde o último aviso que deu certo
+  var lap = -1; // no painel: a vez que já foi contada
 
-  // Avisa que a TV está ligada e o que tem na tela. Se falhar, o próximo aviso sai em instantes.
+  // Lê, grava (value) ou apaga (null). Há TVs em que a página não pode guardar nada.
+  function remember(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem(key);
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch (e) { /* fica sem saber */ }
+    return null;
+  }
+
+  function count(ad) {
+    if (!closed()) plays[ad.id] = (plays[ad.id] || 0) + 1;
+  }
+
+  // Avisa que a TV está ligada, o que tem na tela e o que ela passou. Se falhar, vai tudo no próximo aviso.
   function signal() {
+    var sent = ticks();
+    var counted = plays;
+    plays = {};
+    var list = [];
+    for (var id in counted) list.push(id + ':' + counted[id]);
+    var ratio = window.devicePixelRatio || 1;
+    var body = ['page=' + page, 'up=' + Math.round(sent - opened), 'failed=' + failed, 'refused=' + refused,
+      'closed=' + !!closedBefore, 'size=' + Math.round(screen.width * ratio) + '+x+' + Math.round(screen.height * ratio), 'plays=' + list.join()];
+    if (trip) body.push('trip=' + trip);
     var request = new XMLHttpRequest();
+    function again() {
+      for (var id in counted) plays[id] = (plays[id] || 0) + counted[id];
+    }
     request.open('POST', '/tv/signal' + (onScreen && !closed() ? '?ad=' + onScreen : ''));
+    request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
     request.timeout = 10000;
-    request.send();
+    request.onerror = request.ontimeout = function () {
+      failed++;
+      again();
+    };
+    request.onload = function () {
+      if (request.status !== 204) {
+        refused++;
+        return again();
+      }
+      failed = refused = 0;
+      trip = Math.max(1, Math.round(ticks() - sent));
+      if (closedBefore) closedBefore = remember('adscreen-closed', null);
+    };
+    request.send(body.join('&'));
   }
 
   function nowShowing(ad) {
@@ -112,6 +163,7 @@
     request.timeout = 5000;
     request.onload = function () {
       if (request.status !== 200 && request.status !== 204) return;
+      if (request.getResponseHeader('X-AdScreen-Test')) signal(); // alguém clicou em Testar
       try {
         identity = request.status === 200 ? JSON.parse(request.responseText) : null;
       } catch (e) {
@@ -137,6 +189,17 @@
     if (Ad.uses(ad.art, 'NEWS')) feeds.topics = topicsNow();
     if (Ad.uses(ad.art, 'MARKET')) feeds.market = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.market : [];
     return feeds;
+  }
+
+  // O que passa no rodapé livre, com o que chega à parte.
+  function stripNow() {
+    var strip = {};
+    for (var key in info.footer.strip) strip[key] = info.footer.strip[key];
+    strip.feeds = {};
+    for (key in info.footer.strip.feeds) strip.feeds[key] = info.footer.strip.feeds[key];
+    if (strip.show.indexOf('NEWS') >= 0) strip.feeds.topics = topicsNow();
+    if (strip.show.indexOf('MARKET') >= 0) strip.feeds.market = Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.market : [];
+    return strip;
   }
 
   // O que o anúncio mostra em cada vez que aparece: uma notícia ou uma página de aniversariantes. No formato livre, vai o número da vez.
@@ -182,6 +245,7 @@
     if (onTime && group.ads.length === 1 && group.ads[0].video && group.ads[0].id === onScreen) {
       current = index;
       index = group.after;
+      count(group.ads[0]);
       timer = setTimeout(advance, group.ads[0].seconds * 1000);
       return;
     }
@@ -208,6 +272,7 @@
       }
       try {
         if (ads.length) put(ads, stay);
+        for (i = 0; i < ads.length; i++) count(ads[i]);
       } catch (e) { // um anúncio com defeito não trava a TV: passa logo para o seguinte
         console.error(e);
         stay = 1;
@@ -296,6 +361,9 @@
     if (total) timer = setTimeout(showTile, Math.ceil(playlist[slot].seconds * 1000 - left) + 1);
     var ad = total ? upcoming(slot, 1).ads[0] : null;
     if (!ad && !Ad.isInfoTile(wall)) return rest();
+    var thisLap = ad ? Math.floor(time / total) * playlist.length + slot : -1;
+    if (ad && thisLap !== lap) count(ad);
+    lap = thisLap;
     // cada volta da programação mostra a notícia ou a página seguinte, a mesma em todas as TVs
     var list = ad ? momentsOf(ad) : [];
     var moment = list.length ? list[Math.floor(time / total) % list.length] : ad && comesAndGoes(ad) ? Math.floor(time / total) : null;
@@ -445,6 +513,7 @@
   function footerBelow(hasClock) {
     var footer = info && info.footer;
     if (footer && footer.kind === 'NEWS') footer = newsFooter();
+    if (footer && footer.kind === 'FREE') footer = freeFooter();
     if (!footer || !hasClock) return footer;
     var forecast = live().forecast;
     var repeats = footer.kind === 'INFO' || footer.kind === 'NEXT' && !teaser ||
@@ -461,6 +530,14 @@
     var phrases = [];
     for (var i = from; i < Math.min(from + 4, news.length); i++) phrases.push(news[i].title + ' (' + news[i].source + ')');
     return { kind: 'NEWS', phrases: phrases };
+  }
+
+  // Sem nada para passar, mostra a hora.
+  function freeFooter() {
+    var strip = stripNow();
+    var now = live();
+    now.feeds = strip.feeds;
+    return Ad.strips(strip, now).length ? { kind: 'FREE', strip: strip } : { kind: 'INFO' };
   }
 
   function nextNews() {
@@ -483,6 +560,10 @@
     });
     // frases correndo não dependem do tempo, e recomeçariam do início
     var running = footer && (footer.kind === 'TICKER' || footer.kind === 'NEWS');
+    if (footer && footer.kind === 'FREE') { // acerta a hora e os valores sozinho; só a cidade e o tempo pedem outro
+      now.feeds = footer.strip.feeds;
+      weather = [now.city, now.temperature];
+    }
     redraw(bar, on && footer && [footer, running || weather], function () {
       var el = Ad.footer(now, footer, teaser, !!standing);
       if (footer.kind === 'NEWS') el.firstChild.onanimationiteration = el.firstChild.onwebkitanimationiteration = nextNews;
@@ -553,7 +634,8 @@
 
   // Só as TVs com notícias na programação ou no rodapé buscam, e só quando muda.
   function refreshNews() {
-    var wanted = !!(info && info.footer && info.footer.kind === 'NEWS');
+    var footer = info && info.footer;
+    var wanted = !!(footer && (footer.kind === 'NEWS' || footer.kind === 'FREE' && footer.strip.show.indexOf('NEWS') >= 0));
     for (var i = 0; i < playlist.length; i++) if (playlist[i].format === 'NEWS' || playlist[i].art && Ad.uses(playlist[i].art, 'NEWS')) wanted = true;
     if (!wanted || !info || !info.news || edition && edition.version === info.news) return;
     var request = new XMLHttpRequest();
@@ -573,6 +655,56 @@
       if (idle.style.display === 'none') return;
       if (!wall) next(); // só faltavam as notícias
       else if (!wall.number) showTile();
+    };
+    request.send();
+  }
+
+  // Os valores das APIs. every: a mais apressada de todas, em segundos.
+  function apiEvery() {
+    var strip = info && info.footer && info.footer.strip;
+    var every = strip && strip.api ? strip.api.every : 0;
+    function look(art) {
+      for (var i = 0; i < art.pieces.length; i++) {
+        var piece = art.pieces[i];
+        if (piece.api) every = every ? Math.min(every, piece.api.every) : piece.api.every;
+        for (var j = 0; piece.screens && j < piece.screens.length; j++) look(piece.screens[j]);
+      }
+    }
+    for (var i = 0; i < playlist.length; i++) if (playlist[i].art) look(playlist[i].art);
+    return every;
+  }
+
+  function refreshValues() {
+    var every = apiEvery();
+    if (!every) return;
+    if (valuesAt && ticks() - valuesAt > VALUES_AGE_MS) Ad.feed({}); // sem internet, uma senha velha confunde
+    // o servidor responde com o que tem e busca depois: enquanto falta algum valor, pergunta de novo logo
+    if (valuesFull && ticks() - valuesAt < Math.min(every, 60) * 1000 - 500) return;
+    var request = new XMLHttpRequest();
+    request.open('GET', '/tv/values');
+    request.timeout = 4500;
+    request.onload = function () {
+      if (request.status !== 200) return;
+      var values;
+      try {
+        values = JSON.parse(request.responseText);
+      } catch (e) {
+        return;
+      }
+      valuesAt = ticks();
+      valuesFull = true;
+      for (var key in values) {
+        var some = false;
+        for (var field in values[key]) some = true;
+        if (!some) valuesFull = false;
+      }
+      Ad.feed(values);
+      if (!wall && reshaped() && playlist.length) {
+        index = current;
+        next();
+      } else if (!wall && idle.style.display !== 'none' && playlist.length) {
+        next(); // só faltavam os valores
+      }
     };
     request.send();
   }
@@ -604,6 +736,8 @@
         fit();
         drawn = {};
         start();
+        valuesFull = false;
+        refreshValues();
       }
       refreshNews();
     };
@@ -617,9 +751,13 @@
     if (full) full.call(page);
   });
   window.addEventListener('resize', fit);
+  // desligar a TV corta a página sem passar por aqui
+  window.addEventListener('pagehide', function () { remember('adscreen-closed', '1'); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) remember('adscreen-closed', null); });
   fit();
   refresh();
   setInterval(refresh, REFRESH_MS);
+  setInterval(refreshValues, 5000);
   signal();
   setInterval(signal, REFRESH_MS);
   refreshIdentity();

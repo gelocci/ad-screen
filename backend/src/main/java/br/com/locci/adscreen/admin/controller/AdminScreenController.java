@@ -9,6 +9,8 @@ import br.com.locci.adscreen.admin.service.PlatformService;
 import br.com.locci.adscreen.admin.service.PlatformService.Kind;
 import br.com.locci.adscreen.admin.service.PlatformService.Unclaimed;
 import br.com.locci.adscreen.admin.service.PlatformService.Venue;
+import br.com.locci.adscreen.monitor.AlertService;
+import br.com.locci.adscreen.monitor.ScreenTest;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.screen.entity.Screen;
@@ -18,7 +20,9 @@ import br.com.locci.adscreen.screen.service.ScreenService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -43,10 +47,14 @@ public class AdminScreenController {
     private final DashboardService dashboardService;
     private final OrganizationAddress address;
     private final PlatformService platformService;
+    private final ScreenTest screenTest;
+    private final AlertService alertService;
 
     public AdminScreenController(ScreenService screenService, AdminContextService context,
                                  DashboardService dashboardService, OrganizationAddress address,
-                                 PlatformService platformService) {
+                                 PlatformService platformService, ScreenTest screenTest, AlertService alertService) {
+        this.alertService = alertService;
+        this.screenTest = screenTest;
         this.platformService = platformService;
         this.address = address;
         this.dashboardService = dashboardService;
@@ -65,6 +73,7 @@ public class AdminScreenController {
         fillPermissions(model, auth, org.getId());
         model.addAttribute("list", dashboardService.screensOf(org));
         model.addAttribute("activateUrl", activateUrl());
+        model.addAttribute("alerts", alertService.settings(org).orElse(null));
         return "admin/screens/list";
     }
 
@@ -97,7 +106,11 @@ public class AdminScreenController {
         context.requireMember(auth, organizationId);
         context.fillContext(auth, request, response, model);
         fillPermissions(model, auth, organizationId);
-        model.addAttribute("entry", dashboardService.entry(screen));
+        Entry entry = dashboardService.entry(screen);
+        model.addAttribute("entry", entry);
+        if (context.isSuperAdmin(auth) && !screen.isDraft() && !screen.isAwaitingDevice()) {
+            model.addAttribute("history", platformService.historyOf(entry));
+        }
         model.addAttribute("activateUrl", activateUrl());
         return "admin/screens/edit";
     }
@@ -117,6 +130,25 @@ public class AdminScreenController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/admin/screens/" + screenId;
+    }
+
+    /** O aviso por e-mail de TV fora do ar. on ausente desliga. */
+    @PostMapping("/alerts")
+    public String changeAlerts(@RequestParam(defaultValue = "false") boolean on, @RequestParam(defaultValue = "10") int minutes,
+                               @RequestParam(defaultValue = "") List<UUID> people, Authentication auth, HttpServletRequest request,
+                               HttpServletResponse response, RedirectAttributes flash) {
+        if (context.isSuperAdmin(auth)) {
+            throw new AccessDeniedException("Quem liga o aviso é a organização.");
+        }
+        Organization org = context.resolveCurrentOrg(auth, request, response);
+        context.requireAny(auth, org.getId(), Permission.SCREENS);
+        try {
+            alertService.change(org.getId(), auth.getName(), on ? minutes : null, people);
+            flash.addFlashAttribute("success", on ? "Aviso salvo." : "Aviso desligado.");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/screens";
     }
 
     /** Cada TV ligada do estabelecimento mostra o número dela. */
@@ -143,6 +175,28 @@ public class AdminScreenController {
         screenService.identify(List.of(screen));
         flash.addFlashAttribute("identifying", true);
         return "redirect:/admin/screens/" + screenId;
+    }
+
+    /** A TV responde na hora em que perguntar o que mostrar, em até 4 segundos. */
+    @PostMapping("/{screenId}/test")
+    @ResponseBody
+    public ResponseEntity<Void> test(@PathVariable UUID screenId, Authentication auth) {
+        requireAdscreen(auth);
+        screenTest.ask(owned(screenId).getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{screenId}/test")
+    @ResponseBody
+    public ResponseEntity<ScreenTest.Result> testResult(@PathVariable UUID screenId, Authentication auth) {
+        requireAdscreen(auth);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(screenTest.result(screenId));
+    }
+
+    private void requireAdscreen(Authentication auth) {
+        if (!context.isSuperAdmin(auth)) {
+            throw new AccessDeniedException("Só quem administra o AdScreen testa as TVs.");
+        }
     }
 
     /** O dono do local ou o AdScreen. A TV volta ao QR code, e o ponto fica livre. */

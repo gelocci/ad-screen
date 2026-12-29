@@ -3,11 +3,14 @@ package br.com.locci.adscreen.organization.entity;
 import br.com.locci.adscreen.common.entity.BaseAuditableEntity;
 import jakarta.persistence.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @Entity
 @Table(name = "organization")
 public class Organization extends BaseAuditableEntity {
+
+    public static final List<Integer> ALERT_MINUTES = List.of(10, 30, 60);
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -29,6 +32,10 @@ public class Organization extends BaseAuditableEntity {
     /** Nulo quando não há logo. Muda a cada troca, para as TVs buscarem o novo. */
     @Column(name = "logo_version")
     private UUID logoVersion;
+
+    /** Depois de quantos minutos fora do ar uma TV vira aviso por e-mail. Nulo quando o aviso está desligado. */
+    @Column(name = "alert_minutes")
+    private Integer alertMinutes;
 
     protected Organization() {
     }
@@ -65,6 +72,18 @@ public class Organization extends BaseAuditableEntity {
         if (screenLimit < 0 || screenLimit > 500) {
             throw new IllegalArgumentException("A quantidade de TVs vai de 0 a 500.");
         }
+    }
+
+    /** Nulo desliga. */
+    public void alertAfter(final Integer minutes) {
+        if (minutes != null && !ALERT_MINUTES.contains(minutes)) {
+            throw new IllegalArgumentException("Escolha um dos tempos da lista.");
+        }
+        this.alertMinutes = minutes;
+    }
+
+    public Integer getAlertMinutes() {
+        return alertMinutes;
     }
 
     public void changeLogo() {

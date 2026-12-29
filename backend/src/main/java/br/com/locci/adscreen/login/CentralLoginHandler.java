@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.login;
 
+import br.com.locci.adscreen.audit.AuditTrail;
 import br.com.locci.adscreen.auth.service.AuthCookies;
 import br.com.locci.adscreen.auth.service.JwtService;
 import br.com.locci.adscreen.auth.service.RefreshTokenService;
@@ -31,14 +32,17 @@ public class CentralLoginHandler implements AuthenticationSuccessHandler, Authen
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final AuthCookies cookies;
+    private final AuditTrail audit;
 
     public CentralLoginHandler(
             AccountService accountService,
             OrganizationAccessService organizationAccessService,
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
-            AuthCookies cookies
+            AuthCookies cookies,
+            AuditTrail audit
     ) {
+        this.audit = audit;
         this.accountService = accountService;
         this.organizationAccessService = organizationAccessService;
         this.jwtService = jwtService;
@@ -62,6 +66,7 @@ public class CentralLoginHandler implements AuthenticationSuccessHandler, Authen
         cookies.addAccess(request, response, jwtService.generateAccessToken(user.getEmail()));
         cookies.addRefresh(request, response, refreshTokenService.create(user).getToken());
         cookies.addIdToken(request, response, person.getIdToken().getTokenValue());
+        audit.signedIn(user.getEmail(), request);
 
         // quem veio de um convite ainda não tem organização: volta para aceitar
         boolean withoutCompany = !target.contains("/invite/") && !user.isSuperAdmin()

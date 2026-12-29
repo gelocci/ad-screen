@@ -451,6 +451,58 @@ class FormatosTest {
     }
 
     @Test
+    void textoEFaixaComValoresDeUmaApi() throws Exception {
+        // a previsão de mentira serve de API
+        String endereco = "http://127.0.0.1:" + openWeather.getAddress().getPort() + "/fila?lat=-22.91&lon=-43.21&units=metric&appid=chave";
+        String api = ",\"api\":{\"address\":\"" + endereco + "\",\"every\":5}";
+        String texto = peca("\"kind\":\"TEXT\",\"text\":\"Agora {main.temp} graus\",\"size\":8,\"color\":\"#ffffff\"" + api);
+        String faixa = "\"kind\":\"BAND\",\"color\":\"#ffffff\",\"ink\":\"#000000\",\"speed\":\"NORMAL\",\"show\":[\"CLOCK\",\"HOLIDAYS\"]";
+        mvc.perform(post("/admin/api-fields").param("address", endereco).with(dono)).andExpect(status().isOk())
+                .andExpect(jsonPath("$['main.temp']").value("26,6"));
+        mvc.perform(post("/admin/api-fields").param("address", "http://127.0.0.1:1/").with(dono)).andExpect(status().is(422))
+                .andExpect(jsonPath("$.error").value(containsString("Não consegui ler")));
+        mvc.perform(post("/admin/api-fields").param("address", endereco)).andExpect(status().is3xxRedirection());
+
+        envia(post("/admin/ads"), livre("#0a4fe0", texto, peca(faixa))).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        adService.place(ad.getId(), tv.getId(), 10);
+        String apelido = br.com.locci.adscreen.feeds.ApiAddress.alias(endereco);
+        // o endereço pode ter uma chave: só quem edita o anúncio vê
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].art.pieces[0].api.address").value(apelido))
+                .andExpect(jsonPath("$.slides[0].feeds.holidays[0].name").exists())
+                .andExpect(content().string(not(containsString("appid"))));
+        mvc.perform(get("/admin/ads").with(dono)).andExpect(content().string(not(containsString("appid"))));
+        mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(content().string(containsString("appid=chave")));
+        for (int i = 0; i < 100 && !naTv("/tv/values").andReturn().getResponse().getContentAsString().contains("26,6"); i++) {
+            Thread.sleep(20);
+        }
+        naTv("/tv/values").andExpect(jsonPath("$['" + apelido + "'].length()").value(1)) // só o campo que o texto usa
+                .andExpect(jsonPath("$['" + apelido + "']['main.temp']").value("26,6"));
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", texto.replace(endereco, "")), "endereço da API");
+        recusa(livre("#0a4fe0", texto.replace("\"every\":5", "\"every\":1")), "Não consegui ler");
+        recusa(livre("#0a4fe0", peca(faixa.replace("CLOCK", "QR"))), "Não consegui ler");
+        recusa(livre("#0a4fe0", peca(faixa.replace("CLOCK", "TEXT"))), "1 a 200 letras");
+    }
+
+    @Test
+    void rodapeLivreMostraOQueAPessoaEscolhe() throws Exception {
+        Map<String, String> faixa = Map.of("footer", "FREE", "stripShows", "HOLIDAYS,TEXT", "stripText", "Senha {senha}",
+                "stripApi", "api.loja.example/fila?chave=1", "stripEvery", "60", "stripStill", "true");
+        configura(com(faixa, "layout", "SINGLE"));
+        naTv("/tv/info").andExpect(jsonPath("$.footer.kind").value("FREE"))
+                .andExpect(jsonPath("$.footer.strip.show", org.hamcrest.Matchers.contains("TEXT", "HOLIDAYS")))
+                .andExpect(jsonPath("$.footer.strip.text").value("Senha {senha}"))
+                .andExpect(jsonPath("$.footer.strip.still").value(true))
+                .andExpect(jsonPath("$.footer.strip.api.every").value(60))
+                .andExpect(jsonPath("$.footer.strip.feeds.holidays[0].name").exists())
+                .andExpect(content().string(not(containsString("chave=1"))));
+        mvc.perform(get("/admin/screens/{id}/ads", tv.getId()).with(dono)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("https://api.loja.example/fila?chave=1")));
+    }
+
+    @Test
     void conteudosDentroDoFormatoLivre() throws Exception {
         String noticias = conteudo("\"what\":\"NEWS\",\"enter\":\"FADE\",\"photoSeconds\":6,\"count\":3,\"show\":[\"brasil\"]");
         String feriados = conteudo("\"what\":\"HOLIDAYS\",\"enter\":\"FADE\",\"photoSeconds\":5,\"count\":2");

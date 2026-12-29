@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.auth.service;
 
+import br.com.locci.adscreen.audit.AuditTrail;
 import br.com.locci.adscreen.user.service.AppUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,9 +14,11 @@ public class SessionStarter {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final AuthCookies cookies;
+    private final AuditTrail audit;
 
     public SessionStarter(AppUserService appUserService, JwtService jwtService,
-                          RefreshTokenService refreshTokenService, AuthCookies cookies) {
+                          RefreshTokenService refreshTokenService, AuthCookies cookies, AuditTrail audit) {
+        this.audit = audit;
         this.appUserService = appUserService;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
@@ -25,6 +28,7 @@ public class SessionStarter {
     public void start(String email, HttpServletRequest request, HttpServletResponse response) {
         cookies.addAccess(request, response, jwtService.generateAccessToken(email));
         cookies.addRefresh(request, response, refreshTokenService.create(appUserService.findByEmail(email)).getToken());
+        audit.signedIn(email, request);
     }
 
     /**

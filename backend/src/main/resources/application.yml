@@ -94,6 +94,12 @@ app:
   renewals:
     # de hora em hora: cobra as renovações automáticas do dia e avisa quem vai vencer. "-" desliga
     cron: "0 5 * * * *"
+  alerts:
+    # a cada minuto: procura TVs fora do ar para avisar por e-mail quem pediu. "-" desliga
+    cron: "20 * * * * *"
+  audit:
+    # uma vez por dia: anota as TVs que venceram e apaga o histórico antigo. "-" desliga
+    cron: "0 10 0 * * *"
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
   admin:

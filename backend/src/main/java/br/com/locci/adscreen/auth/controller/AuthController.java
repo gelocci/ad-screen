@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.auth.controller;
 
+import br.com.locci.adscreen.audit.AuditTrail;
 import org.springframework.web.server.ResponseStatusException;
 import br.com.locci.adscreen.auth.dto.LoginRequest;
 import br.com.locci.adscreen.auth.dto.LoginResponse;
@@ -26,6 +27,7 @@ public class AuthController {
     private final RefreshTokenService refreshTokenService;
     private final AuthCookies cookies;
     private final CentralLogin centralLogin;
+    private final AuditTrail audit;
 
     public AuthController(
             AppUserRepository appUserRepository,
@@ -33,8 +35,10 @@ public class AuthController {
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
             AuthCookies cookies,
-            CentralLogin centralLogin
+            CentralLogin centralLogin,
+            AuditTrail audit
     ) {
+        this.audit = audit;
         this.appUserRepository = appUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -62,6 +66,8 @@ public class AuthController {
 
         cookies.addAccess(httpRequest, response, accessToken);
         cookies.addRefresh(httpRequest, response, refreshToken.getToken());
+
+        audit.signedIn(user.getEmail(), httpRequest);
 
         return new LoginResponse(user.getEmail(), user.getName(), user.isSuperAdmin() ? "SUPERADMIN" : null);
     }

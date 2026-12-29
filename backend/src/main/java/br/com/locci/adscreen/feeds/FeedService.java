@@ -14,7 +14,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class FeedService {
@@ -25,8 +27,10 @@ public class FeedService {
     private final NewsService news;
     private final AgendaService agenda;
     private final MarketService market;
+    private final ApiService apis;
 
-    public FeedService(NewsService news, AgendaService agenda, MarketService market) {
+    public FeedService(NewsService news, AgendaService agenda, MarketService market, ApiService apis) {
+        this.apis = apis;
         this.news = news;
         this.agenda = agenda;
         this.market = market;
@@ -44,7 +48,8 @@ public class FeedService {
     /** Tudo, para o editor. Sem o cliente escolhido, vem sem os aniversariantes. */
     public Feeds forEditor(AdArt art, UUID organizationId, LocalDate today) {
         return new Feeds(topics(Set.of()), organizationId == null ? null : agenda.week(organizationId, today),
-                Holidays.from(today), market.now(), art == null ? Map.of() : qrs(art));
+                Holidays.from(today), market.now(), art == null ? Map.of() : qrs(art),
+                art == null ? Map.of() : values(art.fromApis().map(AdArt.Piece::api), UnaryOperator.identity()));
     }
 
     private Feeds of(AdArt art, UUID organizationId, LocalDate today, boolean preview) {
@@ -52,14 +57,27 @@ public class FeedService {
                 art.shows(What.BIRTHDAYS) ? agenda.week(organizationId, today) : null,
                 art.shows(What.HOLIDAYS) ? Holidays.from(today) : null,
                 preview && art.shows(What.MARKET) ? market.now() : null,
-                art.shows(What.QR) ? qrs(art) : null);
-        return feeds.equals(new Feeds(null, null, null, null, null)) ? null : feeds;
+                art.shows(What.QR) ? qrs(art) : null,
+                preview && art.fromApis().findAny().isPresent() ? values(art.fromApis().map(AdArt.Piece::api), ApiAddress::alias) : null);
+        return feeds.equals(new Feeds(null, null, null, null, null, null)) ? null : feeds;
     }
 
     private List<Edition.Topic> topics(Set<String> chosen) {
         return news.latest().map(Edition::topics).orElse(List.of()).stream()
                 .filter(t -> chosen.isEmpty() || chosen.contains(t.id()))
                 .map(t -> new Edition.Topic(t.id(), t.name(), null, t.headlines().stream().limit(PREVIEWED).toList())).toList();
+    }
+
+    /** O que o rodapé da TV mostra. As notícias, a bolsa e as APIs a TV recebe à parte. */
+    public Feeds forFooter(List<String> show, UUID organizationId, LocalDate today) {
+        return new Feeds(null, show.contains(What.BIRTHDAYS.name()) ? agenda.week(organizationId, today) : null,
+                show.contains(What.HOLIDAYS.name()) ? Holidays.from(today) : null, null, null, null);
+    }
+
+    /** Os valores de agora de cada API. A mais apressada dita o ritmo. */
+    public Map<String, Map<String, String>> values(Stream<AdArt.Api> used, UnaryOperator<String> name) {
+        return used.collect(Collectors.toMap(AdArt.Api::address, AdArt.Api::every, Math::min)).entrySet().stream()
+                .collect(Collectors.toMap(e -> name.apply(e.getKey()), e -> apis.now(e.getKey(), e.getValue())));
     }
 
     private static Map<String, QrCode> qrs(AdArt art) {

@@ -1,14 +1,18 @@
 package br.com.locci.adscreen.ad.controller;
 
 import br.com.locci.adscreen.ad.entity.Ad;
+import br.com.locci.adscreen.ad.entity.AdArt;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.ad.service.AdView;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.agenda.AgendaService;
+import br.com.locci.adscreen.feeds.ApiAddress;
 import br.com.locci.adscreen.feeds.FeedService;
+import br.com.locci.adscreen.feeds.Feeds;
 import br.com.locci.adscreen.feeds.MarketService;
 import br.com.locci.adscreen.feeds.MarketService.Quote;
+import br.com.locci.adscreen.monitor.ScreenTest;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.qr.QrCode;
@@ -42,9 +46,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** O que roda na TV. Ela se identifica pelo cookie criado na ativação, sem login. */
 @Controller
@@ -62,16 +71,18 @@ public class TvController {
     private final NewsService newsService;
     private final AgendaService agendaService;
     private final AdVideoResponse adVideo;
+    private final ScreenTest screenTest;
     private final FeedService feedService;
     private final MarketService marketService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
                         AgendaService agendaService, AdVideoResponse adVideo,
-                        FeedService feedService, MarketService marketService) {
+                        FeedService feedService, MarketService marketService, ScreenTest screenTest) {
         this.feedService = feedService;
         this.marketService = marketService;
         this.adVideo = adVideo;
+        this.screenTest = screenTest;
         this.agendaService = agendaService;
         this.newsService = newsService;
         this.wallService = wallService;
@@ -126,7 +137,11 @@ public class TvController {
     }
 
     /** Nulo quando a tela não tem rodapé. */
-    public record Footer(ScreenFooter kind, List<String> phrases, String store, String hours, String contact) {
+    public record Footer(ScreenFooter kind, List<String> phrases, String store, String hours, String contact, Strip strip) {
+    }
+
+    /** A faixa livre. feeds: os feriados e os aniversariantes, quando ela mostra. */
+    public record Strip(List<String> show, String text, AdArt.Api api, boolean still, Feeds feeds) {
     }
 
     /** O lugar desta TV no painel. number só vem enquanto ele está sendo montado. */
@@ -182,11 +197,49 @@ public class TvController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /** Fora do /info porque a pessoa está olhando para a TV e não quer esperar. Sem nada para mostrar, 204. */
+    /** Os valores das APIs que os anúncios e o rodapé desta TV usam. Só os campos que os textos mostram. */
+    @GetMapping("/values")
+    @ResponseBody
+    public ResponseEntity<Map<String, Map<String, String>>> values(@CookieValue(name = "screenId", required = false) String screenId) {
+        return pairedScreen(screenId)
+                .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(values(s)))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
+    }
+
+    private Map<String, Map<String, String>> values(Screen own) {
+        Screen screen = wallService.leadOf(own);
+        List<AdArt.Api> used = new ArrayList<>();
+        StringBuilder texts = new StringBuilder();
+        if (screen.getStatus() == ScreenStatus.ACTIVE) {
+            adService.playlist(screen.getId()).stream().map(p -> p.getAd().getArt()).filter(Objects::nonNull)
+                    .flatMap(AdArt::fromApis).forEach(p -> {
+                        used.add(p.api());
+                        texts.append(p.text());
+                    });
+        }
+        if (own.getWall() == null && screen.getFooter() == ScreenFooter.FREE && screen.getStripApi() != null) {
+            used.add(screen.getStripApi());
+            texts.append(screen.getStripText());
+        }
+        Map<String, Map<String, String>> all = new HashMap<>();
+        feedService.values(used.stream(), ApiAddress::alias).forEach((name, fields) -> all.put(name, fields.entrySet().stream()
+                .filter(f -> texts.indexOf("{" + f.getKey() + "}") >= 0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))));
+        return all;
+    }
+
+    /**
+     * Fora do /info porque a pessoa está olhando para a TV e não quer esperar. Sem nada para mostrar, 204.
+     * X-AdScreen-Test pede para a TV dar um sinal agora: alguém clicou em Testar.
+     */
     @GetMapping("/identity")
     @ResponseBody
-    public ResponseEntity<Identity> identity(@CookieValue(name = "screenId", required = false) String screenId) {
-        return pairedScreen(screenId).filter(s -> s.getIdentifyUntil() != null && !screenService.isExpired(s.getId())).map(s -> new Identity(s.getNumber(),
+    public ResponseEntity<Identity> identity(@CookieValue(name = "screenId", required = false) String screenId,
+                                             HttpServletResponse response) {
+        Optional<Screen> screen = pairedScreen(screenId);
+        if (screen.filter(s -> screenTest.isWaiting(s.getId())).isPresent()) {
+            response.setHeader("X-AdScreen-Test", "1");
+        }
+        return screen.filter(s -> s.getIdentifyUntil() != null && !screenService.isExpired(s.getId())).map(s -> new Identity(s.getNumber(),
                         s.getName(), s.getPlace(), s.getCity(), Duration.between(Instant.now(), s.getIdentifyUntil()).toMillis()))
                 .filter(i -> i.left() > 0)
                 .map(i -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(i))
@@ -222,7 +275,7 @@ public class TvController {
         return new Info(version.get(), clock(now), city == null ? null : city.name(),
                 weather == null ? null : weather.temperature(), weather == null ? null : weather.icon(),
                 weather == null ? List.of() : forecast(weather, now.toLocalDate()),
-                alone ? column(screen) : null, alone ? footer(screen) : null,
+                alone ? column(screen) : null, alone ? footer(screen, now.toLocalDate()) : null,
                 newsService.latest().map(Edition::version).orElse(null), Hours.of(screen),
                 ends(own, now.getZone()), marketService.now());
     }
@@ -245,10 +298,18 @@ public class TvController {
                 logo == null ? null : "/tv/logo?v=" + logo, screen.isColumnForecast());
     }
 
-    private static Footer footer(Screen screen) {
+    private Footer footer(Screen screen, LocalDate today) {
         return screen.getFooter() == ScreenFooter.NONE ? null : new Footer(screen.getFooter(),
                 screen.getTicker() == null ? List.of() : screen.getTicker().lines().toList(),
-                screen.getOrganization().getName(), screen.getStoreHours(), screen.getStoreContact());
+                screen.getOrganization().getName(), screen.getStoreHours(), screen.getStoreContact(),
+                screen.getFooter() == ScreenFooter.FREE ? strip(screen, today) : null);
+    }
+
+    private Strip strip(Screen screen, LocalDate today) {
+        AdArt.Api api = screen.getStripApi();
+        return new Strip(screen.getStripShows(), screen.getStripText(),
+                api == null ? null : new AdArt.Api(ApiAddress.alias(api.address()), api.every()), screen.isStripStill(),
+                feedService.forFooter(screen.getStripShows(), screen.getOrganization().getId(), today));
     }
 
     private ZonedDateTime now(Screen screen) {

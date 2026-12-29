@@ -35,6 +35,7 @@
     <a th:href="@{/platform/messages}" th:if="${superAdmin}" th:with="waiting=${@contactMessageRepository.countByAnsweredFalse()}"
        th:classappend="${active == 'messages'} ? 'active'">Mensagens
       <span class="nav-count" th:if="${waiting > 0}" th:text="${waiting}" th:aria-label="${waiting + ' para responder'}"></span></a>
+    <a th:href="@{/platform/audit}" th:if="${superAdmin}" th:classappend="${active == 'audit'} ? 'active'">Auditoria</a>
   </nav>
   <div class="sidebar-footer">
     <th:block th:with="name=${@signedInPerson.name},email=${@signedInPerson.email}">

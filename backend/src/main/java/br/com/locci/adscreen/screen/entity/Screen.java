@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.screen.entity;
 
+import br.com.locci.adscreen.ad.entity.AdArt;
 import br.com.locci.adscreen.qr.Links;
 import br.com.locci.adscreen.common.entity.BaseAuditableEntity;
 import br.com.locci.adscreen.organization.entity.Organization;
@@ -7,12 +8,15 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "screen")
 public class Screen extends BaseAuditableEntity {
+
+    private static final List<String> STRIP_ORDER = List.of("TEXT", "CLOCK", "NEWS", "MARKET", "HOLIDAYS", "BIRTHDAYS");
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -74,6 +78,22 @@ public class Screen extends BaseAuditableEntity {
 
     @Column(name = "store_contact", length = 30)
     private String storeContact;
+
+    /** O que passa no rodapé livre, separado por vírgula, na ordem de STRIP_ORDER. */
+    @Column(name = "strip_shows", length = 100)
+    private String stripShows;
+
+    @Column(name = "strip_text", length = 400)
+    private String stripText;
+
+    @Column(name = "strip_api", length = 300)
+    private String stripApi;
+
+    @Column(name = "strip_every")
+    private Integer stripEvery;
+
+    @Column(name = "strip_still", nullable = false)
+    private boolean stripStill;
 
     /** "Campinas, SP". Dá o tempo e o fuso da TV. */
     @Column(name = "city", length = 80)
@@ -175,6 +195,11 @@ public class Screen extends BaseAuditableEntity {
         this.columnLogo = false;
         this.columnForecast = false;
         this.ticker = null;
+        this.stripShows = null;
+        this.stripText = null;
+        this.stripApi = null;
+        this.stripEvery = null;
+        this.stripStill = false;
         this.storeHours = null;
         this.storeContact = null;
         this.footer = ScreenFooter.NONE;
@@ -202,6 +227,11 @@ public class Screen extends BaseAuditableEntity {
         this.columnLogo = other.columnLogo;
         this.columnForecast = other.columnForecast;
         this.ticker = other.ticker;
+        this.stripShows = other.stripShows;
+        this.stripText = other.stripText;
+        this.stripApi = other.stripApi;
+        this.stripEvery = other.stripEvery;
+        this.stripStill = other.stripStill;
         this.storeHours = other.storeHours;
         this.storeContact = other.storeContact;
         this.city = other.city;
@@ -319,9 +349,7 @@ public class Screen extends BaseAuditableEntity {
 
     public void changeFooter(final ScreenFooter footer, final String ticker, final String storeHours,
                              final String storeContact) {
-        String phrases = ticker == null ? null : ticker.lines().map(String::strip).filter(l -> !l.isEmpty())
-                .collect(Collectors.joining("\n"));
-        this.ticker = optional(phrases, 400, "O texto das frases");
+        this.ticker = optional(phrases(ticker), 400, "O texto das frases");
         this.storeHours = optional(storeHours, 40, "O horário");
         this.storeContact = optional(storeContact, 30, "O contato");
         if (footer == ScreenFooter.TICKER && this.ticker == null) {
@@ -330,7 +358,48 @@ public class Screen extends BaseAuditableEntity {
         if (footer == ScreenFooter.FORECAST && city == null) {
             throw new IllegalArgumentException("Escolha a cidade da loja para mostrar a previsão.");
         }
+        if (footer == ScreenFooter.FREE && stripShows == null) {
+            throw new IllegalArgumentException("Escolha o que passa na faixa.");
+        }
+        if (footer == ScreenFooter.FREE && getStripShows().contains("TEXT") && stripText == null) {
+            throw new IllegalArgumentException("Escreva o texto da faixa.");
+        }
         this.footer = footer;
+    }
+
+    /** O rodapé livre. Sem o texto entre as escolhas, a API não vale. */
+    public void changeStrip(final List<String> shows, final String text, final String api, final int every, final boolean still) {
+        if (shows != null && !AdArt.BAND_SHOWS.containsAll(shows)) {
+            throw new IllegalArgumentException("Escolha da lista o que passa na faixa.");
+        }
+        this.stripShows = shows == null || shows.isEmpty() ? null
+                : STRIP_ORDER.stream().filter(shows::contains).collect(Collectors.joining(","));
+        this.stripText = optional(phrases(text), 400, "O texto da faixa");
+        AdArt.Api source = api == null || api.isBlank() || !getStripShows().contains("TEXT") ? null : new AdArt.Api(api, every).checked();
+        this.stripApi = source == null ? null : source.address();
+        this.stripEvery = source == null ? null : source.every();
+        this.stripStill = still;
+    }
+
+    public List<String> getStripShows() {
+        return stripShows == null ? List.of() : List.of(stripShows.split(","));
+    }
+
+    public String getStripText() {
+        return stripText;
+    }
+
+    /** Nulo quando o texto não usa nenhuma. */
+    public AdArt.Api getStripApi() {
+        return stripApi == null ? null : new AdArt.Api(stripApi, stripEvery);
+    }
+
+    public boolean isStripStill() {
+        return stripStill;
+    }
+
+    private static String phrases(final String text) {
+        return text == null ? null : text.lines().map(String::strip).filter(l -> !l.isEmpty()).collect(Collectors.joining("\n"));
     }
 
     private static String optional(final String text, final int max, final String field) {

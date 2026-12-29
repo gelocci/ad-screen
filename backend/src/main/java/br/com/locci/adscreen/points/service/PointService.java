@@ -1,5 +1,7 @@
 package br.com.locci.adscreen.points.service;
 
+import br.com.locci.adscreen.audit.AuditKind;
+import br.com.locci.adscreen.audit.AuditTrail;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.points.entity.OrganizationPricing;
@@ -42,6 +44,7 @@ public class PointService {
     private final OrganizationRepository organizationRepository;
     private final OrganizationUserRepository organizationUserRepository;
     private final ScreenTermRepository termRepository;
+    private final AuditTrail audit;
 
     public PointService(
             PointPricingRepository pricingRepository,
@@ -49,8 +52,10 @@ public class PointService {
             PointRequestRepository requestRepository,
             OrganizationRepository organizationRepository,
             OrganizationUserRepository organizationUserRepository,
-            ScreenTermRepository termRepository
+            ScreenTermRepository termRepository,
+            AuditTrail audit
     ) {
+        this.audit = audit;
         this.pricingRepository = pricingRepository;
         this.ownPricingRepository = ownPricingRepository;
         this.requestRepository = requestRepository;
@@ -95,7 +100,10 @@ public class PointService {
     public void changeOwnPricing(UUID organizationId, Integer monthlyCents, Integer discountEvery, Integer discountPercent, PeriodDiscounts periods) {
         lock(organizationId);
         if (monthlyCents == null && discountEvery == null && discountPercent == null && periods.isUnset()) {
-            ownPricingRepository.deleteAllByIdInBatch(List.of(organizationId));
+            if (ownPricingRepository.existsById(organizationId)) {
+                ownPricingRepository.deleteAllByIdInBatch(List.of(organizationId));
+                audit.record(AuditKind.MONEY, organizationId, "Voltou a organização ao preço padrão", null, null);
+            }
             return;
         }
         OrganizationPricing own = ownPricing(organizationId).orElseGet(() -> new OrganizationPricing(organizationId));
