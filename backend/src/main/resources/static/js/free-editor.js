@@ -48,7 +48,8 @@ const FreeEditor = (function () {
     if (playing?.all) return piece;
     const mine = playing && playing.index === i;
     return { ...piece, arrive: mine && playing.part === 'arrive' ? piece.arrive : null, arriveAt: 0.1,
-      leave: mine && playing.part === 'leave' ? piece.leave : null, leaveAt: 0.5 };
+      leave: mine && playing.part === 'leave' ? piece.leave : null, leaveAt: 0.5,
+      crooked: mine && playing.part === 'straight' ? piece.crooked : 0, straightAt: 0.6 };
   }
 
   function play(what, time) {
@@ -153,7 +154,8 @@ const FreeEditor = (function () {
   // Quanto o quadro mais demorado leva para mostrar todas as fotos.
   // o anúncio dura uma volta do quadro de fotos e até a última peça aparecer ou sumir
   const longestRound = () => Math.max(0, ...art.pieces.map(p => Math.max(p.photos ? p.photos.length * p.photoSeconds : 0,
-    p.arrive ? Math.ceil(p.arriveAt + 1) : 0, p.leave ? Math.ceil(p.leaveAt + 1) : 0)));
+    p.arrive ? Math.ceil(p.arriveAt + 1) : 0, p.leave ? Math.ceil(p.leaveAt + 1) : 0,
+    p.crooked ? Math.ceil(p.straightAt + p.straightSeconds) : 0)));
 
   function heightOf(i) {
     return art.pieces[i].kind === 'TEXT' ? drawn(i).offsetHeight / live.clientWidth * WIDTH : art.pieces[i].h;
@@ -410,7 +412,7 @@ const FreeEditor = (function () {
   function add(piece) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
     change(() => {
-      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, ...piece });
+      art.pieces.push({ x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, ...piece });
       selected = art.pieces.length - 1;
     });
   }
@@ -744,6 +746,20 @@ const FreeEditor = (function () {
     piece.leaveAt = Math.max(piece.leaveAt, piece.arriveAt + 1.5);
   });
   field('free-leave-at', (piece, value) => { piece.leaveAt = Math.max(Number(value), piece.arriveAt + 1.5); });
+  field('free-crooked', (piece, value) => {
+    if (!piece.crooked && !piece.straightAt) piece.straightAt = piece.arrive ? round(piece.arriveAt + 1) : 1;
+    piece.straightSeconds = piece.straightSeconds || 1; // guardada reta, a peça volta sem duração
+    piece.crooked = Math.abs(value) < 3 ? 0 : Number(value);
+  });
+  click('free-uncrook', () => change(() => { Object.assign(current(), { crooked: 0, straightAt: 0, straightSeconds: 1 }); }));
+  field('free-straight-at', (piece, value) => { piece.straightAt = Math.min(Number(value), round(60 - piece.straightSeconds)); });
+  field('free-straight-for', (piece, value) => {
+    piece.straightSeconds = Number(value);
+    piece.straightAt = Math.min(piece.straightAt, round(60 - piece.straightSeconds));
+  });
+  ['free-crooked', 'free-straight-for'].forEach(id => find(id).addEventListener('input', () => {
+    if (current().crooked) play({ part: 'straight', index: selected }, 1.2 + current().straightSeconds);
+  }));
   field('free-tilt', (piece, value) => { piece.tilt = Number(value); });
   click('free-straight', () => change(() => { current().tilt = 0; }));
   field('free-round', (piece, value) => { piece.round = Number(value); });
@@ -794,6 +810,15 @@ const FreeEditor = (function () {
       find(`free-${part}-at`).value = at;
       find(`free-${part}-moment`).textContent = at ? `aos ${String(at).replace('.', ',')} s` : 'no começo';
     });
+    const crooked = piece.crooked || 0;
+    find('free-crooked').value = crooked;
+    find('free-crooked-now').textContent = crooked + '°';
+    ['free-straight-at', 'free-straight-for', 'free-uncrook'].forEach(id => { find(id).disabled = !crooked; });
+    find('free-straight-at').max = find('free-arrive-at').max;
+    find('free-straight-at').value = piece.straightAt || 0;
+    find('free-straight-moment').textContent = piece.straightAt ? `aos ${String(piece.straightAt).replace('.', ',')} s` : 'no começo';
+    find('free-straight-for').value = piece.straightSeconds || 1;
+    find('free-straight-time').textContent = String(piece.straightSeconds || 1).replace('.', ',') + ' s';
     showTilt(piece);
     markSwatch(find('free-color'), piece.color);
     if (text) {
@@ -879,7 +904,7 @@ const FreeEditor = (function () {
     const ready = design => ({
       background: design.background,
       pieces: design.pieces.map(({ url, ...p }) => ({
-        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, ...p, photo: url ? byUrl[url] : p.photo || null
+        h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, ...p, photo: url ? byUrl[url] : p.photo || null
       }))
     });
     art = ready(source);

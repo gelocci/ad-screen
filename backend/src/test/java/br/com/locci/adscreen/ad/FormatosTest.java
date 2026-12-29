@@ -431,6 +431,22 @@ class FormatosTest {
     }
 
     @Test
+    void pecaComecaTortaEEndireita() throws Exception {
+        String caixa = "\"kind\":\"BOX\",\"color\":\"#ffffff\",\"crooked\":-14,\"straightAt\":11.5,\"straightSeconds\":2";
+        envia(post("/admin/ads"), livre("#0a4fe0", peca(caixa))).andExpect(flash().attributeExists("success"));
+        adService.place(unico().getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].art.pieces[0].crooked").value(-14))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].straightAt").value(11.5))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].straightSeconds").value(2))
+                .andExpect(jsonPath("$.slides[0].seconds").value(14)); // dá tempo de endireitar
+        adService.delete(unico().getId());
+
+        recusa(livre("#0a4fe0", peca(caixa.replace("-14", "-91"))), "Não consegui ler");
+        recusa(livre("#0a4fe0", peca(caixa.replace("11.5", "58.5"))), "Não consegui ler");
+        recusa(livre("#0a4fe0", peca(caixa.replace("Seconds\":2", "Seconds\":0"))), "Não consegui ler");
+    }
+
+    @Test
     void formatoLivreSaiDaTvNoPrazo() throws Exception {
         LocalDateTime agora = LocalDateTime.now(RIO).truncatedTo(ChronoUnit.MINUTES);
         Map<String, String> desenho = livre("#0a4fe0", peca("\"kind\":\"BOX\",\"color\":\"#ffffff\""));

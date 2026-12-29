@@ -319,7 +319,7 @@
 
   // As peças que sumiram precisam voltar quando o anúncio passa de novo.
   function comesAndGoes(ad) {
-    for (var i = 0; ad.art && i < ad.art.pieces.length; i++) if (ad.art.pieces[i].arrive || ad.art.pieces[i].leave) return true;
+    for (var i = 0; ad.art && i < ad.art.pieces.length; i++) if (ad.art.pieces[i].arrive || ad.art.pieces[i].leave || ad.art.pieces[i].crooked) return true;
     return false;
   }
 
