@@ -4,9 +4,13 @@
  */
 const Templates = (function () {
   const GROUPS = [
-    ['motion', 'Animados'],
-    ['free', 'Formato livre'], ['gym', 'Academia'], ['beauty', 'Estética e beleza'], ['clinic', 'Clínica'], ['pharmacy', 'Farmácia'],
-    ['bakery', 'Padaria e café'], ['market', 'Mercado'], ['food', 'Restaurante'], ['any', 'Qualquer loja']
+    ['food', 'Restaurante e bar'], ['bakery', 'Padaria e café'], ['market', 'Mercado'], ['pharmacy', 'Farmácia'], ['clinic', 'Clínica'], ['gym', 'Academia'],
+    ['beauty', 'Estética e beleza'], ['pet', 'Pet shop'], ['store', 'Moda e presentes'], ['house', 'Casa e construção'], ['auto', 'Oficina e carros'],
+    ['school', 'Escola'], ['office', 'Empresa'], ['condo', 'Condomínio'], ['hotel', 'Hotel'], ['any', 'Qualquer negócio']
+  ];
+  const KINDS = [
+    ['animated', 'Animados'], ['still', 'Parados'], ['offer', 'Ofertas'], ['notice', 'Avisos'], ['news', 'Notícias'], ['clock', 'Hora e tempo'], ['market', 'Bolsa'],
+    ['holidays', 'Feriados'], ['birthdays', 'Aniversariantes'], ['countdown', 'Contagem'], ['qr', 'QR code'], ['board', 'Quadro com telas']
   ];
 
   // Peças do formato livre, como em AdArt.java. free é o desenho para TV deitada e tall, para TV em pé. figure é o nome da figura.
@@ -20,17 +24,18 @@ const Templates = (function () {
   const item = (name, price, extra) => ({ name, price, ...extra });
 
   const ALL = [
+    ...FreeTemplates,
     // sample: a foto do exemplo só aparece na prévia, e a pessoa envia a dela. cutout: a foto não tem fundo.
-    { id: 'motion-price', group: 'motion', format: 'MOTION', color: 'GREEN', title: 'Melancia', subtitle: 'O quilo, geladinha', price: '2,99', sample: 'melancia.webp', cutout: true, motion: ['PRICE', 'DROP', 'FAST'] },
-    { id: 'motion-rain', group: 'motion', format: 'MOTION', color: 'RED', title: 'Pão quente', subtitle: 'Saindo agora', price: '9,90', sample: 'croissants.webp', cutout: true, motion: ['RAIN', 'FAST', 'FAST'] },
-    { id: 'motion-letter', group: 'motion', format: 'MOTION', color: 'BLUE', title: 'Laranja', subtitle: 'O quilo', price: '4,99', sample: 'laranja.jpg', motion: ['LETTER', 'DROP', 'SPIN'] },
-    { id: 'motion-jump', group: 'motion', format: 'MOTION', customColor: '#ff4d8d', title: 'Bolo', subtitle: 'A fatia', price: '16,90', sample: 'bolo.webp', cutout: true, motion: ['JUMP', 'DROP', 'PULSE'] },
-    { id: 'motion-cross', group: 'motion', format: 'MOTION', color: 'YELLOW', title: 'Corre', subtitle: 'Grupo de corrida, 6h30', badge: '1ª aula grátis', sample: 'corredora.webp', cutout: true, motion: ['CROSS', 'DROP', 'FAST'] },
-    { id: 'motion-bubbles', group: 'motion', format: 'MOTION', customColor: '#12c2e9', title: 'Banho!', subtitle: 'Hoje, sem hora marcada', price: '59,90', sample: 'banho.webp', cutout: true, motion: ['BUBBLES', 'RISE', 'DROP'] },
-    { id: 'motion-slices', group: 'motion', format: 'MOTION', customColor: '#4a1c00', title: 'Saiu do forno', subtitle: 'Todo dia, às 7h e às 17h', sample: 'baguetes.jpg', motion: ['SLICES', 'RISE', 'FAST'] },
-    { id: 'motion-cover', group: 'motion', format: 'MOTION', color: 'PURPLE', title: 'Sorriso de banho', subtitle: 'Banho e tosa', price: '99,90', sample: 'sorriso.jpg', motion: ['COVER', 'FAST', 'SPIN'] },
+    { id: 'motion-price', group: 'market', format: 'MOTION', color: 'GREEN', title: 'Melancia', subtitle: 'O quilo, geladinha', price: '2,99', sample: 'melancia.webp', cutout: true, motion: ['PRICE', 'DROP', 'FAST'] },
+    { id: 'motion-rain', group: 'bakery', format: 'MOTION', color: 'RED', title: 'Pão quente', subtitle: 'Saindo agora', price: '9,90', sample: 'croissants.webp', cutout: true, motion: ['RAIN', 'FAST', 'FAST'] },
+    { id: 'motion-letter', group: 'market', format: 'MOTION', color: 'BLUE', title: 'Laranja', subtitle: 'O quilo', price: '4,99', sample: 'laranja.jpg', motion: ['LETTER', 'DROP', 'SPIN'] },
+    { id: 'motion-jump', group: 'bakery', format: 'MOTION', customColor: '#ff4d8d', title: 'Bolo', subtitle: 'A fatia', price: '16,90', sample: 'bolo.webp', cutout: true, motion: ['JUMP', 'DROP', 'PULSE'] },
+    { id: 'motion-cross', group: 'gym', format: 'MOTION', color: 'YELLOW', title: 'Corre', subtitle: 'Grupo de corrida, 6h30', badge: '1ª aula grátis', sample: 'corredora.webp', cutout: true, motion: ['CROSS', 'DROP', 'FAST'] },
+    { id: 'motion-bubbles', group: 'pet', format: 'MOTION', customColor: '#12c2e9', title: 'Banho!', subtitle: 'Hoje, sem hora marcada', price: '59,90', sample: 'banho.webp', cutout: true, motion: ['BUBBLES', 'RISE', 'DROP'] },
+    { id: 'motion-slices', group: 'bakery', format: 'MOTION', customColor: '#4a1c00', title: 'Saiu do forno', subtitle: 'Todo dia, às 7h e às 17h', sample: 'baguetes.jpg', motion: ['SLICES', 'RISE', 'FAST'] },
+    { id: 'motion-cover', group: 'pet', format: 'MOTION', color: 'PURPLE', title: 'Sorriso de banho', subtitle: 'Banho e tosa', price: '99,90', sample: 'sorriso.jpg', motion: ['COVER', 'FAST', 'SPIN'] },
 
-    { id: 'free-training', group: 'free', format: 'FREE', title: 'Bora treinar', free: { background: DARK, pieces: [
+    { id: 'free-training', group: 'gym', format: 'FREE', title: 'Bora treinar', free: { background: DARK, pieces: [
       box(56, 0, 44, 56.25, '#ffd21a'), figure('kettlebell', 60, 7, 34, 42.25, 5),
       text('Bora treinar?', 6, 7, 48, 9.5, '#ffd21a'),
       text('Primeira aula grátis para quem vier hoje', 6, 30, 44, 3.2, '#ffffff', { bold: false }),
@@ -40,13 +45,13 @@ const Templates = (function () {
       text('Bora treinar?', 4, 52, 48, 9.5, '#ffd21a'),
       text('Primeira aula grátis para quem vier hoje', 4, 74.5, 46, 3.2, '#ffffff', { bold: false }),
       box(4, 86, 34, 9, '#d8141c', 4.5), text('Fale na recepção', 4, 88.6, 34, 3.2, '#ffffff', { align: 'CENTER' })] } },
-    { id: 'free-moving', group: 'free', format: 'FREE', title: 'Combo que se mexe', free: { background: '#d8141c', pieces: [
+    { id: 'free-moving', group: 'food', format: 'FREE', title: 'Combo que se mexe', free: { background: '#d8141c', pieces: [
       { ...figure('cut/hamburguer', 50, 5, 46, 46), motion: 'FLOAT' }, text('Combo da casa', 6, 7, 46, 9.5, '#ffffff', { motion: 'SLIDE' }),
       { ...shape('SEAL', 7, 31, 32, 21, '#ffd21a'), motion: 'PULSE' }, text('R$ 29,90', 7, 38.5, 32, 5, DARK, { align: 'CENTER', motion: 'PULSE' })] },
       tall: { background: '#d8141c', pieces: [
       { ...figure('cut/hamburguer', 4, 28, 48.25, 48.25), motion: 'FLOAT' }, text('Combo da casa', 4, 6, 48.25, 10, '#ffffff', { align: 'CENTER', motion: 'SLIDE' }),
       { ...shape('SEAL', 8, 73, 40.25, 24, '#ffd21a'), motion: 'PULSE' }, text('R$ 29,90', 8, 81.5, 40.25, 6.4, DARK, { align: 'CENTER', motion: 'PULSE' })] } },
-    { id: 'free-half', group: 'free', format: 'FREE', title: 'Segunda peça', free: { background: '#6a1fe0', pieces: [
+    { id: 'free-half', group: 'store', format: 'FREE', title: 'Segunda peça', free: { background: '#6a1fe0', pieces: [
       box(27, 5.1, 46, 46, '#ffd21a', 23), text('50%', 25, 11, 50, 17, DARK, { align: 'CENTER' }),
       text('na segunda peça', 27, 32, 46, 4, DARK, { align: 'CENTER' }),
       text('Só até sábado', 4, 24, 20, 4.6, '#ffffff'), text('Peça no caixa', 77, 24, 20, 4.6, '#ffffff', { align: 'RIGHT' })] },
@@ -55,7 +60,7 @@ const Templates = (function () {
       shape('SEAL', 2, 24, 52.25, 52.25, '#ffd21a'), text('50%', 3, 36, 50.25, 17, DARK, { align: 'CENTER' }),
       text('na segunda peça', 5, 56, 46.25, 4, DARK, { align: 'CENTER' }),
       text('Peça no caixa', 4, 84, 48.25, 6, '#ffffff', { align: 'CENTER' })] } },
-    { id: 'free-lunch', group: 'free', format: 'FREE', title: 'Combo da casa', free: { background: '#ffe1c2', pieces: [
+    { id: 'free-lunch', group: 'food', format: 'FREE', title: 'Combo da casa', free: { background: '#ffe1c2', pieces: [
       figure('hamburguer', 4, 4, 30, 30, 3), figure('pizza', 35, 4, 30, 30, 3), figure('suco', 66, 4, 30, 30, 3),
       text('Monte seu combo', 4, 37, 60, 6.4, DARK), text('Escolha dois e ganhe o suco', 4, 46.5, 56, 3, DARK, { bold: false }),
       box(66, 37.5, 30, 14, '#d8141c', 3), text('R$ 39,90', 66, 41.3, 30, 6, '#ffffff', { align: 'CENTER' })] },
@@ -63,7 +68,7 @@ const Templates = (function () {
       figure('hamburguer', 4, 4, 48.25, 36, 3), figure('pizza', 4, 42, 23, 20, 3), figure('suco', 29.25, 42, 23, 20, 3),
       text('Monte seu combo', 4, 65.5, 50, 5, DARK), text('Escolha dois e ganhe o suco', 4, 73, 48, 3, DARK, { bold: false }),
       box(4, 81, 48.25, 15, '#d8141c', 3), text('R$ 39,90', 4, 84, 48.25, 8, '#ffffff', { align: 'CENTER' })] } },
-    { id: 'free-calm', group: 'free', format: 'FREE', title: 'Seu momento', free: { background: '#ffffff', pieces: [
+    { id: 'free-calm', group: 'beauty', format: 'FREE', title: 'Seu momento', free: { background: '#ffffff', pieces: [
       figure('lotus', 0, 0, 48, 56.25), text('Seu momento começa aqui', 53, 12, 44, 6.4, '#0b7a3c'),
       text('Massagem, limpeza de pele e drenagem', 53, 36, 42, 3, DARK, { bold: false }),
       text('Agende na recepção', 53, 46, 42, 3, '#0b7a3c')] },
@@ -131,10 +136,16 @@ const Templates = (function () {
   ];
 
   // o formato que não pede texto já vem com nome
-  const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes', MENU: 'Cardápio' };
+  const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', MENU: 'Cardápio' };
   const BLANK_FREE = { format: 'FREE', color: 'BLUE', title: '', items: [], free: { background: '#0a4fe0', pieces: [
     text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] },
     tall: { background: '#0a4fe0', pieces: [text('Escreva aqui', 4, 40, 48.25, 9, '#ffffff', { align: 'CENTER' })] } };
+  // Os conteúdos automáticos já abrem no formato livre, na tela toda.
+  const FEEDS = {
+    NEWS: { color: DARK, count: 3, photoSeconds: 4, enter: 'SLIDE' }, CLOCK: { color: '#0a4fe0' }, MARKET: { color: DARK, show: ['DOLLAR', 'EURO', 'IBOV', 'SELIC'] },
+    HOLIDAYS: { color: '#6a1fe0', count: 3, photoSeconds: 4, enter: 'SLIDE', show: ['HOLIDAY'] }, BIRTHDAYS: { color: '#d8141c', photoSeconds: 4, enter: 'SLIDE' }
+  };
+  const alone = (what, w, h) => ({ background: FEEDS[what].color, pieces: [{ kind: 'FEED', what, x: 0, y: 0, w, h, ...FEEDS[what] }] });
 
   const pad = n => String(n).padStart(2, '0');
 
@@ -147,11 +158,27 @@ const Templates = (function () {
   // de 1 a 7 dias à frente, para a data não ser a de hoje
   const next = weekday => (weekday - new Date().getDay() + 6) % 7 + 1;
 
-  // As datas contam de hoje, para o modelo nunca nascer vencido.
+  // As datas contam de hoje, para o modelo nunca nascer vencido. in: em quantos dias a contagem termina, ou há quantos começou.
+  function dated(design) {
+    const on = ({ in: days, hour, ...p }) => days === undefined ? p : { ...p, until: dateIn(days) + (p.what === 'COUNTDOWN' ? 'T' + hour : '') };
+    return design && { ...design, pieces: design.pieces.map(on) };
+  }
+
+  const inner = pieces => pieces.flatMap(p => p.screens ? [p, ...p.screens.flatMap(s => s.pieces)] : p);
+
+  // Em quais filtros ele entra: parte pelas peças que usa, parte pelo que foi marcado em tags.
+  function kindsOf({ format, free, price, motion, tags = [], items = [] }) {
+    const pieces = free ? inner(free.pieces) : [];
+    const moves = ['MOTION', 'MENU'].includes(format) || pieces.some(p => p.arrive || p.motion || p.crooked || p.speed);
+    const own = { NOTICE: ['notice'], NEWS: ['news'], CLOCK: ['clock'], BIRTHDAYS: ['birthdays'], QR: ['qr'], FLASH: ['countdown'] }[format] || [];
+    return [moves ? 'animated' : 'still', ...tags, ...own, ...(price || items.length ? ['offer'] : []), ...pieces.filter(p => p.what || p.kind === 'BOARD')
+      .map(p => p.kind === 'BOARD' ? 'board' : p.what === 'COUNTER' ? 'countdown' : p.what.toLowerCase())];
+  }
+
   function fresh(template) {
     const [effect, title, badge] = template.motion || [];
     return {
-      items: [], color: 'BLUE', ...template,
+      items: [], color: 'BLUE', ...template, free: dated(template.free), tall: dated(template.tall), kinds: kindsOf(template),
       motion: template.motion && { effect, title, badge, cutout: !!template.cutout },
       sample: template.sample && '/img/photos/' + template.sample,
       eventDate: template.days ? dateIn(template.days) : template.weekday ? dateIn(next(template.weekday)) : '',
@@ -161,15 +188,18 @@ const Templates = (function () {
 
   return {
     groups: GROUPS,
+    kinds: KINDS,
     all: () => ALL.map(fresh),
     find: id => ALL.filter(t => t.id === id).map(fresh)[0],
-    blank: format => format === 'FREE' ? BLANK_FREE : format === 'MOTION' ? { ...fresh(ALL[0]), title: '', subtitle: '', price: '' } : fresh({ format, title: NAMES[format] || '' }),
+    blank: format => format === 'FREE' ? BLANK_FREE : FEEDS[format] ? { ...BLANK_FREE, title: NAMES[format], free: alone(format, 100, 56.25), tall: alone(format, 56.25, 100) } : format === 'MOTION' ? { ...fresh(ALL[0]), title: '', subtitle: '', price: '' } : fresh({ format, title: NAMES[format] || '' }),
     // no lugar da imagem que a pessoa ainda não enviou
     imageSample: standing => ({ format: 'FREE', standing, background: '#cdeee9', ink: DARK, items: [], art: { background: '#cdeee9', pieces: standing
       ? [box(6, 6, 44.25, 88, '#ffffff', 3), text('Sua imagem', 6, 41, 44.25, 6, DARK, { align: 'CENTER' }), text('1080 x 1920', 6, 52, 44.25, 4, DARK, { bold: false, align: 'CENTER' })]
       : [box(6, 6, 88, 44.25, '#ffffff', 3), text('Sua imagem', 6, 18, 88, 9, DARK, { align: 'CENTER' }), text('1920 x 1080', 6, 31, 88, 5, DARK, { bold: false, align: 'CENTER' })] } }),
     // para o ad.js, que lê o endereço da foto em photo
-    drawable: free => ({ ...free, pieces: free.pieces.map(p => ({ ...p, photo: p.url })) }),
+    drawable: function drawable(free) {
+      return { ...free, pieces: free.pieces.map(p => ({ ...p, photo: p.url, ...(p.screens && { screens: p.screens.map(drawable) }) })) };
+    },
     artUrl: name => name ? '/img/templates/' + name + '.svg' : null
   };
 })();

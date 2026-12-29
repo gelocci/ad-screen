@@ -446,6 +446,76 @@ class FormatosTest {
         recusa(livre("#0a4fe0", peca(caixa.replace("Seconds\":2", "Seconds\":0"))), "Não consegui ler");
     }
 
+    private static String conteudo(String campos) {
+        return peca("\"kind\":\"FEED\",\"color\":\"#0a4fe0\"," + campos);
+    }
+
+    @Test
+    void conteudosDentroDoFormatoLivre() throws Exception {
+        String noticias = conteudo("\"what\":\"NEWS\",\"enter\":\"FADE\",\"photoSeconds\":6,\"count\":3,\"show\":[\"brasil\"]");
+        String feriados = conteudo("\"what\":\"HOLIDAYS\",\"enter\":\"FADE\",\"photoSeconds\":5,\"count\":2");
+        String qr = conteudo("\"what\":\"QR\",\"text\":\"www.loja.example\"");
+        String contagem = conteudo("\"what\":\"COUNTDOWN\",\"text\":\"Começa em\",\"until\":\"2030-01-01T09:00\"");
+        String contador = conteudo("\"what\":\"COUNTER\",\"text\":\"sem acidentes\",\"until\":\"2026-01-01\"");
+        envia(post("/admin/ads"), livre("#0a4fe0", noticias, feriados, qr, contagem, contador, conteudo("\"what\":\"MARKET\",\"show\":[\"DOLLAR\"]"),
+                conteudo("\"what\":\"CLOCK\""))).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        assertEquals(18, ad.getRoundSeconds()); // três notícias de seis segundos
+        assertFalse(ad.isInternal());
+        String link = ad.getArt().links().iterator().next();
+        adService.place(ad.getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].seconds").value(18))
+                .andExpect(jsonPath("$.slides[0].feeds.holidays[0].name").exists())
+                .andExpect(jsonPath("$.slides[0].feeds.qrs['" + link + "']").exists())
+                .andExpect(jsonPath("$.slides[0].feeds.topics").doesNotExist()) // a TV pega em /tv/news
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].show[0]").value("brasil"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[3].until").value("2030-01-01T09:00"));
+        mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk());
+        mvc.perform(get("/admin/ads").with(dono)).andExpect(status().isOk());
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", noticias.replace("\"count\":3", "\"count\":7")), "Não consegui ler");
+        recusa(livre("#0a4fe0", noticias.replace("\"brasil\"", "\"<b>\"")), "Não consegui ler");
+        recusa(livre("#0a4fe0", qr.replace("www.loja.example", "javascript:alert(1)")), "não parece um site");
+        recusa(livre("#0a4fe0", contagem.replace("2030-01-01T09:00", "amanhã")), "data da contagem");
+        recusa(livre("#0a4fe0", contador.replace(",\"until\":\"2026-01-01\"", "")), "data da contagem");
+    }
+
+    @Test
+    void quadroComTelas() throws Exception {
+        String aviso = "{\"background\":\"#D8141C\",\"seconds\":5,\"pieces\":[" + peca("\"kind\":\"PHOTO\",\"photo\":\"new-1\"") + ","
+                + peca("\"kind\":\"BAND\",\"text\":\"Aviso\",\"color\":\"#ffffff\",\"ink\":\"#000000\",\"speed\":\"NORMAL\"") + "]}";
+        String parabens = "{\"background\":\"#0a4fe0\",\"seconds\":12,\"pieces\":["
+                + conteudo("\"what\":\"BIRTHDAYS\",\"enter\":\"FADE\",\"photoSeconds\":5") + "]}";
+        String quadro = "\"kind\":\"BOARD\",\"enter\":\"SLIDE\",\"screens\":[" + aviso + "," + parabens + "]";
+        envia(multipart("/admin/ads").file(foto("photos")).param("photoKeys", "new-1"), livre("#0a4fe0", peca(quadro)))
+                .andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        assertEquals(17, ad.getRoundSeconds());
+        assertTrue(ad.isInternal()); // tem o nome de pessoas da empresa
+        String id = ad.getArt().photos().iterator().next();
+        adService.place(ad.getId(), tv.getId(), 10);
+        String endereco = "/tv/ads/" + ad.getId() + "/photos/" + id;
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].art.pieces[0].screens[0].pieces[0].photo").value(endereco))
+                .andExpect(jsonPath("$.slides[0].art.pieces[0].screens[1].seconds").value(12))
+                .andExpect(jsonPath("$.slides[0].feeds.agenda").exists());
+        naTv(endereco).andExpect(status().isOk());
+
+        // salvar de novo mantém a foto que já estava lá
+        envia(post("/admin/ads/{id}", ad.getId()), livre("#0a4fe0", peca(quadro.replace("new-1", id)))).andExpect(flash().attributeExists("success"));
+        naTv(endereco).andExpect(status().isOk());
+
+        Screen deFora = screenService.assignOrganization(screenService.createPending("De fora", null).getId(), novaLoja().getId());
+        assertThrows(IllegalArgumentException.class, () -> adService.place(ad.getId(), deFora.getId(), 10));
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", peca(quadro)), "não chegou");
+        recusa(livre("#0a4fe0", peca(quadro.replace("\"seconds\":12", "\"seconds\":56"))), "até 60 segundos");
+        recusa(livre("#0a4fe0", peca(quadro.replace("\"seconds\":12", "\"seconds\":2"))), "Não consegui ler");
+        String dentro = "{\"background\":\"#0a4fe0\",\"seconds\":5,\"pieces\":[" + peca(quadro) + "]}";
+        recusa(livre("#0a4fe0", peca("\"kind\":\"BOARD\",\"enter\":\"FADE\",\"screens\":[" + dentro + "]")), "Não consegui ler");
+    }
+
     @Test
     void formatoLivreSaiDaTvNoPrazo() throws Exception {
         LocalDateTime agora = LocalDateTime.now(RIO).truncatedTo(ChronoUnit.MINUTES);

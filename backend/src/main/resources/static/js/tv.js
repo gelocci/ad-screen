@@ -125,26 +125,27 @@
 
   // As notícias dos assuntos do anúncio, uma de cada assunto por vez.
   function newsOf(ad) {
-    var list = [];
-    if (!edition || edition.until <= clock()) return list;
-    for (var row = 0, found = true; found; row++) {
-      found = false;
-      for (var i = 0; i < edition.topics.length; i++) {
-        var topic = edition.topics[i];
-        if (ad.topics.length && ad.topics.indexOf(topic.id) < 0 || row >= topic.headlines.length) continue;
-        found = true;
-        list.push({ topic: topic.name, qr: topic.qr, title: topic.headlines[row].title, source: topic.headlines[row].source });
-      }
-    }
-    return list;
+    return Ad.headlines(topicsNow(), ad.topics);
   }
 
-  // O que o anúncio mostra em cada vez que aparece: uma notícia ou uma página de aniversariantes.
+  function topicsNow() { return edition && edition.until > clock() ? edition.topics : []; }
+
+  // O que as peças do formato livre mostram: parte vem com o anúncio, e as notícias e a bolsa, à parte.
+  function feedsOf(ad) {
+    var feeds = {};
+    for (var key in ad.feeds) feeds[key] = ad.feeds[key];
+    if (Ad.uses(ad.art, 'NEWS')) feeds.topics = topicsNow();
+    if (Ad.uses(ad.art, 'MARKET')) feeds.market = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.market : [];
+    return feeds;
+  }
+
+  // O que o anúncio mostra em cada vez que aparece: uma notícia ou uma página de aniversariantes. No formato livre, vai o número da vez.
   function momentsOf(ad) {
     return ad.format === 'NEWS' ? newsOf(ad) : ad.format === 'BIRTHDAYS' ? Ad.birthdayPages(ad) : [];
   }
 
   function nextMoment(ad) {
+    if (ad.art) return turns[ad.id] = (turns[ad.id] || 0) + 1;
     var list = momentsOf(ad);
     if (!list.length) return null;
     var shown = turns[ad.id] || 0;
@@ -155,6 +156,7 @@
   function worthShowing(ad) {
     if (ad.agenda && ad.agenda.until <= clock()) return false; // sem internet desde ontem
     if (ad.format === 'NEWS' || ad.format === 'BIRTHDAYS') return momentsOf(ad).length > 0;
+    if (ad.art && !Ad.worth({ art: ad.art, feeds: feedsOf(ad) }, clock())) return false;
     return !ad.endsAt || ad.endsAt > clock();
   }
 
@@ -296,11 +298,11 @@
     if (!ad && !Ad.isInfoTile(wall)) return rest();
     // cada volta da programação mostra a notícia ou a página seguinte, a mesma em todas as TVs
     var list = ad ? momentsOf(ad) : [];
-    var moment = list.length ? list[Math.floor(time / total) % list.length] : null;
+    var moment = list.length ? list[Math.floor(time / total) % list.length] : ad && comesAndGoes(ad) ? Math.floor(time / total) : null;
     var now = live();
     now.since = time - left;
     var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
-    var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather, moment, ad.agenda, comesAndGoes(ad) && Math.floor(time / total)]);
+    var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather, moment, ad.agenda]);
     var missing = ad ? JSON.stringify(only(ad, photos, moment)) : '';
     if (drawn.tile === key && drawn.photos === missing) return;
     var entering = drawn.tile !== key;
@@ -317,9 +319,12 @@
     leave(old);
   }
 
-  // As peças que sumiram precisam voltar quando o anúncio passa de novo.
+  // As peças que sumiram precisam voltar quando o anúncio passa de novo, e as que se atualizam seguem adiante.
   function comesAndGoes(ad) {
-    for (var i = 0; ad.art && i < ad.art.pieces.length; i++) if (ad.art.pieces[i].arrive || ad.art.pieces[i].leave || ad.art.pieces[i].crooked) return true;
+    for (var i = 0; ad.art && i < ad.art.pieces.length; i++) {
+      var piece = ad.art.pieces[i];
+      if (piece.arrive || piece.leave || piece.crooked || piece.kind === 'BOARD' || piece.kind === 'FEED') return true;
+    }
     return false;
   }
 
@@ -381,6 +386,10 @@
     if (ad.video && loaded[ad.video]) copy.clip = loaded[ad.video];
     copy.news = ad.format === 'NEWS' ? moment : null;
     copy.page = ad.format === 'BIRTHDAYS' ? moment : null;
+    if (ad.art) {
+      copy.lap = moment;
+      copy.feeds = feedsOf(ad);
+    }
     copy.items = [];
     for (var i = 0; i < ad.items.length; i++) {
       var item = {};
@@ -545,7 +554,7 @@
   // Só as TVs com notícias na programação ou no rodapé buscam, e só quando muda.
   function refreshNews() {
     var wanted = !!(info && info.footer && info.footer.kind === 'NEWS');
-    for (var i = 0; i < playlist.length; i++) if (playlist[i].format === 'NEWS') wanted = true;
+    for (var i = 0; i < playlist.length; i++) if (playlist[i].format === 'NEWS' || playlist[i].art && Ad.uses(playlist[i].art, 'NEWS')) wanted = true;
     if (!wanted || !info || !info.news || edition && edition.version === info.news) return;
     var request = new XMLHttpRequest();
     request.open('GET', '/tv/news');

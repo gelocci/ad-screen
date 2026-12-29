@@ -1,7 +1,11 @@
 package br.com.locci.adscreen.ad.entity;
 
+import br.com.locci.adscreen.qr.Links;
 import br.com.locci.adscreen.screen.entity.Transition;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -19,10 +23,14 @@ public record AdArt(String background, List<Piece> pieces) {
 
     public static final int MAX_PIECES = 30;
     public static final int MAX_PHOTOS = 12;
+    private static final int MAX_SCREENS = 8;
     private static final Set<Integer> PHOTO_SECONDS = Set.of(2, 3, 5, 8);
     private static final int MAX_ROUND = 60; // o tempo máximo de um anúncio na TV
 
-    public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND }
+    public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD }
+
+    /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -50,6 +58,10 @@ public record AdArt(String background, List<Piece> pieces) {
      * photoSeconds. Caixa: color. round é o raio dos cantos, na foto e na caixa.
      * Forma: shape e color.
      * Faixa: text, com uma frase por linha, color, ink (a cor da letra) e speed. Sem speed, o texto fica parado.
+     * Conteúdo que se atualiza (FEED): what, color (o fundo) e round. enter e photoSeconds são a troca de uma notícia ou página
+     * para a outra, e count, quantas passam. show são os assuntos das notícias, ou o que aparece da bolsa e dos feriados.
+     * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
+     * Quadro com telas (BOARD): screens, enter e round. Cada tela é um desenho de 100 de largura, com o tempo dela.
      * Em todas, tilt é a inclinação em graus, para a direita.
      * Em todas, arrive e leave são como ela aparece e some, aos arriveAt e leaveAt segundos do anúncio. Nulo: sempre à vista.
      * Em todas, crooked é quantos graus a mais ela começa torta, até endireitar aos straightAt segundos, em straightSeconds.
@@ -61,12 +73,13 @@ public record AdArt(String background, List<Piece> pieces) {
                         String edgeColor, String ink, Speed speed, double tilt,
                         List<String> photos, Transition enter, int photoSeconds,
                         Arrive arrive, double arriveAt, Leave leave, double leaveAt,
-                        double crooked, double straightAt, double straightSeconds) {
+                        double crooked, double straightAt, double straightSeconds,
+                        What what, int count, List<String> show, String until, List<Screen> screens) {
 
         private static Piece simple(Kind kind, double x, double y, double w, double h, String color, double round,
                                     String photo, Shape shape, Motion motion, double tilt) {
             return new Piece(kind, x, y, w, h, null, 0, false, null, color, round, photo, shape, motion,
-                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0);
+                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null);
         }
 
         private Piece checked() {
@@ -82,7 +95,8 @@ public record AdArt(String background, List<Piece> pieces) {
                     p.shape, p.motion, p.underline, p.strike, p.strikeColor, p.outline, p.shadow, p.edgeColor, p.ink,
                     p.speed, p.tilt, p.photos, p.enter, p.photoSeconds,
                     arrive, arrive == null ? 0 : arriveAt, leave, leave == null ? 0 : leaveAt,
-                    crooked, crooked == 0 ? 0 : straightAt, crooked == 0 ? 0 : straightSeconds);
+                    crooked, crooked == 0 ? 0 : straightAt, crooked == 0 ? 0 : straightSeconds,
+                    p.what, p.count, p.show, p.until, p.screens);
         }
 
         private Piece shaped() {
@@ -100,7 +114,7 @@ public record AdArt(String background, List<Piece> pieces) {
                             validColor(color), 0, null, null, motion, underline,
                             strike, strike == null ? null : validColor(strikeColor),
                             outline, shadow, outline || shadow ? validColor(edgeColor) : null, null, null,
-                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0);
+                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null);
                 }
                 case PHOTO -> {
                     if (photos != null && photos.size() > 1) {
@@ -125,9 +139,62 @@ public record AdArt(String background, List<Piece> pieces) {
                     }
                     yield new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), 0, null, null, null,
                             false, null, null, false, false, null, validColor(ink), speed,
-                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0);
+                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null);
+                }
+                case FEED -> feed();
+                case BOARD -> {
+                    if (enter == null || screens == null || screens.isEmpty() || screens.size() > MAX_SCREENS || screens.contains(null)) {
+                        throw invalid();
+                    }
+                    List<Screen> clean = screens.stream().map(Screen::checked).toList();
+                    if (clean.stream().mapToInt(Screen::seconds).sum() > MAX_ROUND) {
+                        throw new IllegalArgumentException("As telas do quadro podem somar até " + MAX_ROUND + " segundos.");
+                    }
+                    yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, null, null, motion,
+                            false, null, null, false, false, null, null, null, tilt, null, enter, 0,
+                            null, 0, null, 0, 0, 0, 0, null, 0, null, null, clean);
                 }
             };
+        }
+
+        private Piece feed() {
+            if (what == null || h < 1) {
+                throw invalid();
+            }
+            boolean several = what == What.NEWS || what == What.BIRTHDAYS || what == What.HOLIDAYS;
+            boolean counted = what == What.NEWS || what == What.HOLIDAYS;
+            if (several && (enter == null || !within(photoSeconds, 2, 10)) || counted && !within(count, 1, 6)
+                    || show != null && (show.size() > 30 || show.stream().anyMatch(s -> s == null || !s.matches("[\\w-]{1,60}")))) {
+                throw invalid();
+            }
+            String words = switch (what) {
+                case QR -> validLink();
+                case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
+                default -> null;
+            };
+            return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
+                    false, null, null, false, false, null, null, null, tilt, null, several ? enter : null, several ? photoSeconds : 0,
+                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null);
+        }
+
+        private String validLink() {
+            String link = Links.normalize(text);
+            if (link == null) {
+                throw new IllegalArgumentException("Escreva o endereço que o QR code abre.");
+            }
+            return link;
+        }
+
+        private String validUntil() {
+            try {
+                return switch (what) {
+                    case COUNTDOWN -> LocalDateTime.parse(until).toString();
+                    case COUNTER -> LocalDate.parse(until).toString();
+                    default -> null;
+                };
+            } catch (DateTimeParseException | NullPointerException e) {
+                throw new IllegalArgumentException("Escolha a data da contagem.");
+            }
         }
 
         private String validText() {
@@ -147,14 +214,14 @@ public record AdArt(String background, List<Piece> pieces) {
             }
             return new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photos.getFirst(), null, motion,
                     false, null, null, false, false, null, null, null, tilt, List.copyOf(photos), enter, photoSeconds,
-                    null, 0, null, 0, 0, 0, 0);
+                    null, 0, null, 0, 0, 0, 0, null, 0, null, null, null);
         }
 
         private int roundSeconds() {
-            return photos == null ? 0 : photos.size() * photoSeconds;
+            return screens != null ? screens.stream().mapToInt(Screen::seconds).sum() : photos == null ? count * photoSeconds : photos.size() * photoSeconds;
         }
 
-        /** Uma volta das fotos, e até a peça acabar de aparecer, de endireitar e de sumir. */
+        /** Uma volta das fotos, das notícias ou das telas, e até a peça acabar de aparecer, de endireitar e de sumir. */
         private int neededSeconds() {
             return Math.max(roundSeconds(), Math.max(arrive == null ? 0 : (int) Math.ceil(arriveAt + 1),
                     Math.max(leave == null ? 0 : (int) Math.ceil(leaveAt + 1),
@@ -162,10 +229,28 @@ public record AdArt(String background, List<Piece> pieces) {
         }
 
         private Piece mapPhotos(UnaryOperator<String> change) {
+            if (screens != null) {
+                return new Piece(kind, x, y, w, h, text, size, bold, align, color, round, photo, shape, motion, underline, strike,
+                        strikeColor, outline, shadow, edgeColor, ink, speed, tilt, photos, enter, photoSeconds, arrive, arriveAt,
+                        leave, leaveAt, crooked, straightAt, straightSeconds, what, count, show, until,
+                        screens.stream().map(s -> new Screen(s.background, s.seconds, s.pieces.stream().map(p -> p.mapPhotos(change)).toList())).toList());
+            }
             return kind != Kind.PHOTO ? this : new Piece(kind, x, y, w, h, text, size, bold, align, color, round,
                     change.apply(photo), shape, motion, underline, strike, strikeColor, outline, shadow, edgeColor, ink,
                     speed, tilt, photos == null ? null : photos.stream().map(change).toList(), enter, photoSeconds,
-                    arrive, arriveAt, leave, leaveAt, crooked, straightAt, straightSeconds);
+                    arrive, arriveAt, leave, leaveAt, crooked, straightAt, straightSeconds, what, count, show, until, null);
+        }
+    }
+
+    /** Uma tela do quadro. As medidas das peças são em centésimos da largura dele. */
+    public record Screen(String background, int seconds, List<Piece> pieces) {
+
+        private Screen checked() {
+            if (!within(seconds, 3, MAX_ROUND) || pieces == null || pieces.size() > MAX_PIECES
+                    || pieces.stream().anyMatch(p -> p == null || p.kind == Kind.BOARD)) {
+                throw invalid();
+            }
+            return new Screen(validColor(background), seconds, pieces.stream().map(Piece::checked).toList());
         }
     }
 
@@ -209,8 +294,29 @@ public record AdArt(String background, List<Piece> pieces) {
         return new AdArt(background, pieces.stream().map(p -> p.mapPhotos(change)).toList());
     }
 
+    /** As peças do anúncio e as de dentro das telas. */
+    private Stream<Piece> all() {
+        return pieces.stream().flatMap(p -> p.screens() == null ? Stream.of(p) : p.screens().stream().flatMap(s -> s.pieces().stream()));
+    }
+
+    public boolean shows(What what) {
+        return all().anyMatch(p -> p.what() == what);
+    }
+
+    /** Os endereços dos QR codes. */
+    public Set<String> links() {
+        return all().filter(p -> p.what() == What.QR).map(Piece::text).collect(Collectors.toSet());
+    }
+
+    /** Os assuntos que as notícias mostram. Vazio quando alguma delas mostra todos. */
+    public Set<String> topics() {
+        List<Piece> news = all().filter(p -> p.what() == What.NEWS).toList();
+        return news.stream().anyMatch(p -> p.show().isEmpty()) ? Set.of()
+                : news.stream().flatMap(p -> p.show().stream()).collect(Collectors.toSet());
+    }
+
     public Set<String> photos() {
-        return pieces.stream().filter(p -> p.photo() != null)
+        return all().filter(p -> p.photo() != null)
                 .flatMap(p -> p.photos() == null ? Stream.of(p.photo()) : p.photos().stream()).collect(Collectors.toSet());
     }
 

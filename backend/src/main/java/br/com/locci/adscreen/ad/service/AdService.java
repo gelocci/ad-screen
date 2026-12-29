@@ -64,10 +64,9 @@ public class AdService {
     /** Alterar o anúncio devolve para aprovação os que estão em TVs de outras organizações. */
     public void update(UUID id, AdDraft draft) {
         List<AdPlacement> placements = placementRepository.findByAd_IdOrderByCreatedAt(id);
-        if (draft.format().isInternal() && placements.stream().anyMatch(AdPlacement::isThirdParty)) {
+        if (fill(findAd(id), draft).isInternal() && placements.stream().anyMatch(AdPlacement::isThirdParty)) {
             throw new IllegalArgumentException(INTERNAL + " Retire o anúncio das TVs de outros locais antes.");
         }
-        fill(findAd(id), draft);
         placements.forEach(AdPlacement::contentChanged);
     }
 
@@ -204,7 +203,7 @@ public class AdService {
                     : "Este anúncio é para TV deitada, e essa está em pé.");
         }
         AdPlacement placement = AdPlacement.create(ad, screen, seconds, placementRepository.lastPosition(screenId) + 1);
-        if (placement.isThirdParty() && ad.getFormat().isInternal()) {
+        if (placement.isThirdParty() && ad.isInternal()) {
             throw new IllegalArgumentException(INTERNAL);
         }
         if (placement.isThirdParty() && !screen.isOpenToThirdParty()) {
@@ -322,7 +321,7 @@ public class AdService {
         placementsOf(ad.getId()).forEach(p -> used.add(p.getScreen().getId()));
         return screenRepository.findAvailableFor(ad.getOrganization().getId()).stream()
                 .filter(s -> !used.contains(s.getId()) && !s.isFollower() && s.isStanding() == ad.isStanding())
-                .filter(s -> !ad.getFormat().isInternal() || s.getOrganization().getId().equals(ad.getOrganization().getId()))
+                .filter(s -> !ad.isInternal() || s.getOrganization().getId().equals(ad.getOrganization().getId()))
                 .toList();
     }
 }

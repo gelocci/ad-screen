@@ -39,7 +39,8 @@ var Ad = (function () {
    */
   function draw(ad, live, shape, height) {
     var el = document.createElement('div');
-    el.className = 'ad' + (shape ? ' ' + shape : '');
+    // no formato livre, a forma vale para a tela, e não para o que está dentro das peças
+    el.className = 'ad' + (!shape ? '' : ad.format !== 'FREE' ? ' ' + shape : shape === 'ad-short' ? ' ad-low' : '');
     var half = shape === 'ad-half';
     var wall = shape === 'ad-wall';
     color(el, ad.background, ad.ink);
@@ -549,8 +550,20 @@ var Ad = (function () {
   function drawFree(el, ad, width, height, live) {
     var art = ad.art;
     var gone = live.since ? (live.clock - live.since) / 1000 : 0;
+    live = liveNow(live, Date.now());
+    live.feeds = ad.feeds || {};
+    live.lap = ad.lap || 0;
     var box = part(el, 'ad-free-box' + (ad.standing ? ' ad-free-tall' : ''));
     box.style.fontSize = Math.min(width / (ad.standing ? 56.25 : 100), height / (ad.standing ? 100 : 56.25)) + 'em';
+    if (ad.deep) { // uma tela do quadro, sozinha no editor: 100 de largura e a altura do quadro
+      box.style.fontSize = '1em';
+      el.style.height = box.style.height = ad.deep + 'em';
+      box.style.margin = -ad.deep / 2 + 'em 0 0 -50em';
+    }
+    drawPieces(box, art, gone, live);
+  }
+
+  function drawPieces(box, art, gone, live) {
     for (var i = 0; i < art.pieces.length; i++) {
       var piece = art.pieces[i];
       var piecePart = part(part(part(part(box, 'ad-stage'), 'ad-spot'), 'ad-own'), 'ad-piece');
@@ -564,9 +577,13 @@ var Ad = (function () {
         piecePart.innerHTML = shapeSvg(piece.shape);
         piecePart.className += ' ad-piece-shape';
         piecePart.style.color = piece.color;
+      } else if (piece.kind === 'BOARD') {
+        drawBoard(piecePart, piece, live, gone);
+      } else if (piece.kind === 'FEED') {
+        drawFeed(piecePart, piece, live, gone);
       } else if (piece.photo) {
         piecePart.className += ' ad-piece-photo';
-        if (piece.photos && piece.photos.length > 1) drawTurn(piecePart, piece);
+        if (piece.photos && piece.photos.length > 1) drawTurn(piecePart, piece, gone);
         else piecePart.style.backgroundImage = 'url("' + piece.photo + '")';
       }
       if (piece.motion) piecePart.className += ' ad-motion-' + piece.motion.toLowerCase();
@@ -1015,21 +1032,251 @@ var Ad = (function () {
   }
 
   // O quadro que troca de foto: a nova entra por cima da que estava, com o mesmo efeito que os anúncios usam.
-  function drawTurn(el, piece) {
+  function drawTurn(el, piece, gone) {
     el.className += ' ad-turn';
-    el.turn = { photos: piece.photos, ms: piece.photoSeconds * 1000, enter: piece.enter, now: -1, start: Date.now() };
+    el.turn = { photos: piece.photos, ms: piece.photoSeconds * 1000, enter: piece.enter, now: -1, start: Date.now() - gone * 1000 };
+    turnPhoto(el);
+  }
+
+  function liveNow(live, drawnAt) {
+    var now = {};
+    for (var key in live) now[key] = live[key];
+    now.clock = live.clock + Date.now() - drawnAt;
+    return now;
+  }
+
+  // O quadro com telas: cada tela é um desenho livre pequeno, com o tempo dela.
+  // Na TV, a tela que ficou sem o conteúdo principal não passa.
+  function drawBoard(el, piece, live, gone) {
+    var drawnAt = Date.now();
+    var ends = [];
+    var total = 0;
+    var screens = [];
+    for (var i = 0; i < piece.screens.length; i++) {
+      if (!live.preview && hollow(piece.screens[i].pieces, 100 * piece.h / piece.w * 100, live)) continue;
+      screens.push(piece.screens[i]);
+      ends.push(total += piece.screens[i].seconds * 1000);
+    }
+    if (!screens.length) return void (el.style.display = 'none');
+    el.className += ' ad-turn';
+    el.turn = { photos: screens, ends: ends, ms: total, enter: piece.enter, now: -1, start: drawnAt - gone * 1000, own: true, only: piece.only, paint: function (next, screen, inside) {
+      next.style.backgroundColor = screen.background;
+      var box = part(next, 'ad-board-box');
+      box.style.fontSize = piece.w / 100 + 'em';
+      drawPieces(box, screen, inside, liveNow(live, drawnAt));
+    } };
+    turnPhoto(el);
+  }
+
+  // Usa what em alguma peça do desenho, ou das telas dele.
+  function uses(art, what) {
+    for (var i = 0; i < art.pieces.length; i++) {
+      var piece = art.pieces[i];
+      if (piece.what === what) return true;
+      for (var j = 0; piece.screens && j < piece.screens.length; j++) if (uses(piece.screens[j], what)) return true;
+    }
+    return false;
+  }
+
+  // As manchetes dos assuntos escolhidos, uma de cada assunto por vez. Sem escolha, todos.
+  function headlines(topics, chosen) {
+    var list = [];
+    for (var row = 0, found = true; found; row++) {
+      found = false;
+      for (var i = 0; topics && i < topics.length; i++) {
+        var topic = topics[i];
+        if (chosen && chosen.length && chosen.indexOf(topic.id) < 0 || row >= topic.headlines.length) continue;
+        found = true;
+        list.push({ topic: topic.name, qr: topic.qr, title: topic.headlines[row].title, source: topic.headlines[row].source });
+      }
+    }
+    return list;
+  }
+
+  var DAY = 86400000;
+
+  function holiday(day, today) {
+    var at = Date.parse(day.date);
+    var left = Math.round((at - today) / DAY);
+    var name = DAYS[new Date(at).getUTCDay()];
+    var month = MONTHS[new Date(at).getUTCMonth()];
+    return { format: 'HOLIDAY', name: day.name, day: new Date(at).getUTCDate(), month: month.charAt(0).toUpperCase() + month.slice(1), weekday: name,
+      left: left > 1 ? 'Faltam ' + left + ' dias' : left ? 'É amanhã' : 'É hoje' };
+  }
+
+  // O que uma peça que se atualiza passa, uma cena de cada vez. Vazio quando não há o que mostrar.
+  // live.lap: a volta da programação, para não repetir sempre as primeiras.
+  function scenes(piece, live) {
+    var feeds = live.feeds;
+    var list = [];
+    var i;
+    if (piece.what === 'NEWS') {
+      var news = headlines(feeds.topics, piece.show);
+      for (i = 0; i < Math.min(piece.count, news.length); i++) {
+        var chosen = news[(live.lap * piece.count + i) % news.length];
+        list.push({ format: 'NEWS', news: { topic: chosen.topic, title: chosen.title, source: chosen.source } });
+      }
+    } else if (piece.what === 'BIRTHDAYS') {
+      var pages = feeds.agenda && !(feeds.agenda.until <= live.clock) ? birthdayPages(feeds) : [];
+      for (i = 0; i < pages.length; i++) list.push({ format: 'BIRTHDAYS', page: pages[(live.lap + i) % pages.length] });
+    } else if (piece.what === 'HOLIDAYS') {
+      var today = Math.floor(live.clock / DAY) * DAY;
+      for (i = 0; feeds.holidays && i < feeds.holidays.length && list.length < piece.count; i++) {
+        var day = feeds.holidays[i];
+        var wanted = !piece.show || !piece.show.length || piece.show.indexOf(day.national ? 'HOLIDAY' : 'DATE') >= 0;
+        if (wanted && Date.parse(day.date) >= today) list.push(holiday(day, today));
+      }
+    } else if (piece.what === 'MARKET') {
+      var items = [];
+      for (i = 0; feeds.market && i < feeds.market.length; i++) if (!piece.show || !piece.show.length || piece.show.indexOf(feeds.market[i].id) >= 0) items.push(feeds.market[i]);
+      if (items.length) list.push({ format: 'MARKET', items: items });
+    } else {
+      list.push({ format: piece.what, text: piece.text, until: piece.until, years: !!piece.show && piece.show[0] === 'YEARS' });
+    }
+    // nas prévias, a peça não some
+    if (!list.length && live.preview && piece.what !== 'HOLIDAYS') list.push(piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
+    return list;
+  }
+
+  // Ficou sem o que mostrar: uma peça vazia ocupa a maior parte do espaço.
+  function hollow(pieces, area, live) {
+    for (var i = 0; i < pieces.length; i++) {
+      var piece = pieces[i];
+      if (piece.w * piece.h < area * 0.6) continue;
+      if (piece.kind === 'FEED' && !scenes(piece, live).length) return true;
+      if (piece.kind !== 'BOARD') continue;
+      var left = piece.screens.length;
+      for (var j = 0; j < piece.screens.length; j++) if (hollow(piece.screens[j].pieces, 10000 * piece.h / piece.w, live)) left--;
+      if (!left) return true;
+    }
+    return false;
+  }
+
+  // O anúncio livre tem o que mostrar agora.
+  function worth(ad, clock) {
+    return !hollow(ad.art.pieces, 5625, { clock: clock, feeds: ad.feeds || {}, lap: 0 });
+  }
+
+  // O que só existe como peça: bolsa, feriados e as contagens.
+  var FEEDS = {
+    MARKET: function (el, scene, half) {
+      part(el, 'ad-data-title', 'Bolsa e moedas');
+      var across = half ? 1 : scene.items.length < 4 ? scene.items.length : Math.ceil(scene.items.length / 2);
+      var rows = Math.ceil(scene.items.length / across);
+      var box = part(el, 'ad-data-body');
+      for (var i = 0; i < scene.items.length; i++) {
+        var item = scene.items[i];
+        var cell = part(part(box, 'ad-quote'), 'ad-quote-box');
+        cell.parentNode.style.width = 100 / across + '%';
+        cell.parentNode.style.height = 100 / rows + '%';
+        var words = part(cell, 'ad-quote-words');
+        part(words, 'ad-quote-name', item.name);
+        part(words, 'ad-quote-value', item.value);
+        if (item.change) part(words, 'ad-quote-change ' + (item.change.charAt(0) === '-' ? 'is-down' : 'is-up'), (item.change.charAt(0) === '-' ? '▼ ' : '▲ ') + item.change.replace(/^[-+]/, ''));
+      }
+    },
+    HOLIDAY: function (el, scene) {
+      var sheet = part(el, 'ad-sheet');
+      part(sheet, 'ad-sheet-month', scene.month);
+      part(sheet, 'ad-sheet-day', scene.day);
+      part(sheet, 'ad-sheet-week', scene.weekday);
+      var words = part(el, 'ad-sheet-words');
+      part(words, 'ad-sheet-name', scene.name);
+      part(words, 'ad-sheet-left', scene.left);
+    },
+    COUNTDOWN: function (el, scene, half, clock) {
+      count(el, scene, half, clock);
+    },
+    COUNTER: function (el, scene, half, clock) {
+      count(el, scene, half, clock);
+    }
+  };
+
+  // Quanto falta, ou há quanto tempo. Quem acerta a cada segundo é o tick.
+  function count(el, scene, half, clock) {
+    var box = part(el, 'ad-count');
+    var label = scene.text || '';
+    var down = scene.format === 'COUNTDOWN';
+    var fitLabel = function () { if (label) part(box, 'ad-count-label', label).style.fontSize = Math.max(label.length > 24 ? 3.6 : 0, parseFloat(fitText(label, 7, half ? 62 : 88))) + 'em'; };
+    if (down) fitLabel();
+    var number = part(box, 'ad-count-now');
+    number.setAttribute('data-until', Date.parse(scene.until + (down ? 'Z' : '')));
+    number.setAttribute('data-kind', down ? 'DOWN' : scene.years ? 'YEARS' : 'DAYS');
+    number.setAttribute('data-width', half ? 62 : 88);
+    if (!down) fitLabel();
+    counting(number, clock);
+  }
+
+  function counting(el, clock) {
+    var until = Number(el.getAttribute('data-until'));
+    var kind = el.getAttribute('data-kind');
+    var text;
+    if (kind === 'DOWN') {
+      var seconds = Math.ceil((until - clock) / 1000);
+      var days = Math.floor(seconds / 86400);
+      text = seconds <= 0 ? 'É agora!' : days ? days + (days > 1 ? ' dias' : ' dia')
+        : two(Math.floor(seconds / 3600)) + ':' + two(Math.floor(seconds / 60) % 60) + ':' + two(seconds % 60);
+    } else if (kind === 'YEARS') {
+      var from = new Date(until);
+      var now = new Date(clock);
+      var before = now.getUTCMonth() * 100 + now.getUTCDate() < from.getUTCMonth() * 100 + from.getUTCDate();
+      var years = Math.max(0, now.getUTCFullYear() - from.getUTCFullYear() - (before ? 1 : 0));
+      text = years + (years === 1 ? ' ano' : ' anos');
+    } else {
+      var gone = Math.max(0, Math.floor((clock - until) / DAY));
+      text = gone + (gone === 1 ? ' dia' : ' dias');
+    }
+    if (el.textContent === text) return;
+    el.textContent = text;
+    el.style.fontSize = fitText(text, 24, Number(el.getAttribute('data-width')));
+  }
+
+  function drawData(scene, ad, half, clock) {
+    var el = document.createElement('div');
+    el.className = 'ad ad-data' + (half ? ' ad-half' : '');
+    color(el, ad.background, ad.ink);
+    FEEDS[scene.format](el, scene, half, clock);
+    return el;
+  }
+
+  // Notícias, aniversariantes ou hora dentro do desenho livre, com o mesmo desenho de quando ocupam a tela toda.
+  function drawFeed(el, piece, live, gone) {
+    if (piece.what === 'QR') { // sempre escuro no branco, para a câmera ler
+      el.style.backgroundColor = piece.color;
+      return qrCode(el, 'ad-piece-qr', live.feeds.qrs && live.feeds.qrs[piece.text]);
+    }
+    var list = scenes(piece, live);
+    if (!list.length) return void (el.style.display = 'none');
+    var drawnAt = Date.now();
+    var half = piece.w < piece.h * 1.15;
+    var size = half ? Math.min(piece.w / HALF, piece.h / 80) : Math.min(piece.w / 100, piece.h / 56.25);
+    el.className += ' ad-turn';
+    el.style.backgroundColor = piece.color;
+    el.turn = { photos: list, ms: piece.photoSeconds * 1000, enter: piece.enter, now: -1, start: drawnAt - gone * 1000, own: true, paint: function (next, scene) {
+      var ad = {};
+      for (var key in scene) ad[key] = scene[key];
+      ad.background = piece.color;
+      ad.ink = ink(piece.color);
+      var small = next.appendChild(FEEDS[scene.format] ? drawData(scene, ad, half, liveNow(live, drawnAt).clock) : draw(ad, liveNow(live, drawnAt), half ? 'ad-half' : ''));
+      small.className += ' ad-feed';
+      small.style.fontSize = size + 'em';
+    } };
     turnPhoto(el);
   }
 
   function turnPhoto(el) {
     var turn = el.turn;
-    var now = Math.floor(Math.max(0, Date.now() - turn.start) / turn.ms) % turn.photos.length;
+    var gone = Math.max(0, Date.now() - turn.start);
+    var now = turn.photos.length > 1 ? Math.floor(gone / turn.ms) % turn.photos.length : 0;
+    if (turn.ends) for (now = 0; gone % turn.ms >= turn.ends[now];) now++;
+    if (turn.only >= 0) now = turn.only;
     if (now === turn.now) return;
     var first = turn.now < 0;
     turn.now = now;
     var old = el.lastChild;
     var next = part(el, 'ad-turn-photo' + (first ? '' : ' ad-enter-' + turn.enter.toLowerCase()));
-    next.style.backgroundImage = 'url("' + turn.photos[now] + '")';
+    if (turn.paint) turn.paint(next, turn.photos[now], turn.ends ? (gone % turn.ms - (now ? turn.ends[now - 1] : 0)) / 1000 : 0);
+    else next.style.backgroundImage = 'url("' + turn.photos[now] + '")';
     if (old) setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, turn.enter === 'NONE' ? 0 : 850);
   }
 
@@ -1079,7 +1326,15 @@ var Ad = (function () {
   function images(ad) {
     var list = ad.image && / (TEXT|PRICE|IMAGE|PHOTO|FLASH|MOTION) /.test(' ' + ad.format + ' ') ? [ad.image] : [];
     for (var i = 0; ad.items && i < ad.items.length; i++) if (ad.items[i].image) list.push(ad.items[i].image);
-    for (i = 0; ad.art && i < ad.art.pieces.length; i++) if (ad.art.pieces[i].photo) list = list.concat(ad.art.pieces[i].photos || [ad.art.pieces[i].photo]);
+    return ad.art ? list.concat(photosOf(ad.art.pieces)) : list;
+  }
+
+  function photosOf(pieces) {
+    var list = [];
+    for (var i = 0; i < pieces.length; i++) {
+      if (pieces[i].photo) list = list.concat(pieces[i].photos || [pieces[i].photo]);
+      for (var j = 0; pieces[i].screens && j < pieces[i].screens.length; j++) list = list.concat(photosOf(pieces[i].screens[j].pieces));
+    }
     return list;
   }
 
@@ -1433,6 +1688,8 @@ var Ad = (function () {
     for (i = 0; i < times.length; i++) if (times[i].textContent !== time(clock)) times[i].textContent = time(clock);
     var counts = root.getElementsByClassName('ad-flash-left');
     for (i = 0; i < counts.length; i++) countdown(counts[i], clock);
+    counts = root.getElementsByClassName('ad-count-now');
+    for (i = 0; i < counts.length; i++) counting(counts[i], clock);
   }
 
   // Nas prévias: a hora deste computador e um tempo de exemplo.
@@ -1464,6 +1721,7 @@ var Ad = (function () {
     box.classList[!box.hasAttribute('data-shaped') && tall ? 'add' : 'remove']('has-standing');
     var live = city ? sample(city.replace(/,[^,]*$/, '')) : { clock: localClock() };
     live.still = !box.hasAttribute('data-shaped');
+    live.preview = true;
     var el = draw(ad, live, tall ? 'ad-half' : '', tall ? TALL : 0);
     var width = tall ? Math.min(box.clientWidth, box.clientHeight * 0.5625) : box.clientWidth;
     el.style.fontSize = width / (tall ? HALF : 100) + 'px';
@@ -1474,7 +1732,7 @@ var Ad = (function () {
     box.appendChild(el);
     // no editor a volta segue o relógio, para não recomeçar a cada mudança no desenho
     var turning = el.querySelectorAll('.ad-turn');
-    for (var i = 0; i < turning.length; i++) turning[i].turn.start = 0;
+    for (var i = 0; i < turning.length; i++) if (!turning[i].turn.own) turning[i].turn.start = 0;
     tickPreviews();
   }
 
@@ -1500,7 +1758,7 @@ var Ad = (function () {
   // a letra do anúncio animado já fica pronta para quando ele entrar
   if (document.fonts && document.fonts.load) document.fonts.load('900 1em "Archivo Ads"');
   return {
-    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, tick: tick, images: images, clip: clip, release: release,
+    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, worth: worth, tick: tick, images: images, clip: clip, release: release,
     placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

@@ -583,7 +583,7 @@
 .ad-band .ad-side-now .ad-side-content { left: 3em; }
 
 /* Rodapé fixo: os anúncios ficam mais baixos para ele caber. */
-.ad-short { height: 46.25em; }
+.ad-short, .ad-low { height: 46.25em; }
 .ad-short .ad-week-title { font-size: 4.6em; }
 .ad-short .ad-person-initials { font-size: 4em; }
 .ad-short .ad-person-day { font-size: 6em; }
@@ -805,3 +805,37 @@
 @keyframes ad-go-flip { 80%{opacity:1}100%{opacity:0;transform:perspective(60em) rotateY(100deg)} }
 @-webkit-keyframes ad-spark { 0%{left:10%;opacity:0}5%{opacity:1}70%{opacity:1}100%{left:100%;opacity:0;-webkit-transform:scale(.3)} }
 @keyframes ad-spark { 0%{left:10%;opacity:0}5%{opacity:1}70%{opacity:1}100%{left:100%;opacity:0;transform:scale(.3)} }
+
+/* O quadro com telas, e as notícias, os aniversariantes e a hora dentro do formato livre */
+.ad-board-box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.ad-feed { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.ad-feed.ad-news .ad-text { right: 5em; width: auto; }
+.ad-feed.ad-news .ad-news-main { right: 0; bottom: 0; }
+.ad-feed.ad-half.ad-party .ad-text { right: 5em; width: auto; }
+
+/* Bolsa, feriados, QR code e contagens */
+.ad-data-title { position: absolute; top: 5%; right: 5%; left: 5%; font-size: 4.4em; font-weight: 800; letter-spacing: -.02em; }
+.ad-data-body { position: absolute; top: 20%; right: 4%; bottom: 5%; left: 4%; }
+.ad-quote { position: relative; float: left; }
+.ad-quote-box { position: absolute; top: .7em; right: .7em; bottom: .7em; left: .7em; border-radius: 2em; background: rgba(128, 140, 180, .22); }
+.ad-quote-words { position: absolute; top: 50%; right: 0; left: 0; text-align: center; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-quote-name { font-size: 2.8em; font-weight: 600; }
+.ad-quote-value { font-size: 4.8em; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
+.ad-quote-change { display: inline-block; margin-top: .3em; padding: .2em .7em; border-radius: 2em; color: #fff; font-size: 2.2em; font-weight: 700; }
+.ad-quote-change.is-up { background: #0b7a3c; }
+.ad-quote-change.is-down { background: #d8141c; }
+.ad-sheet { position: absolute; top: 50%; left: 6em; width: 28em; height: 34em; margin-top: -17em; overflow: hidden; border-radius: 3em; background: #fff; color: #12123a; text-align: center; }
+.ad-sheet-month { background: #d8141c; color: #fff; font-size: 4em; font-weight: 700; line-height: 1.9; }
+.ad-sheet-day { font-size: 15em; font-weight: 800; letter-spacing: -.05em; line-height: 1.15; }
+.ad-sheet-week { font-size: 3em; font-weight: 600; }
+.ad-sheet-words { position: absolute; top: 50%; right: 4em; left: 39em; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-sheet-name { font-size: 6.4em; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.ad-sheet-left { margin-top: .5em; font-size: 3.4em; font-weight: 500; }
+.ad-half .ad-sheet { top: 6%; left: 50%; margin: 0 0 0 -14em; }
+.ad-half .ad-sheet-words { top: 78%; left: 4em; text-align: center; }
+.ad-half .ad-sheet-name { font-size: 5em; }
+.ad-piece-qr { position: absolute; top: 4%; right: 4%; bottom: 4%; left: 4%; border-radius: .8em; background: #fff; }
+.ad-piece-qr svg { position: absolute; top: 5%; left: 5%; width: 90%; height: 90%; }
+.ad-count { position: absolute; top: 50%; right: 4em; left: 4em; -webkit-transform: translateY(-50%); transform: translateY(-50%); text-align: center; }
+.ad-count-label { font-weight: 700; line-height: 1.15; }
+.ad-count-now { font-weight: 800; line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; }

@@ -25,7 +25,7 @@ public class AdArtConverter implements AttributeConverter<AdArt, String> {
     /** O que veio do navegador, ainda sem conferir. */
     public static AdArt read(String json) {
         try {
-            AdArt art = json == null || json.length() > 40_000 ? null : MAPPER.readValue(json, AdArt.class);
+            AdArt art = json == null || json.length() > 300_000 ? null : MAPPER.readValue(json, AdArt.class);
             if (art != null) {
                 return art;
             }

@@ -1,0 +1,19 @@
+package br.com.locci.adscreen.feeds;
+
+import br.com.locci.adscreen.agenda.Agenda;
+import br.com.locci.adscreen.feeds.Holidays.Holiday;
+import br.com.locci.adscreen.feeds.MarketService.Quote;
+import br.com.locci.adscreen.news.Edition;
+import br.com.locci.adscreen.qr.QrCode;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * O que as peças que se atualizam mostram no formato livre. Cada campo é nulo quando nenhuma peça usa.
+ * topics e market só vêm nas prévias: a TV os recebe em /tv/news e /tv/info, para a programação não recomeçar a cada mudança.
+ * qrs: o QR code de cada endereço.
+ */
+public record Feeds(List<Edition.Topic> topics, Agenda agenda, List<Holiday> holidays, List<Quote> market,
+                    Map<String, QrCode> qrs) {
+}

@@ -104,6 +104,7 @@ public class AdminAdController {
         model.addAttribute("ownScreens", adService.screensOf(organizations));
         fillChoices(model, List.of());
         model.addAttribute("agendaWeek", adPreviews.week(org == null ? null : org.getId()));
+        model.addAttribute("feeds", adPreviews.feeds(null, org == null ? null : org.getId()));
         fillWeather(model, org == null ? List.of() : screenService.findByOrganizationIdAndStatus(org.getId(), ScreenStatus.ACTIVE));
         return "admin/ads/form";
     }
@@ -139,6 +140,7 @@ public class AdminAdController {
         model.addAttribute("canEdit", context.canEdit(auth, ad.getOrganization().getId()));
         fillChoices(model, ad.getTopics());
         model.addAttribute("agendaWeek", adPreviews.week(ad.getOrganization().getId()));
+        model.addAttribute("feeds", adPreviews.feeds(ad, ad.getOrganization().getId()));
         List<AdPlacement> placements = adService.placementsOf(id);
         model.addAttribute("placements", placements);
         // a cidade das TVs de outros locais quem escolhe é o local
