@@ -85,6 +85,10 @@ class ExclusaoTest {
         var anuncioDoMercado = adService.create(mercado, AdDraft.text("Pastel", AdColor.YELLOW));
         String excluir = "/platform/organizations/" + soDele.getId() + "/delete";
 
+        String servicos = "/platform/organizations/" + soDele.getId() + "/services";
+        mvc.perform(post(servicos).with(adscreen()).param("roadTraffic", "true")).andExpect(flash().attributeExists("success"));
+        mvc.perform(get("/platform/organizations/{id}", soDele.getId()).with(adscreen()))
+                .andExpect(content().string(containsString("name=\"roadTraffic\" value=\"true\" checked")));
         mvc.perform(get("/platform/organizations/{id}", soDele.getId()).with(adscreen()))
                 .andExpect(content().string(containsString("1 conta de usuário que só existe aqui")));
         mvc.perform(post(excluir).with(user(donoDeUm).roles("USER")).param("typedName", "Banca")).andExpect(status().isForbidden());

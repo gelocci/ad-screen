@@ -69,10 +69,12 @@ public class NewScreenController {
         }
         model.addAttribute("slot", slot);
         if (!model.containsAttribute("typed")) {
-            // as TVs de uma loja costumam ficar na mesma cidade
-            String city = screenService.findByOrganizationId(org.getId()).stream()
-                    .map(Screen::getCity).filter(Objects::nonNull).findFirst().orElse(null);
-            model.addAttribute("typed", new ScreenRegistration(null, null, city, null, null));
+            // as TVs de uma loja costumam ficar no mesmo endereço
+            List<Screen> others = screenService.findByOrganizationId(org.getId());
+            Screen located = others.stream().filter(s -> s.getAddress() != null).findFirst()
+                    .or(() -> others.stream().filter(s -> s.getCity() != null).findFirst()).orElse(null);
+            model.addAttribute("typed", new ScreenRegistration(null, null, located == null ? null : located.getCity(), null, null,
+                    ScreenMount.LYING, located == null ? null : located.getAddress()));
         }
         model.addAttribute("together", screenService.drafts(org.getId()).stream()
                 .filter(s -> together != null && together.contains(s.getId())).toList());
@@ -85,13 +87,13 @@ public class NewScreenController {
                            @RequestParam(required = false) String place, @RequestParam(required = false) String city,
                            @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime opensAt,
                            @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime closesAt,
-                           @RequestParam(defaultValue = "LYING") ScreenMount mount,
+                           @RequestParam(defaultValue = "LYING") ScreenMount mount, @RequestParam(required = false) String address,
                            @RequestParam(name = "screens", required = false) Set<UUID> earlier,
                            @RequestParam(required = false) Integer slot,
                            Authentication auth, RedirectAttributes flash) {
         context.requireAny(auth, organizationId, Permission.SCREENS);
         Set<UUID> together = earlier == null ? new LinkedHashSet<>() : new LinkedHashSet<>(earlier);
-        ScreenRegistration typed = new ScreenRegistration(name, place, city, opensAt, closesAt, mount);
+        ScreenRegistration typed = new ScreenRegistration(name, place, city, opensAt, closesAt, mount, address);
         try {
             if (slot != null) {
                 Screen screen = screenService.enrollPaid(organizationId, slot, typed);

@@ -102,6 +102,7 @@ public class AdminAdController {
         List<Organization> organizations = org == null ? organizationService.findAll() : List.of(org);
         model.addAttribute("organizations", organizations);
         model.addAttribute("ownScreens", adService.screensOf(organizations));
+        model.addAttribute("roadTraffic", roadTraffic(organizations));
         fillChoices(model, List.of());
         model.addAttribute("agendaWeek", adPreviews.week(org == null ? null : org.getId()));
         model.addAttribute("feeds", adPreviews.feeds(null, org == null ? null : org.getId()));
@@ -146,6 +147,7 @@ public class AdminAdController {
         // a cidade das TVs de outros locais quem escolhe é o local
         fillWeather(model, placements.stream().filter(p -> !p.isThirdParty()).map(AdPlacement::getScreen).toList());
         model.addAttribute("availableScreens", adService.screensAvailableFor(ad));
+        model.addAttribute("roadTraffic", roadTraffic(List.of(ad.getOrganization())));
         return "admin/ads/form";
     }
 
@@ -249,7 +251,13 @@ public class AdminAdController {
         model.addAttribute("weatherOn", weatherService.isOn());
         model.addAttribute("weatherCity", !weatherService.isOn() ? null
                 : own.stream().map(Screen::getCity).filter(Objects::nonNull).findFirst().orElse(null));
+        model.addAttribute("screensWithoutAddress", own.stream().filter(s -> s.getAddress() == null).toList());
         model.addAttribute("screensWithoutCity", own.stream().filter(s -> s.getCity() == null).toList());
+    }
+
+    /** As organizações que contrataram o trânsito por região. */
+    private static String roadTraffic(List<Organization> organizations) {
+        return organizations.stream().filter(Organization::isRoadTraffic).map(o -> o.getId().toString()).collect(Collectors.joining(" "));
     }
 
     private void fillChoices(Model model, List<String> chosenTopics) {

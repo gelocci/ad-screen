@@ -99,6 +99,10 @@ public class Screen extends BaseAuditableEntity {
     @Column(name = "city", length = 80)
     private String city;
 
+    /** "Avenida Exemplo, 100". A partida do trânsito por região. */
+    @Column(name = "address", length = 160)
+    private String address;
+
     /** Nulo quando a TV passa sozinha. */
     @ManyToOne
     @JoinColumn(name = "wall_id")
@@ -204,6 +208,7 @@ public class Screen extends BaseAuditableEntity {
         this.storeContact = null;
         this.footer = ScreenFooter.NONE;
         this.city = null;
+        this.address = null;
         this.place = null;
         this.number = null;
         this.opensAt = null;
@@ -235,6 +240,7 @@ public class Screen extends BaseAuditableEntity {
         this.storeHours = other.storeHours;
         this.storeContact = other.storeContact;
         this.city = other.city;
+        this.address = other.address;
         this.place = other.place;
         this.opensAt = other.opensAt;
         this.closesAt = other.closesAt;
@@ -470,6 +476,19 @@ public class Screen extends BaseAuditableEntity {
 
     public Instant getIdentifyUntil() {
         return identifyUntil;
+    }
+
+    public void changeAddress(final String address) {
+        this.address = optional(address, 160, "O endereço");
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    /** De onde sai o trânsito. Nulo sem o endereço. */
+    public String getDeparture() {
+        return address == null || city == null ? address : address + ", " + city;
     }
 
     public String getCity() {

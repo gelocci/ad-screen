@@ -1243,6 +1243,23 @@ var Ad = (function () {
   // Frase do dia, curiosidade e hoje na história. Cada uma vem em feeds como { group, text, who } ou { year, text }.
   var SAYINGS = { PHRASE: 'phrases', TRIVIA: 'trivia', HISTORY: 'history' };
 
+  var LEVELS = { FREE: ['Livre', '#1fa34a', '#ffffff'], SLOW: ['Lento', '#ffd21a', '#12123a'], STUCK: ['Parado', '#d8141c', '#ffffff'] };
+  var ROAD_SAMPLES = [[41, 'SLOW'], [15, 'FREE'], [68, 'STUCK'], [27, 'FREE'], [52, 'SLOW']];
+
+  // Um destino por linha: o nome que aparece e o lugar. Na TV, só os que já têm o tempo.
+  function roadsOf(piece, live) {
+    var lines = (piece.text || '').split('\n');
+    var trips = live.feeds && live.feeds.roads && live.feeds.roads.trips;
+    var list = [];
+    for (var i = 0; i < lines.length; i++) {
+      var at = lines[i].indexOf('|');
+      var name = lines[i].slice(0, at).trim();
+      var trip = live.preview ? { minutes: ROAD_SAMPLES[i % 5][0], level: ROAD_SAMPLES[i % 5][1] } : trips && trips[lines[i].slice(at + 1)];
+      if (name && trip) list.push({ name: name, minutes: trip.minutes, level: trip.level });
+    }
+    return list;
+  }
+
   function sayingsOf(piece, live) {
     var all = live.feeds && live.feeds[SAYINGS[piece.what]] || [];
     var show = piece.show || [];
@@ -1288,11 +1305,14 @@ var Ad = (function () {
       var sayings = sayingsOf(piece, live);
       var first = Math.floor(live.clock / DAY) * piece.count; // as do dia: amanhã vêm as seguintes
       for (i = 0; i < Math.min(piece.count, sayings.length); i++) list.push(sayings[(first + i) % sayings.length]);
+    } else if (piece.what === 'TRAFFIC') {
+      var roads = roadsOf(piece, live);
+      if (roads.length) list.push({ format: 'TRAFFIC', roads: roads, at: live.preview ? null : feeds.roads.at });
     } else {
       list.push({ format: piece.what, text: piece.text, until: piece.until, years: !!piece.show && piece.show[0] === 'YEARS' });
     }
     // nas prévias, a peça não some
-    if (!list.length && live.preview && piece.what !== 'HOLIDAYS') list.push(SAYINGS[piece.what] ? { format: piece.what, text: piece.what === 'HISTORY' ? 'A história de hoje aparece aqui.' : 'Escreva suas frases.', day: date(live.clock) } : piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
+    if (!list.length && live.preview && piece.what !== 'HOLIDAYS' && piece.what !== 'TRAFFIC') list.push(SAYINGS[piece.what] ? { format: piece.what, text: piece.what === 'HISTORY' ? 'A história de hoje aparece aqui.' : 'Escreva suas frases.', day: date(live.clock) } : piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
     return list;
   }
 
@@ -1372,6 +1392,22 @@ var Ad = (function () {
       if (scene.year) part(box, 'ad-say-year', scene.year);
       part(box, 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 32 : 20, 6);
       part(el, 'ad-say-from', 'Fonte: Wikipédia');
+    },
+    TRAFFIC: function (el, scene, half) {
+      part(el, 'ad-road-title', 'Trânsito agora');
+      var box = part(el, 'ad-road');
+      for (var i = 0; i < scene.roads.length; i++) {
+        var road = scene.roads[i];
+        var level = LEVELS[road.level];
+        var row = part(box, 'ad-road-row');
+        row.style.height = 100 / Math.max(scene.roads.length, 2) - 3 + '%';
+        row.style.fontSize = '1em';
+        color(row, level[1], level[2]);
+        var parts = [part(row, 'ad-road-name', road.name), part(row, 'ad-road-time', road.minutes + ' min')];
+        if (!half) parts.push(part(row, 'ad-road-state', level[0]));
+        for (var j = 0; j < parts.length; j++) parts[j].style.fontSize = Math.min(5, 27 / scene.roads.length) + 'em';
+      }
+      part(el, 'ad-road-from', scene.at ? 'Saindo daqui, às ' + scene.at + '. Fonte: TomTom' : 'Tempos de exemplo. Fonte: TomTom');
     },
     COUNTDOWN: function (el, scene, half, clock) {
       count(el, scene, half, clock);

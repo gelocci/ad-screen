@@ -48,6 +48,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -112,6 +113,7 @@ class FormatosTest {
     @Autowired OrganizationUserService organizationUserService;
     @Autowired ScreenService screenService;
     @Autowired AdService adService;
+    @Autowired br.com.locci.adscreen.organization.service.EstablishmentService establishmentService;
 
     MockMvc mvc;
     Organization loja;
@@ -562,6 +564,30 @@ class FormatosTest {
         recusa(livre("#0a4fe0", frase.replace(" Bom dia! \\n\\nVolte sempre.", " \\n ")), "pelo menos uma frase");
         recusa(livre("#0a4fe0", frase.replace("Volte sempre.", "a".repeat(201))), "até 200 letras");
         recusa(livre("#0a4fe0", historia.replace("\"count\":1", "\"count\":0")), "Não consegui ler");
+    }
+
+    @Test
+    void transitoSoParaQuemContratou() throws Exception {
+        String transito = conteudo("\"what\":\"TRAFFIC\",\"text\":\"Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá\"");
+        recusa(livre("#0a4fe0", transito), "serviço à parte");
+        UUID loja = tv.getOrganization().getId();
+        establishmentService.changeServices(loja, true);
+        try {
+            envia(post("/admin/ads"), livre("#0a4fe0", transito)).andExpect(flash().attributeExists("success"));
+            Ad ad = unico();
+            assertEquals("Zona Sul|Copacabana\nCentro|Praça Mauá", ad.getArt().pieces().getFirst().text());
+            assertEquals(Set.of("Copacabana", "Praça Mauá"), ad.getArt().places());
+            adService.place(ad.getId(), tv.getId(), 10);
+            naTv("/tv/info").andExpect(jsonPath("$.roads").isEmpty()); // sem o endereço da TV
+            mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("data-road-traffic=\"" + loja + "\"")))
+                    .andExpect(content().string(containsString("Falta o endereço")));
+            adService.delete(ad.getId());
+            recusa(livre("#0a4fe0", transito.replace("Praça Mauá", "")), "nome na TV");
+            recusa(livre("#0a4fe0", transito.replace("Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá", "")), "1 a 5 destinos");
+        } finally {
+            establishmentService.changeServices(loja, false);
+        }
     }
 
     @Test

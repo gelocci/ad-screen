@@ -22,6 +22,8 @@ const FormatIcons = (function () {
     PHRASE: ['#ff8a00', '<text x="8" y="58" font-size="60" font-weight="800" fill="#fff" fill-opacity=".45">\u201c</text><rect x="26" y="16" width="62" height="7" rx="1.5" fill="#fff"/><rect x="26" y="28" width="50" height="7" rx="1.5" fill="#fff"/><rect x="26" y="41" width="24" height="4" rx="1.5" fill="#12123a"/>'],
     TRIVIA: ['#6a1fe0', '<path d="M50 6a16 16 0 0 1 9 29v6H41v-6a16 16 0 0 1 9-29z" fill="#ffd21a"/><path d="M42 45h16M45 50h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
     HISTORY: ['#12123a', '<text x="8" y="30" font-size="25" font-weight="800" fill="#ffd21a">1959</text><rect x="8" y="37" width="80" height="4" rx="1.5" fill="#fff"/><rect x="8" y="45" width="60" height="4" rx="1.5" fill="#fff"/>'],
+    MAP: ['#e9ecef', '<path d="M0 40L100 18M30 0l14 56M72 0l8 56" stroke="#fff" stroke-width="7"/><path d="M56 38s-10-10-10-17a10 10 0 0 1 20 0c0 7-10 17-10 17z" fill="#d8141c"/><circle cx="56" cy="21" r="4" fill="#fff"/>'],
+    TRAFFIC: ['#12123a', '<rect x="8" y="7" width="84" height="12" rx="3" fill="#e02020"/><rect x="8" y="22" width="62" height="12" rx="3" fill="#ffd21a"/><rect x="8" y="37" width="38" height="12" rx="3" fill="#1fa34a"/>'],
     API: ['#0b7a3c', '<path d="M30 16L16 28l14 12M70 16l14 12-14 12" fill="none" stroke="#ffd21a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="38" font-size="28" font-weight="800" fill="#fff" text-anchor="middle">A</text>'],
     IMAGE: ['#e8ebf0', '<rect x="24" y="8" width="52" height="40" rx="4" fill="none" stroke="#5b6472" stroke-width="3"/><circle cx="39" cy="21" r="5" fill="#5b6472"/><path d="M27 45l16-15 10 9 8-7 13 13z" fill="#5b6472"/>']
   };

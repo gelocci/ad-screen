@@ -79,11 +79,12 @@ const FreeEditor = (function () {
     PHRASE: () => ({ ...several, photoSeconds: 8, count: 1, show: ['SAYINGS', 'MOTIVATION', 'AUTHORS'], color: '#ff8a00' }),
     TRIVIA: () => ({ ...several, photoSeconds: 8, count: 1, show: CHOICES.TRIVIA.map(c => c[0]), color: '#6a1fe0' }),
     HISTORY: () => ({ ...several, photoSeconds: 8, count: 1, color: '#12123a' }),
+    TRAFFIC: () => ({ text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca', color: '#12123a' }),
     QR: () => ({ text: 'www.sualoja.com.br', color: '#ffffff' }),
     COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
     COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
   };
-  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador' };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
   Object.entries(LABELS).forEach(([what, label]) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -99,6 +100,8 @@ const FreeEditor = (function () {
   fromApi.innerHTML = FormatIcons('API');
   fromApi.append('Texto por API');
   find('free-feeds').append(fromApi);
+
+  Extras.watch(find('free-feeds'), el => el.dataset.feed);
 
   // ── O quadro com telas ──
 
@@ -1085,6 +1088,33 @@ const FreeEditor = (function () {
   ['free-crooked', 'free-straight-for'].forEach(id => find(id).addEventListener('input', () => {
     if (current().crooked) play({ part: 'straight', index: selected }, 1.2 + current().straightSeconds);
   }));
+  // Uma linha por destino: o nome que aparece e o lugar de verdade.
+  function showRoutes(piece) {
+    const box = find('free-routes');
+    const lines = piece.text.split('\n');
+    if (box.contains(document.activeElement) && box.children.length === lines.length) return;
+    const save = () => change(() => { current().text = [...box.children].map(r => [...r.querySelectorAll('input')].map(i => i.value.replace(/[|\n]/g, ' ')).join('|')).join('\n'); });
+    box.replaceChildren(...lines.map((line, i) => {
+      const row = document.createElement('div');
+      row.className = 'free-route';
+      line.split('|').forEach((value, j) => {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = j ? 120 : 20;
+        input.value = value;
+        input.placeholder = j ? 'Bairro ou endereço' : 'Nome na TV';
+        input.setAttribute('aria-label', input.placeholder);
+        input.addEventListener('input', save);
+        row.append(input);
+      });
+      const remove = button('Tirar', () => change(() => { current().text = current().text.split('\n').filter((_, k) => k !== i).join('\n'); }));
+      remove.disabled = lines.length === 1;
+      row.append(remove);
+      return row;
+    }));
+    find('free-route-add').hidden = lines.length >= 5;
+  }
+  find('free-route-add').addEventListener('click', () => change(() => { current().text += '\n|'; }));
   field('free-own', (piece, value) => { piece.text = value; });
   field('free-place', (piece, value) => { piece.text = value; });
   field('free-until', (piece, value) => { if (value) piece.until = value; });
@@ -1149,6 +1179,8 @@ const FreeEditor = (function () {
     const own = feed && piece.what === 'PHRASE' && piece.show.includes('OWN');
     find('free-own-field').hidden = !own;
     if (own && find('free-own').value !== (piece.text || '')) find('free-own').value = piece.text || '';
+    find('free-routes-field').hidden = piece.what !== 'TRAFFIC';
+    if (piece.what === 'TRAFFIC') showRoutes(piece);
     const counts = feed && piece.what.startsWith('COUNT');
     find('free-place-field').hidden = !counts && piece.what !== 'QR';
     find('free-place-label').textContent = counts ? 'Frase' : 'Endereço que o QR code abre';

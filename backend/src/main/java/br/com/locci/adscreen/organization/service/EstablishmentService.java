@@ -117,6 +117,12 @@ public class EstablishmentService {
         appUserRepository.deleteAllByIdInBatch(accounts);
     }
 
+    /** Libera ou tira os serviços à parte. */
+    public void changeServices(UUID id, boolean roadTraffic) {
+        organizationRepository.findForUpdate(id).orElseThrow(() -> new IllegalArgumentException("Organização não encontrada."))
+                .allowRoadTraffic(roadTraffic);
+    }
+
     public void update(UUID id, String name, int screenLimit) {
         Organization organization = organizationRepository.findForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Organização não encontrada."));

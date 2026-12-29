@@ -70,6 +70,14 @@
           </div>
           <button class="btn btn-primary">Salvar</button>
         </form>
+        <form class="tv-box" method="post" th:action="@{/platform/organizations/{id}/services(id=${organization.id})}">
+          <h2>Serviços à parte</h2>
+          <label class="check">
+            <input type="checkbox" name="roadTraffic" value="true" th:checked="${organization.roadTraffic}"/>
+            <span>Trânsito por região</span>
+          </label>
+          <button class="btn btn-primary">Salvar serviços</button>
+        </form>
         <section class="tv-box">
           <h2>Administradores</h2>
           <p th:if="${#lists.isEmpty(owners)}">Nenhum.</p>

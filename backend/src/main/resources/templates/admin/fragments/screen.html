@@ -42,6 +42,11 @@
     <datalist id="cities"></datalist>
     <span class="text-muted field-tip">Digite e escolha na lista. Ela dá a hora e o tempo certos.</span>
   </div>
+  <div class="form-group">
+    <label for="address">Endereço (opcional)</label>
+    <input id="address" name="address" maxlength="160" placeholder="Rua Exemplo, 100, Centro" autocomplete="street-address" th:value="${r.address}"/>
+    <span class="text-muted field-tip">É de onde sai o trânsito por região.</span>
+  </div>
   <div class="tv-fields">
     <div class="form-group">
       <label for="opensAt">Começa a passar anúncios às</label>

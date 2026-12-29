@@ -7,6 +7,7 @@ O AdScreen roda em Docker, ao lado da Carteira e da Metas, atrás do mesmo Caddy
 docker-compose.prod.yml   app (127.0.0.1:3300) + Postgres próprio
 primeira-vez.sh           faz a instalação inteira
 ligar-clima.sh            põe a chave do OpenWeather no .env, para a temperatura no rodapé das TVs
+ligar-transito.sh         põe a chave da TomTom no .env, para o trânsito por região
 ligar-login.sh            login pelo Keycloak, em um realm só do AdScreen, e os e-mails
 ligar-email.sh            só os e-mails, com a conta que o Keycloak já usa
 ligar-enderecos.sh        cada organização no próprio endereço (<nome>.adscreen.gelocci.com.br)
@@ -40,6 +41,9 @@ mesmo `up -d` acima.
 
 A temperatura no rodapé das TVs usa a mesma conta do OpenWeather do Digest: rode
 `bash ~/ad-screen/deploy/ligar-clima.sh` uma vez. Sem a chave, o rodapé mostra só hora e dia.
+
+O trânsito por região usa a TomTom (chave com Routing API e Geocoding API): rode `bash ~/ad-screen/deploy/ligar-transito.sh`
+uma vez. Depois, libere o serviço na página de cada organização, em /platform.
 
 ## Um endereço por organização
 

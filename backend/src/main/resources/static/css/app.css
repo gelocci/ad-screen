@@ -1094,3 +1094,13 @@ fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 
   .audit-filters .org-filter select { max-width: none; width: 100%; min-width: 0; }
   .account-list .screen-thumb { width: 96px; }
 }
+
+.free-route { display: flex; gap: 8px; margin: 8px 0; }
+.free-route input { flex: 2; min-width: 0; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+.free-route input:first-child { flex: 1; }
+.is-extra { border-style: dashed; background: repeating-linear-gradient(135deg, #f3f4f6 0 7px, #e3e6ea 7px 14px); color: #4b5563; }
+.is-extra .format-icon { opacity: .45; filter: grayscale(1); }
+.is-extra small { justify-self: start; padding: 2px 8px; border-radius: 99px; background: #12123a; color: #fff; font-size: 11px; font-weight: 700; }
+.free-figure.is-extra small { justify-self: center; }
+.extra-note { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: #fff4d6; color: #1f2937; font-size: 14px; }
+.extra-note a { color: #0a3fb4; font-weight: 700; }

@@ -6,10 +6,14 @@ import java.time.LocalTime;
 
 /** O cadastro da TV, com os campos como foram digitados. */
 public record ScreenRegistration(String name, String place, String city, LocalTime opensAt, LocalTime closesAt,
-                                 ScreenMount mount) {
+                                 ScreenMount mount, String address) {
 
     /** Uma TV deitada. */
     public ScreenRegistration(String name, String place, String city, LocalTime opensAt, LocalTime closesAt) {
         this(name, place, city, opensAt, closesAt, ScreenMount.LYING);
+    }
+
+    public ScreenRegistration(String name, String place, String city, LocalTime opensAt, LocalTime closesAt, ScreenMount mount) {
+        this(name, place, city, opensAt, closesAt, mount, null);
     }
 }

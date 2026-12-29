@@ -37,6 +37,10 @@ public class Organization extends BaseAuditableEntity {
     @Column(name = "alert_minutes")
     private Integer alertMinutes;
 
+    /** Serviço à parte: o trânsito por região nos anúncios. */
+    @Column(name = "road_traffic", nullable = false)
+    private boolean roadTraffic;
+
     protected Organization() {
     }
 
@@ -80,6 +84,14 @@ public class Organization extends BaseAuditableEntity {
             throw new IllegalArgumentException("Escolha um dos tempos da lista.");
         }
         this.alertMinutes = minutes;
+    }
+
+    public void allowRoadTraffic(final boolean allowed) {
+        this.roadTraffic = allowed;
+    }
+
+    public boolean isRoadTraffic() {
+        return roadTraffic;
     }
 
     public Integer getAlertMinutes() {
