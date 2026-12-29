@@ -713,7 +713,7 @@ var Ad = (function () {
         for (i = 0; i < coming.length; i++) list.push(coming[i].name + ', ' + coming[i].day + ' de ' + coming[i].month.toLowerCase());
       } else if (SAYINGS[show[part]]) {
         var saying = scenes({ what: show[part], count: 1 }, { clock: live.clock, feeds: feeds })[0];
-        if (saying) list.push((saying.year ? 'Hoje na história, em ' + saying.year + ': ' : show[part] === 'TRIVIA' ? 'Você sabia? ' : '') + saying.text + (saying.who ? ' (' + saying.who + ')' : ''));
+        if (saying) list.push((saying.year ? 'Hoje na história, em ' + saying.year + ': ' : show[part] === 'TRIVIA' ? 'Você sabia? ' : '') + saying.text + (saying.who ? ' (' + saying.who + ')' : saying.year ? ' (Wikipédia)' : ''));
       } else if (show[part] === 'BIRTHDAYS' && feeds.agenda && !(feeds.agenda.until <= live.clock)) {
         for (i = 0; i < feeds.agenda.week.length; i++) {
           var person = feeds.agenda.week[i];
@@ -1292,7 +1292,7 @@ var Ad = (function () {
       list.push({ format: piece.what, text: piece.text, until: piece.until, years: !!piece.show && piece.show[0] === 'YEARS' });
     }
     // nas prévias, a peça não some
-    if (!list.length && live.preview && piece.what !== 'HOLIDAYS' && !SAYINGS[piece.what]) list.push(piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
+    if (!list.length && live.preview && piece.what !== 'HOLIDAYS') list.push(SAYINGS[piece.what] ? { format: piece.what, text: piece.what === 'HISTORY' ? 'A história de hoje aparece aqui.' : 'Escreva suas frases.', day: date(live.clock) } : piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
     return list;
   }
 
@@ -1369,7 +1369,7 @@ var Ad = (function () {
     HISTORY: function (el, scene, half) {
       part(el, 'ad-say-day', 'Hoje na história, ' + scene.day);
       var box = part(el, 'ad-say is-low');
-      part(box, 'ad-say-year', scene.year);
+      if (scene.year) part(box, 'ad-say-year', scene.year);
       part(box, 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 32 : 20, 6);
       part(el, 'ad-say-from', 'Fonte: Wikipédia');
     },

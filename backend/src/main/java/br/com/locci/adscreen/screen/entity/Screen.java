@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 @Table(name = "screen")
 public class Screen extends BaseAuditableEntity {
 
-    private static final List<String> STRIP_ORDER = List.of("TEXT", "CLOCK", "NEWS", "MARKET", "HOLIDAYS", "BIRTHDAYS");
+    private static final List<String> STRIP_ORDER = List.of("TEXT", "CLOCK", "NEWS", "MARKET", "HOLIDAYS", "BIRTHDAYS", "PHRASE", "TRIVIA", "HISTORY");
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)

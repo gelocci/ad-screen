@@ -16,5 +16,6 @@ import java.util.Map;
  * apis: os campos de cada API, com o valor de agora. No editor, por endereço, e nas prévias, pelo apelido dela.
  */
 public record Feeds(List<Edition.Topic> topics, Agenda agenda, List<Holiday> holidays, List<Quote> market,
-                    Map<String, QrCode> qrs, Map<String, Map<String, String>> apis) {
+                    Map<String, QrCode> qrs, Map<String, Map<String, String>> apis,
+                    List<Saying> phrases, List<Saying> trivia, List<Saying> history) {
 }

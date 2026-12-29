@@ -503,6 +503,14 @@ class FormatosTest {
     }
 
     @Test
+    void rodapeLivreMostraSoAFraseDoDia() throws Exception {
+        configura(com(Map.of("footer", "FREE", "stripShows", "PHRASE,TRIVIA,HISTORY"), "layout", "SINGLE"));
+        naTv("/tv/info").andExpect(jsonPath("$.footer.strip.feeds.phrases.length()").value(1))
+                .andExpect(jsonPath("$.footer.strip.feeds.trivia.length()").value(1))
+                .andExpect(jsonPath("$.footer.strip.feeds.history.length()").value(0));
+    }
+
+    @Test
     void conteudosDentroDoFormatoLivre() throws Exception {
         String noticias = conteudo("\"what\":\"NEWS\",\"enter\":\"FADE\",\"photoSeconds\":6,\"count\":3,\"show\":[\"brasil\"]");
         String feriados = conteudo("\"what\":\"HOLIDAYS\",\"enter\":\"FADE\",\"photoSeconds\":5,\"count\":2");
@@ -531,6 +539,29 @@ class FormatosTest {
         recusa(livre("#0a4fe0", qr.replace("www.loja.example", "javascript:alert(1)")), "não parece um site");
         recusa(livre("#0a4fe0", contagem.replace("2030-01-01T09:00", "amanhã")), "data da contagem");
         recusa(livre("#0a4fe0", contador.replace(",\"until\":\"2026-01-01\"", "")), "data da contagem");
+    }
+
+    @Test
+    void fraseCuriosidadeEHistoria() throws Exception {
+        String frase = conteudo("\"what\":\"PHRASE\",\"enter\":\"FADE\",\"photoSeconds\":8,\"count\":2,\"show\":[\"SAYINGS\",\"OWN\"],\"text\":\" Bom dia! \\n\\nVolte sempre.\"");
+        String curiosidade = conteudo("\"what\":\"TRIVIA\",\"enter\":\"FADE\",\"photoSeconds\":8,\"count\":1,\"show\":[\"FOOD\"]");
+        String historia = conteudo("\"what\":\"HISTORY\",\"enter\":\"FADE\",\"photoSeconds\":8,\"count\":1");
+        envia(post("/admin/ads"), livre("#0a4fe0", frase, curiosidade, historia)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        assertEquals("Bom dia!\nVolte sempre.", ad.getArt().pieces().getFirst().text());
+        assertEquals(16, ad.getRoundSeconds()); // duas frases de oito segundos
+        adService.place(ad.getId(), tv.getId(), 10);
+        naTv("/tv/playlist")
+                .andExpect(jsonPath("$.slides[0].feeds.phrases[0].group").value("SAYINGS"))
+                .andExpect(jsonPath("$.slides[0].feeds.phrases[1].group").value("MOTIVATION")) // um assunto por vez
+                .andExpect(jsonPath("$.slides[0].feeds.trivia[0].text").exists())
+                .andExpect(jsonPath("$.slides[0].feeds.history").isEmpty());
+        mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk());
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", frase.replace(" Bom dia! \\n\\nVolte sempre.", " \\n ")), "pelo menos uma frase");
+        recusa(livre("#0a4fe0", frase.replace("Volte sempre.", "a".repeat(201))), "até 200 letras");
+        recusa(livre("#0a4fe0", historia.replace("\"count\":1", "\"count\":0")), "Não consegui ler");
     }
 
     @Test
