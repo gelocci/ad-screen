@@ -101,27 +101,28 @@ var Ad = (function () {
       video.preload = 'metadata';
       return;
     }
+    start(video, live);
+  }
+
+  function start(video, live) {
     // no painel, cada TV começa do ponto em que as outras estão
     if (live.since) {
       video.addEventListener('loadedmetadata', function () {
         video.currentTime = (live.clock - live.since) / 1000 % video.duration;
       });
     }
-    start(video);
-  }
-
-  function start(video) {
     var playing = video.play();
     if (playing && playing['catch']) playing['catch'](function () {});
   }
 
-  // O vídeo como peça do formato livre: enche o espaço dela. piece.clip: o que o editor ou a TV já carregou.
+  // O vídeo como peça do formato livre: enche o espaço dela. O arquivo é o do anúncio, ou piece.clip no editor.
   function drawFilm(el, piece, live) {
-    var video = piece.clip || clip(piece.video);
+    var video = piece.clip || live.film.clip || live.film.video && clip(live.film.video);
+    if (!video) return;
     video.className = 'ad-film';
     el.appendChild(video);
     if (live.still) video.preload = 'metadata';
-    else start(video);
+    else start(video, live);
   }
 
   // Solta o vídeo que saiu da tela: a TV só consegue abrir um ou dois por vez.
@@ -567,6 +568,7 @@ var Ad = (function () {
     live = liveNow(live, Date.now());
     live.feeds = ad.feeds || {};
     live.lap = ad.lap || 0;
+    live.film = ad;
     var box = part(el, 'ad-free-box' + (ad.standing ? ' ad-free-tall' : ''));
     box.style.fontSize = Math.min(width / (ad.standing ? 56.25 : 100), height / (ad.standing ? 100 : 56.25)) + 'em';
     if (ad.deep) { // uma tela do quadro, sozinha no editor: 100 de largura e a altura do quadro

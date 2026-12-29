@@ -13,7 +13,7 @@ const FreeEditor = (function () {
   const live = document.getElementById('live');
   const layer = document.getElementById('free-layer');
   const panel = document.getElementById('free-panel');
-  const films = new Map(); // chave -> { clip, file, name, seconds, ratio }
+  const films = new Map(); // chave -> { clip, file, seconds }: sem file, o vídeo já está guardado
   const photos = new Map(); // chave -> { url, file }: sem file, a foto já está guardada
   const BLANK = { x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, video: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, what: null, count: 0, show: null, until: null, screens: null, api: null };
   let art = { background: '#0a4fe0', pieces: [] };
@@ -665,16 +665,19 @@ const FreeEditor = (function () {
 
   // Um por anúncio: a TV só consegue abrir um ou dois ao mesmo tempo. Entra na tela inteira, atrás de tudo.
   const filmPiece = () => art.pieces.find(p => p.kind === 'VIDEO');
+  function keepFilm(key, url, film) {
+    const clip = Ad.clip(url);
+    clip.kept = true;
+    films.set(key, { ...film, clip });
+  }
   async function useFilm(file) {
     const url = URL.createObjectURL(file);
     say('Abrindo o vídeo…');
-    const { problem, seconds, ratio } = await checkVideo(file, url);
+    const { problem, seconds } = await checkVideo(file, url);
     say(problem || '');
     if (problem) return URL.revokeObjectURL(url);
     const key = 'new-' + ++keys;
-    const clip = Ad.clip(url);
-    clip.kept = true;
-    films.set(key, { clip, file, name: file.name, seconds, ratio });
+    keepFilm(key, url, { file, seconds });
     const before = filmPiece();
     if (before) change(() => { before.video = key; });
     else add({ kind: 'VIDEO', video: key, x: 0, y: 0, w: WIDTH, h: HEIGHT }, true);
@@ -697,14 +700,15 @@ const FreeEditor = (function () {
     selected = 0;
   }));
   click('free-video-part', () => change(() => {
-    const { ratio } = films.get(current().video);
+    const { clip } = films.get(current().video);
+    const ratio = clip.videoWidth / clip.videoHeight || 16 / 9;
     const h = Math.min(HEIGHT * 0.6, WIDTH * 0.6 / ratio);
     Object.assign(current(), { w: round(h * ratio), h: round(h), x: round((WIDTH - h * ratio) / 2), y: round((HEIGHT - h) / 2), round: 2 });
   }));
   const fillsAll = p => !p.x && !p.y && p.w === WIDTH && p.h === HEIGHT;
   function showFilm(piece) {
     const film = films.get(piece.video);
-    find('free-video-name').textContent = `${film.name}, ${film.seconds} s, sem som`;
+    find('free-video-name').textContent = `${film.file ? film.file.name + ', ' : ''}${film.seconds} s, sem som`;
     find('free-video-full').setAttribute('aria-pressed', String(fillsAll(piece)));
     find('free-video-part').setAttribute('aria-pressed', String(!fillsAll(piece)));
   }
@@ -1319,12 +1323,17 @@ const FreeEditor = (function () {
     piece.y = round(within(y - heightOf(i) / 2, heightOf(i), HEIGHT));
   }
 
-  function open(saved, base, standing) {
+  // film: o vídeo guardado, se houver
+  function open(saved, base, standing, film) {
     if (inside) leave();
     [selected, history] = [-1, []];
     setSize(standing);
     inner(saved.pieces).forEach(p => {
       (p.photos || [p.photo]).forEach(key => { if (key && !photos.has(key)) photos.set(key, { url: base + key }); });
+    });
+    saved.pieces.filter(p => p.kind === 'VIDEO').forEach(p => {
+      p.video = 'saved';
+      keepFilm('saved', film.url, { seconds: film.seconds });
     });
     art = saved;
   }
@@ -1372,7 +1381,13 @@ const FreeEditor = (function () {
       form.append(el);
       return el;
     };
-    input('art', 'hidden').value = JSON.stringify(art);
+    input('art', 'hidden').value = JSON.stringify(art, (key, value) => key === 'video' ? undefined : value);
+    const film = art.pieces.some(p => p.kind === 'VIDEO') && films.get(filmPiece().video).file;
+    if (film) {
+      const transfer = new DataTransfer();
+      transfer.items.add(film);
+      input('video', 'file').files = transfer.files;
+    }
     usedPhotos().forEach(key => {
       const { file } = photos.get(key);
       if (!file) return;

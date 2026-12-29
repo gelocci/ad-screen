@@ -361,7 +361,7 @@
     probe.preload = 'metadata';
     probe.onloadedmetadata = () => done(!probe.videoWidth ? unreadable
       : probe.duration > 60.25 ? { problem: 'O vídeo pode ter até 60 segundos.' }
-      : { seconds: Math.max(1, Math.round(probe.duration)), ratio: probe.videoWidth / probe.videoHeight });
+      : { seconds: Math.max(1, Math.round(probe.duration)) });
     probe.onerror = () => done(unreadable);
     probe.src = url;
   });
@@ -399,7 +399,7 @@
   }));
 
   FreeEditor.init({ shrink, checkVideo, needSeconds, findQr, apiUrl: live.dataset.api, content: () => ({ city: live.dataset.city, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
-  if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding());
+  if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding(), { url: video.dataset.saved, seconds: Number(video.dataset.seconds) });
   form.addEventListener('submit', event => {
     if (!FreeEditor.prepare(form)) return event.preventDefault();
     if (video.files.length && !video.disabled) { // demora: mostra que está indo

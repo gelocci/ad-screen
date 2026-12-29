@@ -228,13 +228,10 @@ public class Ad extends BaseAuditableEntity {
         this.itemSeconds = seconds == null ? ITEM_SECONDS.getFirst() : seconds;
     }
 
-    /** O tempo do vídeo, o de o destaque passar por todos os produtos do cardápio, ou o que o formato livre precisa. Zero nos outros anúncios. */
+    /** O tempo do vídeo ou o que o formato livre precisa, o maior; ou o de o destaque passar por todos os produtos do cardápio. Zero nos outros anúncios. */
     public int getRoundSeconds() {
-        if (videoSeconds != null) {
-            return videoSeconds;
-        }
-        if (art != null) {
-            return art.neededSeconds();
+        if (videoSeconds != null || art != null) {
+            return Math.max(videoSeconds == null ? 0 : videoSeconds, art == null ? 0 : art.neededSeconds());
         }
         return itemSeconds == null ? 0 : itemSeconds * items.size();
     }
@@ -325,6 +322,9 @@ public class Ad extends BaseAuditableEntity {
 
     /** Conferido depois de guardar ou tirar a foto. */
     public void requireContent() {
+        if (art != null && art.hasVideo() && videoVersion == null) {
+            throw new IllegalArgumentException("O vídeo não chegou. Coloque-o de novo.");
+        }
         if (format.getMaxItems() > 0 && items.isEmpty()) {
             throw new IllegalArgumentException("Coloque pelo menos um produto.");
         }
@@ -367,5 +367,6 @@ public class Ad extends BaseAuditableEntity {
     public String getInk() { return customColor == null ? color.getInk() : AdColor.inkOn(customColor); }
     public AdFigure getFigure() { return figure; }
     public UUID getVideoVersion() { return videoVersion; }
+    public Integer getVideoSeconds() { return videoSeconds; }
     public UUID getImageVersion() { return imageVersion; }
 }

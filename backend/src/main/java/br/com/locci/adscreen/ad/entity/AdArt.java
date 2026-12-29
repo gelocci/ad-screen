@@ -32,7 +32,7 @@ public record AdArt(String background, List<Piece> pieces) {
     /** O que pode passar na faixa, no anúncio e no rodapé da TV. */
     public static final Set<String> BAND_SHOWS = Set.of(BAND_TEXT, "CLOCK", "NEWS", "MARKET", "HOLIDAYS", "BIRTHDAYS");
 
-    public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD }
+    public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
     public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER }
@@ -85,6 +85,7 @@ public record AdArt(String background, List<Piece> pieces) {
      * para a outra, e count, quantas passam. show são os assuntos das notícias, ou o que aparece da bolsa e dos feriados.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * Quadro com telas (BOARD): screens, enter e round. Cada tela é um desenho de 100 de largura, com o tempo dela.
+     * Vídeo (VIDEO): round. Só um, fora do quadro com telas, e o arquivo é o vídeo do anúncio.
      * Em todas, tilt é a inclinação em graus, para a direita.
      * Em todas, arrive e leave são como ela aparece e some, aos arriveAt e leaveAt segundos do anúncio. Nulo: sempre à vista.
      * Em todas, crooked é quantos graus a mais ela começa torta, até endireitar aos straightAt segundos, em straightSeconds.
@@ -167,6 +168,7 @@ public record AdArt(String background, List<Piece> pieces) {
                             tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, free ? show.stream().distinct().toList() : null,
                             null, null, written && api != null ? api.checked() : null);
                 }
+                case VIDEO -> simple(kind, x, y, w, h, null, round, null, null, motion, tilt);
                 case FEED -> feed();
                 case BOARD -> {
                     if (enter == null || screens == null || screens.isEmpty() || screens.size() > MAX_SCREENS || screens.contains(null)) {
@@ -276,7 +278,7 @@ public record AdArt(String background, List<Piece> pieces) {
 
         private Screen checked() {
             if (!within(seconds, 3, MAX_ROUND) || pieces == null || pieces.size() > MAX_PIECES
-                    || pieces.stream().anyMatch(p -> p == null || p.kind == Kind.BOARD)) {
+                    || pieces.stream().anyMatch(p -> p == null || p.kind == Kind.BOARD || p.kind == Kind.VIDEO)) {
                 throw invalid();
             }
             return new Screen(validColor(background), seconds, pieces.stream().map(Piece::checked).toList());
@@ -300,7 +302,14 @@ public record AdArt(String background, List<Piece> pieces) {
         if (art.photos().size() > MAX_PHOTOS) {
             throw new IllegalArgumentException("O anúncio pode ter até " + MAX_PHOTOS + " fotos.");
         }
+        if (art.pieces.stream().filter(p -> p.kind == Kind.VIDEO).count() > 1) {
+            throw new IllegalArgumentException("O anúncio pode ter um vídeo.");
+        }
         return art;
+    }
+
+    public boolean hasVideo() {
+        return pieces.stream().anyMatch(p -> p.kind == Kind.VIDEO);
     }
 
     /** Troca o nome que o navegador deu a cada foto nova pelo id dela. */

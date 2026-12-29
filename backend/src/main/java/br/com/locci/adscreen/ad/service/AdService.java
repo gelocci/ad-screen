@@ -102,7 +102,7 @@ public class AdService {
             imageRepository.deleteById(ad.getId());
             ad.removeImage();
         }
-        updateVideo(ad, draft);
+        updateVideo(ad, draft, draft.format() == AdFormat.IMAGE || free != null && free.hasVideo());
         for (AdItem item : ad.getItems()) {
             AdDraft.Item typed = typedItems.get(item.getPosition());
             if (typed.image() != null) {
@@ -118,9 +118,12 @@ public class AdService {
         return ad;
     }
 
-    /** O anúncio em tela cheia tem uma imagem ou um vídeo: o que chega por último fica no lugar do outro. */
-    private void updateVideo(Ad ad, AdDraft draft) {
-        AdDraft.Video video = draft.format() == AdFormat.IMAGE ? draft.details().video() : null;
+    /**
+     * O anúncio em tela cheia tem uma imagem ou um vídeo: o que chega por último fica no lugar do outro.
+     * O formato livre tem um vídeo quando há uma peça para ele.
+     */
+    private void updateVideo(Ad ad, AdDraft draft, boolean fits) {
+        AdDraft.Video video = fits ? draft.details().video() : null;
         if (video != null) {
             if (video.size() > MAX_VIDEO_BYTES) {
                 throw new IllegalArgumentException("O vídeo pode ter até 40 MB.");
@@ -135,7 +138,7 @@ public class AdService {
                 imageRepository.deleteById(ad.getId());
                 ad.removeImage();
             }
-        } else if (ad.getVideoVersion() != null && (draft.image() != null || draft.format() != AdFormat.IMAGE)) {
+        } else if (ad.getVideoVersion() != null && (draft.image() != null || !fits)) {
             videoRepository.delete(ad.getId());
             ad.removeVideo();
         }
