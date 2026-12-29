@@ -154,10 +154,10 @@
       <h2>Acabam em breve</h2>
       <div class="dash-row" th:each="e : ${d.ending}">
         <span class="dash-dot" th:style="${'background:' + e.ad.color.background}"></span>
-        <div><strong th:text="${e.ad.title}"></strong> <th:block th:text="${'Oferta relâmpago. ' + e.when + '.'}"></th:block></div>
+        <div><strong th:text="${e.ad.title}"></strong> <th:block th:text="${e.ad.format.label + '. ' + e.when + '.'}"></th:block></div>
         <a class="btn btn-secondary" th:if="${canEdit}" th:href="@{/admin/ads/{id}(id=${e.ad.id})} + '#endsAt'">Mudar o prazo</a>
       </div>
-      <p class="dash-row" th:if="${#lists.isEmpty(d.ending)}">Nenhuma oferta acaba nos próximos 7 dias.</p>
+      <p class="dash-row" th:if="${#lists.isEmpty(d.ending)}">Nenhum anúncio acaba nos próximos 7 dias.</p>
     </section>
   </main>
 </div>

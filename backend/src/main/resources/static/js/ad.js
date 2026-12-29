@@ -553,7 +553,9 @@ var Ad = (function () {
       var piece = art.pieces[i];
       var piecePart = part(box, 'ad-piece');
       if (piece.kind === 'TEXT') {
-        part(piecePart, 'ad-piece-text' + (piece.bold ? ' ad-piece-bold' : ''), piece.text);
+        drawWords(piecePart, piece);
+      } else if (piece.kind === 'BAND') {
+        drawBand(piecePart, piece);
       } else if (piece.kind === 'BOX') {
         piecePart.style.backgroundColor = piece.color;
       } else if (piece.kind === 'SHAPE') {
@@ -832,6 +834,58 @@ var Ad = (function () {
       else motionBadge(box, ad, 75, 30, 24);
     }
     motionStrip(box, ad, tall);
+  }
+
+  // O risco e a sombra usam só o que navegador antigo de TV já tem.
+  function drawWords(el, piece) {
+    var words = part(el, 'ad-piece-text' + (piece.bold ? ' ad-piece-bold' : '') + (piece.underline ? ' ad-piece-underline' : ''), piece.text);
+    words.style.textShadow = shadows(piece);
+    if (!piece.strike) return;
+    // uma cópia invisível do texto, por cima, para o risco passar em cada linha
+    var points = piece.strike === 'SLANTED' ? '0,66 100,36 100,45 0,75' : '0,50 100,50 100,59 0,59';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon fill="' + piece.strikeColor + '" points="' + points + '"/></svg>';
+    var over = document.createElement('span');
+    over.textContent = piece.text;
+    over.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+    part(words, 'ad-piece-strike').appendChild(over);
+  }
+
+  function shadows(piece) {
+    var list = [];
+    var steps = piece.outline ? 16 : 0;
+    for (var i = 0; i < steps; i++) {
+      var turn = i / steps * 2 * Math.PI;
+      list.push((Math.cos(turn) * 0.045).toFixed(3) + 'em ' + (Math.sin(turn) * 0.045).toFixed(3) + 'em 0 ' + piece.edgeColor);
+    }
+    for (i = 1; piece.shadow && i <= 5; i++) list.push(i * 0.02 + 'em ' + i * 0.02 + 'em 0 ' + piece.edgeColor);
+    return list.join(',');
+  }
+
+  var BAND_SPEED = { SLOW: 5, NORMAL: 10, FAST: 18 }; // centésimos da tela por segundo
+
+  // Duas metades iguais: quando a primeira sai inteira, a volta não aparece.
+  function drawBand(el, piece) {
+    el.className += ' ad-band';
+    el.style.backgroundColor = piece.color;
+    el.style.color = piece.ink;
+    var phrases = piece.text.split('\n').filter(function (p) { return p.trim(); });
+    if (!phrases.length) return;
+    var size = piece.h * 0.5;
+    var round = 0;
+    for (var i = 0; i < phrases.length; i++) round += phrases[i].length * 0.6 + 1.6;
+    var times = Math.ceil(piece.w / size / round) + 1;
+    var track = part(el, 'ad-band-track');
+    track.style.fontSize = size + 'em';
+    for (var turn = 0; turn < times * 2; turn++) {
+      for (i = 0; i < phrases.length; i++) {
+        part(track, 'ad-band-phrase', phrases[i]);
+        part(track, 'ad-band-dot');
+      }
+    }
+    if (!piece.speed) return void (track.className += ' is-still');
+    var seconds = round * times * size / BAND_SPEED[piece.speed];
+    track.style.webkitAnimationDuration = track.style.animationDuration = seconds + 's';
+    track.style.webkitAnimationDelay = track.style.animationDelay = -(Date.now() / 1000 % seconds) + 's';
   }
 
   function placePiece(el, piece) {

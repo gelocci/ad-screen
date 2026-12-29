@@ -746,6 +746,10 @@ strong + .free-figures { margin-top: 8px; }
 .free-row button[aria-pressed=true] { background: #0a4fe0; color: #ffffff; }
 .free-row input[type=range] { flex: 1; min-width: 120px; }
 .free-row button:disabled { opacity: .45; cursor: default; }
+#free-strike { text-decoration: line-through; }
+#free-underline { text-decoration: underline; }
+.free-piece-text { display: grid; gap: 10px; }
+.free-piece-text p { margin: 0; }
 .free-panel textarea { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
 .free-piece { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
 .free-colors { display: flex; flex-wrap: wrap; gap: 8px; }

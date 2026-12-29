@@ -96,6 +96,7 @@
     image.accept = format === 'IMAGE' ? 'image/jpeg,image/png,video/mp4,video/quicktime' : 'image/jpeg,image/png';
     image.required = (format === 'IMAGE' || format === 'PHOTO' || format === 'MOTION') && !image.dataset.saved && !(format === 'IMAGE' && currentVideo());
     form.price.required = format === 'PRICE' || format === 'FLASH' || format === 'MOTION' && !form.price.disabled;
+    form.endsAt.required = format === 'FLASH';
     form.badge.required = format === 'MOTION' && !form.badge.disabled;
     items.forEach((item, i) => {
       const used = i < maxItems && (i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());

@@ -173,12 +173,24 @@ public class Ad extends BaseAuditableEntity {
         if (oldPriceCents != null && validPrice(oldPriceCents) <= priceCents) {
             throw new IllegalArgumentException("O preço antigo precisa ser maior que o da oferta.");
         }
-        // no Acre, o último lugar do país onde essa hora chega
-        if (endsAt == null || endsAt.isBefore(LocalDateTime.now(ZoneId.of("America/Rio_Branco")))) {
+        if (endsAt == null || isPast(endsAt)) {
             throw new IllegalArgumentException("Escolha quando a oferta acaba, de agora em diante.");
         }
         this.oldPriceCents = oldPriceCents;
         this.endsAt = endsAt;
+    }
+
+    /** Quando o formato livre sai da TV. Nulo é sem prazo. */
+    public void updateEnd(LocalDateTime endsAt) {
+        if (endsAt != null && isPast(endsAt)) {
+            throw new IllegalArgumentException("Escolha quando o anúncio sai da TV, de agora em diante.");
+        }
+        this.endsAt = endsAt;
+    }
+
+    // no Acre, o último lugar do país onde essa hora chega
+    private static boolean isPast(LocalDateTime time) {
+        return time.isBefore(LocalDateTime.now(ZoneId.of("America/Rio_Branco")));
     }
 
     public void changeTransition(Transition transition) {

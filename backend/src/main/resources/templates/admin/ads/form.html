@@ -166,11 +166,11 @@
             <input id="oldPrice" name="oldPrice" inputmode="decimal" maxlength="12" placeholder="19,90"
                    data-price th:value="${ad?.oldPriceCents == null ? '' : @adPreviews.price(ad.oldPriceCents)}"/>
           </div>
-          <div class="form-group" data-formats="FLASH">
-            <label for="endsAt">Quando a oferta acaba</label>
-            <input id="endsAt" name="endsAt" type="datetime-local" required
+          <div class="form-group" data-formats="FLASH FREE">
+            <label for="endsAt"><span data-formats="FLASH">Quando a oferta acaba</span><span data-formats="FREE">Sai da TV em (opcional)</span></label>
+            <input id="endsAt" name="endsAt" type="datetime-local"
                    th:value="${ad?.endsAt == null ? '' : #strings.substring(ad.endsAt, 0, 16)}"/>
-            <span class="text-muted">A TV mostra a contagem e tira o anúncio do ar nessa hora.</span>
+            <span class="text-muted" data-formats="FLASH">A TV mostra a contagem e tira o anúncio do ar nessa hora.</span>
           </div>
           <div class="form-group" data-formats="QR">
             <label for="link">Endereço que o QR code abre</label>
@@ -330,6 +330,7 @@
         <div id="free-panel" class="free-panel" hidden>
           <div class="free-row">
             <button type="button" id="free-add-text" class="btn btn-sm btn-secondary">+ Texto</button>
+            <button type="button" id="free-add-band" class="btn btn-sm btn-secondary">+ Faixa</button>
             <button type="button" id="free-add-photo" class="btn btn-sm btn-secondary">+ Foto</button>
             <button type="button" id="free-center" class="btn btn-sm btn-secondary">Centralizar</button>
             <button type="button" id="free-undo" class="btn btn-sm btn-secondary">Desfazer</button>
@@ -351,17 +352,39 @@
           <div id="free-piece" class="free-piece" hidden>
             <div id="free-text-fields" class="free-piece-text">
               <textarea id="free-text" rows="2" maxlength="200" aria-label="Texto"></textarea>
-              <div class="free-row">
+              <p id="free-band-hint" class="text-muted">Uma frase por linha.</p>
+              <div class="free-row" id="free-size-row">
                 <label for="free-size">Tamanho</label>
                 <input id="free-size" type="range" min="1.5" max="30" step="0.1"/>
+              </div>
+              <div class="free-row" id="free-style-row">
                 <button type="button" id="free-bold" class="btn btn-sm btn-secondary">Negrito</button>
+                <button type="button" id="free-strike" class="btn btn-sm btn-secondary">Riscado</button>
+                <button type="button" id="free-underline" class="btn btn-sm btn-secondary">Sublinhado</button>
+                <button type="button" id="free-outline" class="btn btn-sm btn-secondary">Contorno</button>
+                <button type="button" id="free-shadow" class="btn btn-sm btn-secondary">Sombra</button>
+              </div>
+              <div class="free-row" id="free-align-row">
                 <button type="button" data-align="LEFT" class="btn btn-sm btn-secondary">Esquerda</button>
                 <button type="button" data-align="CENTER" class="btn btn-sm btn-secondary">Centro</button>
                 <button type="button" data-align="RIGHT" class="btn btn-sm btn-secondary">Direita</button>
               </div>
             </div>
-            <div class="free-row" id="free-color-field"><span>Cor</span><div id="free-color" class="free-colors"></div></div>
-            <div role="group" aria-label="Movimento"><strong>Movimento</strong><div id="free-motions" class="free-figures"></div></div>
+            <div class="free-row" id="free-strike-field"><span>Risco</span>
+              <button type="button" data-strike="SLANTED" class="btn btn-sm btn-secondary">Inclinado</button>
+              <button type="button" data-strike="STRAIGHT" class="btn btn-sm btn-secondary">Reto</button>
+              <div id="free-strike-color" class="free-colors"></div>
+            </div>
+            <div class="free-row" id="free-edge-field"><span>Cor do contorno e da sombra</span><div id="free-edge-color" class="free-colors"></div></div>
+            <div class="free-row" id="free-speed-field" role="group" aria-label="Velocidade"><span>Velocidade</span>
+              <button type="button" data-speed="" class="btn btn-sm btn-secondary">Parada</button>
+              <button type="button" data-speed="SLOW" class="btn btn-sm btn-secondary">Devagar</button>
+              <button type="button" data-speed="NORMAL" class="btn btn-sm btn-secondary">Normal</button>
+              <button type="button" data-speed="FAST" class="btn btn-sm btn-secondary">Rápida</button>
+            </div>
+            <div class="free-row" id="free-color-field"><span id="free-color-label">Cor</span><div id="free-color" class="free-colors"></div></div>
+            <div class="free-row" id="free-ink-field"><span>Cor da letra</span><div id="free-ink" class="free-colors"></div></div>
+            <div id="free-motion-field" role="group" aria-label="Movimento"><strong>Movimento</strong><div id="free-motions" class="free-figures"></div></div>
             <div class="free-row" id="free-round-field">
               <label for="free-round">Cantos redondos</label>
               <input id="free-round" type="range" min="0" max="30" step="0.5"/>

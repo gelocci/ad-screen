@@ -38,7 +38,7 @@
         <span class="playlist-name">
           <strong th:text="${p.ad.title}"></strong>
           <span class="text-muted" th:if="${p.thirdParty}" th:text="'Anúncio de ' + ${p.ad.organization.name}"></span>
-          <span class="text-muted" th:if="${@adPreviews.ended(p.ad)}">Oferta encerrada, fora do ar</span>
+          <span class="text-muted" th:if="${@adPreviews.ended(p.ad)}">Encerrado, fora do ar</span>
           <span class="text-muted" th:unless="${canEdit}" th:text="${p.durationSeconds} + ' segundos'"></span>
         </span>
         <form method="post" th:action="${url}" th:if="${canEdit}" class="playlist-actions">
