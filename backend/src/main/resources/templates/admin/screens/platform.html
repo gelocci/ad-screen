@@ -6,6 +6,7 @@
   <title>TVs — AdScreen</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
+  <link rel="stylesheet" th:href="@{/css/ad.css}"/>
 </head>
 <body>
 <div class="admin-layout">
@@ -34,14 +35,25 @@
       <details th:each="v : ${venues}" th:open="${open}">
         <summary th:replace="~{admin/fragments/platform :: group(${v.organization.name}, ${#lists.size(v.cards) == 1 ? '1 TV, ' + v.detail : #lists.size(v.cards) + ' TVs, ' + v.detail})}"></summary>
         <ul class="account-list">
-          <li th:each="card : ${v.cards}" th:with="s=${card.entry?.screen}">
+          <li th:each="card : ${v.cards}" th:with="s=${card.entry?.screen},now=${card.entry?.now},on=${!card.inactive}">
             <span th:replace="~{admin/fragments/screen :: number(${card.number})}"></span>
+            <div class="screen-thumb" th:if="${on}">
+              <div class="ad-preview" th:if="${now.ad != null}" th:data-ad="${@adPreviews.json(now.ad)}" th:data-city="${now.city}"></div>
+              <div class="dash-screen" th:if="${now.ad == null}">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path
+                     th:attr="d=${now.state.name() == 'OFF' ? 'M3 5h18v12H3zM8 21h8M4 3l16 18' : 'M3 5h18v12H3zM8 21h8'}"/></svg>
+              </div>
+            </div>
             <span>
               <a th:if="${s != null}" th:href="@{/platform/screens/{id}(id=${s.id})}" th:text="${s.name}"></a>
               <strong th:if="${s == null}" th:text="${card.name}"></strong>
+              <span class="sub" th:if="${on and (now.ad != null or now.problem != null)}" th:text="${now.ad != null ? 'Passando ' + now.ad.title : now.problem}"></span>
               <th:block th:text="${(card.due ?: '') + (card.due != null and s?.wall != null ? ', ' : '') + (s?.wall != null ? 'no painel ' + s.wall.name : '')}"></th:block>
+              <th:block th:if="${on}"><span th:replace="~{admin/fragments/monitor :: answer(${s})}"></span></th:block>
             </span>
             <span th:replace="~{admin/fragments/platform :: state(${card})}"></span>
+            <th:block th:if="${on}"><button th:replace="~{admin/fragments/monitor :: test(${s})}"></button></th:block>
             <form method="post" th:if="${s != null}" th:action="@{/platform/screens/{id}/delete(id=${s.id})}"
                   th:data-confirm="${'Excluir ' + s.name + '? A programação dela vai junto. Não tem volta.'}" onsubmit="return confirm(this.dataset.confirm)">
               <button class="btn btn-secondary is-late" th:aria-label="${'Excluir ' + s.name + ' de ' + v.organization.name}">Excluir</button>
@@ -64,5 +76,7 @@
     </div>
   </main>
 </div>
+<script th:src="@{/js/ad.js}"></script>
+<script th:src="@{/js/monitor.js}"></script>
 </body>
 </html>

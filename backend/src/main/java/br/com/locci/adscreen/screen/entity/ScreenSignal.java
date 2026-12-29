@@ -28,6 +28,26 @@ public class ScreenSignal {
     @Column(name = "ad_id")
     private UUID adId;
 
+    @Column(name = "shown_since")
+    private Instant shownSince;
+
+    /** Quando a página da TV foi aberta. */
+    @Column(name = "opened_at")
+    private Instant openedAt;
+
+    @Column(name = "browser", length = 300)
+    private String browser;
+
+    @Column(name = "size", length = 20)
+    private String size;
+
+    @Column(name = "trip_ms")
+    private Integer tripMs;
+
+    /** Quando a organização foi avisada de que ela saiu do ar. Volta a ser nulo no próximo sinal. */
+    @Column(name = "alerted_at")
+    private Instant alertedAt;
+
     protected ScreenSignal() {
     }
 
@@ -38,4 +58,10 @@ public class ScreenSignal {
     public UUID getScreenId() { return screenId; }
     public Instant getSeenAt() { return seenAt; }
     public UUID getAdId() { return adId; }
+    public Instant getShownSince() { return shownSince; }
+    public Instant getOpenedAt() { return openedAt; }
+    public String getBrowser() { return browser; }
+    public String getSize() { return size; }
+    public Integer getTripMs() { return tripMs; }
+    public Instant getAlertedAt() { return alertedAt; }
 }

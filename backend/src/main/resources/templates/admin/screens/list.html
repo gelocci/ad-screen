@@ -39,6 +39,34 @@
       <a class="btn btn-primary" th:href="@{/admin/screens/activate}" th:text="${(list.expired > 0 ? 'Pagar' : 'Ativar') + (n == 1 ? '' : ' as ' + n)}"></a>
     </div>
 
+    <section class="tv-box" id="avisos" th:if="${alerts != null and venueManager and list.active > 0}" th:with="on=${alerts.minutes != null}">
+      <form class="alert-form" method="post" th:action="@{/admin/screens/alerts}">
+        <div class="switch-row">
+          <h2 id="alert-title">Avisar por e-mail se uma TV sair do ar</h2>
+          <input class="switch" type="checkbox" role="switch" name="on" value="true" aria-labelledby="alert-title" th:checked="${on}"
+ onchange="this.form.submit()"/>
+        </div>
+        <fieldset th:if="${on}">
+          <div class="form-group" role="group" aria-labelledby="alert-who">
+            <label id="alert-who">Quem recebe</label>
+            <div class="alert-people">
+              <label th:each="p : ${alerts.people}"><input type="checkbox" name="people" th:value="${p.id}" th:checked="${p.chosen}"/><th:block th:text="${p.name}"></th:block></label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="alert-minutes">Depois de</label>
+            <select id="alert-minutes" name="minutes">
+              <option value="10" th:selected="${alerts.minutes == 10}">10 minutos</option>
+              <option value="30" th:selected="${alerts.minutes == 30}">30 minutos</option>
+              <option value="60" th:selected="${alerts.minutes == 60}">1 hora</option>
+            </select>
+          </div>
+          <button class="btn btn-secondary">Salvar</button>
+        </fieldset>
+        <noscript th:unless="${on}"><button class="btn btn-secondary">Salvar</button></noscript>
+      </form>
+    </section>
+
     <div class="chips" id="tv-filter" th:with="total=${#lists.size(list.cards)}" th:if="${#lists.size(list.cards) > 1}">
       <button type="button" data-group="" aria-pressed="true">Todas (<span th:text="${total}"></span>)</button>
       <button type="button" th:each="g : ${ {'live', 'trouble', 'draft', 'closed'} }" th:with="n=${g == 'draft' ? list.inactive : list.count(g)}" th:if="${(g == 'draft' ? list.inactive : list.count(g)) > 0}" th:data-group="${g}" aria-pressed="false">

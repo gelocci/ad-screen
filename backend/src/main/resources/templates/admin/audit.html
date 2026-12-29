@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Auditoria — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('audit')}"></aside>
+  <main class="admin-main dash">
+    <div class="admin-header"><h1>Auditoria</h1></div>
+
+    <div class="audit-filters">
+      <form method="get" class="org-filter" th:action="@{/platform/audit}" onchange="this.submit()">
+        <span><label for="organizationId">Organização</label>
+        <select id="organizationId" name="organizationId">
+          <option value="">Todas</option>
+          <option th:each="o : ${organizations}" th:value="${o.id}" th:text="${o.name}" th:selected="${o.id == organizationId}"></option>
+        </select></span>
+        <span><label for="who">Quem</label>
+        <select id="who" name="who">
+          <option value="">Todos</option>
+          <option th:each="p : ${people}" th:value="${p.email}" th:text="${p.name}" th:selected="${p.email == who}"></option>
+        </select></span>
+        <span><label for="days">Período</label>
+        <select id="days" name="days">
+          <option value="7" th:selected="${days == 7}">Últimos 7 dias</option>
+          <option value="30" th:selected="${days == 30}">Últimos 30 dias</option>
+          <option value="365" th:selected="${days == 365}">Últimos 12 meses</option>
+        </select></span>
+        <input type="hidden" name="show" th:if="${show != null}" th:value="${show}"/>
+        <noscript><button class="btn btn-secondary">Ver</button></noscript>
+      </form>
+      <div class="filters">
+        <a class="pill" th:href="@{/platform/audit(organizationId=${organizationId},who=${who},days=${days})}"
+           th:attrappend="aria-current=${show == null ? 'true' : null}">Tudo</a>
+        <a class="pill" th:each="k : ${kinds}" th:href="@{/platform/audit(organizationId=${organizationId},who=${who},days=${days},show=${k})}"
+           th:attrappend="aria-current=${show == k ? 'true' : null}" th:text="${k.label}"></a>
+      </div>
+    </div>
+
+    <p class="empty" th:if="${#lists.isEmpty(log.days)}">Nada aqui.</p>
+    <section class="audit-day" th:each="d : ${log.days}">
+      <h2 th:text="${d.title}"></h2>
+      <ul class="audit-list">
+        <li th:each="r : ${d.rows}">
+          <time th:text="${r.time}"></time>
+          <div><strong th:text="${r.who}"></strong><span th:if="${r.organization != null}" th:text="${r.organization}"></span></div>
+          <div><th:block th:text="${r.text}"></th:block><span th:each="line : ${r.details}" th:text="${line}"></span></div>
+        </li>
+      </ul>
+    </section>
+    <div class="dash-actions" th:if="${page > 0 or log.older != null}">
+      <a class="btn btn-secondary" th:if="${page > 0}" th:href="@{/platform/audit(organizationId=${organizationId},who=${who},days=${days},show=${show},page=${page - 1})}">Mais novas</a>
+      <a class="btn btn-secondary" th:if="${log.older != null}" th:href="@{/platform/audit(organizationId=${organizationId},who=${who},days=${days},show=${show},page=${log.older})}">Mais antigas</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

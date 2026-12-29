@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.admin.service;
 
+import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.repository.AdPlacementRepository;
 import br.com.locci.adscreen.ad.repository.AdRepository;
 import br.com.locci.adscreen.admin.service.DashboardService.Card;
@@ -8,8 +9,10 @@ import br.com.locci.adscreen.admin.service.DashboardService.Entry;
 import br.com.locci.adscreen.admin.service.DashboardService.Place;
 import br.com.locci.adscreen.admin.service.DashboardService.ScreenList;
 import br.com.locci.adscreen.admin.service.DashboardService.State;
+import br.com.locci.adscreen.common.Moments;
 import br.com.locci.adscreen.contact.entity.ContactMessage;
 import br.com.locci.adscreen.contact.repository.ContactMessageRepository;
+import br.com.locci.adscreen.monitor.ScreenHistory;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.repository.OrganizationRepository;
 import br.com.locci.adscreen.points.entity.PeriodDiscounts;
@@ -61,11 +64,13 @@ public class PlatformService {
     private final PointRequestRepository requests;
     private final ContactMessageRepository messages;
     private final Cities cities;
+    private final ScreenHistory history;
 
     public PlatformService(OrganizationRepository organizations, ScreenRepository screens, ScreenSignalRepository signals,
                            ScreenTermRepository terms, AppUserRepository users, OrganizationUserRepository links,
                            AdRepository ads, AdPlacementRepository placements, PointRequestRepository requests,
-                           ContactMessageRepository messages, Cities cities) {
+                           ContactMessageRepository messages, Cities cities, ScreenHistory history) {
+        this.history = history;
         this.organizations = organizations;
         this.screens = screens;
         this.signals = signals;
@@ -134,19 +139,41 @@ public class PlatformService {
         List<Organization> all = organizations.findAllByOrderByName();
         List<Screen> everyScreen = screens.findAll();
         Map<UUID, ScreenSignal> lastSignals = byId(signals.findAll(), ScreenSignal::getScreenId);
+        Map<UUID, Ad> showing = onScreen(lastSignals.values());
         Map<UUID, List<Screen>> owned = everyScreen.stream().filter(s -> s.getOrganization() != null)
                 .collect(Collectors.groupingBy(s -> s.getOrganization().getId()));
         Map<UUID, List<ScreenTerm>> paid = terms.findAll().stream()
                 .sorted(Comparator.comparing(ScreenTerm::getPaidUntil).reversed())
                 .collect(Collectors.groupingBy(ScreenTerm::getOrganizationId));
         return all.stream().map(o -> venue(o, owned.getOrDefault(o.getId(), List.of()),
-                paid.getOrDefault(o.getId(), List.of()), lastSignals)).toList();
+                paid.getOrDefault(o.getId(), List.of()), lastSignals, showing)).toList();
     }
 
     public Venue venue(Organization organization) {
         List<Screen> owned = screens.findByOrganization_Id(organization.getId());
+        Map<UUID, ScreenSignal> lastSignals = byId(signals.findAllById(owned.stream().map(Screen::getId).toList()), ScreenSignal::getScreenId);
         return venue(organization, owned, terms.findByOrganizationIdOrderByPaidUntilDesc(organization.getId()),
-                byId(signals.findAllById(owned.stream().map(Screen::getId).toList()), ScreenSignal::getScreenId));
+                lastSignals, onScreen(lastSignals.values()));
+    }
+
+    /** Os anúncios que as TVs ligadas dizem ter na tela. */
+    private Map<UUID, Ad> onScreen(Collection<ScreenSignal> lastSignals) {
+        Instant now = Instant.now();
+        return byId(ads.findAllById(lastSignals.stream().filter(s -> s.isLive(now)).map(ScreenSignal::getAdId)
+                .filter(Objects::nonNull).collect(Collectors.toSet())), Ad::getId);
+    }
+
+    /** O histórico de uma TV ativada. entry é a situação dela agora. */
+    public ScreenHistory.History historyOf(Entry entry) {
+        Screen screen = entry.screen();
+        Screen lead = screen.isFollower() ? screens.findById(screen.getWall().getLeadScreenId()).orElse(screen) : screen;
+        Map<UUID, Screen> mates = byId(screens.findByOrganization_IdAndStatus(screen.getOrganization().getId(), ScreenStatus.ACTIVE)
+                .stream().filter(s -> !s.isAwaitingDevice() && !s.getId().equals(screen.getId())).toList(), Screen::getId);
+        Instant now = Instant.now();
+        long matesOn = signals.findAllById(mates.keySet()).stream().filter(s -> s.isLive(now)).count();
+        Map<UUID, String> names = mates.values().stream().collect(Collectors.toMap(Screen::getId, Screen::getName));
+        boolean watched = !Set.of(State.DRAFT, State.WAITING, State.EXPIRED).contains(entry.now().state());
+        return history.of(screen, lead, signals.findById(screen.getId()).orElse(null), watched, names, matesOn);
     }
 
     /** As que abriram o QR code e ninguém ativou. */
@@ -158,13 +185,17 @@ public class PlatformService {
     public record Unclaimed(Screen screen, LocalDateTime since) {
     }
 
-    private Venue venue(Organization organization, List<Screen> owned, List<ScreenTerm> paid, Map<UUID, ScreenSignal> lastSignals) {
+    private Venue venue(Organization organization, List<Screen> owned, List<ScreenTerm> paid,
+                        Map<UUID, ScreenSignal> lastSignals, Map<UUID, Ad> showing) {
         Map<UUID, Screen> byId = byId(owned, Screen::getId);
         Map<UUID, ScreenTerm> termOf = byId(paid.stream().filter(t -> t.getScreenId() != null).toList(), ScreenTerm::getScreenId);
         List<Entry> entries = owned.stream().map(s -> {
             Screen lead = s.isFollower() ? byId.getOrDefault(s.getWall().getLeadScreenId(), s) : s;
-            State state = state(s, lead, termOf.get(s.getId()), lastSignals.get(s.getId()));
-            return new Entry(s, new Place(s.getPlaceName(), null, s.getWall() != null, state, null, null, s.getCity(), null));
+            ScreenSignal signal = lastSignals.get(s.getId());
+            State state = state(s, lead, termOf.get(s.getId()), signal);
+            Ad ad = state == State.ON && signal.getAdId() != null ? showing.get(signal.getAdId()) : null;
+            String problem = state != State.OFF ? null : signal == null ? "Ainda sem sinal" : "Sem sinal desde " + since(signal, zoneOf(lead));
+            return new Entry(s, new Place(s.getPlaceName(), null, s.getWall() != null, state, problem, ad, s.getCity(), null));
         }).toList();
         int active = (int) owned.stream().filter(s -> s.getStatus() == ScreenStatus.ACTIVE).count();
         return new Venue(organization,
@@ -175,9 +206,16 @@ public class PlatformService {
         if (term != null && term.isExpired()) return State.EXPIRED;
         if (screen.isDraft()) return State.DRAFT;
         if (screen.isAwaitingDevice()) return State.WAITING;
-        ZoneId zone = cities.find(lead.getCity()).map(City::zone).orElse(BRASILIA);
-        if (lead.isClosedAt(LocalTime.now(zone))) return State.CLOSED;
+        if (lead.isClosedAt(LocalTime.now(zoneOf(lead)))) return State.CLOSED;
         return signal != null && signal.isLive(Instant.now()) ? State.ON : State.OFF;
+    }
+
+    private ZoneId zoneOf(Screen lead) {
+        return cities.find(lead.getCity()).map(City::zone).orElse(BRASILIA);
+    }
+
+    private static String since(ScreenSignal signal, ZoneId zone) {
+        return Moments.since(signal.getSeenAt().atZone(zone), LocalDate.now(zone));
     }
 
     // ── Usuários ──
@@ -223,8 +261,25 @@ public class PlatformService {
     // ── Dashboard ──
 
     /** soldThisMonth é a soma das contratações do mês, já formatada. */
-    public record Overview(List<Count> counts, long waiting, String oldestMessage, List<Absent> absent, List<Due> due,
+    public record Overview(List<Count> counts, List<Off> off, long waiting, String oldestMessage, List<Absent> absent, List<Due> due,
                            List<Sale> sales, String month, String soldThisMonth) {
+    }
+
+    /** As TVs de uma organização que estão fora do ar. */
+    public record Off(String title, String detail, String action, UUID organizationId, UUID screenId) {
+
+        static Off of(Venue venue) {
+            List<Entry> entries = venue.only(Kind.OFF).cards().stream().map(Card::entry).toList();
+            Organization o = venue.organization();
+            if (entries.size() == 1) {
+                Entry one = entries.getFirst();
+                return new Off(one.screen().getName() + " está fora do ar", o.getName() + ". " + one.now().problem() + ".",
+                        "Ver TV", o.getId(), one.screen().getId());
+            }
+            return new Off(entries.size() + " TVs estão fora do ar",
+                    o.getName() + ". " + entries.stream().map(e -> e.screen().getName()).collect(Collectors.joining(", ")) + ".",
+                    "Ver TVs", o.getId(), null);
+        }
     }
 
     /** O administrador de uma organização que ainda não entrou. */
@@ -275,7 +330,7 @@ public class PlatformService {
         List<Absent> absent = links.findAllFetchOrganization().stream().filter(OrganizationUser::isAdministrator)
                 .map(l -> new Absent(l.getOrganization(), byId.get(l.getId().getUserId()), day(l.getOrganization().getCreatedAt())))
                 .filter(a -> !a.user().hasAccess() && !a.user().isSuperAdmin()).toList();
-        return new Overview(counts, waiting,
+        return new Overview(counts, venues.stream().filter(v -> v.count(Kind.OFF) > 0).map(Off::of).toList(), waiting,
                 messages.findFirstByAnsweredFalseOrderByCreatedAt().map(ContactMessage::getCreatedAt)
                         .map(when -> day(when).format(DAY)).orElse(null),
                 absent, due(venues, today.plusDays(SOON_DAYS)),

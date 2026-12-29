@@ -73,6 +73,7 @@ desligar, deixe `MAIL_HOST` em branco.
 | `<organização>.adscreen.gelocci.com.br` | painel de cada organização, com `/users`, `/screens`, `/ads`... |
 | `/admin` | leva ao endereço da organização; é o próprio painel enquanto `ORGANIZATION_DOMAIN` está vazio |
 | `/platform`, `/platform/login` | painel de quem administra o AdScreen |
+| `/platform/audit` | auditoria: quem fez o quê e quando |
 
 ## Dia a dia
 

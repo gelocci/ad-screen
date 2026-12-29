@@ -1,5 +1,7 @@
 package br.com.locci.adscreen.organization.service;
 
+import br.com.locci.adscreen.audit.AuditKind;
+import br.com.locci.adscreen.audit.AuditTrail;
 import br.com.locci.adscreen.points.service.PointService;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.ad.repository.AdRepository;
@@ -42,6 +44,7 @@ public class EstablishmentService {
     private final OrganizationUserRepository organizationUserRepository;
     private final AdRepository adRepository;
     private final ScreenTermRepository termRepository;
+    private final AuditTrail audit;
 
     public EstablishmentService(
             OrganizationService organizationService,
@@ -52,8 +55,10 @@ public class EstablishmentService {
             InviteService inviteService,
             OrganizationUserRepository organizationUserRepository,
             AdRepository adRepository,
-            ScreenTermRepository termRepository
+            ScreenTermRepository termRepository,
+            AuditTrail audit
     ) {
+        this.audit = audit;
         this.organizationService = organizationService;
         this.organizationRepository = organizationRepository;
         this.organizationUserService = organizationUserService;
@@ -104,6 +109,9 @@ public class EstablishmentService {
             throw new IllegalArgumentException("O nome não confere. Nada foi excluído.");
         }
         var accounts = organizationUserRepository.findUsersOnlyIn(id);
+        Belongings lost = belongingsOf(id);
+        audit.record(AuditKind.OTHER, id, "Excluiu a organização " + organization.getName(),
+                "TVs: " + lost.screens() + "\nAnúncios: " + lost.ads() + "\nContas: " + accounts.size(), null);
         screenRepository.deleteAllOf(id);
         organizationRepository.deleteWithEverything(id);
         appUserRepository.deleteAllByIdInBatch(accounts);

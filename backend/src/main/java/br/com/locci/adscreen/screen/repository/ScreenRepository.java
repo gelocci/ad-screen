@@ -55,6 +55,28 @@ public interface ScreenRepository extends JpaRepository<Screen, UUID> {
     @Query("delete from ScreenSignal s where s.screenId = :screenId")
     void deleteSignal(UUID screenId);
 
+    /** O histórico é de quem usava a TV. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+        with outages as (delete from screen_outage where screen_id = :screenId),
+             plays as (delete from screen_play where screen_id = :screenId)
+        update screen set monitored_since = null where id = :screenId
+    """)
+    void deleteHistory(UUID screenId);
+
+    /** O histórico continua no aparelho novo. O silêncio do antigo até a troca é uma queda. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+        with outages as (update screen_outage set screen_id = :to where screen_id = :from),
+             plays as (update screen_play set screen_id = :to where screen_id = :from),
+             last as (insert into screen_outage (screen_id, started_at, ended_at, reason, opens_at, closes_at)
+                 select :to, g.seen_at, now(), 'REPLACED', s.opens_at, s.closes_at from screen_signal g join screen s on s.id = :to
+                 where g.screen_id = :from and g.seen_at < now() - interval '2 minutes'),
+             old as (update screen set monitored_since = null where id = :from)
+        update screen set monitored_since = (select monitored_since from screen where id = :from) where id = :to
+    """)
+    void moveHistory(UUID from, UUID to);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from Screen s where s.id = :screenId")
     void deleteWithEverything(UUID screenId);

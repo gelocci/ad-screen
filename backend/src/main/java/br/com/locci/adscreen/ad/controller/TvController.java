@@ -9,6 +9,7 @@ import br.com.locci.adscreen.agenda.AgendaService;
 import br.com.locci.adscreen.feeds.FeedService;
 import br.com.locci.adscreen.feeds.MarketService;
 import br.com.locci.adscreen.feeds.MarketService.Quote;
+import br.com.locci.adscreen.monitor.ScreenTest;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.qr.QrCode;
@@ -62,16 +63,18 @@ public class TvController {
     private final NewsService newsService;
     private final AgendaService agendaService;
     private final AdVideoResponse adVideo;
+    private final ScreenTest screenTest;
     private final FeedService feedService;
     private final MarketService marketService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
                         AgendaService agendaService, AdVideoResponse adVideo,
-                        FeedService feedService, MarketService marketService) {
+                        FeedService feedService, MarketService marketService, ScreenTest screenTest) {
         this.feedService = feedService;
         this.marketService = marketService;
         this.adVideo = adVideo;
+        this.screenTest = screenTest;
         this.agendaService = agendaService;
         this.newsService = newsService;
         this.wallService = wallService;
@@ -182,11 +185,19 @@ public class TvController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /** Fora do /info porque a pessoa está olhando para a TV e não quer esperar. Sem nada para mostrar, 204. */
+    /**
+     * Fora do /info porque a pessoa está olhando para a TV e não quer esperar. Sem nada para mostrar, 204.
+     * X-AdScreen-Test pede para a TV dar um sinal agora: alguém clicou em Testar.
+     */
     @GetMapping("/identity")
     @ResponseBody
-    public ResponseEntity<Identity> identity(@CookieValue(name = "screenId", required = false) String screenId) {
-        return pairedScreen(screenId).filter(s -> s.getIdentifyUntil() != null && !screenService.isExpired(s.getId())).map(s -> new Identity(s.getNumber(),
+    public ResponseEntity<Identity> identity(@CookieValue(name = "screenId", required = false) String screenId,
+                                             HttpServletResponse response) {
+        Optional<Screen> screen = pairedScreen(screenId);
+        if (screen.filter(s -> screenTest.isWaiting(s.getId())).isPresent()) {
+            response.setHeader("X-AdScreen-Test", "1");
+        }
+        return screen.filter(s -> s.getIdentifyUntil() != null && !screenService.isExpired(s.getId())).map(s -> new Identity(s.getNumber(),
                         s.getName(), s.getPlace(), s.getCity(), Duration.between(Instant.now(), s.getIdentifyUntil()).toMillis()))
                 .filter(i -> i.left() > 0)
                 .map(i -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(i))

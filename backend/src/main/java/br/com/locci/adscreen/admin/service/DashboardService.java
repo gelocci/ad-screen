@@ -3,6 +3,7 @@ package br.com.locci.adscreen.admin.service;
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
+import br.com.locci.adscreen.common.Moments;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
@@ -307,7 +308,7 @@ public class DashboardService {
             state = State.OFF;
             problem = screens.stream().map(s -> signals.get(s.getId())).filter(Objects::nonNull)
                     .map(ScreenSignal::getSeenAt).max(Comparator.naturalOrder())
-                    .map(seen -> "Sem sinal desde " + since(seen.atZone(now.getZone()), now.toLocalDate()))
+                    .map(seen -> "Sem sinal desde " + Moments.since(seen.atZone(now.getZone()), now.toLocalDate()))
                     .orElse("Ainda sem sinal");
         } else if (assembling) {
             state = State.ASSEMBLING;
@@ -325,7 +326,7 @@ public class DashboardService {
                 .sorted(Comparator.comparing(ScreenSignal::getSeenAt).reversed())
                 .mapToInt(signal -> position(playlist, signal.getAdId())).filter(i -> i >= 0).findFirst().orElse(-1);
         String link = wall ? "/admin/walls/" + lead.getWall().getId() : "/admin/screens/" + lead.getId() + "/ads";
-        String next = state == State.CLOSED ? (lead.getOpensAt().getHour() < 2 ? "Volta à " : "Volta às ") + hour(lead.getOpensAt()) : shown < 0 || playlist.size() < 2 ? null
+        String next = state == State.CLOSED ? "Volta " + Moments.at(lead.getOpensAt()) : shown < 0 || playlist.size() < 2 ? null
                 : (!wall && lead.getLayout() == ScreenLayout.DOUBLE ? "Ao lado: " : "A seguir: ")
                     + playlist.get((shown + 1) % playlist.size()).getTitle();
         return new Place(lead.getPlaceName(), link, wall, state, problem, shown < 0 ? null : playlist.get(shown),
@@ -352,27 +353,9 @@ public class DashboardService {
                 .map(ad -> new Ending(ad, "Acaba " + until(ad.getEndsAt(), now.toLocalDate()))).toList();
     }
 
-    private static String since(ZonedDateTime moment, LocalDate today) {
-        LocalDate day = moment.toLocalDate();
-        return day.equals(today) ? hour(moment.toLocalTime()) : (day.equals(today.minusDays(1)) ? "ontem" : date(day))
-                + at(moment.toLocalTime());
-    }
-
     private static String until(LocalDateTime moment, LocalDate today) {
         LocalDate day = moment.toLocalDate();
-        return (day.equals(today) ? "hoje" : day.equals(today.plusDays(1)) ? "amanhã" : "em " + date(day))
-                + at(moment.toLocalTime());
-    }
-
-    private static String date(LocalDate day) {
-        return day.format(DateTimeFormatter.ofPattern("dd/MM"));
-    }
-
-    private static String at(LocalTime time) {
-        return (time.getHour() < 2 ? ", à " : ", às ") + hour(time);
-    }
-
-    private static String hour(LocalTime time) {
-        return time.getHour() + "h" + (time.getMinute() == 0 ? "" : "%02d".formatted(time.getMinute()));
+        return (day.equals(today) ? "hoje" : day.equals(today.plusDays(1)) ? "amanhã"
+                : "em " + day.format(DateTimeFormatter.ofPattern("dd/MM"))) + ", " + Moments.at(moment.toLocalTime());
     }
 }

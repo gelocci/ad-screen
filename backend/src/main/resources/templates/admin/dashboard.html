@@ -38,6 +38,12 @@
 
     <section>
       <h2>Precisa de você</h2>
+      <div class="dash-row" th:each="o : ${overview.off}">
+        <span class="dash-dot dash-dot-off"></span>
+        <div><strong th:text="${o.title}"></strong> <th:block th:text="${o.detail}"></th:block></div>
+        <a class="btn btn-secondary" th:text="${o.action}" th:attr="aria-label=${o.action + ': ' + o.title}"
+           th:href="${o.screenId != null} ? @{/platform/screens/{id}(id=${o.screenId})} : @{/platform/screens(organizationId=${o.organizationId},show='OFF')}"></a>
+      </div>
       <div class="dash-row" th:if="${overview.waiting > 0}">
         <span class="dash-dot dash-dot-new"></span>
         <div><strong th:text="${overview.waiting == 1 ? '1 mensagem para responder' : overview.waiting + ' mensagens para responder'}"></strong>
@@ -52,7 +58,7 @@
           <button class="btn btn-secondary" th:aria-label="${'Gerar link de acesso para ' + a.user.name}">Gerar link</button>
         </form>
       </div>
-      <p class="dash-row" th:if="${overview.waiting == 0 and #lists.isEmpty(overview.absent)}">Tudo certo por aqui.</p>
+      <p class="dash-row" th:if="${overview.waiting == 0 and #lists.isEmpty(overview.off) and #lists.isEmpty(overview.absent)}">Tudo certo por aqui.</p>
     </section>
 
     <section>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<body>
+<!--/* A situação das TVs, que só o AdScreen vê. h: ScreenHistory.History */-->
+<button type="button" class="btn btn-secondary" th:fragment="test(s)" th:data-test="@{/platform/screens/{id}/test(id=${s.id})}"
+        th:data-answer="${'test-' + s.id}" th:aria-label="${'Testar a TV ' + s.name}">Testar</button>
+
+<!--/* onde aparece a resposta do Testar */-->
+<span class="test-answer" role="status" th:fragment="answer(s)" th:id="${'test-' + s.id}"></span>
+
+<section class="tv-box" th:fragment="week(h)">
+  <h2>Últimos 7 dias</h2>
+  <p th:if="${h.period == null}">Ela ainda não deu nenhum sinal.</p>
+  <div class="week" th:if="${h.period != null}">
+    <div class="week-day" th:each="d : ${h.week}">
+      <span th:text="${d.name}"></span>
+      <div role="img" th:aria-label="${d.name + ': ' + d.says}">
+        <i th:each="p : ${d.pieces}" th:class="${'week-' + p.kind}" th:style="${'flex-grow: ' + p.share}" th:title="${p.title}"></i>
+      </div>
+    </div>
+    <div class="week-hours" aria-hidden="true"><span th:each="t : ${h.hours}" th:text="${t}"></span></div>
+    <div class="week-key" aria-hidden="true"><span><i class="week-up"></i>No ar</span><span><i class="week-down"></i>Fora do ar</span></div>
+  </div>
+</section>
+
+<section class="tv-box" th:fragment="falls(h)" th:if="${h.period != null}">
+  <h2>Quedas</h2>
+  <dl class="stats">
+    <div><dd th:text="${h.uptime}"></dd><dt th:text="${'no ar ' + h.period}"></dt></div>
+    <div><dd th:text="${#lists.size(h.falls)}"></dd><dt th:text="${#lists.size(h.falls) == 1 ? 'queda' : 'quedas'}"></dt></div>
+    <div th:if="${#lists.size(h.falls) > 1}"><dd th:text="${h.longest}"></dd><dt>a mais longa</dt></div>
+  </dl>
+  <ul class="falls" th:unless="${#lists.isEmpty(h.falls)}">
+    <li th:each="f, i : ${h.falls}" th:hidden="${i.index >= 10}">
+      <span><strong th:text="${f.when}"></strong><span th:text="${f.back}"></span></span>
+      <strong th:text="${f.took}"></strong>
+      <span><strong th:text="${f.reason}"></strong><span th:if="${f.detail != null}" th:text="${f.detail}"></span></span>
+    </li>
+  </ul>
+  <button type="button" class="btn btn-secondary" th:if="${#lists.size(h.falls) > 10}"
+          onclick="this.previousElementSibling.querySelectorAll('[hidden]').forEach(function (li) { li.hidden = false; }); this.remove()">Ver todas</button>
+</section>
+
+<section class="tv-box" th:fragment="plays(h)" th:unless="${#lists.isEmpty(h.plays)}">
+  <h2>Passou hoje</h2>
+  <dl class="facts"><div th:each="p : ${h.plays}"><dt th:text="${p.title}"></dt><dd th:text="${p.times + (p.times == 1 ? ' vez' : ' vezes')}"></dd></div></dl>
+</section>
+
+<section class="tv-box" th:fragment="device(h)" th:unless="${#lists.isEmpty(h.device)}">
+  <h2>Aparelho</h2>
+  <dl class="facts"><div th:each="f : ${h.device}"><dt th:text="${f.name}"></dt><dd th:text="${f.value}"></dd></div></dl>
+</section>
+</body>
+</html>
