@@ -1198,3 +1198,12 @@ fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 
   .is-free #free-holder, .ad-editor.is-free > form { position: sticky; top: 16px; }
   .is-free .free-stage:has(> .is-standing) { max-width: min(390px, calc((100vh - 270px) * .5625)); }
 }
+
+/* A agenda digitada */
+.free-plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin: 8px 0; padding: 10px; border: 1px solid #e5e7eb; border-radius: 10px; }
+.free-plan input { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+.free-plan > input:nth-child(3) { grid-column: 1 / -1; }
+.free-days { grid-column: 1 / -1; display: flex; gap: 4px; }
+.free-days button { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; border-radius: 8px; background: #f3f4f6; color: #4b5563; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.free-days button[aria-pressed=true] { background: #0a4fe0; color: #fff; }
+#free-calendar p { margin: 6px 0; }

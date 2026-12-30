@@ -102,13 +102,14 @@ const FreeEditor = (function () {
     SUN: () => ({ color: '#0a4fe0' }),
     GOAL: () => ({ text: 'Vendas do mês|86.400|120.000', show: ['MONEY'], color: '#0a4fe0' }),
     RANKING: () => ({ text: 'Vendas da semana\nAna|42\nBruno|37\nCarla|31\nDiego|28\nElisa|22\nFábio|17', show: ['NUMBER'], color: '#6a1fe0' }),
+    AGENDA: () => ({ text: 'Agenda de hoje\n08:00|09:00|Reunião de equipe|Sala 2|1234567\n10:00|11:30|Treinamento de vendas|Auditório|1234567\n12:00|13:00|Almoço||1234567\n14:00|15:00|Visita do fornecedor|Recepção|1234567\n16:30|17:30|Fechamento do dia|Sala 1|1234567', color: '#0a4fe0' }),
     PRICES: () => ({ ...several, photoSeconds: 8, text: 'Cardápio\nCafé expresso|7,00|Bebidas\nCappuccino|12,00|Bebidas\nSuco de laranja|11,00|Bebidas\nPão de queijo|8,50|Salgados\nMisto quente|16,00|Salgados\nBolo do dia|14,00|Doces\nBrigadeiro|5,00|Doces', color: '#12123a' }),
     TRAFFIC: () => ({ text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca', color: '#12123a' }),
     QR: () => ({ text: 'www.sualoja.com.br', color: '#ffffff' }),
     COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
     COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
   };
-  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', AGENDA: 'Agenda do dia', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
   Object.entries(LABELS).forEach(([what, label]) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -978,40 +979,46 @@ const FreeEditor = (function () {
   function showApi(piece) {
     const scored = !!SCORES[piece.what];
     const prices = piece.what === 'PRICES';
-    const sheet = prices && isSheet(piece);
+    const plan = piece.what === 'AGENDA';
+    const from = sourceOf(piece);
+    const sheet = from === 'SHEET' || from === 'CALENDAR';
     const written = piece.kind === 'TEXT' || piece.kind === 'BAND' && says(piece, 'TEXT') || scored;
     find('free-api-toggle-row').hidden = !written;
-    find('free-api-hint').textContent = scored ? !prices && listsOf(piece).length && piece.what === 'RANKING' ? 'Toque na lista para trazer todas as pessoas.' : prices ? listsOf(piece).length ? 'Toque na lista para trazer todos os produtos.' : 'Não achei uma lista com nome e preço nessa API.' : 'Toque em um número abaixo e depois no campo que vai no lugar dele.' : 'Toque no que vai para o texto.';
+    find('free-api-hint').textContent = plan ? listsOf(piece).length ? 'Toque na lista para trazer todos os compromissos.' : 'Não achei uma lista com nome e hora nessa API.' : scored ? !prices && listsOf(piece).length && piece.what === 'RANKING' ? 'Toque na lista para trazer todas as pessoas.' : prices ? listsOf(piece).length ? 'Toque na lista para trazer todos os produtos.' : 'Não achei uma lista com nome e preço nessa API.' : 'Toque em um número abaixo e depois no campo que vai no lugar dele.' : 'Toque no que vai para o texto.';
     const under = find(scored ? 'free-score-field' : 'free-text-fields');
     if (scored) showScores(piece);
     if (under.previousElementSibling !== find('free-api-field')) under.before(find('free-api-toggle-row'), find('free-api-field'));
     find('free-api-toggle').setAttribute('aria-pressed', String(!!piece.api && !sheet));
-    find('free-sheet-toggle').hidden = !prices;
-    find('free-sheet-toggle').setAttribute('aria-pressed', String(!!piece.api && sheet));
-    find('free-api-toggle').textContent = prices ? 'API' : scored ? 'Buscar de uma API' : 'Usar valores de uma API';
+    find('free-calendar-toggle').hidden = !plan;
+    find('free-calendar-toggle').setAttribute('aria-pressed', String(from === 'CALENDAR'));
+    find('free-sheet-toggle').hidden = !prices && !plan;
+    find('free-sheet-toggle').setAttribute('aria-pressed', String(from === 'SHEET'));
+    find('free-api-toggle').textContent = prices || plan ? 'API' : scored ? 'Buscar de uma API' : 'Usar valores de uma API';
     find('free-api-typed').hidden = !scored;
-    find('free-api-typed').textContent = prices ? 'Digitar' : 'Digitar os valores';
+    find('free-api-typed').textContent = prices || plan ? 'Digitar' : 'Digitar os valores';
     find('free-api-typed').setAttribute('aria-pressed', String(!piece.api));
     find('free-api-example').lastElementChild.textContent = piece.what === 'GOAL' ? '{"vendas": 86400, "meta": 120000}'
-      : prices ? '{"produtos": [{"nome": "Café", "preco": 7, "secao": "Bebidas"}]}' : piece.what === 'RANKING' ? '{"equipe": [{"nome": "Ana", "vendas": 42}, {"nome": "Bruno", "vendas": 37}]}' : '{"senha": "A047", "guiche": "3"}';
+      : plan ? '{"agenda": [{"nome": "Reunião", "inicio": "09:00", "fim": "10:00", "lugar": "Sala 2"}]}' : prices ? '{"produtos": [{"nome": "Café", "preco": 7, "secao": "Bebidas"}]}' : piece.what === 'RANKING' ? '{"equipe": [{"nome": "Ana", "vendas": 42}, {"nome": "Bruno", "vendas": 37}]}' : '{"senha": "A047", "guiche": "3"}';
     find('free-api-field').hidden = !written || !piece.api;
-    document.querySelector('label[for=free-api]').textContent = sheet ? 'Link da planilha do Google' : 'Endereço da API';
+    document.querySelector('label[for=free-api]').textContent = from === 'CALENDAR' ? 'Link da agenda' : sheet ? 'Link da planilha do Google' : 'Endereço da API';
     panel.querySelector('[data-api-every="5"]').hidden = sheet;
-    find('free-sheet').hidden = !sheet;
+    find('free-sheet').hidden = !(prices && sheet);
+    find('free-plan-sheet').hidden = !(plan && from === 'SHEET');
+    find('free-calendar').hidden = from !== 'CALENDAR';
     find('free-api-fields').hidden = sheet;
     if (!written || !piece.api) return;
     const { address, every } = piece.api;
     if (find('free-api').value !== address && document.activeElement !== find('free-api')) find('free-api').value = address;
     panel.querySelectorAll('[data-api-every]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.apiEvery) === every)));
-    const some = scored ? ApiFields.show(find('free-api-fields'), address, () => scoreInput, () => !scoreInput.value.includes('{'), () => scoreInput.dispatchEvent(new Event('input')))
+    const some = scored ? ApiFields.show(find('free-api-fields'), address, () => scoreInput || find('free-score-title'), () => !scoreInput.value.includes('{'), () => scoreInput.dispatchEvent(new Event('input')))
       : ApiFields.show(find('free-api-fields'), address, () => find('free-text'), () => current().text === 'Escreva aqui', text => change(() => { current().text = text; }));
     // com a lista, os campos de cada pessoa não precisam aparecer. No cardápio, só a lista serve
-    const listed = prices || piece.what === 'RANKING';
-    if (listed) [...find('free-api-fields').children].forEach(el => { el.hidden = prices || listsOf(piece).some(l => el.firstChild.textContent.startsWith(l.start) && /^\d+\./.test(el.firstChild.textContent.slice(l.start.length))); });
+    const listed = prices || plan || piece.what === 'RANKING';
+    if (listed) [...find('free-api-fields').children].forEach(el => { el.hidden = prices || plan || listsOf(piece).some(l => el.firstChild.textContent.startsWith(l.start) && /^\d+\./.test(el.firstChild.textContent.slice(l.start.length))); });
     if (listed) find('free-api-fields').prepend(...listsOf(piece).map(({ label, line, size }) => {
       const el = button(label, () => change(() => { current().text = current().text.split('\n')[0] + '\n' + line; }), piece.text.includes(line));
       const count = document.createElement('small');
-      count.textContent = prices ? size === 1 ? '1 produto' : `${size} produtos` : size === 1 ? '1 pessoa' : `${size} pessoas`;
+      count.textContent = prices ? size === 1 ? '1 produto' : `${size} produtos` : plan ? size === 1 ? '1 compromisso' : `${size} compromissos` : size === 1 ? '1 pessoa' : `${size} pessoas`;
       el.append(count);
       return el;
     }));
@@ -1019,8 +1026,8 @@ const FreeEditor = (function () {
     find('free-api-example').hidden = some || sheet;
     if (sheet) {
       const rows = new Set(Object.keys(ApiFields.known[address] || {}).map(k => k.split('.')[0])).size;
-      find('free-api-hint').textContent = rows === 1 ? '1 produto na planilha.' : `${rows} produtos na planilha.`;
-      find('free-sheet').hidden = some;
+      find('free-api-hint').textContent = plan ? `${rows} ${rows === 1 ? 'compromisso' : 'compromissos'} ${from === 'SHEET' ? 'na planilha' : 'hoje e amanhã'}.` : rows === 1 ? '1 produto na planilha.' : `${rows} produtos na planilha.`;
+      ['free-sheet', 'free-plan-sheet', 'free-calendar'].forEach(id => { find(id).hidden ||= some; });
     }
     if (address && !some && !asked.has(address)) { // aberto de novo: o servidor ainda não tinha os valores
       asked.add(address);
@@ -1030,9 +1037,30 @@ const FreeEditor = (function () {
   const asked = new Set();
   // As listas da API que servem para o ranking: cada uma com um nome e um número por pessoa.
   // No cardápio, também a seção e a descrição.
-  const isSheet = piece => piece.api?.address ? /^(https?:\/\/)?docs\.google\.com\/spreadsheets\//.test(piece.api.address) : sheetWanted;
-  let sheetWanted = true;
+  // Na agenda, o começo, o fim, o lugar e o dia.
+  // De onde vêm as linhas do cardápio e da agenda: SHEET, CALENDAR, API ou nada, se são digitadas. Sem endereço, vale o botão tocado.
+  const LINES = { PRICES: '{*.nome}|{*.preco}|{*.secao}|{*.descricao}', AGENDA: '{*.inicio}|{*.fim}|{*.nome}|{*.lugar}|{*.dias}' };
+  let wanted = 'SHEET';
+  const sourceOf = piece => !LINES[piece.what] || !piece.api ? null : !piece.api.address ? wanted
+    : /^(https?:\/\/)?docs\.google\.com\/spreadsheets\//.test(piece.api.address) ? 'SHEET'
+      : piece.what === 'AGENDA' && /\.ics($|\?)|^(https?:\/\/|webcal:\/\/)?(calendar\.google|outlook\.)/.test(piece.api.address) ? 'CALENDAR' : 'API';
+  function plansOf(piece) {
+    const lists = {};
+    Object.keys(ApiFields.known[piece.api?.address] || {}).forEach(path => {
+      const at = path.match(/^((?:.*?\.)?)(\d+)\.([^.]+)$/);
+      if (at) { (lists[at[1]] ||= { rows: new Set(), fields: new Set() }).rows.add(at[2]); lists[at[1]].fields.add(at[3]); }
+    });
+    return Object.entries(lists).flatMap(([start, { rows, fields }]) => {
+      const one = kind => [...fields].find(f => kind.test(f));
+      const put = f => f ? `{${start}*.${f}}` : '';
+      const begin = one(/^(in[ií]cio|hora|hor[aá]rio|come[cç]o|start|begin|from)/i);
+      const name = one(/nome|t[ií]tulo|evento|compromisso|assunto|name|title|summary|subject/i);
+      return begin && name ? [{ start, label: `Lista ${start}${name}`, size: rows.size,
+        line: [begin, one(/^(fim|t[eé]rmino|end|to$)/i), name, one(/lugar|local|sala|place|room|location/i), one(/^(dias?|data|day|date)$/i)].map(put).join('|') }] : [];
+    });
+  }
   function listsOf(piece) {
+    if (piece.what === 'AGENDA') return plansOf(piece);
     const prices = piece.what === 'PRICES';
     const lists = {};
     Object.entries(ApiFields.known[piece.api?.address] || {}).forEach(([path, value]) => {
@@ -1053,7 +1081,7 @@ const FreeEditor = (function () {
   async function readApi() {
     const piece = current();
     let address = find('free-api').value.trim();
-    if (piece.what === 'PRICES' && address && !address.includes('://')) address = 'https://' + address;
+    if (LINES[piece.what] && address && !address.includes('://')) address = 'https://' + address;
     const read = find('free-api-read');
     asked.add(address);
     read.disabled = true;
@@ -1064,29 +1092,30 @@ const FreeEditor = (function () {
     say(error || '');
     if (!error) change(() => {
       now.api = { ...now.api, address };
-      const [list, more] = now.what === 'PRICES' && !isSheet(now) ? listsOf(now) : [];
+      const [list, more] = sourceOf(now) === 'API' ? listsOf(now) : [];
       if (list && !more) now.text = now.text.split('\n')[0] + '\n' + list.line; // só uma: já entra
     });
   }
   click('free-api-toggle', () => {
-    if (current().what === 'PRICES') return source(false);
+    if (LINES[current().what]) return source('API');
     if (current().what && current().api) return;
     change(() => { current().api = current().api ? null : { address: '', every: current().what ? 60 : 5 }; });
     if (current().what) find('free-api').focus();
   });
-  // O cardápio troca entre a planilha e a API. A linha da planilha é sempre a mesma; a da API vem com a lista.
-  function source(sheet) {
+  // O cardápio e a agenda trocam de fonte. A linha da planilha é sempre a mesma; a da API vem com a lista.
+  function source(from) {
     const now = current();
-    if (now.api && isSheet(now) === sheet) return;
-    sheetWanted = sheet;
+    if (sourceOf(now) === from) return;
+    wanted = from;
     change(() => {
-      now.text = now.text.split('\n')[0] + '\n{*.nome}|{*.preco}|{*.secao}|{*.descricao}';
+      now.text = now.text.split('\n')[0] + '\n' + LINES[now.what];
       now.api = { address: '', every: 60 };
     });
     find('free-api').value = '';
     find('free-api').focus();
   }
-  click('free-sheet-toggle', () => source(true));
+  click('free-sheet-toggle', () => source('SHEET'));
+  click('free-calendar-toggle', () => source('CALENDAR'));
   // De volta a digitar: ficam os valores de agora no lugar dos campos.
   click('free-api-typed', () => {
     const piece = current();
@@ -1094,7 +1123,7 @@ const FreeEditor = (function () {
     const now = ApiFields.known[piece.api.address] || {};
     const put = line => line.replace(/\{([^{}]+)\}/g, (all, field) => now[field] || '');
     const lines = piece.text.split('\n').flatMap(line => !line.includes('*') ? [put(line)]
-      : [...Array(200).keys()].map(n => put(line.replaceAll('*', n))).filter(l => !l.startsWith('|')).slice(0, SCORES[piece.what].most));
+      : [...Array(200).keys()].map(n => put(line.replaceAll('*', n))).filter(l => /[^|]/.test(l) && (piece.what === 'AGENDA' || !l.startsWith('|'))).slice(0, SCORES[piece.what].most));
     change(() => { current().text = lines.join('\n') + (piece.what !== 'GOAL' && lines.length === 1 ? '\n|' : ''); current().api = null; });
   });
   panel.querySelectorAll('[data-api-every]').forEach(b => b.addEventListener('click', () => change(() => { current().api = { ...current().api, every: Number(b.dataset.apiEvery) }; })));
@@ -1396,7 +1425,9 @@ const FreeEditor = (function () {
 
   // A meta: nome|agora|meta em cada linha. O ranking: o título na primeira linha e nome|valor nas outras.
   const SCORES = { GOAL: { fields: ['Nome', 'Agora', 'Meta'], most: 4, add: '+ Meta' }, RANKING: { fields: ['Nome', 'Valor'], most: 20, add: '+ Pessoa' },
-    PRICES: { fields: ['Produto', 'Preço', 'Seção'], most: 60, add: '+ Produto' } };
+    PRICES: { fields: ['Produto', 'Preço', 'Seção'], most: 60, add: '+ Produto' },
+    AGENDA: { fields: ['Começa', 'Termina', 'Compromisso', 'Lugar'], most: 40, add: '+ Compromisso' } };
+  const WEEK = [['7', 'D', 'Domingo'], ['1', 'S', 'Segunda'], ['2', 'T', 'Terça'], ['3', 'Q', 'Quarta'], ['4', 'Q', 'Quinta'], ['5', 'S', 'Sexta'], ['6', 'S', 'Sábado']];
   let scoreInput = null; // o último número tocado: é onde entra o campo da API
   function showScores(piece) {
     const { fields, most, add } = SCORES[piece.what];
@@ -1408,7 +1439,8 @@ const FreeEditor = (function () {
     if (titled && find('free-score-title').value !== all[0]) find('free-score-title').value = all[0];
     find('free-score-add').textContent = add;
     find('free-score-add').hidden = lines.length >= most || titled && !!piece.api && piece.text.includes('*');
-    box.hidden = piece.what === 'PRICES' && !!piece.api;
+    box.hidden = !!LINES[piece.what] && !!piece.api;
+    if (piece.what === 'AGENDA') return showPlan(piece, box, lines);
     if (box.contains(scoreInput) && box.dataset.what === piece.what + !!piece.api && scores().join('\n') === lines.map(l => l.split('|').concat('', '').slice(0, fields.length).join('|')).join('\n')) return;
     box.dataset.what = piece.what + !!piece.api;
     box.replaceChildren(...lines.map((line, i) => {
@@ -1430,9 +1462,54 @@ const FreeEditor = (function () {
     }));
     scoreInput = box.querySelectorAll('input')[1];
   }
+  // Cada compromisso: as horas, o nome, o lugar e os dias da semana.
+  function showPlan(piece, box, lines) {
+    scoreInput = null; // aqui a lista entra inteira, sem campo por campo
+    if (piece.api) return box.replaceChildren();
+    const read = () => [...box.children].map(row => [...row.querySelectorAll('input')].map(i => i.value.replace(/[|\n]/g, ' '))
+      .concat([...row.querySelectorAll('[data-day][aria-pressed=true]')].map(b => b.dataset.day).join('')).join('|'));
+    if (box.dataset.what === 'AGENDA' && read().join('\n') === lines.map(l => l.split('|').concat('', '', '', '').slice(0, 5).join('|')).join('\n')) return;
+    const save = () => change(() => { current().text = [find('free-score-title').value].concat(read()).join('\n'); });
+    box.dataset.what = 'AGENDA';
+    box.replaceChildren(...lines.map((line, i) => {
+      const row = document.createElement('div');
+      row.className = 'free-plan';
+      const values = line.split('|');
+      SCORES.AGENDA.fields.forEach((label, j) => {
+        const input = document.createElement('input');
+        Object.assign(input, { type: j < 2 ? 'time' : 'text', maxLength: j === 2 ? 60 : 40, value: values[j] || '', placeholder: label });
+        input.setAttribute('aria-label', label);
+        input.addEventListener('input', save);
+        row.append(input);
+      });
+      const days = document.createElement('div');
+      days.className = 'free-days';
+      days.setAttribute('role', 'group');
+      days.setAttribute('aria-label', 'Dias');
+      days.append(...WEEK.map(([id, letter, name]) => {
+        const day = document.createElement('button');
+        day.type = 'button';
+        day.dataset.day = id;
+        day.textContent = letter;
+        day.setAttribute('aria-label', name);
+        day.setAttribute('aria-pressed', String(!values[4] || values[4].includes(id)));
+        day.addEventListener('click', () => {
+          const on = day.getAttribute('aria-pressed') === 'true';
+          if (on && days.querySelectorAll('[aria-pressed=true]').length === 1) return;
+          day.setAttribute('aria-pressed', String(!on));
+          save();
+        });
+        return day;
+      }));
+      const remove = button('Tirar', () => change(() => { current().text = current().text.split('\n').filter((_, k) => k !== i + 1).join('\n'); }));
+      remove.disabled = lines.length === 1;
+      row.append(remove, days);
+      return row;
+    }));
+  }
   const scores = () => [...find('free-scores').children].map(r => [...r.querySelectorAll('input')].map(i => i.value.replace(/[|\n]/g, ' ')).join('|'));
   find('free-score-title').addEventListener('input', event => change(() => { current().text = [event.target.value.replace(/[|\n]/g, ' ')].concat(current().text.split('\n').slice(1)).join('\n'); }));
-  find('free-score-add').addEventListener('click', () => change(() => { current().text += current().what === 'GOAL' ? '\n||' : '\n|'; }));
+  find('free-score-add').addEventListener('click', () => change(() => { current().text += current().what === 'GOAL' ? '\n||' : current().what === 'AGENDA' ? '\n||||1234567' : '\n|'; }));
 
   // Uma linha por destino: o nome que aparece e o lugar de verdade.
   function showRoutes(piece) {
