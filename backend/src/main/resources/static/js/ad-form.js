@@ -728,6 +728,7 @@
     openChoice();
   } else {
     if (form.querySelector('[name=format]:checked').value in PREMIUM) changeFormat.hidden = true;
+    document.getElementById('editor').hidden = false;
     refresh();
   }
 })();
