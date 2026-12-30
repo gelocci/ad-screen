@@ -198,7 +198,7 @@ const FreeEditor = (function () {
       box.append(more);
     }
     board.screens.forEach((screen, i) => Ad.preview(box.children[i].firstChild, { format: 'FREE', deep, feeds: content().feeds, background: screen.background, ink: '#12123a', items: [],
-      art: { ...screen, pieces: screen.pieces.map(ready) } }));
+      art: { ...screen, pieces: screen.pieces.map(ready) } }, content().city));
     find('free-board-round').textContent = `Uma volta leva ${board.screens.reduce((sum, s) => sum + s.seconds, 0)} s`;
   }
 
@@ -1179,6 +1179,7 @@ const FreeEditor = (function () {
     const own = feed && piece.what === 'PHRASE' && piece.show.includes('OWN');
     find('free-own-field').hidden = !own;
     if (own && find('free-own').value !== (piece.text || '')) find('free-own').value = piece.text || '';
+    find('free-weather-field').hidden = !feed || piece.what !== 'CLOCK';
     find('free-routes-field').hidden = piece.what !== 'TRAFFIC';
     if (piece.what === 'TRAFFIC') showRoutes(piece);
     const counts = feed && piece.what.startsWith('COUNT');

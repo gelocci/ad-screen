@@ -430,6 +430,15 @@
                   th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.
               </p>
             </div>
+            <div id="free-weather-field" class="free-piece-text" hidden>
+              <p class="text-muted" th:if="${weatherOn}">Aqui o tempo é um exemplo.</p>
+              <p class="notice" th:unless="${weatherOn}">O tempo ainda não está ligado no AdScreen, então a TV mostra só a hora e o dia.</p>
+              <p class="notice" th:if="${weatherOn and !#lists.isEmpty(screensWithoutCity)}">
+                Falta a cidade:
+                <th:block th:each="s, it : ${screensWithoutCity}"><a th:href="@{/admin/screens/{s}(s=${s.id})} + '#city'"
+                  th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.
+              </p>
+            </div>
             <div id="free-until-field" class="free-piece-text">
               <label for="free-until" id="free-until-label"></label>
               <input type="datetime-local" id="free-until"/>
