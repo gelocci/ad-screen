@@ -877,3 +877,30 @@
 .ad-road-time { position: absolute; right: .7em; font-weight: 800; }
 .ad-road-state { position: absolute; right: 5.6em; font-weight: 500; }
 .ad-road-from { position: absolute; bottom: .8em; left: 1.95em; font-size: 2.2em; opacity: .75; }
+
+/* Quiz: a resposta certa acende quando a barra acaba */
+.ad-quiz-tag { position: absolute; top: 1.1em; left: 1.5em; padding: .2em .8em; border-radius: 2em; background: #ffd21a; color: #12123a; font-size: 3.2em; font-weight: 800; }
+.ad-quiz-ask { position: absolute; top: 9.5em; right: 5em; left: 5em; height: 16em; }
+.ad-quiz-text { position: absolute; top: 50%; right: 0; left: 0; font-weight: 800; line-height: 1.12; letter-spacing: -.02em; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-quiz-box { position: absolute; top: 27em; right: 4em; bottom: 5.5em; left: 4em; }
+.ad-quiz-cell { position: relative; float: left; }
+.ad-quiz-answer { position: absolute; top: .8em; right: 1em; bottom: .8em; left: 1em; overflow: hidden; border-radius: 1.6em; background: #fff; color: #12123a; -webkit-animation: ad-quiz-out .5s both; animation: ad-quiz-out .5s both; }
+.ad-quiz-answer.is-right { -webkit-animation-name: ad-quiz-pop; animation-name: ad-quiz-pop; }
+.ad-quiz-green { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #1fc463; -webkit-animation: ad-quiz-in .3s both; animation: ad-quiz-in .3s both; }
+.ad-quiz-letter { position: absolute; z-index: 1; top: 50%; left: .45em; width: 1.6em; height: 1.6em; border-radius: 50%; font-size: 3.6em; font-weight: 800; line-height: 1.6; text-align: center; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-quiz-words { position: absolute; z-index: 1; top: 50%; left: 0; padding-left: 0; font-weight: 700; line-height: 1.2; white-space: nowrap; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-quiz-check { position: absolute; z-index: 1; top: 50%; right: 2.4em; width: 1.6em; height: 3.4em; margin-top: -2.4em; border: solid #12123a; border-width: 0 .8em .8em 0; -webkit-transform: rotate(42deg); transform: rotate(42deg); -webkit-animation: ad-quiz-in .3s both; animation: ad-quiz-in .3s both; }
+.ad-quiz-time { position: absolute; right: 5em; bottom: 2.2em; left: 5em; height: 1.4em; overflow: hidden; border-radius: 1em; background: rgba(0, 0, 0, .28); }
+.ad-quiz-left { width: 100%; height: 100%; border-radius: 1em; background: #ffd21a; -webkit-transform-origin: 0 50%; transform-origin: 0 50%; -webkit-animation: ad-quiz-time linear both; animation: ad-quiz-time linear both; }
+.ad-half .ad-quiz-ask { top: 9.5em; height: 20em; }
+.ad-half .ad-quiz-box { top: 31em; bottom: 6em; }
+.ad-quiz.is-still .ad-quiz-left, .ad-quiz.is-still .ad-quiz-answer { -webkit-animation: none; animation: none; }
+.ad-quiz.is-still .ad-quiz-green, .ad-quiz.is-still .ad-quiz-check { display: none; }
+@-webkit-keyframes ad-quiz-in { 0%{opacity:0}100%{opacity:1} }
+@keyframes ad-quiz-in { 0%{opacity:0}100%{opacity:1} }
+@-webkit-keyframes ad-quiz-out { 0%{opacity:1}100%{opacity:.35} }
+@keyframes ad-quiz-out { 0%{opacity:1}100%{opacity:.35} }
+@-webkit-keyframes ad-quiz-pop { 0%{-webkit-transform:none}50%{-webkit-transform:scale(1.07)}100%{-webkit-transform:scale(1.03)} }
+@keyframes ad-quiz-pop { 0%{transform:none}50%{transform:scale(1.07)}100%{transform:scale(1.03)} }
+@-webkit-keyframes ad-quiz-time { 0%{-webkit-transform:none}100%{-webkit-transform:scaleX(0)} }
+@keyframes ad-quiz-time { 0%{transform:none}100%{transform:scaleX(0)} }

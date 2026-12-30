@@ -26,6 +26,9 @@ public record AdArt(String background, List<Piece> pieces) {
     public static final int MAX_PHOTOS = 12;
     private static final int MAX_SCREENS = 8;
     private static final int MAX_ROUTES = 5;
+    private static final int MAX_QUESTIONS = 20;
+    /** Por quantos segundos a resposta certa fica acesa. O mesmo ANSWER do ad.js. */
+    private static final int QUIZ_ANSWER = 4;
     private static final Set<Integer> PHOTO_SECONDS = Set.of(2, 3, 5, 8);
     private static final int MAX_ROUND = 60; // o tempo máximo de um anúncio na TV
 
@@ -39,7 +42,7 @@ public record AdArt(String background, List<Piece> pieces) {
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -88,6 +91,8 @@ public record AdArt(String background, List<Piece> pieces) {
      * Conteúdo que se atualiza (FEED): what, color (o fundo) e round. enter e photoSeconds são a troca de uma notícia ou página
      * para a outra, e count, quantas passam. show são os assuntos das notícias, ou o que aparece da bolsa e dos feriados.
      * Nas frases (PHRASE) e nas curiosidades (TRIVIA), show são os assuntos. Com OWN, valem também as frases de text, uma por linha.
+     * No quiz (QUIZ), show são os assuntos, e com OWN valem as perguntas de text, uma por linha: "Pergunta|certa|outra|outra|outra".
+     * photoSeconds inclui os QUIZ_ANSWER segundos da resposta.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * As notícias e a história levam o QR code de onde ler mais, menos com plain.
@@ -197,11 +202,11 @@ public record AdArt(String background, List<Piece> pieces) {
                 throw invalid();
             }
             boolean counted = switch (what) {
-                case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY -> true;
+                case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY, QUIZ -> true;
                 default -> false;
             };
             boolean several = counted || what == What.BIRTHDAYS;
-            if (several && (enter == null || !within(photoSeconds, 2, 10)) || counted && !within(count, 1, 6)
+            if (several && (enter == null || !(what == What.QUIZ ? within(photoSeconds, QUIZ_ANSWER + 3, QUIZ_ANSWER + 20) : within(photoSeconds, 2, 10))) || counted && !within(count, 1, 6)
                     || show != null && (show.size() > 30 || show.stream().anyMatch(s -> s == null || !s.matches("[\\w-]{1,60}")))) {
                 throw invalid();
             }
@@ -210,6 +215,7 @@ public record AdArt(String background, List<Piece> pieces) {
                 case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
                 case PHRASE -> show != null && show.contains(OWN_PHRASES) ? validPhrases() : null;
                 case TRAFFIC -> validRoutes();
+                case QUIZ -> show != null && show.contains(OWN_PHRASES) ? validQuestions() : null;
                 default -> null;
             };
             return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
@@ -231,6 +237,24 @@ public record AdArt(String background, List<Piece> pieces) {
                 throw new IllegalArgumentException("Escolha de 1 a " + MAX_ROUTES + " destinos para o trânsito.");
             }
             return String.join("\n", routes);
+        }
+
+        private String validQuestions() {
+            List<String> questions = (text == null ? "" : text).lines().filter(l -> !l.replace("|", "").isBlank()).map(line -> {
+                String[] parts = line.split("\\|", -1);
+                List<String> answers = Stream.of(parts).skip(1).map(String::strip).filter(a -> !a.isEmpty()).toList();
+                if (parts[0].isBlank() || parts.length < 3 || parts.length > 5 || parts[1].isBlank() || answers.size() < 2) {
+                    throw new IllegalArgumentException("No quiz, cada pergunta precisa da resposta certa e de pelo menos outra.");
+                }
+                if (parts[0].strip().length() > 90 || answers.stream().anyMatch(a -> a.length() > 30)) {
+                    throw new IllegalArgumentException("No quiz, a pergunta pode ter até 90 letras, e cada resposta, 30.");
+                }
+                return parts[0].strip() + "|" + String.join("|", answers);
+            }).toList();
+            if (questions.isEmpty() || questions.size() > MAX_QUESTIONS) {
+                throw new IllegalArgumentException("Escreva de 1 a " + MAX_QUESTIONS + " perguntas para o quiz.");
+            }
+            return String.join("\n", questions);
         }
 
         private String validPhrases() {

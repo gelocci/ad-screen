@@ -11,19 +11,22 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** As frases e as curiosidades do AdScreen, que ficam em resources/sayings. Quem escolhe a do dia é o ad.js. */
+/** As frases, as curiosidades e as perguntas do quiz do AdScreen, que ficam em resources/sayings. Quem escolhe a do dia é o ad.js. */
 @Service
 public class SayingService {
 
     private final List<Saying> phrases;
     private final List<Saying> trivia;
+    private final List<Question> quiz;
 
     public SayingService(JsonMapper mapper) throws IOException {
-        this.phrases = read(mapper, "sayings/phrases.json");
-        this.trivia = read(mapper, "sayings/trivia.json");
+        this.phrases = read(mapper, "sayings/phrases.json", Saying[].class, Saying::group);
+        this.trivia = read(mapper, "sayings/trivia.json", Saying[].class, Saying::group);
+        this.quiz = read(mapper, "sayings/quiz.json", Question[].class, Question::group);
     }
 
     public List<Saying> phrases() {
@@ -34,19 +37,23 @@ public class SayingService {
         return trivia;
     }
 
-    private static List<Saying> read(JsonMapper mapper, String file) throws IOException {
+    public List<Question> quiz() {
+        return quiz;
+    }
+
+    private static <T> List<T> read(JsonMapper mapper, String file, Class<T[]> type, Function<T, String> group) throws IOException {
         try (InputStream in = new ClassPathResource(file).getInputStream()) {
-            return mixed(Stream.of(mapper.readValue(in, Saying[].class))
-                    .collect(Collectors.groupingBy(Saying::group, LinkedHashMap::new, Collectors.toList())));
+            return mixed(Stream.of(mapper.readValue(in, type))
+                    .collect(Collectors.groupingBy(group, LinkedHashMap::new, Collectors.toList())));
         }
     }
 
     /** Uma de cada assunto por vez, para o assunto mudar de um dia para o outro. */
-    private static List<Saying> mixed(Map<String, List<Saying>> groups) {
-        Collection<List<Saying>> lists = groups.values();
-        List<Saying> all = new ArrayList<>();
+    private static <T> List<T> mixed(Map<String, List<T>> groups) {
+        Collection<List<T>> lists = groups.values();
+        List<T> all = new ArrayList<>();
         for (int i = 0; i < lists.stream().mapToInt(List::size).max().orElse(0); i++) {
-            for (List<Saying> list : lists) {
+            for (List<T> list : lists) {
                 if (i < list.size()) {
                     all.add(list.get(i));
                 }

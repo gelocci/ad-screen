@@ -17,5 +17,6 @@ import java.util.Map;
  */
 public record Feeds(List<Edition.Topic> topics, Agenda agenda, List<Holiday> holidays, List<Quote> market,
                     Map<String, QrCode> qrs, Map<String, Map<String, String>> apis,
-                    List<Saying> phrases, List<Saying> trivia, List<Saying> history) {
+                    List<Saying> phrases, List<Saying> trivia, List<Saying> history,
+                    List<Question> quiz) {
 }

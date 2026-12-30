@@ -575,6 +575,26 @@ class FormatosTest {
     }
 
     @Test
+    void quiz() throws Exception {
+        String pronto = conteudo("\"what\":\"QUIZ\",\"enter\":\"SLIDE\",\"photoSeconds\":12,\"count\":2,\"show\":[\"BRAZIL\"],\"text\":\"x\"");
+        String meu = conteudo("\"what\":\"QUIZ\",\"enter\":\"SLIDE\",\"photoSeconds\":24,\"count\":1,\"show\":[\"OWN\"],\"text\":\" Quantos anos? |25| 10||\\n||||\"");
+        envia(post("/admin/ads"), livre("#0a4fe0", pronto, meu)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        assertNull(ad.getArt().pieces().getFirst().text());
+        assertEquals("Quantos anos?|25|10", ad.getArt().pieces().get(1).text());
+        assertEquals(24, ad.getRoundSeconds());
+        adService.place(ad.getId(), tv.getId(), 24);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].feeds.quiz[0].answers.length()").value(4));
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", meu.replace("|25| 10||", "|25|||")), "pelo menos outra");
+        recusa(livre("#0a4fe0", meu.replace("|25| 10||", "||10||")), "resposta certa");
+        recusa(livre("#0a4fe0", meu.replace(" Quantos anos? |25| 10||\\n||||", "||||")), "1 a 20 perguntas");
+        recusa(livre("#0a4fe0", meu.replace(" 10||", "a".repeat(31) + "||")), "cada resposta, 30");
+        recusa(livre("#0a4fe0", pronto.replace("\"photoSeconds\":12", "\"photoSeconds\":5")), "Não consegui ler");
+    }
+
+    @Test
     void transitoSoParaQuemContratou() throws Exception {
         String transito = conteudo("\"what\":\"TRAFFIC\",\"text\":\"Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá\"");
         recusa(livre("#0a4fe0", transito), "serviço à parte");

@@ -570,7 +570,7 @@
 
   // Só o que não dá para montar à mão. O resto é formato livre ou modelo pronto.
   const KINDS = { FREE: 'Formato livre', NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes',
-    PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', ...Extras.NAMES, IMAGE: 'Minha imagem ou vídeo' };
+    PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', ...Extras.NAMES, IMAGE: 'Minha imagem ou vídeo' };
   function drawKinds() {
     const list = kinds.querySelector('.ad-kinds');
     if (list.children.length) return;
