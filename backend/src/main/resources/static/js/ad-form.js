@@ -46,6 +46,8 @@
     return cutouts.get(url);
   }
 
+  // Sem cidade na TV, o editor mostra um exemplo do tempo e avisa. A TV mostra só a hora.
+  const CITY = live.dataset.city || 'Sua cidade';
   const isStanding = () => form.querySelector('[name=standing]:checked').value === 'true';
   const colorOf = name => form.querySelector(`.swatches [name=color][value=${name}]`).dataset;
   const labelOf = format => form.querySelector(`[name=format][value=${format}]`).nextElementSibling.textContent;
@@ -283,7 +285,7 @@
         code: field(item, 'code').value,
         image: photoOf(item.querySelector('[data-photo]'), item.querySelector('[data-remove]'))
       }))
-    }), live.dataset.city);
+    }), CITY);
   }
 
   // Foto de celular vem enorme: reduz aqui. O canvas também acerta a rotação e descarta os dados de localização.
@@ -398,7 +400,7 @@
     refresh();
   }));
 
-  FreeEditor.init({ shrink, checkVideo, needSeconds, findQr, apiUrl: live.dataset.api, content: () => ({ city: live.dataset.city, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
+  FreeEditor.init({ shrink, checkVideo, needSeconds, findQr, apiUrl: live.dataset.api, content: () => ({ city: CITY, feeds }), givenSeconds: () => form.seconds && !form.seconds.disabled ? Number(form.seconds.value) : 0 });
   if (live.dataset.art) FreeEditor.open(JSON.parse(live.dataset.art), live.dataset.photos, isStanding(), { url: video.dataset.saved, seconds: Number(video.dataset.seconds) });
   form.addEventListener('submit', event => {
     if (!FreeEditor.prepare(form)) return event.preventDefault();
@@ -546,7 +548,7 @@
       ...template, standing, qr: sampleQr, agenda: agenda(), news: news(), image: template.sample || Templates.artUrl(template.art),
       free: template.free && Templates.drawable(standing ? template.tall : template.free),
       items: template.items.map(item => ({ ...item, image: Templates.artUrl(item.art) }))
-    }));
+    }), CITY);
   }
 
   let cards = null;
