@@ -1,5 +1,9 @@
 package br.com.locci.adscreen.ad.controller;
 
+import java.util.Optional;
+import java.util.Map;
+import br.com.locci.adscreen.ad.entity.AdArt;
+import br.com.locci.adscreen.feeds.RoadService;
 import br.com.locci.adscreen.user.entity.Permission;
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdColor;
@@ -50,6 +54,7 @@ public class AdminAdController {
     private final ScreenService screenService;
     private final WallService wallService;
     private final WeatherService weatherService;
+    private final RoadService roadService;
     private final AdPreviews adPreviews;
     private final AdVideoResponse adVideo;
 
@@ -61,6 +66,7 @@ public class AdminAdController {
             ScreenService screenService,
             WallService wallService,
             WeatherService weatherService,
+            RoadService roadService,
             AdPreviews adPreviews,
             AdVideoResponse adVideo
     ) {
@@ -69,6 +75,7 @@ public class AdminAdController {
         this.screenService = screenService;
         this.wallService = wallService;
         this.weatherService = weatherService;
+        this.roadService = roadService;
         this.newsService = newsService;
         this.adService = adService;
         this.context = context;
@@ -87,9 +94,11 @@ public class AdminAdController {
             return "admin/ads/platform";
         }
         List<Ad> ads = adService.findByOrganization(org.getId());
+        Map<UUID, List<AdPlacement>> placements = adService.placementsByAd(ads);
         model.addAttribute("ads", ads);
         model.addAttribute("canEdit", context.canEdit(auth, org.getId()));
-        model.addAttribute("placements", adService.placementsByAd(ads));
+        model.addAttribute("placements", placements);
+        model.addAttribute("roadProblems", ads.stream().collect(Collectors.toMap(Ad::getId, ad -> roadProblems(ad, placements.get(ad.getId())))));
         model.addAttribute("walls", wallService.findByOrganization(org.getId()));
         model.addAttribute("canAssemble", wallService.availableFor(org.getId()).size() >= WallShape.SMALLEST);
         model.addAttribute("venueManager", context.can(auth, org.getId(), Permission.SCREENS));
@@ -149,6 +158,7 @@ public class AdminAdController {
         model.addAttribute("placements", placements);
         // a cidade das TVs de outros locais quem escolhe é o local
         fillWeather(model, placements.stream().filter(p -> !p.isThirdParty()).map(AdPlacement::getScreen).toList());
+        model.addAttribute("roadProblems", roadProblems(ad, placements));
         model.addAttribute("availableScreens", adService.screensAvailableFor(ad));
         model.addAttribute("roadTraffic", having(List.of(ad.getOrganization()), Organization::isRoadTraffic));
         model.addAttribute("premiumAds", having(List.of(ad.getOrganization()), Organization::isPremiumAds));
@@ -249,10 +259,27 @@ public class AdminAdController {
         context.requireEditor(auth, adService.findAd(adId).getOrganization().getId());
     }
 
+    /** Por que o trânsito não passa. Sem os tempos, a TV esconde o anúncio, e ninguém saberia o motivo. */
+    private List<String> roadProblems(Ad ad, List<AdPlacement> placements) {
+        if (ad.getArt() == null || !ad.getArt().shows(AdArt.What.TRAFFIC) || placements.isEmpty()) {
+            return List.of();
+        }
+        if (!ad.getOrganization().isRoadTraffic()) {
+            return List.of("O trânsito não está liberado para esta empresa.");
+        }
+        if (!roadService.isOn()) {
+            return List.of("O trânsito ainda não está ligado no AdScreen.");
+        }
+        return placements.stream().map(AdPlacement::getScreen).flatMap(screen -> (screen.getAddress() == null
+                ? Optional.of("Falta o endereço da TV.")
+                : roadService.problem(screen.getDeparture(), ad.getArt().places())).map(why -> screen.getPlaceName() + ": " + why).stream()).toList();
+    }
+
     /** Para a prévia de hora e tempo só mostrar a temperatura quando alguma dessas TVs for mostrar também. */
     private void fillWeather(Model model, List<Screen> screens) {
         List<Screen> own = screens.stream().filter(s -> !s.isFollower()).toList();
         model.addAttribute("weatherOn", weatherService.isOn());
+        model.addAttribute("roadsOn", roadService.isOn());
         model.addAttribute("weatherCity", !weatherService.isOn() ? null
                 : own.stream().map(Screen::getCity).filter(Objects::nonNull).findFirst().orElse(null));
         model.addAttribute("screensWithoutAddress", own.stream().filter(s -> s.getAddress() == null).toList());

@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TransitoTest {
@@ -54,7 +55,36 @@ class TransitoTest {
         } finally {
             fonte.stop(0);
         }
+        assertFalse(new RoadService(new JsonMapper(), "http://127.0.0.1:1", "").isOn());
         assertTrue(new RoadService(new JsonMapper(), "http://127.0.0.1:1", "").from("Rua A, 1", List.of("B")).isEmpty());
+    }
+
+    @Test
+    void dizPorQueNaoTemOTransito() throws Exception {
+        assertEquals("A TomTom recusou a chave do AdScreen.", motivo(403, "{}"));
+        assertEquals("A TomTom não achou o endereço \"Rua A, 1\".", motivo(200, "{\"results\":[]}"));
+        assertEquals("A TomTom não respondeu. O AdScreen tenta de novo em alguns minutos.", motivo(500, "{}"));
+    }
+
+    private static String motivo(int codigo, String resposta) throws Exception {
+        HttpServer fonte = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        fonte.createContext("/", troca -> {
+            byte[] corpo = resposta.getBytes(StandardCharsets.UTF_8);
+            troca.sendResponseHeaders(codigo, corpo.length);
+            troca.getResponseBody().write(corpo);
+            troca.close();
+        });
+        fonte.start();
+        try {
+            RoadService transito = new RoadService(new JsonMapper(), "http://127.0.0.1:" + fonte.getAddress().getPort(), "chave");
+            List<String> lugares = List.of("Copacabana");
+            assertTrue(transito.problem("Rua A, 1", lugares).isEmpty()); // ainda não perguntou
+            transito.from("Rua A, 1", lugares);
+            for (int i = 0; i < 100 && transito.problem("Rua A, 1", lugares).isEmpty(); i++) Thread.sleep(20);
+            return transito.problem("Rua A, 1", lugares).orElse(null);
+        } finally {
+            fonte.stop(0);
+        }
     }
 
     @Test

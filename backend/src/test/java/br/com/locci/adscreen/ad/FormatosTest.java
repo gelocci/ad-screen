@@ -589,7 +589,8 @@ class FormatosTest {
             naTv("/tv/info").andExpect(jsonPath("$.roads").isEmpty()); // sem o endereço da TV
             mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk())
                     .andExpect(content().string(containsString("data-road-traffic=\"" + loja + "\"")))
-                    .andExpect(content().string(containsString("Falta o endereço")));
+                    .andExpect(content().string(containsString("O trânsito ainda não está ligado"))); // sem a chave
+            mvc.perform(get("/admin/ads").with(dono)).andExpect(content().string(containsString("Não passa na TV. O trânsito ainda não está ligado")));
             adService.delete(ad.getId());
             recusa(livre("#0a4fe0", transito.replace("Praça Mauá", "")), "nome na TV");
             recusa(livre("#0a4fe0", transito.replace("Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá", "")), "1 a 5 destinos");
