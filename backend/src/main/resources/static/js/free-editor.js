@@ -70,6 +70,7 @@ const FreeEditor = (function () {
     MARKET: [['DOLLAR', 'Dólar'], ['EURO', 'Euro'], ['IBOV', 'Ibovespa'], ['SELIC', 'Selic'], ['IPCA', 'Inflação']],
     HOLIDAYS: [['HOLIDAY', 'Feriados'], ['DATE', 'Datas do comércio']],
     COUNTER: [['DAYS', 'Dias'], ['YEARS', 'Anos']],
+    MURAL: [['PHOTO', 'Fotos'], ['TEXT', 'Recados']],
     POLL: [['RESULTS', 'Mostrar o resultado na TV']],
     TICKET: [['OVER', 'Mostrar por cima de qualquer anúncio']],
     BAND: [['TEXT', 'Texto'], ['CLOCK', 'Hora e tempo'], ['NEWS', 'Notícias'], ['MARKET', 'Bolsa e moedas'], ['HOLIDAYS', 'Feriados'], ['BIRTHDAYS', 'Aniversariantes'],
@@ -104,6 +105,7 @@ const FreeEditor = (function () {
     SUN: () => ({ color: '#0a4fe0' }),
     GOAL: () => ({ text: 'Vendas do mês|86.400|120.000', show: ['MONEY'], color: '#0a4fe0' }),
     RANKING: () => ({ text: 'Vendas da semana\nAna|42\nBruno|37\nCarla|31\nDiego|28\nElisa|22\nFábio|17', show: ['NUMBER'], color: '#6a1fe0' }),
+    MURAL: () => ({ ...several, photoSeconds: 5, count: 3, text: 'Sua foto na TV', show: ['PHOTO', 'TEXT'], color: '#ff8a00' }),
     POLL: () => ({ text: 'Qual sabor novo você quer aqui?\nPistache\nMaracujá\nDoce de leite\nLimão', show: ['RESULTS'], color: '#d8141c' }),
     TICKET: () => ({ text: 'Atendimento\nGuichê|3|P', show: ['OVER'], color: '#0b7a3c' }),
     AGENDA: () => ({ text: 'Agenda de hoje\n08:00|09:00|Reunião de equipe|Sala 2|1234567\n10:00|11:30|Treinamento de vendas|Auditório|1234567\n12:00|13:00|Almoço||1234567\n14:00|15:00|Visita do fornecedor|Recepção|1234567\n16:30|17:30|Fechamento do dia|Sala 1|1234567', color: '#0a4fe0' }),
@@ -113,7 +115,7 @@ const FreeEditor = (function () {
     COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
     COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
   };
-  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', AGENDA: 'Agenda do dia', TICKET: 'Chamada de senha', POLL: 'Enquete', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', AGENDA: 'Agenda do dia', TICKET: 'Chamada de senha', POLL: 'Enquete', MURAL: 'Fotos e recados', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
   Object.entries(LABELS).forEach(([what, label]) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -987,7 +989,7 @@ const FreeEditor = (function () {
     const ticket = piece.what === 'TICKET';
     const from = sourceOf(piece);
     const sheet = from === 'SHEET' || from === 'CALENDAR';
-    const poll = piece.what === 'POLL'; // só digitada
+    const poll = piece.what === 'POLL' || piece.what === 'MURAL'; // sem API
     const written = piece.kind === 'TEXT' || piece.kind === 'BAND' && says(piece, 'TEXT') || scored;
     find('free-api-toggle-row').hidden = !written || poll;
     find('free-api-hint').textContent = plan ? listsOf(piece).length ? 'Toque na lista para trazer todos os compromissos.' : 'Não achei uma lista com nome e hora nessa API.' : scored ? !prices && listsOf(piece).length && piece.what === 'RANKING' ? 'Toque na lista para trazer todas as pessoas.' : prices ? listsOf(piece).length ? 'Toque na lista para trazer todos os produtos.' : 'Não achei uma lista com nome e preço nessa API.' : ticket ? 'Toque na senha ou no guichê abaixo e depois no campo que vai no lugar dele.' : 'Toque em um número abaixo e depois no campo que vai no lugar dele.' : 'Toque no que vai para o texto.';
@@ -1434,6 +1436,7 @@ const FreeEditor = (function () {
   // A meta: nome|agora|meta em cada linha. O ranking: o título na primeira linha e nome|valor nas outras.
   const SCORES = { GOAL: { fields: ['Nome', 'Agora', 'Meta'], most: 4, add: '+ Meta' }, RANKING: { fields: ['Nome', 'Valor'], most: 20, add: '+ Pessoa' },
     PRICES: { fields: ['Produto', 'Preço', 'Seção'], most: 60, add: '+ Produto' },
+    MURAL: { fields: [], most: 0, add: '' },
     POLL: { fields: ['Resposta'], most: 5, add: '+ Resposta' },
     TICKET: { fields: ['Senha', 'Guichê'], most: 1, add: '' },
     AGENDA: { fields: ['Começa', 'Termina', 'Compromisso', 'Lugar'], most: 40, add: '+ Compromisso' } };
@@ -1446,7 +1449,7 @@ const FreeEditor = (function () {
     const all = piece.text.split('\n');
     const lines = titled ? all.slice(1) : all;
     find('free-score-title-row').hidden = !titled;
-    document.querySelector('label[for=free-score-title]').textContent = piece.what === 'POLL' ? 'Pergunta' : 'Título';
+    document.querySelector('label[for=free-score-title]').textContent = piece.what === 'POLL' ? 'Pergunta' : piece.what === 'MURAL' ? 'Convite' : 'Título';
     find('free-score-title').maxLength = piece.what === 'POLL' ? 80 : 40;
     if (titled && find('free-score-title').value !== all[0]) find('free-score-title').value = all[0];
     find('free-score-add').textContent = add;

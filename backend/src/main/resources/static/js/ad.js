@@ -1599,6 +1599,16 @@ var Ad = (function () {
         var sheet = ((live.lap || 0) + i) % sheets.length; // a cada volta começa em outra, para todas passarem
         list.push({ format: 'PRICES', title: piece.text.split('\n')[0], columns: sheets[sheet], at: sheets.length > 1 ? sheet + 1 + '/' + sheets.length : '' });
       }
+    } else if (piece.what === 'MURAL') {
+      var mural = feeds.mural || {};
+      var sent = mural.posts || (live.preview ? [{ text: 'Parabéns, vó! 80 anos de muita alegria!', name: 'Ana e família' }, { text: 'O melhor pão de queijo do bairro.', name: 'Bruno' }] : []);
+      var turn = (live.lap || 0) * piece.count;
+      for (i = 0; i < Math.min(piece.count, sent.length); i++) {
+        var post = sent[(turn + i) % sent.length];
+        list.push({ format: 'MURAL', title: piece.text, photo: post.photo, text: post.text, name: post.name, qr: mural.qr });
+      }
+      // ninguém mandou nada ainda: só o convite
+      if (!list.length && (mural.qr || live.preview)) list.push({ format: 'MURAL', title: piece.text, qr: mural.qr });
     } else if (piece.what === 'POLL') {
       var lines = piece.text.split('\n');
       var poll = feeds.poll || {};
@@ -1788,6 +1798,23 @@ var Ad = (function () {
           if (item.about) part(both, 'ad-tab-about', item.about).style.fontSize = Math.min(2.1, wide / (item.about.length * 0.52)) + 'em';
         }
       }
+    },
+    MURAL: function (el, scene, half) {
+      var alone = !scene.photo && !scene.text;
+      el.className += ' ad-mural' + (half ? ' is-tall' : '') + (alone ? ' is-invite' : scene.photo ? '' : ' is-words');
+      if (scene.photo) photo(part(el, 'ad-mural-frame'), 'ad-mural-photo', scene.photo);
+      if (scene.text || scene.name) {
+        var box = part(part(el, 'ad-mural-said'), 'ad-mural-words');
+        var wide = half ? 60 : scene.photo ? 35 : 88;
+        var tall = scene.photo ? half ? 13 : 22 : half ? 42 : 19;
+        if (scene.text) part(box, 'ad-mural-text', scene.text).style.fontSize = Math.min(scene.photo ? 4.6 : 8, Math.sqrt(wide * tall / (scene.text.length * 0.74)), wide / (longestWord(scene.text) * 0.62)) + 'em';
+        if (scene.name) part(box, 'ad-mural-name', scene.name).style.fontSize = fitText(scene.name, scene.photo ? 3 : 4, wide);
+      }
+      var invite = part(el, 'ad-mural-invite');
+      qrCode(invite, 'ad-mural-qr', scene.qr);
+      var room = alone ? half ? 60 : 50 : half ? 40 : scene.photo ? 19 : 60;
+      var high = alone ? 24 : 9;
+      part(part(invite, 'ad-mural-ask'), '', scene.title).style.fontSize = Math.min(alone ? 8 : 3.2, Math.sqrt(room * high / ((scene.title.length || 1) * 0.72)), room / (longestWord(scene.title) * 0.62)) + 'em';
     },
     // Sem o resultado, só as respostas, com a letra de cada uma.
     POLL: function (el, scene, half) {
