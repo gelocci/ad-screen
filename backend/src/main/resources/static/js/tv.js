@@ -44,6 +44,11 @@
   var refused = 0; // e os que o servidor não aceitou
   var trip = 0; // quantos milissegundos o último aviso levou para ir e voltar
   var plays = {}; // quantas vezes cada anúncio passou desde o último aviso que deu certo
+  var CALL_MS = 8000; // por quanto tempo a senha chamada fica por cima do que passava
+  var calls = {}; // as senhas de cada anúncio, na mesma lista sempre: a peça que está na tela a relê a cada segundo
+  var called = null; // a chamada que está na frente: { ad, until }
+  var heard = {}; // a última chamada que esta TV viu de cada anúncio
+  var ending = 0; // quando o anúncio da tela dá a vez
   var lap = -1; // no painel: a vez que já foi contada
 
   // Lê, grava (value) ou apaga (null). Há TVs em que a página não pode guardar nada.
@@ -187,6 +192,7 @@
   function feedsOf(ad) {
     var feeds = {};
     for (var key in ad.feeds) feeds[key] = ad.feeds[key];
+    if (Ad.uses(ad.art, 'TICKET')) feeds.tickets = calls[ad.id] = calls[ad.id] || [];
     if (Ad.uses(ad.art, 'NEWS')) feeds.topics = topicsNow();
     if (Ad.uses(ad.art, 'TRAFFIC')) feeds.roads = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.roads : null;
     if (Ad.uses(ad.art, 'UV') || Ad.uses(ad.art, 'SUN')) feeds.sky = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.sky : null;
@@ -243,7 +249,11 @@
   function next(onTime) {
     clearTimeout(timer);
     var mine = ++turn;
-    var group = upcoming(index, columns);
+    // a senha chamada entra sozinha, e depois volta o que estava passando
+    var call = called && called.fresh ? called : null;
+    if (call) call.fresh = false;
+    else called = null;
+    var group = call ? { ads: [call.ad], after: current } : upcoming(index, columns);
     // um vídeo sozinho na programação recomeça sem emenda, sem ser montado de novo
     if (onTime && group.ads.length === 1 && group.ads[0].video && !group.ads[0].art && group.ads[0].id === onScreen) {
       current = index;
@@ -259,7 +269,7 @@
       nowShowing(null);
       return;
     }
-    current = index;
+    if (!call) current = index;
     index = group.after;
     var shown = false;
     function show(loaded) {
@@ -273,6 +283,7 @@
         // vídeo ou imagem em tela cheia que não carregou: mantém o que está passando e segue adiante
         if (!ad.fullScreen && !ad.video || loaded[ad.video || ad.image]) ads.push(only(ad, loaded, nextMoment(ad)));
       }
+      if (call) stay = CALL_MS / 1000;
       try {
         if (ads.length) put(ads, stay);
         for (i = 0; i < ads.length; i++) count(ads[i]);
@@ -280,7 +291,7 @@
         console.error(e);
         stay = 1;
       }
-      timer = setTimeout(advance, stay * 1000);
+      stayFor(stay * 1000);
     }
     // só troca quando as fotos chegaram; sem alguma delas em 8 s, passa o anúncio sem ela
     var urls = [];
@@ -314,6 +325,95 @@
     for (i = 0; i < urls.length; i++) load(urls[i]);
     for (i = 0; i < videos.length; i++) loadVideo(videos[i]);
     setTimeout(function () { show(loaded); }, 8000);
+  }
+
+  function stayFor(ms) {
+    clearTimeout(timer);
+    ending = ticks() + ms;
+    timer = setTimeout(advance, ms);
+  }
+
+  // Alguém foi chamado: o anúncio da senha entra na frente, ou fica mais um pouco se já está na tela.
+  function call(ad) {
+    if (!worthShowing(ad)) return;
+    if (wall) {
+      if (wall.number) return;
+      called = { ad: ad, until: ticks() + CALL_MS, since: clock() };
+      return showTile();
+    }
+    if (onScreen === ad.id) {
+      Ad.tick(document, clock());
+      if (ending - ticks() < CALL_MS) stayFor(CALL_MS);
+      return;
+    }
+    called = { ad: ad, fresh: true };
+    next();
+  }
+
+  // A peça da senha, também dentro do quadro com telas.
+  function ticketOf(art) {
+    for (var i = 0; art && i < art.pieces.length; i++) {
+      var piece = art.pieces[i];
+      if (piece.what === 'TICKET') return piece;
+      for (var j = 0; piece.screens && j < piece.screens.length; j++) {
+        var inside = ticketOf(piece.screens[j]);
+        if (inside) return inside;
+      }
+    }
+    return null;
+  }
+
+  // latest diz qual é a última chamada. A primeira que a TV vê, ao ligar, não interrompe nada.
+  function hear(ad, piece, latest) {
+    var before = heard[ad.id];
+    heard[ad.id] = latest;
+    if (before === undefined || before === latest || !latest) return;
+    if (piece.show && piece.show.indexOf('OVER') >= 0 || onScreen === ad.id) call(ad);
+  }
+
+  // As senhas chamadas pelo celular.
+  function refreshCalls() {
+    var wanted = false;
+    for (var i = 0; i < playlist.length; i++) {
+      var piece = ticketOf(playlist[i].art);
+      if (piece && !piece.api) wanted = true;
+    }
+    if (!wanted) return;
+    var request = new XMLHttpRequest();
+    request.open('GET', '/tv/calls');
+    request.timeout = 5000;
+    request.onload = function () {
+      if (request.status !== 200) return;
+      var boards;
+      try {
+        boards = JSON.parse(request.responseText);
+      } catch (e) {
+        return;
+      }
+      for (var i = 0; i < playlist.length; i++) {
+        var ad = playlist[i];
+        var piece = ticketOf(ad.art);
+        if (!piece || piece.api) continue;
+        var fresh = [];
+        for (var j = 0; j < boards.length; j++) if (boards[j].ad === ad.id) fresh = boards[j].calls;
+        var list = calls[ad.id] = calls[ad.id] || [];
+        list.length = 0;
+        for (j = 0; j < fresh.length; j++) list.push(fresh[j]);
+        hear(ad, piece, fresh.length ? String(fresh[0].serial) : '');
+      }
+      if (!wall && idle.style.display !== 'none' && playlist.length) next(); // só faltava alguém ser chamado
+    };
+    request.send();
+  }
+
+  // As que vêm de uma API, assim que os valores mudam.
+  function hearApis() {
+    for (var i = 0; i < playlist.length; i++) {
+      var piece = ticketOf(playlist[i].art);
+      if (!piece || !piece.api) continue;
+      var list = Ad.calls(piece, live());
+      if (list.length) hear(playlist[i], piece, JSON.stringify(list[0]));
+    }
   }
 
   function start() {
@@ -363,6 +463,13 @@
     while (total && left >= playlist[slot].seconds * 1000) left -= playlist[slot++].seconds * 1000;
     if (total) timer = setTimeout(showTile, Math.ceil(playlist[slot].seconds * 1000 - left) + 1);
     var ad = total ? upcoming(slot, 1).ads[0] : null;
+    if (called && called.until <= ticks()) called = null;
+    if (called && ad) {
+      ad = called.ad;
+      left = time - called.since;
+      clearTimeout(timer);
+      timer = setTimeout(showTile, Math.max(0, called.until - ticks()) + 1);
+    }
     if (!ad && !Ad.isInfoTile(wall)) return rest();
     var thisLap = ad ? Math.floor(time / total) * playlist.length + slot : -1;
     if (ad && thisLap !== lap) count(ad);
@@ -703,6 +810,7 @@
         if (!some) valuesFull = false;
       }
       Ad.feed(values);
+      hearApis();
       if (!wall && reshaped() && playlist.length) {
         index = current;
         next();
@@ -766,6 +874,7 @@
   setInterval(signal, REFRESH_MS);
   refreshIdentity();
   setInterval(refreshIdentity, 4000);
+  setInterval(refreshCalls, 2000);
   setInterval(function () {
     if (wall && !wall.number && drawn.tile) showTile(); // o tempo da cidade pode ter mudado
     showFixed();

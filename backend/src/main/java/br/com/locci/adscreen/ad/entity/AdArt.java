@@ -11,10 +11,12 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -32,6 +34,9 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     private static final int MAX_RANKED = 20;
     private static final int MAX_PRICES = 60;
     private static final int MAX_PLANS = 40;
+    private static final int MAX_DESKS = 30;
+    /** A senha entra por cima de qualquer anúncio da TV, assim que é chamada. */
+    private static final String OVER = "OVER";
     private static final Set<String> SCORE_UNITS = Set.of("MONEY", "NUMBER");
     private static final int MAX_QUESTIONS = 20;
     /** Por quantos segundos a resposta certa fica acesa. O mesmo ANSWER do ad.js. */
@@ -50,7 +55,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES, AGENDA }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES, AGENDA, TICKET }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -109,6 +114,8 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * planilha do Google, "{*.nome}|{*.preco}|{*.secao}|{*.descricao}" vale por todas as linhas dela.
      * Na agenda (AGENDA), a primeira linha é o título, e as outras, "09:00|10:00|Reunião|Sala 2|12345": início, fim, nome, lugar e os
      * dias, de 1, segunda, a 7, domingo. Com api, que também pode ser uma planilha ou uma agenda em iCal, os cinco são {campo}.
+     * Na chamada de senha (TICKET), a primeira linha é o título. Sem api, a outra é "Guichê|3|P": o nome do lugar, quantos são e o P da
+     * fila preferencial, e quem chama usa o celular. Com api, é "{senha}|{guiche}". Em show, OVER ou nada.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * As notícias e a história levam o QR code de onde ler mais, menos com plain.
@@ -230,6 +237,9 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             if (what == What.LOTTERY && (show == null || show.isEmpty() || count != show.size() || Set.copyOf(show).size() != count || !GAMES.containsAll(show))) {
                 throw invalid();
             }
+            if (what == What.TICKET && show != null && !Set.of(OVER).containsAll(show)) {
+                throw invalid();
+            }
             if (veil != 0 && !within(veil, 0.1, 0.95)) {
                 throw invalid();
             }
@@ -241,6 +251,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 case GOAL, RANKING -> validScores();
                 case PRICES -> validPrices();
                 case AGENDA -> validPlans();
+                case TICKET -> validTickets();
                 case QR -> validLink();
                 case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
                 case PHRASE -> show != null && show.contains(OWN_PHRASES) ? validPhrases() : null;
@@ -250,7 +261,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             };
             return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
                     false, null, null, false, false, null, null, null, tilt, null, several ? enter : null, several ? photoSeconds : 0,
-                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, (scored || what == What.PRICES || what == What.AGENDA) && api != null ? api.checked() : null,
+                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, (scored || what == What.PRICES || what == What.AGENDA || what == What.TICKET) && api != null ? api.checked() : null,
                     plain && (what == What.NEWS || what == What.HISTORY), what == What.QR ? null : figure, what == What.QR ? 0 : veil);
         }
 
@@ -324,6 +335,26 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 throw new IllegalArgumentException("A agenda pode ter de 1 a " + MAX_PLANS + " compromissos.");
             }
             return title + "\n" + String.join("\n", rows);
+        }
+
+        private String validTickets() {
+            List<String> lines = (text == null ? "" : text).lines().map(String::strip).toList();
+            String title = lines.isEmpty() ? "" : lines.getFirst();
+            if (title.isEmpty() || title.length() > 40 || title.contains("|")) {
+                throw new IllegalArgumentException("Escreva o título da chamada de senha, com até 40 letras.");
+            }
+            String row = lines.size() == 2 ? lines.getLast() : "";
+            if (api != null) {
+                String[] parts = row.split("\\|", -1);
+                if (parts.length != 2 || parts[0].isBlank() || row.length() > 200) {
+                    throw new IllegalArgumentException("Escolha o campo da API que tem a senha.");
+                }
+                return title + "\n" + parts[0].strip() + "|" + parts[1].strip();
+            }
+            if (!row.matches("[^|]{1,20}\\|\\d{1,2}\\|P?") || !within(Desks.of(text).count(), 1, MAX_DESKS)) {
+                throw new IllegalArgumentException("A chamada de senha pode ter de 1 a " + MAX_DESKS + " lugares de atendimento.");
+            }
+            return title + "\n" + row;
         }
 
         private boolean validScore(String value) {
@@ -442,6 +473,19 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
         }
     }
 
+    /** Onde se atende, na chamada de senha pelo celular. */
+    public record Desks(String title, String name, int count, boolean priority) {
+
+        private static Desks of(String text) {
+            String[] parts = text.lines().skip(1).findFirst().orElseThrow().strip().split("\\|", -1);
+            return new Desks(text.lines().findFirst().orElseThrow(), parts[0].strip(), Integer.parseInt(parts[1]), "P".equals(parts[2]));
+        }
+
+        public List<String> names() {
+            return IntStream.rangeClosed(1, count).mapToObj(n -> count == 1 ? name : name + " " + n).toList();
+        }
+    }
+
     /** Uma tela do quadro. As medidas das peças são em centésimos da largura dele. */
     public record Screen(String background, AdFigure figure, int seconds, List<Piece> pieces) {
 
@@ -474,7 +518,15 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
         if (art.pieces.stream().filter(p -> p.kind == Kind.VIDEO).count() > 1) {
             throw new IllegalArgumentException("O anúncio pode ter um vídeo.");
         }
+        if (art.all().filter(p -> p.what == What.TICKET).count() > 1) {
+            throw new IllegalArgumentException("O anúncio pode ter uma chamada de senha.");
+        }
         return art;
+    }
+
+    /** Os lugares da chamada de senha pelo celular. Vazio sem ela, ou quando as senhas vêm de uma API. */
+    public Optional<Desks> desks() {
+        return all().filter(p -> p.what == What.TICKET && p.api == null).map(p -> Desks.of(p.text)).findFirst();
     }
 
     public boolean hasVideo() {

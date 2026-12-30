@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chamar senhas — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('ads')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1>Chamar senhas</h1>
+      <p><a th:href="@{/admin/ads/{id}(id=${ad.id})}" th:text="${ad.title}"></a></p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    <div class="card ticket-link">
+      <svg class="pix-qr" th:viewBox="|0 0 ${qr.size} ${qr.size}|" shape-rendering="crispEdges" role="img" aria-label="QR code da tela de chamar"><path th:d="${qr.path}"/></svg>
+      <div>
+        <p>Leia com o celular de quem atende. Abre sem senha de acesso, então mostre só para a equipe.</p>
+        <a class="btn btn-primary" th:href="${link}" target="_blank" rel="noopener">Abrir aqui</a>
+        <form method="post" th:action="@{/admin/ads/{id}/tickets/renew(id=${ad.id})}"
+              onsubmit="return confirm('O link atual para de abrir em todos os celulares. Trocar?')">
+          <button class="btn btn-sm btn-secondary">Trocar o link</button>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

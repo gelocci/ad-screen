@@ -28,6 +28,7 @@ import br.com.locci.adscreen.screen.entity.Wall;
 import br.com.locci.adscreen.screen.entity.WallShape;
 import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.screen.service.WallService;
+import br.com.locci.adscreen.tickets.TicketService;
 import br.com.locci.adscreen.weather.Cities;
 import br.com.locci.adscreen.weather.City;
 import br.com.locci.adscreen.weather.Sun;
@@ -84,11 +85,13 @@ public class TvController {
     private final MarketService marketService;
     private final RoadService roadService;
     private final UvService uvService;
+    private final TicketService ticketService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
                         AgendaService agendaService, AdVideoResponse adVideo,
-                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService, UvService uvService) {
+                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService, UvService uvService, TicketService ticketService) {
+        this.ticketService = ticketService;
         this.uvService = uvService;
         this.roadService = roadService;
         this.feedService = feedService;
@@ -258,6 +261,17 @@ public class TvController {
             any[i] = "*";
             return all.contains("{" + String.join(".", any) + "}");
         });
+    }
+
+    /** As senhas chamadas pelo celular. Só as TVs com esse anúncio perguntam, a cada 2 segundos. */
+    @GetMapping("/calls")
+    @ResponseBody
+    public ResponseEntity<List<TicketService.Board>> calls(@CookieValue(name = "screenId", required = false) String screenId) {
+        return pairedScreen(screenId).map(wallService::leadOf)
+                .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(s.getStatus() != ScreenStatus.ACTIVE ? List.<TicketService.Board>of()
+                        : ticketService.boards(adService.playlist(s.getId()).stream().map(AdPlacement::getAd)
+                        .filter(ad -> ad.getArt() != null && ad.getArt().desks().isPresent()).map(Ad::getId).toList())))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
     }
 
     /**
