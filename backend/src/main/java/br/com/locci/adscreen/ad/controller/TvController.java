@@ -61,6 +61,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** O que roda na TV. Ela se identifica pelo cookie criado na ativação, sem login. */
 @Controller
@@ -244,8 +245,19 @@ public class TvController {
         }
         Map<String, Map<String, String>> all = new HashMap<>();
         feedService.values(used.stream(), ApiAddress::alias).forEach((name, fields) -> all.put(name, fields.entrySet().stream()
-                .filter(f -> texts.indexOf("{" + f.getKey() + "}") >= 0).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))));
+                .filter(f -> isShown(f.getKey(), texts)).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))));
         return all;
+    }
+
+    /** O ranking pede a lista inteira: {equipe.*.nome} mostra equipe.0.nome, equipe.1.nome e assim por diante. */
+    private static boolean isShown(String field, CharSequence texts) {
+        String all = texts.toString();
+        String[] path = field.split("\\.", -1);
+        return all.contains("{" + field + "}") || IntStream.range(0, path.length).filter(i -> path[i].matches("\\d+")).anyMatch(i -> {
+            String[] any = path.clone();
+            any[i] = "*";
+            return all.contains("{" + String.join(".", any) + "}");
+        });
     }
 
     /**

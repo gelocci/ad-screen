@@ -969,3 +969,51 @@
 .ad-half .ad-sun-left { bottom: 1.6em; width: auto; font-size: 3.6em; }
 @-webkit-keyframes ad-draw-in { 0% { opacity: 0; -webkit-transform: translateY(-3em) rotate(-120deg); } 70% { opacity: 1; -webkit-transform: translateY(.2em); } 100% { opacity: 1; -webkit-transform: none; } }
 @keyframes ad-draw-in { 0% { opacity: 0; transform: translateY(-3em) rotate(-120deg); } 70% { opacity: 1; transform: translateY(.2em); } 100% { opacity: 1; transform: none; } }
+
+/* Meta */
+.ad-goal-title, .ad-rank-title { position: absolute; top: .5em; left: .8em; font-size: 5.4em; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; }
+.ad-goal-box { position: absolute; top: 11em; right: 4.3em; bottom: 2.5em; left: 4.3em; }
+.ad-goal-box .ad-goal { position: relative; }
+.ad-goal-box .ad-goal-name { position: absolute; left: 0; bottom: 50%; margin-bottom: .1em; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.ad-goal-box .ad-goal-gone { position: absolute; right: 0; bottom: 50%; font-size: 5em; font-weight: 800; line-height: 1.1; }
+.ad-goal-box .ad-goal-bar { position: absolute; top: 50%; right: 0; left: 0; height: 2.6em; margin-top: .5em; }
+.ad-goal-box .ad-goal-words { position: absolute; right: 0; bottom: 50%; margin: 0 6.1em .35em 0; opacity: .85; white-space: nowrap; }
+.ad-goal-bar { overflow: hidden; border-radius: 3em; background: rgba(255, 255, 255, .24); }
+.ad-goal-now { height: 100%; border-radius: 3em; background: #ffd21a; -webkit-transform-origin: 0 50%; transform-origin: 0 50%; -webkit-animation: ad-goal-grow 1.4s ease-out both; animation: ad-goal-grow 1.4s ease-out both; }
+.ad-goal.is-done .ad-goal-now { background: #2ecc71; }
+.ad-goal-one .ad-goal { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; left: 0; }
+.ad-goal-one .ad-goal-name { position: absolute; top: .6em; right: 0; left: 0; font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; }
+.ad-goal-one .ad-goal-gone { position: absolute; top: .42em; right: 0; left: 0; font-size: 19em; font-weight: 800; line-height: 1.1; letter-spacing: -.05em; text-align: center; }
+.ad-goal-one .ad-goal-bar { position: absolute; right: 6em; bottom: 14.5em; left: 6em; height: 6em; }
+.ad-goal-one .ad-goal-words { position: absolute; bottom: 1.5em; left: 1.5em; font-weight: 500; line-height: 1.2; white-space: nowrap; }
+.ad-goal-one .ad-goal-left { position: absolute; right: 1.35em; bottom: 1.25em; font-size: 4.6em; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.ad-goal-bit { position: absolute; top: -4%; width: 1.3em; height: 2.2em; -webkit-animation: ad-goal-fall 4s linear infinite; animation: ad-goal-fall 4s linear infinite; }
+.ad-half .ad-goal-one .ad-goal-gone { top: 40%; margin-top: -.6em; font-size: 23em; }
+.ad-half .ad-goal-one .ad-goal-name { top: .9em; }
+.ad-half .ad-goal-one .ad-goal-bar { bottom: 25em; height: 7em; }
+.ad-half .ad-goal-one .ad-goal-words { right: 0; bottom: 4em; left: 0; text-align: center; }
+.ad-half .ad-goal-one .ad-goal-left { right: 0; bottom: 1.4em; left: 0; font-size: 5.4em; text-align: center; }
+.ad-half .ad-goal-box .ad-goal-words { top: 50%; bottom: auto; left: 0; margin: 1.5em 0 0; }
+@-webkit-keyframes ad-goal-grow { 0%{-webkit-transform:scaleX(0)}100%{-webkit-transform:none} }
+@keyframes ad-goal-grow { 0%{transform:scaleX(0)}100%{transform:none} }
+@-webkit-keyframes ad-goal-fall { 0%{-webkit-transform:none}100%{-webkit-transform:translateY(90em) rotate(540deg)} }
+@keyframes ad-goal-fall { 0%{transform:none}100%{transform:translateY(90em) rotate(540deg)} }
+.ad-again .ad-goal-now, .ad-again .ad-rank-step { -webkit-animation: none; animation: none; }
+/* Ranking */
+.ad-rank-stand { position: absolute; top: 16.5em; bottom: -.4em; left: 4.3em; }
+.ad-rank-stand.is-alone { left: 50%; }
+.ad-rank-step { position: absolute; bottom: 0; border-radius: 1.4em 1.4em 0 0; color: #12123a; text-align: center; -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%; -webkit-animation: ad-rank-up .6s ease-out both; animation: ad-rank-up .6s ease-out both; }
+.ad-rank-place { position: absolute; top: .1em; right: 0; left: 0; font-size: 6em; font-weight: 800; line-height: 1.2; }
+.ad-rank-value { position: absolute; right: 0; bottom: .5em; left: 0; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.ad-rank-name { position: absolute; right: -1em; bottom: 100%; left: -1em; margin-bottom: .25em; color: #fff; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.ad-rank-rest { position: absolute; top: 12em; right: 4.3em; bottom: 3em; width: 33em; }
+.ad-rank-row { position: relative; margin-bottom: 1em; border-radius: 1.2em; background: rgba(255, 255, 255, .16); white-space: nowrap; }
+.ad-rank-n, .ad-rank-who, .ad-rank-got { position: absolute; top: 50%; line-height: 1.2; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-rank-n { left: .6em; font-weight: 800; color: #ffd21a; }
+.ad-rank-who { font-weight: 600; }
+.ad-rank-got { right: .6em; font-weight: 700; }
+.ad-half .ad-rank-stand { top: 19em; bottom: 45%; }
+.ad-half .ad-rank-stand.is-alone { bottom: -.4em; }
+.ad-half .ad-rank-rest { top: 57%; bottom: 3em; left: 4.3em; width: auto; }
+@-webkit-keyframes ad-rank-up { 0%{-webkit-transform:scaleY(0)}100%{-webkit-transform:none} }
+@keyframes ad-rank-up { 0%{transform:scaleY(0)}100%{transform:none} }

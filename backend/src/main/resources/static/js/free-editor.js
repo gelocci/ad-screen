@@ -68,6 +68,8 @@ const FreeEditor = (function () {
     BAND: [['TEXT', 'Texto'], ['CLOCK', 'Hora e tempo'], ['NEWS', 'Notícias'], ['MARKET', 'Bolsa e moedas'], ['HOLIDAYS', 'Feriados'], ['BIRTHDAYS', 'Aniversariantes'],
       ['PHRASE', 'Frase do dia'], ['TRIVIA', 'Curiosidade'], ['HISTORY', 'Hoje na história']],
     PHRASE: [['SAYINGS', 'Ditados'], ['MOTIVATION', 'Motivação'], ['AUTHORS', 'Autores'], ['OWN', 'Minhas frases']],
+    GOAL: [['MONEY', 'Em reais'], ['NUMBER', 'Em número']],
+    RANKING: [['MONEY', 'Em reais'], ['NUMBER', 'Em número']],
     LOTTERY: [['MEGA', 'Mega-Sena'], ['QUINA', 'Quina'], ['LOTOFACIL', 'Lotofácil']],
     QUIZ: [['GENERAL', 'Gerais'], ['BRAZIL', 'Brasil'], ['SPORTS', 'Esportes'], ['FOOD', 'Comida'], ['SCIENCE', 'Ciência'], ['OWN', 'Minhas perguntas']],
     TRIVIA: [['ANIMALS', 'Animais'], ['SCIENCE', 'Ciência'], ['FOOD', 'Comida'], ['BRAZIL', 'Brasil'], ['SPORTS', 'Esportes']]
@@ -93,12 +95,14 @@ const FreeEditor = (function () {
     LOTTERY: () => ({ ...several, photoSeconds: 8, count: 3, show: ['MEGA', 'QUINA', 'LOTOFACIL'], color: '#0b7a3c' }),
     UV: () => ({ color: '#12123a' }),
     SUN: () => ({ color: '#0a4fe0' }),
+    GOAL: () => ({ text: 'Vendas do mês|86.400|120.000', show: ['MONEY'], color: '#0a4fe0' }),
+    RANKING: () => ({ text: 'Vendas da semana\nAna|42\nBruno|37\nCarla|31\nDiego|28\nElisa|22\nFábio|17', show: ['NUMBER'], color: '#6a1fe0' }),
     TRAFFIC: () => ({ text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca', color: '#12123a' }),
     QR: () => ({ text: 'www.sualoja.com.br', color: '#ffffff' }),
     COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
     COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
   };
-  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
   Object.entries(LABELS).forEach(([what, label]) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -936,16 +940,35 @@ const FreeEditor = (function () {
     find('free-api').focus();
   });
   function showApi(piece) {
-    const written = piece.kind === 'TEXT' || piece.kind === 'BAND' && says(piece, 'TEXT');
+    const scored = ['GOAL', 'RANKING'].includes(piece.what);
+    const written = piece.kind === 'TEXT' || piece.kind === 'BAND' && says(piece, 'TEXT') || scored;
     find('free-api-toggle-row').hidden = !written;
+    find('free-api-hint').textContent = scored ? piece.what === 'RANKING' && listsOf(piece).length ? 'Toque na lista para trazer todas as pessoas.' : 'Toque em um número abaixo e depois no campo que vai no lugar dele.' : 'Toque no que vai para o texto.';
+    const under = find(scored ? 'free-score-field' : 'free-text-fields');
+    if (scored) showScores(piece);
+    if (under.previousElementSibling !== find('free-api-field')) under.before(find('free-api-toggle-row'), find('free-api-field'));
     find('free-api-toggle').setAttribute('aria-pressed', String(!!piece.api));
+    find('free-api-toggle').textContent = scored ? 'Buscar de uma API' : 'Usar valores de uma API';
+    find('free-api-typed').hidden = !scored;
+    find('free-api-typed').setAttribute('aria-pressed', String(!piece.api));
+    find('free-api-example').lastElementChild.textContent = piece.what === 'GOAL' ? '{"vendas": 86400, "meta": 120000}'
+      : piece.what === 'RANKING' ? '{"equipe": [{"nome": "Ana", "vendas": 42}, {"nome": "Bruno", "vendas": 37}]}' : '{"senha": "A047", "guiche": "3"}';
     find('free-api-field').hidden = !written || !piece.api;
     if (!written || !piece.api) return;
     const { address, every } = piece.api;
     if (find('free-api').value !== address && document.activeElement !== find('free-api')) find('free-api').value = address;
     panel.querySelectorAll('[data-api-every]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.apiEvery) === every)));
-    const some = ApiFields.show(find('free-api-fields'), address, find('free-text'), () => current().text === 'Escreva aqui',
-      text => change(() => { current().text = text; }));
+    const some = scored ? ApiFields.show(find('free-api-fields'), address, () => scoreInput, () => !scoreInput.value.includes('{'), () => scoreInput.dispatchEvent(new Event('input')))
+      : ApiFields.show(find('free-api-fields'), address, () => find('free-text'), () => current().text === 'Escreva aqui', text => change(() => { current().text = text; }));
+    // com a lista, os campos de cada pessoa não precisam aparecer
+    if (piece.what === 'RANKING') [...find('free-api-fields').children].forEach(el => { el.hidden = listsOf(piece).some(l => el.firstChild.textContent.startsWith(l.start) && /^\d+\./.test(el.firstChild.textContent.slice(l.start.length))); });
+    if (piece.what === 'RANKING') find('free-api-fields').prepend(...listsOf(piece).map(({ label, line, size }) => {
+      const el = button(label, () => change(() => { current().text = current().text.split('\n')[0] + '\n' + line; }), piece.text.includes(line));
+      const count = document.createElement('small');
+      count.textContent = size === 1 ? '1 pessoa' : `${size} pessoas`;
+      el.append(count);
+      return el;
+    }));
     find('free-api-hint').hidden = !some;
     find('free-api-example').hidden = some;
     if (address && !some && !asked.has(address)) { // aberto de novo: o servidor ainda não tinha os valores
@@ -954,6 +977,21 @@ const FreeEditor = (function () {
     }
   }
   const asked = new Set();
+  // As listas da API que servem para o ranking: cada uma com um nome e um número por pessoa.
+  function listsOf(piece) {
+    const lists = {};
+    Object.entries(ApiFields.known[piece.api?.address] || {}).forEach(([path, value]) => {
+      const at = path.match(/^((?:.*?\.)?)(\d+)\.([^.]+)$/);
+      if (!at) return;
+      const list = lists[at[1]] ||= { people: new Set(), names: new Set(), numbers: new Set() };
+      list.people.add(at[2]);
+      if (/^(R\$ ?)?-?[\d.,]+$/.test(value)) { if (!/^(id|codigo|código)$/i.test(at[3])) list.numbers.add(at[3]); } else list.names.add(at[3]);
+    });
+    return Object.entries(lists).flatMap(([start, { people, names, numbers }]) => {
+      const name = [...names].find(n => /nome|name/i.test(n)) || [...names][0];
+      return name ? [...numbers].filter(n => !names.has(n)).map(n => ({ start, label: `Lista ${start}${n}`, line: `{${start}*.${name}}|{${start}*.${n}}`, size: people.size })) : [];
+    });
+  }
   const says = (piece, what) => !piece.show || !piece.show.length ? what === 'TEXT' : piece.show.includes(what);
   async function readApi() {
     const piece = current();
@@ -968,7 +1006,21 @@ const FreeEditor = (function () {
     say(error || '');
     if (!error) change(() => { now.api = { ...now.api, address }; });
   }
-  click('free-api-toggle', () => change(() => { current().api = current().api ? null : { address: '', every: 5 }; }));
+  click('free-api-toggle', () => {
+    if (current().what && current().api) return;
+    change(() => { current().api = current().api ? null : { address: '', every: current().what ? 60 : 5 }; });
+    if (current().what) find('free-api').focus();
+  });
+  // De volta a digitar: ficam os valores de agora no lugar dos campos.
+  click('free-api-typed', () => {
+    const piece = current();
+    if (!piece.api) return;
+    const now = ApiFields.known[piece.api.address] || {};
+    const put = line => line.replace(/\{([^{}]+)\}/g, (all, field) => now[field] || '');
+    const lines = piece.text.split('\n').flatMap(line => !line.includes('*') ? [put(line)]
+      : [...Array(100).keys()].map(n => put(line.replaceAll('*', n))).filter(l => !l.startsWith('|')).slice(0, SCORES[piece.what].most));
+    change(() => { current().text = lines.join('\n') + (piece.what === 'RANKING' && lines.length === 1 ? '\n|' : ''); current().api = null; });
+  });
   panel.querySelectorAll('[data-api-every]').forEach(b => b.addEventListener('click', () => change(() => { current().api = { ...current().api, every: Number(b.dataset.apiEvery) }; })));
   // quem não toca em Buscar também espera que o endereço fique
   find('free-api').addEventListener('change', () => {
@@ -1262,6 +1314,44 @@ const FreeEditor = (function () {
   find('free-question-add').addEventListener('click', () => change(() => { current().text = (current().text || '||||') + '\n||||'; }));
   panel.querySelectorAll('[data-think]').forEach(b => b.addEventListener('click', () => change(() => { current().photoSeconds = Number(b.dataset.think) + 4; })));
 
+  // A meta: nome|agora|meta em cada linha. O ranking: o título na primeira linha e nome|valor nas outras.
+  const SCORES = { GOAL: { fields: ['Nome', 'Agora', 'Meta'], most: 4, add: '+ Meta' }, RANKING: { fields: ['Nome', 'Valor'], most: 20, add: '+ Pessoa' } };
+  let scoreInput = null; // o último número tocado: é onde entra o campo da API
+  function showScores(piece) {
+    const { fields, most, add } = SCORES[piece.what];
+    const box = find('free-scores');
+    const titled = piece.what === 'RANKING';
+    const all = piece.text.split('\n');
+    const lines = titled ? all.slice(1) : all;
+    find('free-score-title-row').hidden = !titled;
+    if (titled && find('free-score-title').value !== all[0]) find('free-score-title').value = all[0];
+    find('free-score-add').textContent = add;
+    find('free-score-add').hidden = lines.length >= most || titled && !!piece.api && piece.text.includes('*');
+    if (box.contains(scoreInput) && box.dataset.what === piece.what + !!piece.api && scores().join('\n') === lines.join('\n')) return;
+    box.dataset.what = piece.what + !!piece.api;
+    box.replaceChildren(...lines.map((line, i) => {
+      const row = document.createElement('div');
+      row.className = 'free-score';
+      const values = line.split('|');
+      fields.forEach((label, j) => {
+        const input = document.createElement('input');
+        Object.assign(input, { type: 'text', maxLength: piece.api ? 100 : j ? 20 : 30, value: values[j] || '', placeholder: label });
+        input.setAttribute('aria-label', label);
+        input.addEventListener('input', () => change(() => { current().text = (titled ? [find('free-score-title').value] : []).concat(scores()).join('\n'); }));
+        input.addEventListener('focus', () => { scoreInput = input; });
+        row.append(input);
+      });
+      const remove = button('Tirar', () => change(() => { current().text = current().text.split('\n').filter((_, k) => k !== i + (titled ? 1 : 0)).join('\n'); }));
+      remove.disabled = lines.length === 1;
+      row.append(remove);
+      return row;
+    }));
+    scoreInput = box.querySelectorAll('input')[1];
+  }
+  const scores = () => [...find('free-scores').children].map(r => [...r.querySelectorAll('input')].map(i => i.value.replace(/[|\n]/g, ' ')).join('|'));
+  find('free-score-title').addEventListener('input', event => change(() => { current().text = [event.target.value.replace(/[|\n]/g, ' ')].concat(current().text.split('\n').slice(1)).join('\n'); }));
+  find('free-score-add').addEventListener('click', () => change(() => { current().text += current().what === 'GOAL' ? '\n||' : '\n|'; }));
+
   // Uma linha por destino: o nome que aparece e o lugar de verdade.
   function showRoutes(piece) {
     const box = find('free-routes');
@@ -1382,7 +1472,7 @@ const FreeEditor = (function () {
     if (choices) find('free-show-row').replaceChildren(...choices.map(([id, label]) => {
       const el = button(label, () => change(() => { // sempre na mesma ordem, e nunca vazio
         const show = current().show || ['TEXT'];
-        const next = piece.what === 'COUNTER' ? [id] : choices.map(c => c[0]).filter(c => (c === id) !== show.includes(c));
+        const next = ['COUNTER', 'GOAL', 'RANKING'].includes(piece.what) ? [id] : choices.map(c => c[0]).filter(c => (c === id) !== show.includes(c));
         if (next.length) current().show = next;
         if (piece.what === 'LOTTERY') current().count = current().show.length;
       }), band ? says(piece, id) : piece.show.includes(id));
@@ -1394,6 +1484,8 @@ const FreeEditor = (function () {
     find('free-weather-field').hidden = !feed || piece.what !== 'CLOCK';
     find('free-lottery-note').hidden = piece.what !== 'LOTTERY' || !!(content().feeds.lottery || []).length;
     find('free-city-field').hidden = !['UV', 'SUN'].includes(piece.what);
+    const scored = feed && ['GOAL', 'RANKING'].includes(piece.what);
+    find('free-score-field').hidden = !scored;
     find('free-routes-field').hidden = piece.what !== 'TRAFFIC';
     if (piece.what === 'TRAFFIC') showRoutes(piece);
     const counts = feed && piece.what.startsWith('COUNT');

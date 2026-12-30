@@ -56,7 +56,7 @@
     api: field('stripApi').value.trim() ? { address: field('stripApi').value.trim() } : null, still: field('stripStill').value === 'true'
   });
   function showFields() {
-    const some = ApiFields.show(field('strip-fields'), field('stripApi').value.trim(), field('stripText'), () => false, () => { showFields(); drawFixed(); });
+    const some = ApiFields.show(field('strip-fields'), field('stripApi').value.trim(), () => field('stripText'), () => false, () => { showFields(); drawFixed(); });
     field('strip-hint').hidden = some;
     field('strip-every').hidden = !field('stripApi').value.trim();
   }

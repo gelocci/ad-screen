@@ -28,6 +28,9 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public static final int MAX_PHOTOS = 12;
     private static final int MAX_SCREENS = 8;
     private static final int MAX_ROUTES = 5;
+    private static final int MAX_GOALS = 4;
+    private static final int MAX_RANKED = 20;
+    private static final Set<String> SCORE_UNITS = Set.of("MONEY", "NUMBER");
     private static final int MAX_QUESTIONS = 20;
     /** Por quantos segundos a resposta certa fica acesa. O mesmo ANSWER do ad.js. */
     private static final int QUIZ_ANSWER = 4;
@@ -45,7 +48,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -90,13 +93,16 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * Forma: shape e color.
      * Faixa: text, com uma frase por linha, color, ink (a cor da letra) e speed. Sem speed, o texto fica parado.
      * Em show, o que passa nela, de BAND_SHOWS. Nulo é só o texto.
-     * No texto e na faixa, api é de onde vêm os valores do texto. Nulo quando ele não usa nenhuma.
+     * No texto, na faixa, na meta e no ranking, api é de onde vêm os valores do texto. Nulo quando ele não usa nenhuma.
      * Conteúdo que se atualiza (FEED): what, color (o fundo) e round. enter e photoSeconds são a troca de uma notícia ou página
      * para a outra, e count, quantas passam. show são os assuntos das notícias, ou o que aparece da bolsa e dos feriados.
      * Nas frases (PHRASE) e nas curiosidades (TRIVIA), show são os assuntos. Com OWN, valem também as frases de text, uma por linha.
      * No quiz (QUIZ), show são os assuntos, e com OWN valem as perguntas de text, uma por linha: "Pergunta|certa|outra|outra|outra".
      * photoSeconds inclui os QUIZ_ANSWER segundos da resposta.
      * Nas loterias (LOTTERY), show são os jogos, e count é quantos são. O índice UV (UV) e o sol (SUN) são os da cidade da TV.
+     * Na meta (GOAL), text tem uma por linha: "Vendas do mês|86.400|120.000", o nome, o valor de agora e o da meta. No ranking (RANKING),
+     * a primeira linha é o título, e as outras, "Ana|42". Em show, MONEY ou NUMBER. Com api, os valores podem ser {campo}, e no ranking
+     * "{equipe.*.nome}|{equipe.*.vendas}" vale por todas as pessoas da lista.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * As notícias e a história levam o QR code de onde ler mais, menos com plain.
@@ -217,7 +223,12 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             if (what == What.LOTTERY && (show == null || show.isEmpty() || count != show.size() || Set.copyOf(show).size() != count || !GAMES.containsAll(show))) {
                 throw invalid();
             }
+            boolean scored = what == What.GOAL || what == What.RANKING;
+            if (scored && (show == null || show.size() != 1 || !SCORE_UNITS.contains(show.getFirst()))) {
+                throw invalid();
+            }
             String words = switch (what) {
+                case GOAL, RANKING -> validScores();
                 case QR -> validLink();
                 case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
                 case PHRASE -> show != null && show.contains(OWN_PHRASES) ? validPhrases() : null;
@@ -227,8 +238,38 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             };
             return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
                     false, null, null, false, false, null, null, null, tilt, null, several ? enter : null, several ? photoSeconds : 0,
-                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, null,
+                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, scored && api != null ? api.checked() : null,
                     plain && (what == What.NEWS || what == What.HISTORY), what == What.QR ? null : figure);
+        }
+
+        private String validScores() {
+            boolean goal = what == What.GOAL;
+            List<String> lines = (text == null ? "" : text).lines().map(String::strip).toList();
+            String title = goal || lines.isEmpty() ? "" : lines.getFirst();
+            if (!goal && (title.isEmpty() || title.length() > 40 || title.contains("|"))) {
+                throw new IllegalArgumentException("Escreva o título do ranking, com até 40 letras.");
+            }
+            List<String> rows = lines.stream().skip(goal ? 0 : 1).filter(l -> !l.replace("|", "").isBlank()).map(line -> {
+                String[] parts = line.split("\\|", -1);
+                if (parts.length != (goal ? 3 : 2) || parts[0].isBlank() || Stream.of(parts).skip(1).anyMatch(p -> !validScore(p))
+                        || goal && !parts[2].contains("{") && !parts[2].matches(".*[1-9].*")) {
+                    throw new IllegalArgumentException(goal ? "Cada meta precisa do nome, do valor de agora e do valor da meta."
+                            : "No ranking, cada linha precisa do nome e do valor.");
+                }
+                if (Stream.of(parts).anyMatch(p -> p.length() > 100) || !(api != null && parts[0].contains("{")) && parts[0].strip().length() > 30) {
+                    throw new IllegalArgumentException("Cada nome pode ter até 30 letras.");
+                }
+                return Stream.of(parts).map(String::strip).collect(Collectors.joining("|"));
+            }).toList();
+            int most = goal ? MAX_GOALS : MAX_RANKED;
+            if (rows.isEmpty() || rows.size() > most) {
+                throw new IllegalArgumentException(goal ? "Escreva de 1 a " + most + " metas." : "O ranking pode ter de 1 a " + most + " linhas.");
+            }
+            return (goal ? "" : title + "\n") + String.join("\n", rows);
+        }
+
+        private boolean validScore(String value) {
+            return value.contains("{") ? api != null : value.strip().matches("(R\\$)?\\s*-?[\\d.,]*\\d");
         }
 
         private String validRoutes() {

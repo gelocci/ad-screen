@@ -28,6 +28,8 @@ const FormatIcons = (function () {
     LOTTERY: ['#0b7a3c', '<g fill="#fff"><circle cx="20" cy="20" r="11"/><circle cx="50" cy="20" r="11"/><circle cx="80" cy="20" r="11"/></g><rect x="9" y="38" width="82" height="11" rx="4" fill="#ffd21a"/>'],
     UV: ['#12123a', '<g><rect x="12" y="36" width="12" height="12" rx="3" fill="#1fa34a"/><rect x="28" y="27" width="12" height="21" rx="3" fill="#ffd21a"/><rect x="44" y="9" width="12" height="39" rx="3" fill="#d8141c"/><rect x="60" y="20" width="12" height="28" rx="3" fill="#ff8a00"/><rect x="76" y="34" width="12" height="14" rx="3" fill="#1fa34a"/></g>'],
     SUN: ['#0a4fe0', '<path d="M12 42Q50-12 88 42" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/><circle cx="66" cy="22" r="9" fill="#ffd21a"/><path d="M8 44h84" stroke="#fff" stroke-width="4"/>'],
+    GOAL: ['#0a4fe0', '<text x="50" y="30" font-size="26" font-weight="800" text-anchor="middle" fill="#fff">72%</text><rect x="10" y="38" width="80" height="10" rx="5" fill="#fff" fill-opacity=".3"/><rect x="10" y="38" width="58" height="10" rx="5" fill="#ffd21a"/>'],
+    RANKING: ['#6a1fe0', '<path d="M16 28h21v29H16z" fill="#fff"/><path d="M39 14h22v43H39z" fill="#ffd21a"/><path d="M63 37h21v20H63z" fill="#ff8a00"/>'],
     API: ['#0b7a3c', '<path d="M30 16L16 28l14 12M70 16l14 12-14 12" fill="none" stroke="#ffd21a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="38" font-size="28" font-weight="800" fill="#fff" text-anchor="middle">A</text>'],
     IMAGE: ['#e8ebf0', '<rect x="24" y="8" width="52" height="40" rx="4" fill="none" stroke="#5b6472" stroke-width="3"/><circle cx="39" cy="21" r="5" fill="#5b6472"/><path d="M27 45l16-15 10 9 8-7 13 13z" fill="#5b6472"/>']
   };
