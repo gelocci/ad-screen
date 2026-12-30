@@ -870,6 +870,15 @@ class FormatosTest {
         recusa(livre("#ff8a00", mural, mural), "um mural");
     }
 
+    @Test
+    void qrCodeDeAnuncioAindaNaoSalvo() throws Exception {
+        String novo = br.com.locci.adscreen.common.ShortId.of(new UUID(0, 0));
+        for (String pagina : List.of("/send/", "/vote/")) {
+            mvc.perform(get(pagina + novo)).andExpect(status().isOk()).andExpect(content().string(containsString("Falta salvar o anúncio")));
+        }
+        mvc.perform(post("/send/" + novo).param("text", "Oi")).andExpect(status().isGone());
+    }
+
     private String chave(String painel) throws Exception {
         String tela = mvc.perform(get(painel).with(dono)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return tela.replaceAll("(?s).*/tickets/([\\w-]{24})\".*", "$1");

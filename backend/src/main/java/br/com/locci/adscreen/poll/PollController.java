@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.poll;
 
+import br.com.locci.adscreen.common.ShortId;
 import br.com.locci.adscreen.poll.PollService.Ballot;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
@@ -31,6 +32,7 @@ public class PollController {
 
     @GetMapping
     public String page(@PathVariable String code, Model model) {
+        model.addAttribute("unsaved", ShortId.isUnsaved(code));
         try {
             model.addAttribute("question", polls.ballot(code, null).question());
         } catch (NoSuchElementException e) {

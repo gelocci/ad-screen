@@ -1,5 +1,6 @@
 package br.com.locci.adscreen.mural;
 
+import br.com.locci.adscreen.common.ShortId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -23,6 +24,7 @@ public class MuralController {
 
     @GetMapping
     public String page(@PathVariable String code, Model model) {
+        model.addAttribute("unsaved", ShortId.isUnsaved(code));
         try {
             model.addAttribute("invite", mural.invite(code));
         } catch (NoSuchElementException e) {

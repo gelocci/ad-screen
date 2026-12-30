@@ -10,7 +10,8 @@
 </head>
 <body>
 <main>
-  <h1 id="question" th:text="${question ?: 'Esta enquete não existe mais'}"></h1>
+  <h1 id="question" th:text="${unsaved ? 'Falta salvar o anúncio' : question ?: 'Esta enquete não existe mais'}"></h1>
+  <p th:if="${unsaved}">Salve o anúncio no AdScreen e leia o QR code de novo.</p>
   <div id="answers" th:unless="${question == null}"></div>
   <p id="note" role="status"></p>
 </main>
