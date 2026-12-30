@@ -23,6 +23,9 @@ const FreeEditor = (function () {
   let future = []; // o que foi desfeito, para o Refazer
   let origin = { now: JSON.stringify(art), twin: null }; // { now, twin }: o desenho como foi aberto, para o Recomeçar
   let active = false;
+  let side = 'add'; // o que o painel mostra: incluir, fundo ou a peça escolhida
+  let seen = -1; // a peça que o painel já mostrou
+  let closed = false; // o formato fechado: um conteúdo automático na tela toda, só com as opções dele
   let keys = 0;
   let shrink; // estes vêm do ad-form.js
   let checkVideo;
@@ -37,6 +40,9 @@ const FreeEditor = (function () {
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
   const isTall = () => HEIGHT > WIDTH;
+
+  // Só ao abrir: quem aumenta uma peça até a tela toda continua no formato livre.
+  const isWhole = () => art.pieces.length === 1 && art.pieces[0].kind === 'FEED' && art.pieces[0].w >= WIDTH * 0.98 && art.pieces[0].h >= HEIGHT * 0.98;
 
   function toAd() {
     return {
@@ -308,6 +314,9 @@ const FreeEditor = (function () {
 
   function draw() {
     stop();
+    if (closed) selected = 0;
+    layer.hidden = closed;
+    if (closed === stage.classList.contains('has-rulers')) drawRulers();
     Ad.preview(live, toAd(), content().city);
     layer.innerHTML = '';
     let grips = null;
@@ -343,6 +352,7 @@ const FreeEditor = (function () {
     showPanel();
     if (inside) art.seconds = Math.max(art.seconds, longestRound());
     else needSeconds(longestRound());
+    find('free-empty').hidden = !!art.pieces.length;
     find('free-screen-seconds').hidden = !inside;
     find('free-add-board').hidden = find('free-add-video').hidden = !!inside;
     if (inside) find('free-screen-time').textContent = art.seconds + ' s';
@@ -490,7 +500,11 @@ const FreeEditor = (function () {
     const side = event.target.dataset.side;
     if (index !== selected || playing) {
       selected = index;
+      seen = -1;
       draw();
+    } else if (index >= 0) {
+      seen = -1; // tocou nela de novo: volta para as opções dela
+      showPanel();
     }
     layer.focus({ preventScroll: true });
     if (index < 0) return;
@@ -672,6 +686,7 @@ const FreeEditor = (function () {
   // behind: por trás do que já está na tela. Conteúdo e quadro entram no lugar do texto de começo.
   function add(piece, behind) {
     if (art.pieces.length >= MAX_PIECES) return say(`O anúncio pode ter até ${MAX_PIECES} peças.`);
+    seen = -1;
     change(() => {
       if (piece.kind === 'FEED' || piece.kind === 'BOARD' || piece.api) art.pieces = art.pieces.filter(p => p.text !== 'Escreva aqui');
       art.pieces[behind ? 'unshift' : 'push']({ ...BLANK, ...piece });
@@ -765,6 +780,7 @@ const FreeEditor = (function () {
     art.pieces.splice(selected, 1);
     art.pieces.unshift(piece);
     selected = 0;
+    seen = -1;
   }));
   click('free-video-part', () => change(() => {
     const { clip } = films.get(current().video);
@@ -899,6 +915,14 @@ const FreeEditor = (function () {
   grounds(find('free-piece-grounds'), name => { current().figure = name; });
   swatches(find('free-color'), color => change(() => { current().color = color; }));
   click('free-add-text', () => {
+    const untouched = art.pieces.findIndex(p => p.text === 'Escreva aqui' && !p.api);
+    if (untouched >= 0) { // já tem um esperando
+      selected = untouched;
+      seen = -1;
+      draw();
+      find('free-text').focus();
+      return find('free-text').select();
+    }
     add({ kind: 'TEXT', text: 'Escreva aqui', size: 6, bold: true, w: 50, x: round((WIDTH - 50) / 2), y: round(HEIGHT / 2 - 4), align: 'CENTER', color: ink() });
     find('free-text').focus();
     find('free-text').select();
@@ -1030,8 +1054,9 @@ const FreeEditor = (function () {
 
   function drawRulers() {
     stage.querySelectorAll('.free-ruler, .free-lines, .free-corner').forEach(el => el.remove());
-    stage.classList.toggle('has-rulers', active && rulers.on);
-    if (!active || !rulers.on) return;
+    const on = active && rulers.on && !closed;
+    stage.classList.toggle('has-rulers', on);
+    if (!on) return;
     const grid = document.createElement('div');
     grid.className = 'free-lines';
     const line = (className, property, at, size) => {
@@ -1095,8 +1120,8 @@ const FreeEditor = (function () {
     draw(); // a coluna do desenho pode ter mudado de largura
     follow();
   }
-  panel.querySelectorAll('[data-rulers]').forEach(b => b.addEventListener('click', () => chooseRulers({ on: b.dataset.rulers === 'on' })));
-  panel.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => chooseRulers({ step: Number(b.dataset.step) })));
+  click('free-rulers', () => chooseRulers({ on: !rulers.on }));
+  find('free-steps').querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => chooseRulers({ step: Number(b.dataset.step) })));
 
   click('free-undo', undo);
   click('free-redo', redo);
@@ -1275,17 +1300,35 @@ const FreeEditor = (function () {
   click('free-straight', () => change(() => { current().tilt = 0; }));
   field('free-round', (piece, value) => { piece.round = Number(value); });
 
+  const nameOf = piece => piece.kind === 'FEED' ? LABELS[piece.what] : piece.api ? 'Texto por API'
+    : piece.photos ? 'Quadro de fotos' : { TEXT: 'Texto', BAND: 'Faixa', PHOTO: 'Foto', VIDEO: 'Vídeo', BOARD: 'Quadro com telas', BOX: piece.h <= 2 ? 'Linha' : 'Quadrado' }[piece.kind]
+    || FIGURES.find(f => f[1] === piece.shape)?.[0] || 'Forma';
+  find('free-sides').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { side = b.dataset.side; showPanel(); }));
+  click('free-unlock', () => { closed = false; selected = -1; document.getElementById('ad-form').dispatchEvent(new Event('input')); });
+
   function showPanel() {
     const piece = current();
     find('free-undo').disabled = !history.length;
     find('free-redo').disabled = !future.length;
     find('free-restart').disabled = JSON.stringify(art) === first();
-    find('free-hint').hidden = !!piece;
-    find('free-piece').hidden = !piece;
+    if (selected !== seen) side = piece ? 'piece' : 'add'; // escolheu uma peça, aparecem as opções dela
+    if (!piece && side === 'piece') side = 'add';
+    seen = selected;
+    const part = closed ? 'piece' : side;
+    find('free-sides').hidden = closed;
+    find('free-sides').querySelectorAll('button').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.side === part));
+      b.disabled = b.dataset.side === 'piece' && !piece;
+    });
+    panel.querySelectorAll('[data-part]').forEach(el => { el.hidden = el.dataset.part !== part; });
+    find('free-hint').hidden = part !== 'add' || !art.pieces.length;
+    find('free-view').hidden = closed;
+    find('free-unlock').hidden = !closed;
+    ['free-acts', 'free-effects', 'free-tilt-field'].forEach(id => { find(id).hidden = closed; });
     markSwatch(find('free-background'), art.background);
     markGround(find('free-grounds'), art.background, art.figure);
-    panel.querySelectorAll('[data-rulers]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.rulers === 'on') === rulers.on)));
-    panel.querySelectorAll('[data-step]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.step) === rulers.step)));
+    find('free-rulers').setAttribute('aria-pressed', String(rulers.on));
+    find('free-steps').querySelectorAll('[data-step]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.step) === rulers.step)));
     find('free-steps').hidden = !rulers.on;
     if (!piece) return;
     const text = piece.kind === 'TEXT';
@@ -1303,7 +1346,8 @@ const FreeEditor = (function () {
     }
     showApi(piece);
     find('free-color-field').hidden = piece.kind === 'PHOTO' || piece.kind === 'VIDEO' || piece.kind === 'BOARD';
-    find('free-round-field').hidden = text || piece.kind === 'SHAPE' || band;
+    find('free-name').textContent = nameOf(piece);
+    find('free-round-field').hidden = closed || text || piece.kind === 'SHAPE' || band;
     panel.querySelectorAll('[data-motion]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motion === (piece.motion || ''))));
     const board = piece.kind === 'BOARD';
     const feed = piece.kind === 'FEED';
@@ -1472,6 +1516,8 @@ const FreeEditor = (function () {
       byUrl[url] = await storePhoto(await (await fetch(url)).blob());
     }));
     if (inside) leave();
+    seen = -1;
+    side = 'add';
     history = [];
     future = [];
     selected = -1;
@@ -1482,6 +1528,7 @@ const FreeEditor = (function () {
     twin = other ? { now: JSON.stringify(art), other: JSON.stringify(ready(other)) } : null;
     origin = { now: JSON.stringify(art), twin };
     setSize(standing);
+    closed = isWhole();
   }
 
   function setSize(standing) {
@@ -1555,6 +1602,7 @@ const FreeEditor = (function () {
       keepFilm('saved', film.url, { seconds: film.seconds });
     });
     art = saved;
+    closed = isWhole();
     origin = { now: JSON.stringify(art), twin: null };
   }
 
@@ -1564,7 +1612,8 @@ const FreeEditor = (function () {
     dock();
     active = on;
     if (on && standing !== isTall()) turn(standing);
-    layer.hidden = panel.hidden = find('free-play').hidden = find('free-past').hidden = !on;
+    layer.hidden = panel.hidden = find('free-play').hidden = find('free-past').hidden = find('free-view').hidden = !on;
+    if (!on) find('free-empty').hidden = true;
     document.getElementById('editor').classList.toggle('is-free', on);
     drawRulers();
     if (on) draw();
@@ -1619,5 +1668,5 @@ const FreeEditor = (function () {
     return true;
   }
 
-  return { init: tools => { ({ shrink, checkVideo, needSeconds, givenSeconds, content, findQr, apiUrl } = tools); }, show, load, open, read, prepare };
+  return { closedName: () => active && closed ? LABELS[art.pieces[0].what] : null, init: tools => { ({ shrink, checkVideo, needSeconds, givenSeconds, content, findQr, apiUrl } = tools); }, show, load, open, read, prepare };
 })();
