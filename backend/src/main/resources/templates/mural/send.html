@@ -10,7 +10,8 @@
 </head>
 <body>
 <main th:with="open=${invite != null and !invite.closed}">
-  <h1 th:text="${invite == null ? 'Este endereço não recebe mais fotos e recados' : invite.title}"></h1>
+  <h1 th:text="${unsaved ? 'Falta salvar o anúncio' : invite == null ? 'Este endereço não recebe mais fotos e recados' : invite.title}"></h1>
+  <p th:if="${unsaved}">Salve o anúncio no AdScreen e leia o QR code de novo.</p>
   <p th:if="${invite != null and invite.closed}">O envio já acabou.</p>
   <form id="send" th:if="${open}">
     <label class="photo" id="frame" th:if="${invite.photos}"><span>Escolher ou tirar foto</span><input type="file" id="photo" accept="image/*"/></label>

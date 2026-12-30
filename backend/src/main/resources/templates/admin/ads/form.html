@@ -498,11 +498,12 @@
                 <span id="free-poll-votes"></span>
                 <button type="button" id="free-poll-clear" class="btn btn-sm btn-secondary">Zerar os votos</button>
               </div>
+              <p id="free-poll-unsaved" class="notice" th:unless="${ad != null and ad.art != null and ad.art.poll().present}" hidden>O QR code só funciona depois de salvar o anúncio.</p>
               <div id="free-mural" hidden>
                 <a th:if="${ad != null and ad.art != null and ad.art.mural().present}" id="free-mural-open" class="btn btn-sm btn-primary" target="_blank"
                    th:with="waiting=${@muralService.waiting(ad)}" th:href="@{/admin/ads/{id}/posts(id=${ad.id})}"
                    th:text="${waiting == 0 ? 'Abrir as fotos e recados' : 'Aprovar fotos e recados (' + waiting + ')'}"></a>
-                <p class="text-muted" th:unless="${ad != null and ad.art != null and ad.art.mural().present}">Salve o anúncio para receber fotos e recados.</p>
+                <p class="notice" th:unless="${ad != null and ad.art != null and ad.art.mural().present}">O QR code só funciona depois de salvar o anúncio.</p>
               </div>
               <button type="button" id="free-score-add" class="btn btn-sm btn-secondary"></button>
             </div>

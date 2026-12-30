@@ -1463,6 +1463,7 @@ const FreeEditor = (function () {
       find('free-poll-clear').disabled = !total;
     }
     find('free-mural').hidden = piece.what !== 'MURAL';
+    if (find('free-poll-unsaved')) find('free-poll-unsaved').hidden = piece.what !== 'POLL';
     if (piece.what === 'TICKET' && !piece.api) {
       box.hidden = true;
       const [place, many, priority] = (lines[0] || '').split('|');

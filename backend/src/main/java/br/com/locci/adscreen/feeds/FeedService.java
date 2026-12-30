@@ -4,6 +4,7 @@ import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdArt;
 import br.com.locci.adscreen.ad.entity.AdArt.What;
 import br.com.locci.adscreen.agenda.AgendaService;
+import br.com.locci.adscreen.common.ShortId;
 import br.com.locci.adscreen.mural.MuralService;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
@@ -67,8 +68,8 @@ public class FeedService {
                 Holidays.from(today), market.now(), qrs(art, true, today),
                 art == null ? Map.of() : values(art.fromApis().map(AdArt.Piece::api), UnaryOperator.identity()),
                 sayings.phrases(), sayings.trivia(), history.on(today), sayings.quiz(), lottery.latest(today),
-                new Feeds.Poll(polls.qr(ad == null ? new UUID(0, 0) : ad.getId()), art != null && art.poll().isPresent() ? polls.votes(ad) : null),
-                new Feeds.Mural(murals.qr(ad == null ? new UUID(0, 0) : ad.getId()), art != null && art.mural().isPresent() ? murals.onTv(ad, PANEL) : null));
+                new Feeds.Poll(polls.qr(ad == null ? ShortId.UNSAVED : ad.getId()), art != null && art.poll().isPresent() ? polls.votes(ad) : null),
+                new Feeds.Mural(murals.qr(ad == null ? ShortId.UNSAVED : ad.getId()), art != null && art.mural().isPresent() ? murals.onTv(ad, PANEL) : null));
     }
 
     private Feeds of(Ad ad, LocalDate today, boolean preview) {
