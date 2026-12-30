@@ -2,6 +2,7 @@ package br.com.locci.adscreen.ad.controller;
 
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdArt;
+import br.com.locci.adscreen.ad.entity.AdArt.What;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdService;
 import br.com.locci.adscreen.ad.service.AdView;
@@ -29,6 +30,8 @@ import br.com.locci.adscreen.screen.service.ScreenService;
 import br.com.locci.adscreen.screen.service.WallService;
 import br.com.locci.adscreen.weather.Cities;
 import br.com.locci.adscreen.weather.City;
+import br.com.locci.adscreen.weather.Sun;
+import br.com.locci.adscreen.weather.UvService;
 import br.com.locci.adscreen.weather.WeatherService;
 import br.com.locci.adscreen.weather.WeatherService.Weather;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -79,11 +82,13 @@ public class TvController {
     private final FeedService feedService;
     private final MarketService marketService;
     private final RoadService roadService;
+    private final UvService uvService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
                         AgendaService agendaService, AdVideoResponse adVideo,
-                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService) {
+                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService, UvService uvService) {
+        this.uvService = uvService;
         this.roadService = roadService;
         this.feedService = feedService;
         this.marketService = marketService;
@@ -118,9 +123,14 @@ public class TvController {
      * ends é quando o tempo pago acaba, na mesma conta do clock. Daí em diante a tela fica preta. Nulo quando não há prazo.
      * market: dólar, bolsa e os outros, para as peças do formato livre.
      * roads: o trânsito até os destinos dos anúncios desta TV. Nulo quando nenhum mostra, ou ainda não se sabe.
+     * sky: o índice UV e o sol na cidade da TV. Nulo quando nenhum anúncio mostra, ou sem a cidade.
      */
     public record Info(String version, long clock, String city, Integer temperature, String icon, List<Forecast> forecast,
-                       Column column, Footer footer, String news, Hours hours, Long ends, List<Quote> market, Roads roads) {
+                       Column column, Footer footer, String news, Hours hours, Long ends, List<Quote> market, Roads roads, Sky sky) {
+    }
+
+    /** uv: o índice de cada hora do dia de hoje. Nulo quando nenhum anúncio mostra, ou ainda não se sabe. */
+    public record Sky(List<Integer> uv, Sun sun) {
     }
 
     /** O tempo até cada lugar, e a hora local da consulta mais antiga, como "17:30". */
@@ -288,7 +298,15 @@ public class TvController {
                 weather == null ? List.of() : forecast(weather, now.toLocalDate()),
                 alone ? column(screen) : null, alone ? footer(screen, now.toLocalDate()) : null,
                 newsService.latest().map(Edition::version).orElse(null), Hours.of(screen),
-                ends(own, now.getZone()), marketService.now(), roads(screen, now));
+                ends(own, now.getZone()), marketService.now(), roads(screen, now), city == null ? null : sky(screen, city, now));
+    }
+
+    private Sky sky(Screen screen, City city, ZonedDateTime now) {
+        List<AdArt> arts = screen.getStatus() != ScreenStatus.ACTIVE ? List.of() : adService.playlist(screen.getId()).stream()
+                .map(AdPlacement::getAd).filter(ad -> ad.getArt() != null && !ad.hasEnded(now.toLocalDateTime())).map(Ad::getArt).toList();
+        boolean uv = arts.stream().anyMatch(a -> a.shows(What.UV));
+        return !uv && arts.stream().noneMatch(a -> a.shows(What.SUN)) ? null
+                : new Sky(uv && isOpen(Hours.of(screen), now) ? uvService.today(city, now).orElse(null) : null, Sun.of(city, now.toLocalDate()));
     }
 
     /** Fora do horário a tela está preta, e a consulta é paga. */

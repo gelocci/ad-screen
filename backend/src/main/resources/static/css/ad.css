@@ -909,3 +909,63 @@
 .ad-credit { position: absolute; z-index: 30; right: .6em; bottom: .4em; padding: .1em .5em; border-radius: .4em; background: rgba(18, 18, 58, .6); color: #fff; font-size: 1.5em; font-weight: 400; line-height: 1.3; }
 /* Produto sem foto na vitrine que gira */
 .ad-p-blank { position: absolute; top: 50%; left: 50%; width: 1.5em; height: 1.5em; margin: -.75em 0 0 -.75em; border-radius: .25em; background: #fff; color: #12123a; font-size: 14em; font-weight: 800; line-height: 1.5; text-align: center; }
+
+/* Loteria */
+.ad-draw-name { position: absolute; top: .55em; left: .75em; font-size: 7em; font-weight: 800; letter-spacing: -.03em; }
+.ad-draw-number { position: absolute; top: 1.9em; right: 1.55em; font-size: 3.2em; font-weight: 500; }
+.ad-draw-box { position: absolute; top: 14em; right: 0; bottom: 16em; left: 0; }
+.ad-draw-balls { position: absolute; top: 50%; left: 50%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); text-align: center; font-size: 1em; line-height: 0; }
+.ad-draw-cell { position: relative; display: inline-block; }
+.ad-draw-ball { position: absolute; top: 50%; left: 50%; width: 1.92em; height: 1.92em; margin: -.96em 0 0 -.96em; border-radius: 50%; background: #fff; box-shadow: inset -.12em -.16em 0 rgba(18, 18, 58, .13); font-weight: 800; line-height: 1.92; letter-spacing: -.03em; -webkit-animation: ad-draw-in .5s both; animation: ad-draw-in .5s both; }
+.ad-draw-next { position: absolute; right: 4em; bottom: 4.6em; left: 4em; height: 10.5em; border-radius: 1.8em; background: #ffd21a; color: #12123a; }
+.ad-draw-next > div { position: absolute; top: 50%; line-height: 1.2; white-space: nowrap; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-draw-rolled { left: .8em; font-size: 3.4em; font-weight: 700; }
+.ad-draw-prize { left: 0; width: 100%; font-size: 5.4em; font-weight: 800; letter-spacing: -.03em; text-align: center; }
+.ad-draw-when { right: .9em; font-size: 2.9em; font-weight: 500; }
+.ad-draw-from, .ad-uv-from { position: absolute; bottom: .7em; left: 2.2em; font-size: 2em; opacity: .75; }
+.ad-half .ad-draw-name { font-size: 6.6em; }
+.ad-half .ad-draw-number { top: 4.4em; right: auto; left: 1.6em; }
+.ad-half .ad-draw-box { top: 19em; bottom: 25em; }
+.ad-half .ad-draw-next { height: 19em; }
+.ad-half .ad-draw-next > div { right: 0; left: 0; text-align: center; -webkit-transform: none; transform: none; }
+.ad-half .ad-draw-rolled { top: .6em; }
+.ad-half .ad-draw-prize { top: 1.15em; font-size: 5.8em; }
+.ad-half .ad-draw-when { top: 4.7em; }
+/* Índice UV */
+.ad-uv-title { position: absolute; top: .7em; left: .95em; font-size: 5.2em; font-weight: 800; letter-spacing: -.02em; }
+.ad-uv-city { position: absolute; top: 1.6em; right: 1.5em; font-size: 3.2em; font-weight: 500; }
+.ad-uv-now { position: absolute; top: 13.5em; left: 5em; width: 28em; height: 25em; border-radius: 2.4em; text-align: center; }
+.ad-uv-value { position: absolute; top: .02em; right: 0; left: 0; font-size: 16em; font-weight: 800; line-height: 1.1; letter-spacing: -.05em; }
+.ad-uv-level { position: absolute; right: 0; bottom: .55em; left: 0; font-size: 3.8em; font-weight: 700; line-height: 1.1; }
+.ad-uv-tip { position: absolute; bottom: 1.9em; left: 1.32em; right: 1.32em; font-size: 3.8em; font-weight: 600; line-height: 1.15; }
+.ad-uv-hours { position: absolute; top: 13.5em; right: 5em; left: 38em; height: 25em; }
+.ad-uv-slot { position: relative; float: left; width: 7.69%; height: 100%; }
+.ad-uv-bar { position: absolute; right: 10%; bottom: 4em; left: 10%; border-radius: .7em; }
+.ad-uv-bar.is-now { opacity: 1; box-shadow: 0 0 0 .5em #fff; }
+.ad-uv-hour { position: absolute; bottom: 0; left: -50%; width: 200%; font-size: 2.4em; line-height: 1; text-align: center; }
+.ad-half .ad-uv-title { top: .45em; font-size: 5.4em; }
+.ad-half .ad-uv-city { top: 2.9em; right: auto; left: 1.56em; }
+.ad-half .ad-uv-now { top: 15.5em; right: 5em; bottom: 51%; width: auto; height: auto; }
+.ad-half .ad-uv-value { top: 50%; margin-top: -.76em; font-size: 14.5em; }
+.ad-half .ad-uv-level { top: 50%; bottom: auto; margin-top: 1.25em; }
+.ad-half .ad-uv-hours { top: 53%; bottom: 13em; left: 5em; height: auto; }
+.ad-half .ad-uv-tip { bottom: 1.7em; }
+/* Nascer e pôr do sol */
+.ad-sun-title { position: absolute; top: .55em; left: 0; width: 100%; font-size: 4.4em; font-weight: 800; text-align: center; }
+.ad-sun-sky { position: absolute; top: 11em; left: 50%; }
+.ad-sun-sky svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; }
+.ad-sun-dot { position: absolute; width: 7em; height: 7em; margin: -3.5em 0 0 -3.5em; border-radius: 50%; background: #ffd21a; box-shadow: 0 0 0 1.4em rgba(255, 210, 26, .3); }
+.ad-sun-line { position: absolute; top: 38em; right: 4em; left: 4em; height: .5em; border-radius: 1em; background: #fff; }
+.ad-sun-side { position: absolute; top: 40em; }
+.ad-sun-side.is-rise { left: 6em; }
+.ad-sun-side.is-set { right: 6em; text-align: right; }
+.ad-sun-hour { font-size: 6.4em; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; }
+.ad-sun-label { font-size: 2.7em; font-weight: 500; line-height: 1.2; }
+.ad-sun-left { position: absolute; right: 0; bottom: 2.4em; left: 0; width: 13em; margin: auto; font-size: 3.1em; font-weight: 600; line-height: 1.2; text-align: center; }
+.ad-half .ad-sun-title { top: 1em; font-size: 5.6em; }
+.ad-half .ad-sun-sky { top: calc(40% - 16em); }
+.ad-half .ad-sun-line { top: calc(40% + 10em); }
+.ad-half .ad-sun-side { top: calc(40% + 13em); }
+.ad-half .ad-sun-left { bottom: 1.6em; width: auto; font-size: 3.6em; }
+@-webkit-keyframes ad-draw-in { 0% { opacity: 0; -webkit-transform: translateY(-3em) rotate(-120deg); } 70% { opacity: 1; -webkit-transform: translateY(.2em); } 100% { opacity: 1; -webkit-transform: none; } }
+@keyframes ad-draw-in { 0% { opacity: 0; transform: translateY(-3em) rotate(-120deg); } 70% { opacity: 1; transform: translateY(.2em); } 100% { opacity: 1; transform: none; } }

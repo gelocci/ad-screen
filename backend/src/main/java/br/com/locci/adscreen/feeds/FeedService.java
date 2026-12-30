@@ -30,9 +30,11 @@ public class FeedService {
     private final ApiService apis;
     private final SayingService sayings;
     private final HistoryService history;
+    private final LotteryService lottery;
 
     public FeedService(NewsService news, AgendaService agenda, MarketService market, ApiService apis,
-                       SayingService sayings, HistoryService history) {
+                       SayingService sayings, HistoryService history, LotteryService lottery) {
+        this.lottery = lottery;
         this.sayings = sayings;
         this.history = history;
         this.apis = apis;
@@ -55,7 +57,7 @@ public class FeedService {
         return new Feeds(topics(Set.of()), organizationId == null ? null : agenda.week(organizationId, today),
                 Holidays.from(today), market.now(), qrs(art, true, today),
                 art == null ? Map.of() : values(art.fromApis().map(AdArt.Piece::api), UnaryOperator.identity()),
-                sayings.phrases(), sayings.trivia(), history.on(today), sayings.quiz());
+                sayings.phrases(), sayings.trivia(), history.on(today), sayings.quiz(), lottery.latest(today));
     }
 
     private Feeds of(AdArt art, UUID organizationId, LocalDate today, boolean preview) {
@@ -68,8 +70,9 @@ public class FeedService {
                 art.shows(What.PHRASE) ? sayings.phrases() : null,
                 art.shows(What.TRIVIA) ? sayings.trivia() : null,
                 art.shows(What.HISTORY) ? history.on(today) : null,
-                art.shows(What.QUIZ) ? sayings.quiz() : null);
-        return feeds.equals(new Feeds(null, null, null, null, null, null, null, null, null, null)) ? null : feeds;
+                art.shows(What.QUIZ) ? sayings.quiz() : null,
+                art.shows(What.LOTTERY) ? lottery.latest(today) : null);
+        return feeds.equals(new Feeds(null, null, null, null, null, null, null, null, null, null, null)) ? null : feeds;
     }
 
     private List<Edition.Topic> topics(Set<String> chosen) {
@@ -84,7 +87,7 @@ public class FeedService {
                 show.contains(What.HOLIDAYS.name()) ? Holidays.from(today) : null, null, null, null,
                 show.contains(What.PHRASE.name()) ? ofDay(sayings.phrases(), today) : null,
                 show.contains(What.TRIVIA.name()) ? ofDay(sayings.trivia(), today) : null,
-                show.contains(What.HISTORY.name()) ? ofDay(history.on(today), today) : null, null);
+                show.contains(What.HISTORY.name()) ? ofDay(history.on(today), today) : null, null, null);
     }
 
     /** Só a do dia, a mesma que o ad.js escolheria: o rodapé vai para a TV a toda hora. */

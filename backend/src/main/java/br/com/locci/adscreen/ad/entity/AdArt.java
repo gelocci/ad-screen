@@ -1,6 +1,7 @@
 package br.com.locci.adscreen.ad.entity;
 
 import br.com.locci.adscreen.feeds.ApiAddress;
+import br.com.locci.adscreen.feeds.LotteryService;
 import br.com.locci.adscreen.qr.Links;
 import br.com.locci.adscreen.screen.entity.Transition;
 
@@ -38,12 +39,13 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public static final Set<String> BAND_SHOWS = Set.of(BAND_TEXT, "CLOCK", "NEWS", "MARKET", "HOLIDAYS", "BIRTHDAYS",
             "PHRASE", "TRIVIA", "HISTORY");
 
+    private static final Set<String> GAMES = Stream.of(LotteryService.Game.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
     private static final String OWN_PHRASES = "OWN";
 
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -94,6 +96,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * Nas frases (PHRASE) e nas curiosidades (TRIVIA), show são os assuntos. Com OWN, valem também as frases de text, uma por linha.
      * No quiz (QUIZ), show são os assuntos, e com OWN valem as perguntas de text, uma por linha: "Pergunta|certa|outra|outra|outra".
      * photoSeconds inclui os QUIZ_ANSWER segundos da resposta.
+     * Nas loterias (LOTTERY), show são os jogos, e count é quantos são. O índice UV (UV) e o sol (SUN) são os da cidade da TV.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * As notícias e a história levam o QR code de onde ler mais, menos com plain.
@@ -203,12 +206,15 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 throw invalid();
             }
             boolean counted = switch (what) {
-                case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY, QUIZ -> true;
+                case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY, QUIZ, LOTTERY -> true;
                 default -> false;
             };
             boolean several = counted || what == What.BIRTHDAYS;
             if (several && (enter == null || !(what == What.QUIZ ? within(photoSeconds, QUIZ_ANSWER + 3, QUIZ_ANSWER + 20) : within(photoSeconds, 2, 10))) || counted && !within(count, 1, 6)
                     || show != null && (show.size() > 30 || show.stream().anyMatch(s -> s == null || !s.matches("[\\w-]{1,60}")))) {
+                throw invalid();
+            }
+            if (what == What.LOTTERY && (show == null || show.isEmpty() || count != show.size() || Set.copyOf(show).size() != count || !GAMES.containsAll(show))) {
                 throw invalid();
             }
             String words = switch (what) {

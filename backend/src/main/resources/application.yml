@@ -115,6 +115,12 @@ app:
   market:
     # euro e inflação, do Banco Central. O dólar, a bolsa e a Selic vêm do Digest
     url: ${BCB_URL:https://api.bcb.gov.br}
+  lottery:
+    # resultados das loterias, do portal da Caixa. Em branco, nenhuma TV mostra
+    url: ${LOTTERY_URL:https://servicebus2.caixa.gov.br/portaldeloterias/api}
+  uv:
+    # índice UV de cada cidade. Em branco, nenhuma TV mostra
+    url: ${UV_URL:https://currentuvindex.com/api/v1/uvi}
   roads:
     # trânsito por região. Em branco, nenhuma TV mostra
     url: ${TOMTOM_URL:https://api.tomtom.com}
