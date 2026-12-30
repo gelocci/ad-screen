@@ -54,7 +54,7 @@ class AnuncioPremiumTest {
         Organization org = Organization.create(slug, slug);
         org.changeScreenLimit(5);
         loja = organizationService.create(org);
-        establishmentService.changeServices(loja.getId(), false, true);
+        establishmentService.changeServices(loja.getId(), false, true, false);
     }
 
     private static MockMultipartFile foto(String campo) throws Exception {
@@ -92,11 +92,11 @@ class AnuncioPremiumTest {
         Screen tv = screenService.assignOrganization(screenService.createPending("Balcão", null).getId(), loja.getId());
         adService.place(unico().getId(), tv.getId(), 10);
         naTv(tv, containsString("\"neon\":\"COFFEE\""));
-        establishmentService.changeServices(loja.getId(), false, false);
+        establishmentService.changeServices(loja.getId(), false, false, false);
         naTv(tv, not(containsString("Aberto")));
         mvc.perform(get("/platform/ads/{id}", unico().getId()).with(user("admin").roles("SUPERADMIN")))
                 .andExpect(status().isOk()).andExpect(content().string(not(containsString("data-premium-ads=\"true\""))));
-        establishmentService.changeServices(loja.getId(), false, true);
+        establishmentService.changeServices(loja.getId(), false, true, false);
         naTv(tv, containsString("Aberto"));
     }
 
@@ -119,7 +119,7 @@ class AnuncioPremiumTest {
 
     @Test
     void semOServicoNaoCria() throws Exception {
-        establishmentService.changeServices(loja.getId(), true, false);
+        establishmentService.changeServices(loja.getId(), true, false, false);
         recusa(premium("SKY", "Tempo"), "Os anúncios premium são um serviço à parte. Fale conosco para contratar.");
     }
 

@@ -61,7 +61,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES, AGENDA, TICKET, POLL, MURAL }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES, AGENDA, TICKET, POLL, MURAL, REVIEWS }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -124,6 +124,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * fila preferencial, e quem chama usa o celular. Com api, é "{senha}|{guiche}". Em show, OVER ou nada.
      * Na enquete (POLL), a primeira linha é a pergunta, e as outras, as respostas. Em show, RESULTS ou nada.
      * Nas fotos e recados (MURAL), text é o convite, count é quantos passam, e em show o que a TV aceita, de MURAL_SHOWS.
+     * Nas avaliações (REVIEWS), text é "id|nome" da loja no Google, count é quantas passam, e show, os ids das que podem passar.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * As notícias e a história levam o QR code de onde ler mais, menos com plain.
@@ -234,7 +235,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 throw invalid();
             }
             boolean counted = switch (what) {
-                case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY, QUIZ, LOTTERY, MURAL -> true;
+                case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY, QUIZ, LOTTERY, MURAL, REVIEWS -> true;
                 default -> false;
             };
             boolean several = counted || what == What.BIRTHDAYS || what == What.PRICES;
@@ -265,6 +266,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 case TICKET -> validTickets();
                 case POLL -> validPoll();
                 case MURAL -> validInvite();
+                case REVIEWS -> validPlace();
                 case QR -> validLink();
                 case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
                 case PHRASE -> show != null && show.contains(OWN_PHRASES) ? validPhrases() : null;
@@ -364,6 +366,14 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 throw new IllegalArgumentException("A enquete tem duas respostas iguais.");
             }
             return question + "\n" + String.join("\n", answers);
+        }
+
+        private String validPlace() {
+            String[] parts = (text == null ? "" : text).strip().split("\\|", -1);
+            if (parts.length != 2 || !parts[0].matches("[\\w-]{5,300}") || parts[1].isBlank() || parts[1].length() > 200) {
+                throw new IllegalArgumentException("Procure a loja das avaliações do Google.");
+            }
+            return parts[0] + "|" + parts[1].strip();
         }
 
         private String validInvite() {
@@ -641,6 +651,12 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     /** Os endereços dos QR codes. */
     public Set<String> links() {
         return all().filter(p -> p.what() == What.QR).map(Piece::text).collect(Collectors.toSet());
+    }
+
+    /** O id de cada loja das avaliações do Google, com as avaliações que podem passar. */
+    public Map<String, List<String>> reviewed() {
+        return all().filter(p -> p.what() == What.REVIEWS).collect(Collectors.toMap(p -> p.text().split("\\|")[0], Piece::show,
+                (a, b) -> Stream.concat(a.stream(), b.stream()).distinct().toList()));
     }
 
     /** Os assuntos que as notícias mostram. Vazio quando alguma delas mostra todos. */

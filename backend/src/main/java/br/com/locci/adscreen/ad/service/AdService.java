@@ -98,6 +98,9 @@ public class AdService {
                 if (free.shows(AdArt.What.TRAFFIC) && !target.getOrganization().isRoadTraffic()) {
                     throw new IllegalArgumentException("O trânsito é um serviço à parte. Fale conosco para contratar.");
                 }
+                if (free.shows(AdArt.What.REVIEWS) && !target.getOrganization().isGoogleReviews()) {
+                    throw new IllegalArgumentException("As avaliações do Google são um serviço à parte. Fale conosco para contratar.");
+                }
             }
             default -> { }
         }

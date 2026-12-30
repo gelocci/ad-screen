@@ -416,6 +416,19 @@ var Ad = (function () {
       'aria-label="QR code"><path fill="#12123a" d="' + qr.path + '"/></svg>';
   }
 
+  // Nas prévias, antes de a pessoa escolher a loja.
+  var SAMPLE_PLACE = { score: 5, total: 0, reviews: [{ text: 'Aqui aparece o que os clientes escreveram no Google.', name: 'Nome do cliente', stars: 5, when: 'hoje' }] };
+
+  // As cinco estrelas. A nota 4,8 enche quase tudo.
+  function stars(parent, score) {
+    var row = '';
+    for (var i = 0; i < 5; i++) row += '<path transform="translate(' + i * 112 + ')" d="M50 0l15.500 32.600L100 38 75 63l6 37-31-17.500L19 100l6-37L0 38l34.500-5.400z"/>';
+    var box = part(parent, 'ad-stars');
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', String(score).replace('.', ',') + ' de 5 estrelas');
+    box.innerHTML = '<svg viewBox="0 0 548 100">' + row + '</svg><div style="width:' + Math.max(0, Math.min(5, score || 0)) * 20 + '%"><svg viewBox="0 0 548 100">' + row + '</svg></div>';
+  }
+
   function drawQr(el, ad) {
     el.className += ' ad-qr';
     figure(el, ad, 'ARCHES');
@@ -1609,6 +1622,15 @@ var Ad = (function () {
       }
       // ninguém mandou nada ainda: só o convite
       if (!list.length && (mural.qr || live.preview)) list.push({ format: 'MURAL', title: piece.text, qr: mural.qr });
+    } else if (piece.what === 'REVIEWS') {
+      var place = (feeds.places || {})[piece.text.split('|')[0]] || (live.preview ? SAMPLE_PLACE : null);
+      var opinions = [];
+      // só as que a loja escolheu
+      for (i = 0; place && i < place.reviews.length; i++) if (place.reviews[i].text && (place === SAMPLE_PLACE || piece.show && piece.show.indexOf(place.reviews[i].id) >= 0)) opinions.push(place.reviews[i]);
+      for (i = 0; i < Math.min(piece.count, opinions.length); i++) {
+        list.push({ format: 'REVIEWS', place: place, review: opinions[((live.lap || 0) * piece.count + i) % opinions.length] });
+      }
+      if (place && !list.length) list.push({ format: 'REVIEWS', place: place }); // só a nota e o convite
     } else if (piece.what === 'POLL') {
       var lines = piece.text.split('\n');
       var poll = feeds.poll || {};
@@ -1815,6 +1837,36 @@ var Ad = (function () {
       var room = alone ? half ? 60 : 50 : half ? 40 : scene.photo ? 19 : 60;
       var high = alone ? 24 : 9;
       part(part(invite, 'ad-mural-ask'), '', scene.title).style.fontSize = Math.min(alone ? 8 : 3.2, Math.sqrt(room * high / ((scene.title.length || 1) * 0.72)), room / (longestWord(scene.title) * 0.62)) + 'em';
+    },
+    // O Google pede o autor junto, o nome Google Maps e como as avaliações foram escolhidas.
+    REVIEWS: function (el, scene, half) {
+      var place = scene.place;
+      var review = scene.review;
+      el.className += ' ad-review' + (half ? ' is-tall' : '') + (place.qr ? '' : ' no-qr') + (review ? '' : ' is-asking');
+      var side = part(el, 'ad-review-side');
+      part(side, 'ad-review-score', place.score.toFixed(1).replace('.', ','));
+      var sum = part(side, 'ad-review-sum');
+      stars(sum, place.score);
+      if (place.total) part(sum, 'ad-review-total', String(place.total).replace(/\B(?=(\d{3})+$)/g, '.') + (place.total === 1 ? ' avaliação' : ' avaliações'));
+      part(sum, 'ad-review-total', 'Google Maps').setAttribute('translate', 'no');
+      if (place.qr) {
+        var ask = part(el, 'ad-review-ask');
+        qrCode(ask, 'ad-review-qr', place.qr);
+        part(ask, 'ad-review-call', 'Avalie a gente');
+      }
+      if (!review) return;
+      var card = part(el, 'ad-review-card');
+      var words = part(card, 'ad-review-words');
+      stars(words, review.stars);
+      var text = review.text.length > 240 ? review.text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : review.text;
+      var wide = half ? 54 : 48;
+      var tall = half ? place.qr ? 34 : 50 : 19;
+      part(words, 'ad-review-text', text).style.fontSize = Math.min(half ? 6 : 4.6, Math.sqrt(wide * tall / (text.length * 0.74)), wide / (longestWord(text) * 0.62)) + 'em';
+      var who = part(card, 'ad-review-who');
+      var face = part(who, 'ad-review-face', review.photo ? '' : review.name.charAt(0));
+      if (review.photo) face.style.backgroundImage = 'url("' + review.photo + '")';
+      part(who, 'ad-review-name', review.name).style.fontSize = fitText(review.name, 2.8, half ? 45 : 39);
+      part(who, 'ad-review-when', review.when + ' · escolhida pela loja');
     },
     // Sem o resultado, só as respostas, com a letra de cada uma.
     POLL: function (el, scene, half) {

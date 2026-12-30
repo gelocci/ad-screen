@@ -118,10 +118,11 @@ public class EstablishmentService {
     }
 
     /** Libera ou tira os serviços à parte. */
-    public void changeServices(UUID id, boolean roadTraffic, boolean premiumAds) {
+    public void changeServices(UUID id, boolean roadTraffic, boolean premiumAds, boolean googleReviews) {
         Organization organization = organizationRepository.findForUpdate(id).orElseThrow(() -> new IllegalArgumentException("Organização não encontrada."));
         organization.allowRoadTraffic(roadTraffic);
         organization.allowPremiumAds(premiumAds);
+        organization.allowGoogleReviews(googleReviews);
     }
 
     public void update(UUID id, String name, int screenLimit) {

@@ -19,6 +19,7 @@ import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.organization.entity.Organization;
 import br.com.locci.adscreen.organization.service.OrganizationService;
+import br.com.locci.adscreen.reviews.ReviewService;
 import br.com.locci.adscreen.screen.entity.Screen;
 import br.com.locci.adscreen.screen.entity.ScreenStatus;
 import br.com.locci.adscreen.screen.entity.Transition;
@@ -42,6 +43,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Controller
 @RequestMapping({"/admin/ads", "/platform/ads"})
@@ -55,6 +57,7 @@ public class AdminAdController {
     private final WallService wallService;
     private final WeatherService weatherService;
     private final RoadService roadService;
+    private final ReviewService reviewService;
     private final AdPreviews adPreviews;
     private final AdVideoResponse adVideo;
 
@@ -67,6 +70,7 @@ public class AdminAdController {
             WallService wallService,
             WeatherService weatherService,
             RoadService roadService,
+            ReviewService reviewService,
             AdPreviews adPreviews,
             AdVideoResponse adVideo
     ) {
@@ -76,6 +80,7 @@ public class AdminAdController {
         this.wallService = wallService;
         this.weatherService = weatherService;
         this.roadService = roadService;
+        this.reviewService = reviewService;
         this.newsService = newsService;
         this.adService = adService;
         this.context = context;
@@ -98,7 +103,7 @@ public class AdminAdController {
         model.addAttribute("ads", ads);
         model.addAttribute("canEdit", context.canEdit(auth, org.getId()));
         model.addAttribute("placements", placements);
-        model.addAttribute("roadProblems", ads.stream().collect(Collectors.toMap(Ad::getId, ad -> roadProblems(ad, placements.get(ad.getId())))));
+        model.addAttribute("roadProblems", ads.stream().collect(Collectors.toMap(Ad::getId, ad -> Stream.concat(roadProblems(ad, placements.get(ad.getId())).stream(), reviewProblems(ad, placements.get(ad.getId())).stream()).toList())));
         model.addAttribute("walls", wallService.findByOrganization(org.getId()));
         model.addAttribute("canAssemble", wallService.availableFor(org.getId()).size() >= WallShape.SMALLEST);
         model.addAttribute("venueManager", context.can(auth, org.getId(), Permission.SCREENS));
@@ -115,6 +120,7 @@ public class AdminAdController {
         model.addAttribute("ownScreens", adService.screensOf(organizations));
         model.addAttribute("roadTraffic", having(organizations, Organization::isRoadTraffic));
         model.addAttribute("premiumAds", having(organizations, Organization::isPremiumAds));
+        model.addAttribute("googleReviews", having(organizations, Organization::isGoogleReviews));
         fillChoices(model, List.of());
         model.addAttribute("agendaWeek", adPreviews.week(org == null ? null : org.getId()));
         model.addAttribute("feeds", adPreviews.feeds(null, org == null ? null : org.getId()));
@@ -159,9 +165,11 @@ public class AdminAdController {
         // a cidade das TVs de outros locais quem escolhe é o local
         fillWeather(model, placements.stream().filter(p -> !p.isThirdParty()).map(AdPlacement::getScreen).toList());
         model.addAttribute("roadProblems", roadProblems(ad, placements));
+        model.addAttribute("reviewProblems", reviewService.isOn() ? reviewProblems(ad, placements) : List.of());
         model.addAttribute("availableScreens", adService.screensAvailableFor(ad));
         model.addAttribute("roadTraffic", having(List.of(ad.getOrganization()), Organization::isRoadTraffic));
         model.addAttribute("premiumAds", having(List.of(ad.getOrganization()), Organization::isPremiumAds));
+        model.addAttribute("googleReviews", having(List.of(ad.getOrganization()), Organization::isGoogleReviews));
         return "admin/ads/form";
     }
 
@@ -275,11 +283,26 @@ public class AdminAdController {
                 : roadService.problem(screen.getDeparture(), ad.getArt().places())).map(why -> screen.getPlaceName() + ": " + why).stream()).toList();
     }
 
+    /** O mesmo, para as avaliações do Google. */
+    private List<String> reviewProblems(Ad ad, List<AdPlacement> placements) {
+        if (ad.getArt() == null || !ad.getArt().shows(AdArt.What.REVIEWS) || placements.isEmpty()) {
+            return List.of();
+        }
+        if (!ad.getOrganization().isGoogleReviews()) {
+            return List.of("As avaliações do Google não estão liberadas para esta empresa.");
+        }
+        if (!reviewService.isOn()) {
+            return List.of("As avaliações do Google ainda não estão ligadas no AdScreen.");
+        }
+        return ad.getArt().reviewed().keySet().stream().flatMap(id -> reviewService.problem(id).stream()).distinct().toList();
+    }
+
     /** Para a prévia de hora e tempo só mostrar a temperatura quando alguma dessas TVs for mostrar também. */
     private void fillWeather(Model model, List<Screen> screens) {
         List<Screen> own = screens.stream().filter(s -> !s.isFollower()).toList();
         model.addAttribute("weatherOn", weatherService.isOn());
         model.addAttribute("roadsOn", roadService.isOn());
+        model.addAttribute("reviewsOn", reviewService.isOn());
         model.addAttribute("weatherCity", !weatherService.isOn() ? null
                 : own.stream().map(Screen::getCity).filter(Objects::nonNull).findFirst().orElse(null));
         model.addAttribute("screensWithoutAddress", own.stream().filter(s -> s.getAddress() == null).toList());

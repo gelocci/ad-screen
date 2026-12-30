@@ -106,6 +106,7 @@ const FreeEditor = (function () {
     GOAL: () => ({ text: 'Vendas do mês|86.400|120.000', show: ['MONEY'], color: '#0a4fe0' }),
     RANKING: () => ({ text: 'Vendas da semana\nAna|42\nBruno|37\nCarla|31\nDiego|28\nElisa|22\nFábio|17', show: ['NUMBER'], color: '#6a1fe0' }),
     MURAL: () => ({ ...several, photoSeconds: 5, count: 3, text: 'Sua foto na TV', show: ['PHOTO', 'TEXT'], color: '#ff8a00' }),
+    REVIEWS: () => ({ ...several, photoSeconds: 8, count: 3, text: '|', show: [], color: '#ffd21a' }),
     POLL: () => ({ text: 'Qual sabor novo você quer aqui?\nPistache\nMaracujá\nDoce de leite\nLimão', show: ['RESULTS'], color: '#d8141c' }),
     TICKET: () => ({ text: 'Atendimento\nGuichê|3|P', show: ['OVER'], color: '#0b7a3c' }),
     AGENDA: () => ({ text: 'Agenda de hoje\n08:00|09:00|Reunião de equipe|Sala 2|1234567\n10:00|11:30|Treinamento de vendas|Auditório|1234567\n12:00|13:00|Almoço||1234567\n14:00|15:00|Visita do fornecedor|Recepção|1234567\n16:30|17:30|Fechamento do dia|Sala 1|1234567', color: '#0a4fe0' }),
@@ -115,7 +116,7 @@ const FreeEditor = (function () {
     COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
     COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
   };
-  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', AGENDA: 'Agenda do dia', TICKET: 'Chamada de senha', POLL: 'Enquete', MURAL: 'Fotos e recados', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', AGENDA: 'Agenda do dia', TICKET: 'Chamada de senha', POLL: 'Enquete', REVIEWS: 'Avaliações do Google', MURAL: 'Fotos e recados', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
   Object.entries(LABELS).forEach(([what, label]) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -989,7 +990,7 @@ const FreeEditor = (function () {
     const ticket = piece.what === 'TICKET';
     const from = sourceOf(piece);
     const sheet = from === 'SHEET' || from === 'CALENDAR';
-    const poll = piece.what === 'POLL' || piece.what === 'MURAL'; // sem API
+    const poll = ['POLL', 'MURAL', 'REVIEWS'].includes(piece.what); // sem API
     const written = piece.kind === 'TEXT' || piece.kind === 'BAND' && says(piece, 'TEXT') || scored;
     find('free-api-toggle-row').hidden = !written || poll;
     find('free-api-hint').textContent = plan ? listsOf(piece).length ? 'Toque na lista para trazer todos os compromissos.' : 'Não achei uma lista com nome e hora nessa API.' : scored ? !prices && listsOf(piece).length && piece.what === 'RANKING' ? 'Toque na lista para trazer todas as pessoas.' : prices ? listsOf(piece).length ? 'Toque na lista para trazer todos os produtos.' : 'Não achei uma lista com nome e preço nessa API.' : ticket ? 'Toque na senha ou no guichê abaixo e depois no campo que vai no lugar dele.' : 'Toque em um número abaixo e depois no campo que vai no lugar dele.' : 'Toque no que vai para o texto.';
@@ -1437,6 +1438,7 @@ const FreeEditor = (function () {
   const SCORES = { GOAL: { fields: ['Nome', 'Agora', 'Meta'], most: 4, add: '+ Meta' }, RANKING: { fields: ['Nome', 'Valor'], most: 20, add: '+ Pessoa' },
     PRICES: { fields: ['Produto', 'Preço', 'Seção'], most: 60, add: '+ Produto' },
     MURAL: { fields: [], most: 0, add: '' },
+    REVIEWS: { fields: [], most: 0, add: '' },
     POLL: { fields: ['Resposta'], most: 5, add: '+ Resposta' },
     TICKET: { fields: ['Senha', 'Guichê'], most: 1, add: '' },
     AGENDA: { fields: ['Começa', 'Termina', 'Compromisso', 'Lugar'], most: 40, add: '+ Compromisso' } };
@@ -1448,7 +1450,7 @@ const FreeEditor = (function () {
     const titled = piece.what !== 'GOAL';
     const all = piece.text.split('\n');
     const lines = titled ? all.slice(1) : all;
-    find('free-score-title-row').hidden = !titled;
+    find('free-score-title-row').hidden = !titled || piece.what === 'REVIEWS';
     document.querySelector('label[for=free-score-title]').textContent = piece.what === 'POLL' ? 'Pergunta' : piece.what === 'MURAL' ? 'Convite' : 'Título';
     find('free-score-title').maxLength = piece.what === 'POLL' ? 80 : 40;
     if (titled && find('free-score-title').value !== all[0]) find('free-score-title').value = all[0];
@@ -1462,6 +1464,8 @@ const FreeEditor = (function () {
       find('free-poll-votes').textContent = total === 1 ? '1 voto' : total + ' votos';
       find('free-poll-clear').disabled = !total;
     }
+    find('free-reviews-why').hidden = piece.what !== 'REVIEWS';
+    if (find('free-reviews-off')) find('free-reviews-off').hidden = piece.what !== 'REVIEWS';
     find('free-mural').hidden = piece.what !== 'MURAL';
     if (find('free-poll-unsaved')) find('free-poll-unsaved').hidden = piece.what !== 'POLL';
     if (piece.what === 'TICKET' && !piece.api) {
@@ -1474,6 +1478,7 @@ const FreeEditor = (function () {
       find('free-priority').checked = priority === 'P';
       return;
     }
+    if (piece.what === 'REVIEWS') return showPlace(piece, box);
     if (piece.what === 'AGENDA') return showPlan(piece, box, lines);
     if (box.contains(scoreInput) && box.dataset.what === piece.what + !!piece.api && scores().join('\n') === lines.map(l => l.split('|').concat('', '').slice(0, fields.length).join('|')).join('\n')) return;
     box.dataset.what = piece.what + !!piece.api;
@@ -1553,6 +1558,80 @@ const FreeEditor = (function () {
       row.append(remove, days);
       return row;
     }));
+  }
+  const whyNot = async answer => answer?.status === 503 ? answer.text() : 'Não consegui falar com o Google. Tente de novo.';
+  const askedPlaces = new Map(); // o anúncio salvo abre sem as avaliações na mão: { id: por que não veio }
+  async function askPlace(id) {
+    askedPlaces.set(id, 'Buscando as avaliações');
+    const reply = await fetch(live.dataset.places + '/' + encodeURIComponent(id)).catch(() => null);
+    if (reply?.ok) content().feeds.places[id] = await reply.json();
+    else askedPlaces.set(id, await whyNot(reply));
+    find('free-scores').dataset.what = '';
+    draw();
+  }
+  // A loja no Google: "id|nome". A pessoa procura pelo nome e escolhe.
+  function showPlace(piece, box) {
+    scoreInput = null;
+    const [id, name] = piece.text.split('|');
+    const key = 'REVIEWS' + piece.text + piece.show;
+    if (box.dataset.what === key) return;
+    box.dataset.what = key;
+    const places = () => (content().feeds.places = content().feeds.places || {});
+    const note = Object.assign(document.createElement('p'), { className: 'text-muted' });
+    note.setAttribute('role', 'status');
+    if (id) {
+      const chosen = Object.assign(document.createElement('strong'), { textContent: name });
+      const place = places()[id];
+
+      const row = document.createElement('div');
+      row.className = 'free-place';
+      row.append(chosen, button('Trocar', () => change(() => { current().text = '|'; current().show = []; })));
+      const written = (place?.reviews || []).filter(r => r.text);
+      if (!place && !askedPlaces.has(id)) askPlace(id);
+      note.textContent = !place ? askedPlaces.get(id) : written.length ? 'Marque as que passam na TV. As novas esperam você marcar.' : 'Esta loja ainda não tem avaliações escritas.';
+      return box.replaceChildren(row, note, ...written.map(r => {
+        const label = document.createElement('label');
+        label.className = 'free-review';
+        const tick = Object.assign(document.createElement('input'), { type: 'checkbox', checked: piece.show.includes(r.id) });
+        // as que o Google não manda mais saem da lista
+        tick.addEventListener('change', () => change(() => { current().show = written.map(w => w.id).filter(w => w === r.id ? tick.checked : current().show.includes(w)); }));
+        const words = document.createElement('span');
+        words.append(Object.assign(document.createElement('strong'), { textContent: r.name + ', ' + (r.stars === 1 ? '1 estrela' : r.stars + ' estrelas') }), r.text);
+        label.append(tick, words);
+        return label;
+      }));
+    }
+    const input = Object.assign(document.createElement('input'), { type: 'search', maxLength: 100, placeholder: 'Nome da loja e bairro' });
+    input.setAttribute('aria-label', 'Procurar a loja no Google');
+    const list = document.createElement('div');
+    list.className = 'free-place-list';
+    const find = async () => {
+      if (!input.value.trim()) return input.focus();
+      list.replaceChildren();
+      note.textContent = 'Procurando';
+      const answer = await fetch(live.dataset.places + '?q=' + encodeURIComponent(input.value.trim())).catch(() => null);
+      const found = answer?.ok ? await answer.json() : null;
+      note.textContent = !found ? await whyNot(answer) : found.length ? '' : 'Não achei. Tente com o bairro ou a cidade.';
+      (found || []).forEach(p => {
+        const option = button('', async () => {
+          note.textContent = 'Buscando as avaliações';
+          const reply = await fetch(live.dataset.places + '/' + encodeURIComponent(p.id)).catch(() => null);
+          if (!reply?.ok) return void (note.textContent = await whyNot(reply));
+          places()[p.id] = await reply.json();
+          change(() => {
+            current().text = p.id + '|' + p.name.replace(/[|\n]/g, ' ');
+            current().show = places()[p.id].reviews.filter(r => r.text && r.stars > 3).map(r => r.id);
+          });
+        });
+        option.append(Object.assign(document.createElement('strong'), { textContent: p.name }), Object.assign(document.createElement('span'), { textContent: p.address }));
+        list.append(option);
+      });
+    };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(); } });
+    const row = document.createElement('div');
+    row.className = 'free-place';
+    row.append(input, button('Procurar', find));
+    box.replaceChildren(row, note, list);
   }
   const scores = () => [...find('free-scores').children].map(r => [...r.querySelectorAll('input')].map(i => i.value.replace(/[|\n]/g, ' ')).join('|'));
   find('free-score-title').addEventListener('input', event => change(() => { current().text = [event.target.value.replace(/[|\n]/g, ' ')].concat(current().text.split('\n').slice(1)).join('\n'); }));

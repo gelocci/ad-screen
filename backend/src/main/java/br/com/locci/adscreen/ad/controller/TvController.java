@@ -19,6 +19,7 @@ import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.mural.MuralService;
 import br.com.locci.adscreen.poll.PollService;
+import br.com.locci.adscreen.reviews.ReviewService;
 import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
@@ -90,11 +91,13 @@ public class TvController {
     private final TicketService ticketService;
     private final PollService pollService;
     private final MuralService muralService;
+    private final ReviewService reviewService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
                         AgendaService agendaService, AdVideoResponse adVideo,
-                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService, UvService uvService, TicketService ticketService, PollService pollService, MuralService muralService) {
+                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService, UvService uvService, TicketService ticketService, PollService pollService, MuralService muralService, ReviewService reviewService) {
+        this.reviewService = reviewService;
         this.muralService = muralService;
         this.pollService = pollService;
         this.ticketService = ticketService;
@@ -289,6 +292,30 @@ public class TvController {
                         : adService.playlist(s.getId()).stream().map(AdPlacement::getAd).filter(ad -> ad.getArt() != null && ad.getArt().mural().isPresent())
                         .collect(Collectors.toMap(Ad::getId, ad -> muralService.onTv(ad, "/tv/ads"), (a, b) -> a))))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
+    }
+
+    /** As lojas das avaliações do Google, só com as que podem passar. As TVs com esse conteúdo perguntam a cada minuto. */
+    @GetMapping("/reviews")
+    @ResponseBody
+    public ResponseEntity<Map<String, ReviewService.Place>> reviews(@CookieValue(name = "screenId", required = false) String screenId) {
+        return pairedScreen(screenId).map(wallService::leadOf)
+                .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(reviews(s)))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
+    }
+
+    /** Fora do horário a tela está preta, e a consulta é paga. */
+    private Map<String, ReviewService.Place> reviews(Screen screen) {
+        ZonedDateTime now = now(screen);
+        Map<String, ReviewService.Place> places = new HashMap<>();
+        if (screen.getStatus() != ScreenStatus.ACTIVE || !isOpen(Hours.of(screen), now) || screenService.isExpired(screen.getId())) {
+            return places;
+        }
+        Map<String, List<String>> wanted = new HashMap<>();
+        adService.playlist(screen.getId()).stream().map(AdPlacement::getAd)
+                .filter(ad -> ad.getArt() != null && ad.getOrganization().isGoogleReviews() && !ad.hasEnded(now.toLocalDateTime()))
+                .forEach(ad -> ad.getArt().reviewed().forEach((id, ids) -> wanted.computeIfAbsent(id, i -> new ArrayList<>()).addAll(ids)));
+        wanted.forEach((id, ids) -> reviewService.forTv(id).ifPresent(place -> places.put(id, place.only(ids))));
+        return places;
     }
 
     /** As senhas chamadas pelo celular. Só as TVs com esse anúncio perguntam, a cada 2 segundos. */
