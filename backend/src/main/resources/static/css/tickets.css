@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #fff; color: #12123a; font: 16px Arial, sans-serif; }
+main { max-width: 440px; margin: 0 auto; padding: 22px 18px 32px; }
+h1 { margin: 0 0 14px; font-size: 24px; overflow-wrap: anywhere; }
+button, input { font: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid #0a4fe0; outline-offset: 2px; }
+
+#desks { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-bottom: 16px; }
+#desks button { min-height: 46px; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: #12123a; font-weight: 600; font-size: 15px; }
+#desks button[aria-pressed=true] { border-color: #12123a; background: #12123a; color: #fff; }
+.last { padding: 16px 0 18px; border-radius: 14px; background: #f3f4f6; text-align: center; }
+.last b { display: block; min-height: 58px; font-size: 52px; line-height: 1.1; }
+.big { display: block; width: 100%; min-height: 78px; margin-top: 12px; border: 0; border-radius: 14px; background: #0a4fe0; color: #fff; font-weight: 700; font-size: 20px; }
+.big.is-priority { background: #ffd21a; color: #12123a; }
+.big small { display: block; margin-top: 2px; font-size: 15px; }
+.big:active { opacity: .85; }
+.more { display: flex; gap: 8px; margin-top: 14px; }
+.more button { flex: 1; min-height: 48px; border: 0; border-radius: 10px; background: #f3f4f6; color: #12123a; font-weight: 600; }
+.line { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.line label { flex: 1; min-width: 0; font-size: 14px; }
+.line input { flex: 1; width: 100%; min-width: 0; height: 48px; padding: 0 12px; border: 1px solid #9ca3af; border-radius: 10px; }
+.line label input { margin-top: 5px; }
+.line button { width: 96px; height: 48px; border: 0; border-radius: 10px; background: #0a4fe0; color: #fff; font-weight: 700; }
+.link { display: block; margin: 20px auto 0; padding: 8px; border: 0; background: none; color: #0a4fe0; text-decoration: underline; }
+#problem { min-height: 1.4em; margin: 14px 0 0; color: #b42318; text-align: center; }

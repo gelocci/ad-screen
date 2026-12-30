@@ -490,7 +490,9 @@
                   <select id="free-desk"><option>Guichê</option><option>Caixa</option><option>Mesa</option><option>Sala</option><option>Consultório</option></select></div>
                   <div><label for="free-desks">Quantos</label><input type="number" id="free-desks" min="1" max="30" value="3"/></div></div>
                 <label class="free-priority"><input type="checkbox" id="free-priority" checked/> Fila preferencial</label>
-                <a id="free-ticket-open" class="btn btn-sm btn-primary" href="#">Abrir a tela de chamar</a>
+                <a th:if="${ad != null and ad.art != null and ad.art.desks().present}" id="free-ticket-open" class="btn btn-sm btn-primary" target="_blank"
+                   th:href="@{/admin/ads/{id}/tickets(id=${ad.id})}">Abrir a tela de chamar</a>
+                <p class="text-muted" th:unless="${ad != null and ad.art != null and ad.art.desks().present}">Salve o anúncio para abrir a tela de chamar no celular.</p>
               </div>
               <button type="button" id="free-score-add" class="btn btn-sm btn-secondary"></button>
             </div>

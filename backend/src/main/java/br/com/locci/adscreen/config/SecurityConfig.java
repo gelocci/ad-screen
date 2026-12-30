@@ -74,6 +74,7 @@ public class SecurityConfig {
                     "/register/address",
                     "/invite",
                     "/invite/*",
+                    "/tickets/**",
                     "/contact",
                     "/examples"
                 ).permitAll()

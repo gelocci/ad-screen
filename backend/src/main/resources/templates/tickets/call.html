@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="robots" content="noindex"/>
+  <meta name="referrer" content="no-referrer"/>
+  <title th:text="${(title ?: 'Senhas') + ' — AdScreen'}"></title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/tickets.css}"/>
+</head>
+<body>
+<main>
+  <th:block th:if="${title == null}">
+    <h1>Este link não abre mais</h1>
+    <p>Peça o QR code novo a quem cuida dos anúncios.</p>
+  </th:block>
+  <th:block th:unless="${title == null}">
+    <h1 id="title" th:text="${title}"></h1>
+    <div id="work" hidden>
+      <div id="desks" role="group" aria-label="Onde você atende"></div>
+      <div class="last"><span id="last-desk"></span><b id="last" aria-live="polite"></b></div>
+      <button type="button" id="next" class="big">Próxima<small></small></button>
+      <button type="button" id="next-priority" class="big is-priority" hidden>Próxima preferencial<small></small></button>
+      <div class="more">
+        <button type="button" id="again">Chamar de novo</button>
+        <button type="button" id="type" aria-expanded="false" aria-controls="typed">Digitar senha</button>
+      </div>
+      <form id="typed" class="line" hidden>
+        <input id="number" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="A050" aria-label="Senha"/>
+        <button>Chamar</button>
+      </form>
+      <button type="button" id="change" class="link" aria-expanded="false" aria-controls="restart">Mudar os próximos números</button>
+      <form id="restart" hidden>
+        <div class="line">
+          <label>Próxima<input id="regular" type="number" inputmode="numeric" min="1" max="999" required/></label>
+          <label id="priority-field" hidden>Preferencial<input id="priority" type="number" inputmode="numeric" min="1" max="999" required/></label>
+          <button>Mudar</button>
+        </div>
+      </form>
+    </div>
+    <p id="problem" role="alert"></p>
+  </th:block>
+</main>
+<script th:unless="${title == null}" th:src="@{/js/tickets.js}"></script>
+</body>
+</html>

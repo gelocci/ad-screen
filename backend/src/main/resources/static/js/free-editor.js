@@ -103,7 +103,7 @@ const FreeEditor = (function () {
     SUN: () => ({ color: '#0a4fe0' }),
     GOAL: () => ({ text: 'Vendas do mês|86.400|120.000', show: ['MONEY'], color: '#0a4fe0' }),
     RANKING: () => ({ text: 'Vendas da semana\nAna|42\nBruno|37\nCarla|31\nDiego|28\nElisa|22\nFábio|17', show: ['NUMBER'], color: '#6a1fe0' }),
-    TICKET: () => ({ text: 'Atendimento', show: ['OVER'], color: '#0b7a3c' }),
+    TICKET: () => ({ text: 'Atendimento\nGuichê|3|P', show: ['OVER'], color: '#0b7a3c' }),
     AGENDA: () => ({ text: 'Agenda de hoje\n08:00|09:00|Reunião de equipe|Sala 2|1234567\n10:00|11:30|Treinamento de vendas|Auditório|1234567\n12:00|13:00|Almoço||1234567\n14:00|15:00|Visita do fornecedor|Recepção|1234567\n16:30|17:30|Fechamento do dia|Sala 1|1234567', color: '#0a4fe0' }),
     PRICES: () => ({ ...several, photoSeconds: 8, text: 'Cardápio\nCafé expresso|7,00|Bebidas\nCappuccino|12,00|Bebidas\nSuco de laranja|11,00|Bebidas\nPão de queijo|8,50|Salgados\nMisto quente|16,00|Salgados\nBolo do dia|14,00|Doces\nBrigadeiro|5,00|Doces', color: '#12123a' }),
     TRAFFIC: () => ({ text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca', color: '#12123a' }),
@@ -1113,7 +1113,7 @@ const FreeEditor = (function () {
     wanted = from;
     change(() => {
       now.text = now.text.split('\n')[0] + '\n' + LINES[now.what];
-      now.api = { address: '', every: 60 };
+      now.api = { address: '', every: now.what === 'TICKET' ? 5 : 60 };
     });
     find('free-api').value = '';
     find('free-api').focus();
@@ -1124,6 +1124,7 @@ const FreeEditor = (function () {
   click('free-api-typed', () => {
     const piece = current();
     if (!piece.api) return;
+    if (piece.what === 'TICKET') return change(() => { current().text = current().text.split('\n')[0] + '\nGuichê|3|P'; current().api = null; });
     const now = ApiFields.known[piece.api.address] || {};
     const put = line => line.replace(/\{([^{}]+)\}/g, (all, field) => now[field] || '');
     const lines = piece.text.split('\n').flatMap(line => !line.includes('*') ? [put(line)]
@@ -1447,6 +1448,12 @@ const FreeEditor = (function () {
     box.hidden = !!LINES[piece.what] && !!piece.api && piece.what !== 'TICKET';
     if (piece.what === 'TICKET' && !piece.api) {
       box.hidden = true;
+      const [place, many, priority] = (lines[0] || '').split('|');
+      const names = find('free-desk');
+      if (![...names.options].some(o => o.value === place)) names.add(new Option(place, place));
+      names.value = place;
+      if (document.activeElement !== find('free-desks')) find('free-desks').value = many;
+      find('free-priority').checked = priority === 'P';
       return;
     }
     if (piece.what === 'AGENDA') return showPlan(piece, box, lines);
@@ -1471,6 +1478,11 @@ const FreeEditor = (function () {
     }));
     scoreInput = box.querySelectorAll('input')[1];
   }
+  // Quem chama pelo celular: "Guichê|3|P" na segunda linha.
+  ['free-desk', 'free-desks', 'free-priority'].forEach(id => find(id).addEventListener(id === 'free-desks' ? 'input' : 'change', () => change(() => {
+    const many = Math.min(30, Math.max(1, Math.round(Number(find('free-desks').value)) || 1));
+    current().text = [current().text.split('\n')[0], [find('free-desk').value, many, find('free-priority').checked ? 'P' : ''].join('|')].join('\n');
+  })));
   // Cada compromisso: as horas, o nome, o lugar e os dias da semana.
   function showPlan(piece, box, lines) {
     scoreInput = null; // aqui a lista entra inteira, sem campo por campo

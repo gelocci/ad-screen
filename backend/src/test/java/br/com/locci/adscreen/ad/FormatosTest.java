@@ -118,6 +118,8 @@ class FormatosTest {
     @Autowired AdService adService;
     @Autowired br.com.locci.adscreen.organization.service.EstablishmentService establishmentService;
 
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     MockMvc mvc;
     Organization loja;
     RequestPostProcessor dono;
@@ -684,6 +686,74 @@ class FormatosTest {
         recusa(livre("#0a4fe0", agenda.replace(" Reunião ", "")), "precisa de um nome");
         recusa(livre("#0a4fe0", agenda.replace("09:00", "9 horas")), "Na agenda");
         recusa(livre("#0a4fe0", agenda.replace("12345", "89")), "Na agenda");
+    }
+
+    @Test
+    void chamadaDeSenhaPeloCelular() throws Exception {
+        String senha = conteudo("\"what\":\"TICKET\",\"show\":[\"OVER\"],\"text\":\"Atendimento\\nCaixa|2|P\"");
+        envia(post("/admin/ads"), livre("#0b7a3c", senha)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        adService.place(ad.getId(), tv.getId(), 10);
+        naTv("/tv/calls").andExpect(status().isOk()).andExpect(content().json("[]"));
+
+        String painel = "/admin/ads/" + ad.getId() + "/tickets";
+        mvc.perform(get(painel).with(donoDe(novaLoja()))).andExpect(status().isForbidden());
+        String chave = chave(painel);
+        assertFalse(naTv("/tv/playlist").andReturn().getResponse().getContentAsString().contains(chave));
+        String fila = "/tickets/" + chave; // sem login
+        mvc.perform(get(fila)).andExpect(status().isOk()).andExpect(content().string(containsString("Atendimento")));
+        mvc.perform(get(fila + "/counter")).andExpect(jsonPath("$.desks[1]").value("Caixa 2"))
+                .andExpect(jsonPath("$.regular").value("A001")).andExpect(jsonPath("$.priority").value("P001"));
+        mvc.perform(post(fila + "/next").param("desk", "2")).andExpect(jsonPath("$.regular").value("A002"));
+        mvc.perform(post(fila + "/next").param("desk", "1").param("priority", "true")).andExpect(jsonPath("$.priority").value("P002"));
+        naTv("/tv/calls").andExpect(jsonPath("$[0].ad").value(ad.getId().toString())).andExpect(jsonPath("$[0].calls[0].number").value("P001"))
+                .andExpect(jsonPath("$[0].calls[0].serial").value(2)).andExpect(jsonPath("$[0].calls[1].desk").value("Caixa 2"));
+        mvc.perform(post(fila + "/again").param("desk", "2")).andExpect(jsonPath("$.calls.length()").value(2))
+                .andExpect(jsonPath("$.calls[0].number").value("A001")).andExpect(jsonPath("$.calls[0].serial").value(3));
+        mvc.perform(post(fila + "/number").param("desk", "1").param("number", " b 7")).andExpect(jsonPath("$.calls[0].number").value("B 7"))
+                .andExpect(jsonPath("$.regular").value("A002"));
+        mvc.perform(post(fila + "/restart").param("regular", "999").param("priority", "5")).andExpect(jsonPath("$.priority").value("P005"));
+        mvc.perform(post(fila + "/next").param("desk", "1")).andExpect(jsonPath("$.calls[0].number").value("A999")).andExpect(jsonPath("$.regular").value("A001"));
+
+        mvc.perform(post(fila + "/next").param("desk", "3")).andExpect(status().isBadRequest());
+        mvc.perform(post(fila + "/number").param("desk", "1").param("number", "a|b")).andExpect(status().isBadRequest());
+        mvc.perform(post(fila + "/restart").param("regular", "0")).andExpect(status().isBadRequest());
+        mvc.perform(post("/tickets/outra/next").param("desk", "1")).andExpect(status().isGone());
+
+        // no dia seguinte começa de novo
+        jdbc.update("UPDATE ticket_queue SET called_at = now() - interval '7 hours' WHERE ad_id = ?", ad.getId());
+        naTv("/tv/calls").andExpect(jsonPath("$[0].calls").isEmpty());
+        mvc.perform(post(fila + "/next").param("desk", "1")).andExpect(jsonPath("$.calls.length()").value(1)).andExpect(jsonPath("$.calls[0].number").value("A001"));
+
+        mvc.perform(post(painel + "/renew").with(dono)).andExpect(redirectedUrl(painel));
+        mvc.perform(get(fila + "/counter")).andExpect(status().isGone());
+        mvc.perform(get(fila)).andExpect(content().string(containsString("não abre mais")));
+        mvc.perform(get("/tickets/" + chave(painel) + "/counter")).andExpect(jsonPath("$.regular").value("A002"));
+        adService.delete(ad.getId());
+
+        recusa(livre("#0b7a3c", senha.replace("Atendimento", "")), "título da chamada");
+        recusa(livre("#0b7a3c", senha.replace("|2|", "|31|")), "lugares de atendimento");
+        recusa(livre("#0b7a3c", senha.replace("|2|", "|0|")), "lugares de atendimento");
+        recusa(livre("#0b7a3c", senha.replace("OVER", "MONEY")), "Não consegui ler");
+        recusa(livre("#0b7a3c", senha, senha), "uma chamada de senha");
+    }
+
+    @Test
+    void chamadaDeSenhaPorApi() throws Exception {
+        String senha = conteudo("\"what\":\"TICKET\",\"show\":[],\"text\":\"Atendimento\\n{senha}|{guiche}\",\"api\":{\"address\":\"https://api.example.com/fila?chave=segredo\",\"every\":5}");
+        envia(post("/admin/ads"), livre("#0b7a3c", senha)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        adService.place(ad.getId(), tv.getId(), 10);
+        assertFalse(naTv("/tv/playlist").andReturn().getResponse().getContentAsString().contains("segredo"));
+        naTv("/tv/calls").andExpect(content().json("[]"));
+        mvc.perform(get("/admin/ads/" + ad.getId() + "/tickets").with(dono)).andExpect(status().isNotFound());
+        adService.delete(ad.getId());
+        recusa(livre("#0b7a3c", senha.replace("{senha}", "")), "campo da API");
+    }
+
+    private String chave(String painel) throws Exception {
+        String tela = mvc.perform(get(painel).with(dono)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return tela.replaceAll("(?s).*/tickets/([\\w-]{24})\".*", "$1");
     }
 
     @Test

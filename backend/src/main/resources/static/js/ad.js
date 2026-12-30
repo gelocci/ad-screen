@@ -2062,7 +2062,7 @@ var Ad = (function () {
     }
     var list = scenes(piece, live);
     var drawnAt = Date.now();
-    if (piece.api) {
+    if (piece.api || piece.what === 'TICKET') {
       var last = JSON.stringify(list);
       el.className += ' ad-fed';
       el.refresh = function () {
@@ -2660,7 +2660,7 @@ var Ad = (function () {
   // a letra do anúncio animado já fica pronta para quando ele entrar
   if (document.fonts && document.fonts.load) document.fonts.load('900 1em "Archivo Ads"');
   return {
-    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, fill: fill, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, usesApi: usesApi, pages: function (piece, feeds) { return scenes(piece, { preview: true, clock: 0, feeds: feeds }).length; }, strips: strips, feed: feed, worth: worth, tick: tick, images: images, clip: clip, release: release,
+    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, fill: fill, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, usesApi: usesApi, pages: function (piece, feeds) { return scenes(piece, { preview: true, clock: 0, feeds: feeds }).length; }, strips: strips, feed: feed, worth: worth, tick: tick, calls: callsOf, images: images, clip: clip, release: release,
     fitsQr: fitsQr, placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();
