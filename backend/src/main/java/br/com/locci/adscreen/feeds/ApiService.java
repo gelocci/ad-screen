@@ -26,6 +26,7 @@ import java.math.RoundingMode;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -45,7 +46,7 @@ public class ApiService {
     private static final Duration MAX_AGE = Duration.ofMinutes(5); // além do intervalo: uma senha velha confunde mais do que ajuda
     private static final Duration FORGET = Duration.ofMinutes(15);
     private static final int MAX_BYTES = 512 * 1024;
-    private static final int MAX_FIELDS = 100;
+    private static final int MAX_FIELDS = 800; // um cardápio de 200 linhas
     private static final int MAX_VALUE = 200;
     private static final int MAX_REDIRECTS = 3;
 
@@ -148,6 +149,9 @@ public class ApiService {
             }
             return fields;
         } catch (IOException e) {
+            if (Sheet.isGoogle(address)) {
+                throw new IllegalArgumentException("Não consegui ler essa planilha. Compartilhe com \"Qualquer pessoa com o link\" e confira se a primeira linha tem as colunas Produto e Preço.");
+            }
             throw new IllegalArgumentException("Não consegui ler esse endereço. Ele precisa abrir sem senha e responder em JSON.");
         }
     }
@@ -158,16 +162,19 @@ public class ApiService {
         }
         try {
             Instant limit = Instant.now().plus(TIMEOUT);
-            URI uri = URI.create(address);
+            URI uri = URI.create(Sheet.download(address));
             for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
                 if (!local && !ApiAddress.isPortAllowed(uri)) {
                     throw new IOException("porta não permitida");
                 }
                 HttpGet request = new HttpGet(uri);
-                request.setHeader("Accept", "application/json");
+                request.setHeader("Accept", "application/json, text/csv;q=0.9");
                 Object answer = http.execute(request, response -> read(response, limit));
                 if (answer instanceof byte[] body) {
                     return fields(body);
+                }
+                if (answer instanceof Sheet sheet) {
+                    return sheet.fields(MAX_FIELDS, ApiService::text);
                 }
                 uri = URI.create(ApiAddress.checked(uri.resolve((String) answer).toString()));
             }
@@ -179,7 +186,7 @@ public class ApiService {
         }
     }
 
-    /** O conteúdo, ou o endereço para onde ela mandou. */
+    /** O conteúdo, a planilha ou o endereço para onde ela mandou. */
     private static Object read(ClassicHttpResponse response, Instant limit) throws IOException {
         Header location = response.getFirstHeader("Location");
         if (response.getCode() / 100 == 3 && location != null) {
@@ -197,7 +204,8 @@ public class ApiService {
                 throw new IOException("resposta grande ou lenta demais");
             }
         }
-        return body.toByteArray();
+        Header type = response.getFirstHeader("Content-Type");
+        return type != null && type.getValue().toLowerCase().startsWith("text/csv") ? new Sheet(body.toString(StandardCharsets.UTF_8)) : body.toByteArray();
     }
 
     /** Cada texto ou número da resposta, com o caminho até ele: {"fila":{"senha":"A047"}} vira fila.senha. */

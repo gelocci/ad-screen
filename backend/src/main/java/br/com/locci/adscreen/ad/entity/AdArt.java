@@ -30,6 +30,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     private static final int MAX_ROUTES = 5;
     private static final int MAX_GOALS = 4;
     private static final int MAX_RANKED = 20;
+    private static final int MAX_PRICES = 60;
     private static final Set<String> SCORE_UNITS = Set.of("MONEY", "NUMBER");
     private static final int MAX_QUESTIONS = 20;
     /** Por quantos segundos a resposta certa fica acesa. O mesmo ANSWER do ad.js. */
@@ -48,7 +49,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -93,7 +94,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * Forma: shape e color.
      * Faixa: text, com uma frase por linha, color, ink (a cor da letra) e speed. Sem speed, o texto fica parado.
      * Em show, o que passa nela, de BAND_SHOWS. Nulo é só o texto.
-     * No texto, na faixa, na meta e no ranking, api é de onde vêm os valores do texto. Nulo quando ele não usa nenhuma.
+     * No texto, na faixa, na meta, no ranking e no cardápio, api é de onde vêm os valores do texto. Nulo quando ele não usa nenhuma.
      * Conteúdo que se atualiza (FEED): what, color (o fundo) e round. enter e photoSeconds são a troca de uma notícia ou página
      * para a outra, e count, quantas passam. show são os assuntos das notícias, ou o que aparece da bolsa e dos feriados.
      * Nas frases (PHRASE) e nas curiosidades (TRIVIA), show são os assuntos. Com OWN, valem também as frases de text, uma por linha.
@@ -103,9 +104,12 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * Na meta (GOAL), text tem uma por linha: "Vendas do mês|86.400|120.000", o nome, o valor de agora e o da meta. No ranking (RANKING),
      * a primeira linha é o título, e as outras, "Ana|42". Em show, MONEY ou NUMBER. Com api, os valores podem ser {campo}, e no ranking
      * "{equipe.*.nome}|{equipe.*.vendas}" vale por todas as pessoas da lista.
+     * No cardápio (PRICES), a primeira linha é o título, e as outras, "produto|preço|seção|descrição". Com api, que também pode ser uma
+     * planilha do Google, "{*.nome}|{*.preco}|{*.secao}|{*.descricao}" vale por todas as linhas dela.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * As notícias e a história levam o QR code de onde ler mais, menos com plain.
+     * Com veil, o fundo do conteúdo deixa ver o que está atrás: é quanto a cor cobre, de 0,1 a 0,95. Zero cobre tudo.
      * Quadro com telas (BOARD): screens, enter e round. Cada tela é um desenho de 100 de largura, com o tempo dela.
      * Vídeo (VIDEO): round. Só um, fora do quadro com telas, e o arquivo é o vídeo do anúncio.
      * Em todas, tilt é a inclinação em graus, para a direita.
@@ -120,12 +124,12 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                         List<String> photos, Transition enter, int photoSeconds,
                         Arrive arrive, double arriveAt, Leave leave, double leaveAt,
                         double crooked, double straightAt, double straightSeconds,
-                        What what, int count, List<String> show, String until, List<Screen> screens, Api api, boolean plain, AdFigure figure) {
+                        What what, int count, List<String> show, String until, List<Screen> screens, Api api, boolean plain, AdFigure figure, double veil) {
 
         private static Piece simple(Kind kind, double x, double y, double w, double h, String color, double round,
                                     String photo, Shape shape, Motion motion, double tilt) {
             return new Piece(kind, x, y, w, h, null, 0, false, null, color, round, photo, shape, motion,
-                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false, null);
+                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false, null, 0);
         }
 
         private Piece checked() {
@@ -142,7 +146,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                     p.speed, p.tilt, p.photos, p.enter, p.photoSeconds,
                     arrive, arrive == null ? 0 : arriveAt, leave, leave == null ? 0 : leaveAt,
                     crooked, crooked == 0 ? 0 : straightAt, crooked == 0 ? 0 : straightSeconds,
-                    p.what, p.count, p.show, p.until, p.screens, p.api, p.plain, p.figure);
+                    p.what, p.count, p.show, p.until, p.screens, p.api, p.plain, p.figure, p.veil);
         }
 
         private Piece shaped() {
@@ -160,7 +164,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                             validColor(color), 0, null, null, motion, underline,
                             strike, strike == null ? null : validColor(strikeColor),
                             outline, shadow, outline || shadow ? validColor(edgeColor) : null, null, null,
-                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, api == null ? null : api.checked(), false, null);
+                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, api == null ? null : api.checked(), false, null, 0);
                 }
                 case PHOTO -> {
                     if (photos != null && photos.size() > 1) {
@@ -188,7 +192,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                     yield new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), 0, null, null, null,
                             false, null, null, false, false, null, validColor(ink), speed,
                             tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, free ? show.stream().distinct().toList() : null,
-                            null, null, written && api != null ? api.checked() : null, false, null);
+                            null, null, written && api != null ? api.checked() : null, false, null, 0);
                 }
                 case VIDEO -> simple(kind, x, y, w, h, null, round, null, null, motion, tilt);
                 case FEED -> feed();
@@ -202,7 +206,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                     }
                     yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, null, null, motion,
                             false, null, null, false, false, null, null, null, tilt, null, enter, 0,
-                            null, 0, null, 0, 0, 0, 0, null, 0, null, null, clean, null, false, null);
+                            null, 0, null, 0, 0, 0, 0, null, 0, null, null, clean, null, false, null, 0);
                 }
             };
         }
@@ -215,12 +219,15 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY, QUIZ, LOTTERY -> true;
                 default -> false;
             };
-            boolean several = counted || what == What.BIRTHDAYS;
+            boolean several = counted || what == What.BIRTHDAYS || what == What.PRICES;
             if (several && (enter == null || !(what == What.QUIZ ? within(photoSeconds, QUIZ_ANSWER + 3, QUIZ_ANSWER + 20) : within(photoSeconds, 2, 10))) || counted && !within(count, 1, 6)
                     || show != null && (show.size() > 30 || show.stream().anyMatch(s -> s == null || !s.matches("[\\w-]{1,60}")))) {
                 throw invalid();
             }
             if (what == What.LOTTERY && (show == null || show.isEmpty() || count != show.size() || Set.copyOf(show).size() != count || !GAMES.containsAll(show))) {
+                throw invalid();
+            }
+            if (veil != 0 && !within(veil, 0.1, 0.95)) {
                 throw invalid();
             }
             boolean scored = what == What.GOAL || what == What.RANKING;
@@ -229,6 +236,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             }
             String words = switch (what) {
                 case GOAL, RANKING -> validScores();
+                case PRICES -> validPrices();
                 case QR -> validLink();
                 case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
                 case PHRASE -> show != null && show.contains(OWN_PHRASES) ? validPhrases() : null;
@@ -238,8 +246,8 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             };
             return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
                     false, null, null, false, false, null, null, null, tilt, null, several ? enter : null, several ? photoSeconds : 0,
-                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, scored && api != null ? api.checked() : null,
-                    plain && (what == What.NEWS || what == What.HISTORY), what == What.QR ? null : figure);
+                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, (scored || what == What.PRICES) && api != null ? api.checked() : null,
+                    plain && (what == What.NEWS || what == What.HISTORY), what == What.QR ? null : figure, what == What.QR ? 0 : veil);
         }
 
         private String validScores() {
@@ -266,6 +274,26 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 throw new IllegalArgumentException(goal ? "Escreva de 1 a " + most + " metas." : "O ranking pode ter de 1 a " + most + " linhas.");
             }
             return (goal ? "" : title + "\n") + String.join("\n", rows);
+        }
+
+        private String validPrices() {
+            List<String> lines = (text == null ? "" : text).lines().map(String::strip).toList();
+            String title = lines.isEmpty() ? "" : lines.getFirst();
+            if (title.isEmpty() || title.length() > 40 || title.contains("|")) {
+                throw new IllegalArgumentException("Escreva o título do cardápio, com até 40 letras.");
+            }
+            int most = api == null ? 40 : 100;
+            List<String> rows = lines.stream().skip(1).filter(l -> !l.replace("|", "").isBlank()).map(line -> {
+                List<String> parts = Stream.of(line.split("\\|", -1)).map(String::strip).toList();
+                if (parts.size() > 4 || parts.getFirst().isEmpty() || parts.stream().anyMatch(p -> p.length() > most)) {
+                    throw new IllegalArgumentException("Cada linha do cardápio precisa do nome do produto, com até 40 letras.");
+                }
+                return String.join("|", parts);
+            }).toList();
+            if (rows.isEmpty() || rows.size() > MAX_PRICES) {
+                throw new IllegalArgumentException("O cardápio pode ter de 1 a " + MAX_PRICES + " produtos.");
+            }
+            return title + "\n" + String.join("\n", rows);
         }
 
         private boolean validScore(String value) {
@@ -353,7 +381,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             }
             return new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photos.getFirst(), null, motion,
                     false, null, null, false, false, null, null, null, tilt, List.copyOf(photos), enter, photoSeconds,
-                    null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false, null);
+                    null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false, null, 0);
         }
 
         private int roundSeconds() {
@@ -376,7 +404,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                     what, count, show, until,
                     screens == null ? null : screens.stream().map(s -> new Screen(s.background, s.figure, s.seconds,
                             s.pieces.stream().map(p -> p.map(photoChange, apiChange)).toList())).toList(),
-                    api == null ? null : new Api(apiChange.apply(api.address), api.every), plain, figure);
+                    api == null ? null : new Api(apiChange.apply(api.address), api.every), plain, figure, veil);
         }
 
         private boolean shows(What wanted) {

@@ -1262,6 +1262,7 @@ var Ad = (function () {
   // 32000000 vira "R$ 32 milhões", e 1850000, "R$ 1,8 milhão"
   function prize(value) {
     if (value < 1000000) return 'R$ ' + Math.floor(value / 1000) + ' mil';
+    if (value >= 1000000000) return 'R$ ' + String(Math.floor(value / 100000000) / 10).replace('.', ',') + (value < 2000000000 ? ' bilhão' : ' bilhões');
     var millions = Math.floor(value / 100000) / 10;
     if (millions >= 10) millions = Math.floor(millions);
     return 'R$ ' + String(millions).replace('.', ',') + (millions < 2 ? ' milhão' : ' milhões');
@@ -1328,6 +1329,51 @@ var Ad = (function () {
     list.sort(function (a, b) { return b.value - a.value || a.line - b.line; });
     for (i = 0; i < list.length; i++) list[i].place = i && list[i].value === list[i - 1].value ? list[i - 1].place : i + 1;
     return list;
+  }
+
+  // O cardápio: o título na primeira linha e, nas outras, produto|preço|seção|descrição.
+  // Com a planilha, a linha {*.nome}|{*.preco}|{*.secao}|{*.descricao} vale por todas as dela.
+  function pricesOf(piece, live) {
+    var lines = (piece.text || '').split('\n');
+    var list = [];
+    for (var i = 1; i < lines.length; i++) {
+      var many = piece.api && lines[i].indexOf('*') >= 0;
+      for (var n = 0; n < (many ? 200 : 1); n++) {
+        var words = filledParts(many ? lines[i].replace(/\*/g, n) : lines[i], piece.api, live);
+        for (var j = 0; j < words.length; j++) if (words[j].indexOf('{') >= 0) words[j] = '';
+        if (!words[0]) continue;
+        list.push({ name: words[0], price: priced(words[1] || ''), section: words[2] || '', about: words[3] || '', out: /^esgotad/i.test(words[1] || '') });
+      }
+    }
+    return list;
+  }
+  function priced(words) {
+    var value = /^(R\$)?\s*[\d.,]+$/.test(words) ? amount(words) : null;
+    if (value === null) return words;
+    var cents = Math.round(value * 100);
+    return written(Math.floor(cents / 100), true) + ',' + ('0' + cents % 100).slice(-2);
+  }
+  // Em páginas de uma ou duas colunas. O nome da seção ocupa uma linha, e volta na coluna em que ela continua.
+  function pricePages(list, half) {
+    var rows = half ? 12 : 7;
+    var columns = [];
+    var column = null;
+    var section = '';
+    for (var i = 0; i < list.length; i++) {
+      var fresh = list[i].section !== section;
+      section = list[i].section;
+      var left = 1; // a seção que cabe inteira na coluna seguinte não começa nesta
+      while (fresh && section && i + left < list.length && list[i + left].section === section) left++;
+      if (!column || column.length + (fresh && section ? left + 1 > rows ? 2 : left + 1 : 1) > rows) {
+        columns.push(column = []);
+        fresh = true;
+      }
+      if (fresh && section) column.push({ head: section });
+      column.push(list[i]);
+    }
+    var pages = [];
+    for (i = 0; i < columns.length; i += half ? 1 : 2) pages.push(half ? [columns[i]] : columns.slice(i, i + 2));
+    return pages;
   }
 
   var ANSWER = 4; // os segundos da resposta na tela
@@ -1461,6 +1507,14 @@ var Ad = (function () {
       var rank = rankOf(piece, live);
       if (!rank.length && live.preview) rank.push({ name: 'Nome', value: 0, place: 1 });
       if (rank.length) list.push({ format: 'RANKING', title: piece.text.split('\n')[0], rank: rank, money: piece.show[0] === 'MONEY' });
+    } else if (piece.what === 'PRICES') {
+      var prices = pricesOf(piece, live);
+      if (!prices.length && live.preview) prices.push({ name: 'Produto', price: 'R$ 0,00', section: '', about: '' });
+      var sheets = pricePages(prices, piece.w < piece.h * 1.15);
+      for (i = 0; i < sheets.length; i++) {
+        var sheet = ((live.lap || 0) + i) % sheets.length; // a cada volta começa em outra, para todas passarem
+        list.push({ format: 'PRICES', title: piece.text.split('\n')[0], columns: sheets[sheet], at: sheets.length > 1 ? sheet + 1 + '/' + sheets.length : '' });
+      }
     } else if (piece.what === 'TRAFFIC') {
       var roads = roadsOf(piece, live);
       if (roads.length) list.push({ format: 'TRAFFIC', roads: roads, at: live.preview ? null : feeds.roads.at });
@@ -1599,6 +1653,37 @@ var Ad = (function () {
       }
       var bar = part(part(el, 'ad-quiz-time'), 'ad-quiz-left');
       bar.style.webkitAnimationDuration = bar.style.animationDuration = scene.think + 's';
+    },
+    PRICES: function (el, scene, half) {
+      part(el, 'ad-tab-title', scene.title).style.fontSize = fitText(scene.title, 5.4, half ? 54 : 80);
+      if (scene.at) part(el, 'ad-tab-at', scene.at);
+      var one = !half && scene.columns.length === 1;
+      var wide = half ? 62 : one ? 91 : 43;
+      var rows = half ? 7 : 5; // com pouca coisa, as linhas ficam mais altas
+      for (var i = 0; i < scene.columns.length; i++) rows = Math.max(rows, scene.columns[i].length);
+      var box = part(el, 'ad-tab-box');
+      for (i = 0; i < scene.columns.length; i++) {
+        var column = part(box, 'ad-tab-column');
+        column.style.width = half || one ? '100%' : '47.3%';
+        column.style.left = i * 52.7 + '%';
+        for (var j = 0; j < scene.columns[i].length; j++) {
+          var item = scene.columns[i][j];
+          var row = part(column, item.head ? 'ad-tab-head' : 'ad-tab-row' + (item.out ? ' is-out' : ''));
+          row.style.height = 100 / rows + '%';
+          if (item.head) {
+            part(row, 'ad-tab-section', item.head).style.fontSize = fitText(item.head, 3.2, wide);
+            continue;
+          }
+          var size = Math.min(one ? 4.4 : half ? 3.6 : 3.3, wide / ((item.name.length + item.price.length + 2) * 0.56));
+          var both = part(row, 'ad-tab-both');
+          var line = part(both, 'ad-tab-line');
+          line.style.fontSize = size + 'em';
+          part(line, 'ad-tab-name', item.name);
+          part(line, 'ad-tab-dots');
+          part(line, 'ad-tab-value', item.price);
+          if (item.about) part(both, 'ad-tab-about', item.about).style.fontSize = Math.min(2.1, wide / (item.about.length * 0.52)) + 'em';
+        }
+      }
     },
     GOAL: function (el, scene, half) {
       var one = scene.goals.length === 1;
@@ -1811,6 +1896,11 @@ var Ad = (function () {
     return el;
   }
 
+  // veil: a cor do fundo deixa ver a imagem ou o vídeo de trás. É quanto ela cobre, de 0,1 a 0,9.
+  function veiled(hex, much) {
+    return 'rgba(' + parseInt(hex.slice(1, 3), 16) + ',' + parseInt(hex.slice(3, 5), 16) + ',' + parseInt(hex.slice(5, 7), 16) + ',' + much + ')';
+  }
+
   // Notícias, aniversariantes ou hora dentro do desenho livre, com o mesmo desenho de quando ocupam a tela toda.
   function drawFeed(el, piece, live, gone) {
     if (piece.what === 'QR') { // sempre escuro no branco, para a câmera ler
@@ -1838,17 +1928,19 @@ var Ad = (function () {
       if (!list.length) return void (el.style.display = 'none');
       var half = piece.w < piece.h * 1.15;
       var size = half ? Math.min(piece.w / HALF, piece.h / 80) : Math.min(piece.w / 100, piece.h / 56.25);
-      el.className += ' ad-turn';
-      el.style.backgroundColor = piece.color;
-      el.turn = { photos: list, ms: piece.photoSeconds * 1000, enter: piece.enter, now: -1, start: drawnAt - gone * 1000, own: true, paint: function (next, scene) {
+      el.className += ' ad-turn' + (piece.veil ? ' ad-clear' : '');
+      el.style.backgroundColor = piece.veil ? veiled(piece.color, piece.veil) : piece.color;
+      el.turn = { photos: list, ms: piece.photoSeconds * 1000, enter: piece.enter, now: -1, start: drawnAt - gone * 1000, own: true, clear: !!piece.veil, paint: function (next, scene) {
         var ad = {};
         for (var key in scene) ad[key] = scene[key];
         ad.background = piece.color;
         ad.ink = ink(piece.color);
-        if (piece.figure) ad.figure = piece.figure;
+        if (piece.veil) ad.figure = 'PLAIN';
+        else if (piece.figure) ad.figure = piece.figure;
         var small = next.appendChild(FEEDS[scene.format] ? drawData(scene, ad, half, liveNow(live, drawnAt).clock) : draw(ad, liveNow(live, drawnAt), half ? 'ad-half' : ''));
         small.className += ' ad-feed';
         small.style.fontSize = size + 'em';
+        if (piece.veil) small.style.backgroundColor = 'transparent';
       } };
       turnPhoto(el);
     }
@@ -1867,7 +1959,7 @@ var Ad = (function () {
     var next = part(el, 'ad-turn-photo' + (first ? '' : ' ad-enter-' + turn.enter.toLowerCase()));
     if (turn.paint) turn.paint(next, turn.photos[now], turn.ends ? (gone % turn.ms - (now ? turn.ends[now - 1] : 0)) / 1000 : 0);
     else next.style.backgroundImage = 'url("' + turn.photos[now] + '")';
-    if (old) setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, turn.enter === 'NONE' ? 0 : 850);
+    if (old) setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, turn.clear || turn.enter === 'NONE' ? 0 : 850);
   }
 
   setInterval(function () {
@@ -2415,7 +2507,7 @@ var Ad = (function () {
   // a letra do anúncio animado já fica pronta para quando ele entrar
   if (document.fonts && document.fonts.load) document.fonts.load('900 1em "Archivo Ads"');
   return {
-    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, fill: fill, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, usesApi: usesApi, strips: strips, feed: feed, worth: worth, tick: tick, images: images, clip: clip, release: release,
+    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, fill: fill, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, usesApi: usesApi, pages: function (piece, feeds) { return scenes(piece, { preview: true, clock: 0, feeds: feeds }).length; }, strips: strips, feed: feed, worth: worth, tick: tick, images: images, clip: clip, release: release,
     fitsQr: fitsQr, placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

@@ -22,6 +22,7 @@ class ApisDosClientesTest {
     private String endereco;
     private volatile String resposta;
     private volatile String destino;
+    private volatile boolean planilha;
     private ApiService apis;
 
     @BeforeEach
@@ -29,6 +30,7 @@ class ApisDosClientesTest {
         api = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         api.createContext("/", troca -> {
             consultas.incrementAndGet();
+            if (planilha) troca.getResponseHeaders().add("Content-Type", "text/csv; charset=utf-8");
             boolean manda = troca.getRequestURI().getPath().equals("/manda");
             byte[] corpo = (resposta == null ? "erro" : resposta).getBytes(StandardCharsets.UTF_8);
             if (manda) troca.getResponseHeaders().add("Location", destino);
@@ -58,6 +60,24 @@ class ApisDosClientesTest {
         assertEquals(Map.of("valor", "A048"), apis.read(endereco));
         destino = "/outra";
         assertEquals(Map.of("valor", "A048"), apis.read(endereco + "/manda"));
+    }
+
+    @Test
+    void aPlanilhaViraCampos() {
+        planilha = true;
+        resposta = "Categoria,Nome do produto,Código,Preço (R$),Descrição\r\nBebidas,\"Café, coado\",7,\"R$ 7,00\",\"O \"\"da casa\"\"\"\r\n,,,,\r\nDoces,Bolo,8,12.5,\r\n";
+        assertEquals(Map.of("0.nome", "Café, coado", "0.preco", "R$ 7,00", "0.secao", "Bebidas", "0.descricao", "O \"da casa\"",
+                "1.nome", "Bolo", "1.preco", "12,5", "1.secao", "Doces"), apis.read(endereco));
+        resposta = "Produto;Preço\nPão;1,50";
+        assertEquals(Map.of("0.nome", "Pão", "0.preco", "1,50"), apis.read(endereco));
+        resposta = "a,b\n1,2";
+        assertThrows(IllegalArgumentException.class, () -> apis.read(endereco));
+
+        String base = "https://docs.google.com/spreadsheets/d/";
+        assertEquals(base + "1a_B-c/export?format=csv&gid=12", Sheet.download(base + "1a_B-c/edit?usp=sharing#gid=12"));
+        assertEquals(base + "1a_B-c/export?format=csv", Sheet.download(base + "1a_B-c"));
+        assertEquals(base + "e/2PX/pub?output=csv&gid=3", Sheet.download(base + "e/2PX/pubhtml?gid=3&single=true"));
+        assertEquals(endereco, Sheet.download(endereco));
     }
 
     @Test

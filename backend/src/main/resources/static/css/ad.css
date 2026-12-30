@@ -1017,3 +1017,18 @@
 .ad-half .ad-rank-rest { top: 57%; bottom: 3em; left: 4.3em; width: auto; }
 @-webkit-keyframes ad-rank-up { 0%{-webkit-transform:scaleY(0)}100%{-webkit-transform:none} }
 @keyframes ad-rank-up { 0%{transform:scaleY(0)}100%{transform:none} }
+/* Cardápio e preços */
+.ad-tab-title { position: absolute; top: .5em; left: .8em; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; }
+.ad-tab-at { position: absolute; top: 1.4em; right: 1.8em; font-size: 2.4em; font-weight: 600; opacity: .7; }
+.ad-tab-box { position: absolute; top: 11em; right: 4.3em; bottom: 2.5em; left: 4.3em; }
+.ad-tab-column { position: absolute; top: 0; bottom: 0; }
+.ad-tab-head, .ad-tab-row { position: relative; }
+.ad-tab-section { position: absolute; bottom: .3em; left: 0; color: #ffd21a; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.ad-tab-both { position: absolute; top: 50%; right: 0; left: 0; white-space: nowrap; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-tab-line { display: table; width: 100%; line-height: 1.1; }
+.ad-tab-line > div { display: table-cell; }
+.ad-tab-name { font-weight: 600; }
+.ad-tab-dots { width: 99%; position: relative; top: -.28em; border-bottom: .09em dotted; opacity: .4; }
+.ad-tab-value { padding-left: .4em; font-weight: 800; }
+.ad-tab-about { opacity: .75; line-height: 1.1; }
+.ad-tab-row.is-out { opacity: .5; }

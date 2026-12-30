@@ -26,7 +26,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 /**
- * O último resultado de cada loteria, do portal da Caixa. Ela não documenta esse endereço, então tudo é conferido antes de valer.
+ * O último resultado de cada loteria, do portal da Caixa ou, quando ele recusa o servidor, de uma cópia aberta dos mesmos resultados.
+ * Nenhum dos dois tem garantia, então tudo é conferido antes de valer.
  * Ninguém espera pela consulta: vale o que já se sabe, e os resultados são atualizados em segundo plano.
  */
 @Service
@@ -35,8 +36,8 @@ public class LotteryService {
     private static final Logger log = LoggerFactory.getLogger(LotteryService.class);
     private static final Duration REFRESH = Duration.ofMinutes(30);
     private static final Duration RETRY = Duration.ofMinutes(10);
-    /** Um resultado mais velho que isso quer dizer que a consulta parou de funcionar. */
-    private static final int MAX_DAYS = 10;
+    /** Um resultado mais velho que isso quer dizer que a consulta parou de funcionar. A Mega-Sena fica mais de duas semanas sem sorteio antes da Mega da Virada. */
+    private static final int MAX_DAYS = 20;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** O nome no ad.js, o nome no endereço da Caixa, quantas dezenas são sorteadas e a maior delas. */
@@ -62,15 +63,15 @@ public class LotteryService {
     private final AtomicReference<Instant> nextCall = new AtomicReference<>(Instant.MIN);
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final JsonMapper mapper;
-    private final String url;
+    private final List<String> urls;
 
     public LotteryService(JsonMapper mapper, @Value("${app.lottery.url}") String url) {
         this.mapper = mapper;
-        this.url = url;
+        this.urls = Stream.of(url.split(",")).map(String::strip).filter(u -> !u.isEmpty()).toList();
     }
 
     public List<Draw> latest(LocalDate today) {
-        if (url.isBlank()) {
+        if (urls.isEmpty()) {
             return List.of();
         }
         Instant now = Instant.now();
@@ -85,16 +86,16 @@ public class LotteryService {
     void refresh() {
         boolean all = true;
         for (Game game : Game.values()) {
-            all &= read(game);
+            all &= urls.stream().anyMatch(url -> read(game, url));
         }
         if (all) {
             nextCall.set(Instant.now().plus(REFRESH));
         }
     }
 
-    private boolean read(Game game) {
+    private boolean read(Game game, String url) {
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(url + "/" + game.path))
+            HttpRequest request = HttpRequest.newBuilder(URI.create(url.replace("*", game.path)))
                     .header("Accept", "application/json").timeout(Duration.ofSeconds(15)).build();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
@@ -105,22 +106,27 @@ public class LotteryService {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException | RuntimeException e) {
-            log.warn("Sem o resultado de {}: {}", game, e.toString());
+            log.warn("Sem o resultado de {} em {}: {}", game, URI.create(url.replace("*", game.path)).getHost(), e.toString());
         }
         return false;
     }
 
     private static Draw draw(Game game, JsonNode answer) {
         List<Integer> balls = new ArrayList<>();
-        answer.path("listaDezenas").forEach(ball -> balls.add(Integer.valueOf(ball.asString().strip())));
+        either(answer, "listaDezenas", "dezenas").forEach(ball -> balls.add(Integer.valueOf(ball.asString().strip())));
         List<Integer> sorted = balls.stream().distinct().sorted().toList();
-        int number = answer.path("numero").asInt(0);
+        int number = either(answer, "numero", "concurso").asInt(0);
         if (number < 1 || balls.size() != game.balls || sorted.size() != game.balls || sorted.getFirst() < 1 || sorted.getLast() > game.highest) {
             throw new IllegalStateException("resposta sem o resultado");
         }
         long prize = (long) answer.path("valorEstimadoProximoConcurso").asDouble(0);
-        return new Draw(game, number, LocalDate.parse(answer.path("dataApuracao").asString(""), DATE), sorted,
-                answer.path("acumulado").asBoolean(false), prize > 0 ? prize : null, date(answer.path("dataProximoConcurso").asString("")));
+        return new Draw(game, number, LocalDate.parse(either(answer, "dataApuracao", "data").asString(""), DATE), sorted,
+                either(answer, "acumulado", "acumulou").asBoolean(false), prize > 0 ? prize : null, date(answer.path("dataProximoConcurso").asString("")));
+    }
+
+    /** A Caixa e a cópia dão nomes diferentes às mesmas coisas. */
+    private static JsonNode either(JsonNode answer, String caixa, String copy) {
+        return answer.has(caixa) ? answer.path(caixa) : answer.path(copy);
     }
 
     private static LocalDate date(String text) {

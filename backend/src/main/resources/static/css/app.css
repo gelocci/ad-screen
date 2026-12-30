@@ -1136,10 +1136,17 @@ fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 
   .account-list .screen-thumb { width: 96px; }
 }
 
+.free-sheet { display: grid; gap: 8px; }
+.free-sheet table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.free-sheet th, .free-sheet td { padding: 5px 6px; border: 1px solid #d1d5db; text-align: left; }
+.free-sheet th { background: #eef0f3; }
 .free-score { display: flex; gap: 8px; margin: 8px 0; }
 .free-score input, #free-score-title { min-width: 0; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
 .free-score input { flex: 1; }
 .free-score input:first-child { flex: 1.4; }
+.free-score.is-three { gap: 6px; }
+.free-score.is-three input { padding: 8px; }
+.free-score.is-three input:first-child { flex: 2; }
 #free-score-title { box-sizing: border-box; width: 100%; margin-top: 6px; }
 .free-route { display: flex; gap: 8px; margin: 8px 0; }
 .free-route input { flex: 2; min-width: 0; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }

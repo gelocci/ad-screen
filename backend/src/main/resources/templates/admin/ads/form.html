@@ -415,7 +415,7 @@
             </div>
             <span id="free-show-label" class="free-show-label">O que passa na faixa</span>
             <div id="free-show-row" class="free-row" role="group" aria-label="O que mostrar"></div>
-            <div id="free-api-toggle-row" class="free-row" hidden><button type="button" id="free-api-typed" class="btn btn-sm btn-secondary">Digitar os valores</button><button type="button" id="free-api-toggle" class="btn btn-sm btn-secondary">Usar valores de uma API</button></div>
+            <div id="free-api-toggle-row" class="free-row" hidden><button type="button" id="free-api-typed" class="btn btn-sm btn-secondary">Digitar os valores</button><button type="button" id="free-sheet-toggle" class="btn btn-sm btn-secondary">Planilha</button><button type="button" id="free-api-toggle" class="btn btn-sm btn-secondary">Usar valores de uma API</button></div>
             <div id="free-api-field" class="free-piece-text" hidden>
               <label for="free-api">Endereço da API</label>
               <div class="free-row">
@@ -423,6 +423,11 @@
                 <button type="button" id="free-api-read" class="btn btn-sm btn-primary">Buscar</button>
               </div>
               <p id="free-api-example" class="text-muted">Vale qualquer endereço aberto que responda em JSON. Por exemplo: <code>{"senha": "A047", "guiche": "3"}</code></p>
+              <div id="free-sheet" class="free-sheet" hidden>
+                <table><thead><tr><th>Produto</th><th>Preço</th><th>Seção</th><th>Descrição</th></tr></thead>
+                  <tbody><tr><td>Café</td><td>7,00</td><td>Bebidas</td><td>Com leite</td></tr><tr><td>Bolo</td><td>Esgotado</td><td>Doces</td><td></td></tr></tbody></table>
+                <p class="text-muted">A primeira linha tem o nome das colunas. Só produto e preço são obrigatórios. Compartilhe com "Qualquer pessoa com o link".</p>
+              </div>
               <p id="free-api-hint" class="text-muted">Toque no que vai para o texto.</p>
               <div id="free-api-fields" class="free-row api-fields" role="group" aria-label="Campos da API"></div>
               <div class="free-row" role="group" aria-label="Atualizar a cada"><span>Atualizar a cada</span>
@@ -582,6 +587,15 @@
               <button type="button" data-speed="SLOW" class="btn btn-sm btn-secondary">Devagar</button>
               <button type="button" data-speed="NORMAL" class="btn btn-sm btn-secondary">Normal</button>
               <button type="button" data-speed="FAST" class="btn btn-sm btn-secondary">Rápida</button>
+            </div>
+            <div class="free-row" id="free-back-row" role="group" aria-label="Fundo" hidden><span>Fundo</span>
+              <button type="button" id="free-back-color" class="btn btn-sm btn-secondary">Só a cor</button>
+              <button type="button" id="free-back-photo" class="btn btn-sm btn-secondary">Imagem</button>
+              <button type="button" id="free-back-video" class="btn btn-sm btn-secondary">Vídeo</button>
+            </div>
+            <div class="free-row" id="free-veil-row" hidden>
+              <label for="free-veil">Força da cor</label>
+              <input id="free-veil" type="range" min="10" max="100" step="5"/>
             </div>
             <div class="free-row" id="free-color-field"><span id="free-color-label">Cor</span><div id="free-color" class="free-colors"></div></div>
             <div id="free-ground-field"><div id="free-piece-grounds" class="free-grounds" role="group" aria-label="Desenho do fundo"></div></div>
