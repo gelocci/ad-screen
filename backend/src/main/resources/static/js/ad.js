@@ -1243,6 +1243,35 @@ var Ad = (function () {
   // Frase do dia, curiosidade e hoje na história. Cada uma vem em feeds como { group, text, who } ou { year, text }.
   var SAYINGS = { PHRASE: 'phrases', TRIVIA: 'trivia', HISTORY: 'history' };
 
+  var ANSWER = 4; // os segundos da resposta na tela
+  var LETTERS = [['A', '#ff8a00', '#12123a'], ['B', '#0a4fe0', '#ffffff'], ['C', '#ffd21a', '#12123a'], ['D', '#d8141c', '#ffffff']];
+
+  // Cada uma é a pergunta, a resposta certa e as outras.
+  function questionsOf(piece, feeds) {
+    var show = piece.show || [];
+    var list = [];
+    var i;
+    var own = show.indexOf('OWN') >= 0 ? (piece.text || '').split('\n') : [];
+    for (i = 0; i < own.length; i++) {
+      var words = own[i].split('|');
+      var filled = [];
+      for (var j = 0; j < words.length; j++) if (words[j].trim()) filled.push(words[j].trim());
+      if (words[0].trim() && filled.length > 2) list.push(filled);
+    }
+    for (i = 0; feeds.quiz && i < feeds.quiz.length; i++) if (show.indexOf(feeds.quiz[i].group) >= 0) list.push([feeds.quiz[i].text].concat(feeds.quiz[i].answers));
+    return list;
+  }
+
+  // A certa cai sempre na mesma letra para a mesma pergunta, mas não sempre na A.
+  function quizScene(words, piece, live) {
+    var right = 0;
+    for (var i = 0; i < words[0].length; i++) right = (right * 7 + words[0].charCodeAt(i)) % 997;
+    var answers = words.slice(2);
+    right = right % (answers.length + 1);
+    answers.splice(right, 0, words[1]);
+    return { format: 'QUIZ', text: words[0], answers: answers, right: right, think: piece.photoSeconds - ANSWER, still: live.still };
+  }
+
   var LEVELS = { FREE: ['Livre', '#1fa34a', '#ffffff'], SLOW: ['Lento', '#ffd21a', '#12123a'], STUCK: ['Parado', '#d8141c', '#ffffff'] };
   var ROAD_SAMPLES = [[41, 'SLOW'], [15, 'FREE'], [68, 'STUCK'], [27, 'FREE'], [52, 'SLOW']];
 
@@ -1317,6 +1346,11 @@ var Ad = (function () {
       var sayings = sayingsOf(piece, live);
       var first = Math.floor(live.clock / DAY) * piece.count; // as do dia: amanhã vêm as seguintes
       for (i = 0; i < Math.min(piece.count, sayings.length); i++) list.push(sayings[(first + i) % sayings.length]);
+    } else if (piece.what === 'QUIZ') {
+      var asked = questionsOf(piece, feeds);
+      var from = (Math.floor(live.clock / DAY) + (live.lap || 0)) * piece.count;
+      for (i = 0; i < Math.min(piece.count, asked.length); i++) list.push(quizScene(asked[(from + i) % asked.length], piece, live));
+      if (!list.length && live.preview) list.push(quizScene(['Escreva a sua pergunta', 'Resposta certa', 'Outra', 'Outra'], piece, live));
     } else if (piece.what === 'TRAFFIC') {
       var roads = roadsOf(piece, live);
       if (roads.length) list.push({ format: 'TRAFFIC', roads: roads, at: live.preview ? null : feeds.roads.at });
@@ -1324,7 +1358,7 @@ var Ad = (function () {
       list.push({ format: piece.what, text: piece.text, until: piece.until, years: !!piece.show && piece.show[0] === 'YEARS' });
     }
     // nas prévias, a peça não some
-    if (!list.length && live.preview && piece.what !== 'HOLIDAYS' && piece.what !== 'TRAFFIC') list.push(SAYINGS[piece.what] ? { format: piece.what, text: piece.what === 'HISTORY' ? 'A história de hoje aparece aqui.' : 'Escreva suas frases.', day: date(live.clock) } : piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
+    if (!list.length && live.preview && piece.what !== 'HOLIDAYS' && piece.what !== 'TRAFFIC' && piece.what !== 'QUIZ') list.push(SAYINGS[piece.what] ? { format: piece.what, text: piece.what === 'HISTORY' ? 'A história de hoje aparece aqui.' : 'Escreva suas frases.', day: date(live.clock) } : piece.what === 'MARKET' ? { format: 'MARKET', items: [] } : { format: piece.what, news: null, page: null });
     return list;
   }
 
@@ -1422,6 +1456,39 @@ var Ad = (function () {
         for (var j = 0; j < parts.length; j++) parts[j].style.fontSize = Math.min(5, 27 / scene.roads.length) + 'em';
       }
       part(el, 'ad-road-from', scene.at ? 'Saindo daqui, às ' + scene.at + '. Fonte: TomTom' : 'Tempos de exemplo. Fonte: TomTom');
+    },
+    QUIZ: function (el, scene, half) {
+      el.className += ' ad-quiz' + (scene.still ? ' is-still' : '');
+      part(el, 'ad-quiz-tag', 'Quiz');
+      var ask = part(el, 'ad-quiz-ask');
+      part(ask, 'ad-quiz-text', scene.text).style.fontSize = Math.min(half ? 6.4 : 6.2, Math.sqrt((half ? 61 * 19 : 88 * 14) / (scene.text.length * 0.72))) + 'em';
+      var box = part(el, 'ad-quiz-box');
+      var rows = half ? scene.answers.length : Math.ceil(scene.answers.length / 2);
+      var space = half ? 47 : 28;
+      var longest = 0;
+      for (var i = 0; i < scene.answers.length; i++) longest = Math.max(longest, scene.answers[i].length);
+      var size = Math.min(4.4, space / (longest * 0.64));
+      for (i = 0; i < scene.answers.length; i++) {
+        var right = i === scene.right;
+        var cell = part(box, 'ad-quiz-cell');
+        cell.style.width = half ? '100%' : '50%';
+        cell.style.height = 100 / rows + '%';
+        var row = part(cell, 'ad-quiz-answer' + (right ? ' is-right' : ''));
+        var letter = part(row, 'ad-quiz-letter', LETTERS[i][0]);
+        color(letter, LETTERS[i][1], LETTERS[i][2]);
+        var words = part(row, 'ad-quiz-words', scene.answers[i]);
+        words.style.fontSize = Math.max(2.8, size) + 'em';
+        words.style.left = 9 / Math.max(2.8, size) + 'em';
+        if (size < 2.8) { // em duas linhas
+          words.style.width = space / 2.8 + 'em';
+          words.style.whiteSpace = 'normal';
+        }
+        var after = [row];
+        if (right) after.push(part(row, 'ad-quiz-green'), part(row, 'ad-quiz-check'));
+        for (var j = 0; j < after.length; j++) after[j].style.webkitAnimationDelay = after[j].style.animationDelay = scene.think + 's';
+      }
+      var bar = part(part(el, 'ad-quiz-time'), 'ad-quiz-left');
+      bar.style.webkitAnimationDuration = bar.style.animationDuration = scene.think + 's';
     },
     COUNTDOWN: function (el, scene, half, clock) {
       count(el, scene, half, clock);

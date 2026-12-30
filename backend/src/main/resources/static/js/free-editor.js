@@ -62,6 +62,7 @@ const FreeEditor = (function () {
     BAND: [['TEXT', 'Texto'], ['CLOCK', 'Hora e tempo'], ['NEWS', 'Notícias'], ['MARKET', 'Bolsa e moedas'], ['HOLIDAYS', 'Feriados'], ['BIRTHDAYS', 'Aniversariantes'],
       ['PHRASE', 'Frase do dia'], ['TRIVIA', 'Curiosidade'], ['HISTORY', 'Hoje na história']],
     PHRASE: [['SAYINGS', 'Ditados'], ['MOTIVATION', 'Motivação'], ['AUTHORS', 'Autores'], ['OWN', 'Minhas frases']],
+    QUIZ: [['GENERAL', 'Gerais'], ['BRAZIL', 'Brasil'], ['SPORTS', 'Esportes'], ['FOOD', 'Comida'], ['SCIENCE', 'Ciência'], ['OWN', 'Minhas perguntas']],
     TRIVIA: [['ANIMALS', 'Animais'], ['SCIENCE', 'Ciência'], ['FOOD', 'Comida'], ['BRAZIL', 'Brasil'], ['SPORTS', 'Esportes']]
   };
   const pad = n => String(n).padStart(2, '0');
@@ -81,12 +82,13 @@ const FreeEditor = (function () {
     PHRASE: () => ({ ...several, photoSeconds: 8, count: 1, show: ['SAYINGS', 'MOTIVATION', 'AUTHORS'], color: '#ff8a00' }),
     TRIVIA: () => ({ ...several, photoSeconds: 8, count: 1, show: CHOICES.TRIVIA.map(c => c[0]), color: '#6a1fe0' }),
     HISTORY: () => ({ ...several, photoSeconds: 8, count: 1, color: '#12123a' }),
+    QUIZ: () => ({ ...several, photoSeconds: 12, count: 2, show: CHOICES.QUIZ.map(c => c[0]).filter(c => c !== 'OWN'), color: '#6a1fe0' }),
     TRAFFIC: () => ({ text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca', color: '#12123a' }),
     QR: () => ({ text: 'www.sualoja.com.br', color: '#ffffff' }),
     COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
     COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
   };
-  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
   Object.entries(LABELS).forEach(([what, label]) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -1124,6 +1126,34 @@ const FreeEditor = (function () {
   ['free-crooked', 'free-straight-for'].forEach(id => find(id).addEventListener('input', () => {
     if (current().crooked) play({ part: 'straight', index: selected }, 1.2 + current().straightSeconds);
   }));
+  // Uma linha por pergunta: a pergunta, a resposta certa e até três outras.
+  const PARTS = [['Pergunta', 90], ['Resposta certa', 30], ['Outra resposta', 30], ['Outra resposta (opcional)', 30], ['Outra resposta (opcional)', 30]];
+  function showQuestions(piece) {
+    const box = find('free-questions');
+    const lines = (piece.text || '||||').split('\n');
+    if (box.contains(document.activeElement) && document.activeElement.matches('input') && box.children.length === lines.length) return;
+    const save = () => change(() => { current().text = [...box.children].map(r => [...r.querySelectorAll('input')].map(i => i.value.replace(/[|\n]/g, ' ')).join('|')).join('\n'); });
+    box.replaceChildren(...lines.map((line, i) => {
+      const row = document.createElement('div');
+      row.className = 'free-question';
+      const values = line.split('|');
+      PARTS.forEach(([label, max], j) => {
+        const input = document.createElement('input');
+        Object.assign(input, { type: 'text', maxLength: max, value: values[j] || '', placeholder: label });
+        input.setAttribute('aria-label', label);
+        input.addEventListener('input', save);
+        row.append(input);
+      });
+      const remove = button('Tirar', () => change(() => { current().text = current().text.split('\n').filter((_, k) => k !== i).join('\n'); }));
+      remove.disabled = lines.length === 1;
+      row.append(remove);
+      return row;
+    }));
+    find('free-question-add').hidden = lines.length >= 20;
+  }
+  find('free-question-add').addEventListener('click', () => change(() => { current().text = (current().text || '||||') + '\n||||'; }));
+  panel.querySelectorAll('[data-think]').forEach(b => b.addEventListener('click', () => change(() => { current().photoSeconds = Number(b.dataset.think) + 4; })));
+
   // Uma linha por destino: o nome que aparece e o lugar de verdade.
   function showRoutes(piece) {
     const box = find('free-routes');
@@ -1209,7 +1239,12 @@ const FreeEditor = (function () {
       find('free-plain-hint').hidden = fits;
     }
     const changes = feed && !!piece.enter;
-    find('free-stay-row').hidden = !changes;
+    const quiz = feed && piece.what === 'QUIZ';
+    find('free-stay-row').hidden = !changes || quiz;
+    find('free-think-row').hidden = !quiz;
+    panel.querySelectorAll('[data-think]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.think) === piece.photoSeconds - 4)));
+    find('free-questions-field').hidden = !quiz || !piece.show.includes('OWN');
+    if (quiz) showQuestions(piece);
     find('free-change-row').hidden = !board && !changes;
     const choices = band ? CHOICES.BAND : feed && CHOICES[piece.what];
     find('free-show-row').hidden = !choices;
