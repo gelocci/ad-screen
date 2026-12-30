@@ -29,12 +29,13 @@ import java.util.stream.IntStream;
  * figure: o desenho de fundo. Nulo é o de sempre do formato.
  * itemSeconds: no cardápio, quanto tempo o destaque fica em cada produto.
  * agenda só vem nos aniversariantes, e feeds, no formato livre com peças que se atualizam.
+ * credit: de quem é a foto do modelo pronto, que a TV mostra pequeno.
  * endsAt é a hora da loja em milissegundos, para ler como UTC, igual ao relógio de /tv/info.
  */
 public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean standing, String title, String subtitle, String badge,
                      String background, String ink, AdFigure figure, String image, String video, String price, String oldPrice,
                      Long endsAt, QrCode qr, String day, String month, List<String> topics, News news,
-                     Agenda agenda, List<Item> items, Integer itemSeconds, AdArt art, Feeds feeds, AdMotion motion, AdNeon neon) {
+                     Agenda agenda, List<Item> items, Integer itemSeconds, AdArt art, Feeds feeds, AdMotion motion, AdNeon neon, String credit) {
 
     public record Item(UUID id, String name, String price, String detail, String code,
                        String background, String ink, String image) {
@@ -55,22 +56,22 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean stand
                 IntStream.range(0, ad.getItems().size())
                         .mapToObj(i -> item(ad, i, base)).toList(), ad.getItemSeconds(),
                 ad.getArt() == null ? null : ad.getArt().withAddresses(base + "/photos/").withoutAddresses(), null,
-                ad.getMotion(), ad.getNeon());
+                ad.getMotion(), ad.getNeon(), ad.getImageCredit());
     }
 
     public AdView withNews(News news) {
         return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, video, price, oldPrice,
-                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion, neon);
+                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion, neon, credit);
     }
 
     public AdView withAgenda(Agenda agenda) {
         return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, video, price, oldPrice,
-                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion, neon);
+                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion, neon, credit);
     }
 
     public AdView withFeeds(Feeds feeds) {
         return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, video, price, oldPrice,
-                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion, neon);
+                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion, neon, credit);
     }
 
     /** Na vitrine, a cor escolhida é a do primeiro produto. */

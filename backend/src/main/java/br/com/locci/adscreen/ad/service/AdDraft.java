@@ -28,12 +28,12 @@ public record AdDraft(AdFormat format, String title, String subtitle, String bad
 
     /** O que só um dos formatos usa: oferta relâmpago, QR code, aviso, notícias, formato livre, cardápio, o vídeo, o anúncio animado e o letreiro neon. */
     public record Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate,
-                          List<String> topics, Free free, Integer itemSeconds, Video video, AdMotion motion, AdNeon neon) {
+                          List<String> topics, Free free, Integer itemSeconds, Video video, AdMotion motion, AdNeon neon, String imageCredit) {
 
         public static final Details NONE = new Details(null, null, null, null, List.of(), null);
 
         public Details(String oldPrice, LocalDateTime endsAt, String link, LocalDate eventDate, List<String> topics, Free free) {
-            this(oldPrice, endsAt, link, eventDate, topics, free, null, null, null, null);
+            this(oldPrice, endsAt, link, eventDate, topics, free, null, null, null, null, null);
         }
     }
 

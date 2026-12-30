@@ -294,6 +294,8 @@
               <label for="image" id="image-label">Foto (JPG ou PNG, até 5 MB)</label>
               <input id="image" name="image" type="file" accept="image/jpeg,image/png" data-photo="1920"
                      th:data-saved="${ad?.imageVersion == null ? null : '/admin/ads/' + ad.id + '/image?v=' + ad.imageVersion}"/>
+              <input id="imageCredit" name="imageCredit" type="hidden" th:value="${ad?.imageCredit}"/>
+              <span class="text-muted" data-formats="IMAGE">Sem imagem, o anúncio fica guardado e não passa na TV.</span>
               <span class="text-muted" data-formats="MOTION STAGE">Com PNG sem fundo, o produto fica solto na tela.</span>
               <div data-formats="MOTION"><input id="cutout" name="cutout" type="hidden" th:value="${ad?.motion?.cutout ?: false}"/></div>
               <span class="text-muted" data-formats="IMAGE">Use <strong id="image-size">1920 x 1080</strong> para preencher a TV.
@@ -303,7 +305,7 @@
               <div data-formats="IMAGE"><input id="video" name="video" type="file" hidden tabindex="-1" aria-hidden="true"
                 th:data-saved="${ad?.videoVersion == null ? null : '/admin/ads/' + ad.id + '/video?v=' + ad.videoVersion}" th:data-seconds="${ad?.videoSeconds}"/></div>
             </div>
-            <label class="check" data-formats="TEXT PRICE FLASH" th:if="${ad?.imageVersion != null}">
+            <label class="check" data-formats="TEXT PRICE FLASH PHOTO MOTION STAGE" th:if="${ad?.imageVersion != null}">
               <input id="removeImage" type="checkbox" data-remove name="removeImage" value="true"/> Tirar a foto atual
             </label>
           </div>

@@ -92,9 +92,14 @@ class AnuncioAnimadoTest {
     }
 
     @Test
-    void semFotoNaoCria() throws Exception {
-        mvc.perform(animado("/admin/ads", "JUMP")).andExpect(flash().attribute("error", "Envie a foto do anúncio."));
-        assertTrue(adService.findByOrganization(loja.getId()).isEmpty());
+    void aFotoNaoEObrigatoriaEOCreditoSaiComEla() throws Exception {
+        mvc.perform(animado("/admin/ads", "JUMP").param("imageCredit", "Foto: jules")).andExpect(flash().attributeExists("success"));
+        assertNull(unico().getImageCredit());
+        String endereco = "/admin/ads/" + unico().getId();
+        mvc.perform(animado(endereco, "JUMP").file(foto()).param("imageCredit", "Foto: jules")).andExpect(flash().attributeExists("success"));
+        assertEquals("Foto: jules", unico().getImageCredit());
+        mvc.perform(animado(endereco, "JUMP").file(foto())).andExpect(flash().attributeExists("success"));
+        assertNull(unico().getImageCredit());
     }
 
     @Test

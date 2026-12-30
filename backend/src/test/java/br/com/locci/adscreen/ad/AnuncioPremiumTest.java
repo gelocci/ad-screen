@@ -124,14 +124,15 @@ class AnuncioPremiumTest {
     }
 
     @Test
-    void oPalcoPedePrecoEFoto() throws Exception {
+    void oPalcoPedePrecoENaoFoto() throws Exception {
         recusa(premium("STAGE", "Smash").file(foto("image")), "Escreva o preço.");
-        recusa(premium("STAGE", "Smash").param("price", "29,90"), "Envie a foto do anúncio.");
         recusa(premium("STAGE", "Smash").file(foto("image")).param("price", "29,90").param("oldPrice", "19,90"),
                 "O preço antigo precisa ser maior que o da oferta.");
         mvc.perform(premium("STAGE", "Smash").file(foto("image")).param("price", "29,90").param("oldPrice", "39,90"))
                 .andExpect(flash().attributeExists("success"));
         assertEquals(3990, unico().getOldPriceCents());
+        adService.delete(unico().getId());
+        mvc.perform(premium("STAGE", "Smash").param("price", "29,90")).andExpect(flash().attributeExists("success"));
     }
 
     @Test
@@ -142,8 +143,10 @@ class AnuncioPremiumTest {
     }
 
     @Test
-    void aVitrineQueGiraPedeAFotoDeCadaProduto() throws Exception {
-        recusa(premium("CAROUSEL", "Vitrine").param("items[0].name", "Tênis").param("items[0].price", "99,90"), "Falta a foto de Tênis.");
+    void aVitrineQueGiraNaoPedeFoto() throws Exception {
+        mvc.perform(premium("CAROUSEL", "Vitrine").param("items[0].name", "Tênis").param("items[0].price", "99,90"))
+                .andExpect(flash().attributeExists("success"));
+        adService.delete(unico().getId());
         mvc.perform(premium("CAROUSEL", "Vitrine").file(foto("items[0].image")).param("items[0].name", "Tênis").param("items[0].price", "99,90"))
                 .andExpect(flash().attributeExists("success"));
         assertNotNull(unico().getItems().getFirst().getImageVersion());

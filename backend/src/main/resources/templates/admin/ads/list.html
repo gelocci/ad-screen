@@ -51,6 +51,7 @@
           <span class="badge" th:each="p : ${places}" th:classappend="${p.status.cssClass}"
                 th:text="${p.screen.placeName + ': ' + p.status.label}"></span>
         </span>
+        <span class="ad-problem" th:if="${ad.missingImage}">Não passa na TV. Falta a imagem ou o vídeo.</span>
         <span class="ad-problem" th:each="why : ${roadProblems.get(ad.id)}" th:text="${'Não passa na TV. ' + why}"></span>
       </a>
     </div>

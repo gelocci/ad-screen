@@ -306,6 +306,7 @@ var Premium = (function () {
     for (var i = 0; i < count; i++) {
       var product = place(part(box, 'ad-p-product'), tall ? 13 : 38, tall ? 34 : 15, tall ? 30 : 24, tall ? 34 : 25);
       if (ad.items[i].image) image(product, ad.items[i].image);
+      else part(product, 'ad-p-blank', ad.items[i].name.charAt(0).toUpperCase());
       products.push(product);
     }
     var name = place(part(box, 'ad-p-center ad-p-front'), 4, tall ? 9 : 3, tall ? 48.25 : 92);
