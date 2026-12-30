@@ -485,6 +485,13 @@
                 <input type="text" id="free-score-title" maxlength="40"/>
               </div>
               <div id="free-scores"></div>
+              <div id="free-ticket" hidden>
+                <div class="free-desks"><div><label for="free-desk">Local</label>
+                  <select id="free-desk"><option>Guichê</option><option>Caixa</option><option>Mesa</option><option>Sala</option><option>Consultório</option></select></div>
+                  <div><label for="free-desks">Quantos</label><input type="number" id="free-desks" min="1" max="30" value="3"/></div></div>
+                <label class="free-priority"><input type="checkbox" id="free-priority" checked/> Fila preferencial</label>
+                <a id="free-ticket-open" class="btn btn-sm btn-primary" href="#">Abrir a tela de chamar</a>
+              </div>
               <button type="button" id="free-score-add" class="btn btn-sm btn-secondary"></button>
             </div>
             <div id="free-routes-field" class="free-piece-text" hidden>

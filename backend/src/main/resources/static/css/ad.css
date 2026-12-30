@@ -1059,3 +1059,26 @@
 .is-tall .ad-plan-day { top: 3.6em; right: auto; left: 1.55em; }
 .is-tall .ad-plan-card { top: 17em; right: 4.3em; bottom: auto; width: auto; height: 38em; }
 .is-tall .ad-plan-list { top: 57em; left: 4.3em; }
+
+/* A chamada de senha */
+.ad-call-title { position: absolute; top: .55em; left: .8em; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; }
+.ad-call-card { position: absolute; top: 12em; bottom: 4.3em; left: 4.3em; width: 57em; border-radius: 2em; background: #ffd21a; color: #12123a; text-align: center; -webkit-animation: ad-call-in .5s ease-out 3; animation: ad-call-in .5s ease-out 3; }
+.ad-call-words { position: absolute; top: 50%; right: 0; left: 0; white-space: nowrap; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-call-number { font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.ad-call-desk { font-weight: 700; line-height: 1.2; }
+.ad-call-last { position: absolute; top: 12em; right: 4.3em; bottom: 4.3em; left: 65em; }
+.ad-call-head { font-size: 2.6em; font-weight: 600; line-height: 1.2; opacity: .8; }
+.ad-call-list { position: absolute; top: 4em; right: 0; bottom: 0; left: 0; }
+.ad-call-row { position: relative; box-sizing: border-box; height: 25%; border-bottom: .15em solid rgba(128, 128, 128, .4); white-space: nowrap; }
+.ad-call-row:last-child { border-bottom: 0; }
+.ad-call-old, .ad-call-where { position: absolute; top: 50%; line-height: 1.2; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-call-old { left: 0; font-weight: 800; }
+.ad-call-where { right: 0; opacity: .85; }
+.is-alone .ad-call-card { right: 4.3em; width: auto; }
+.is-tall .ad-call-card { top: 13em; right: 4.3em; bottom: 50%; width: auto; }
+.is-tall .ad-call-last { top: 50%; left: 4.3em; }
+.is-tall .ad-call-head { margin-top: 1em; }
+.is-tall .ad-call-list { top: 7em; }
+.is-tall.is-alone .ad-call-card { bottom: 4.3em; }
+@-webkit-keyframes ad-call-in { 50% { background: #fff; -webkit-transform: scale(1.03); } }
+@keyframes ad-call-in { 50% { background: #fff; transform: scale(1.03); } }

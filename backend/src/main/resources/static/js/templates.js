@@ -151,7 +151,7 @@ const Templates = (function () {
 
   // o formato que não pede texto já vem com nome
   const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', MENU: 'Cardápio',
-    PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', AGENDA: 'Agenda do dia', TRAFFIC: 'Trânsito' };
+    PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', AGENDA: 'Agenda do dia', TICKET: 'Chamada de senha', TRAFFIC: 'Trânsito' };
   const BLANK_FREE = { format: 'FREE', color: 'BLUE', title: '', items: [], free: { background: '#0a4fe0', pieces: [
     text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] },
     tall: { background: '#0a4fe0', pieces: [text('Escreva aqui', 4, 40, 48.25, 9, '#ffffff', { align: 'CENTER' })] } };
@@ -164,6 +164,7 @@ const Templates = (function () {
     LOTTERY: { color: '#0b7a3c', photoSeconds: 8, count: 3, enter: 'SLIDE', show: ['MEGA', 'QUINA', 'LOTOFACIL'] }, UV: { color: '#12123a' }, SUN: { color: '#0a4fe0' },
     GOAL: { color: '#0a4fe0', text: 'Vendas do mês|86.400|120.000', show: ['MONEY'] },
     RANKING: { color: '#6a1fe0', text: 'Vendas da semana\nAna|42\nBruno|37\nCarla|31\nDiego|28\nElisa|22\nFábio|17', show: ['NUMBER'] },
+    TICKET: { color: '#0b7a3c', text: 'Atendimento', show: ['OVER'] },
     AGENDA: { color: '#0a4fe0', text: 'Agenda de hoje\n08:00|09:00|Reunião de equipe|Sala 2|1234567\n10:00|11:30|Treinamento de vendas|Auditório|1234567\n12:00|13:00|Almoço||1234567\n14:00|15:00|Visita do fornecedor|Recepção|1234567\n16:30|17:30|Fechamento do dia|Sala 1|1234567' },
     PRICES: { color: DARK, photoSeconds: 8, enter: 'SLIDE', text: 'Cardápio\nCafé expresso|7,00|Bebidas\nCappuccino|12,00|Bebidas\nSuco de laranja|11,00|Bebidas\nPão de queijo|8,50|Salgados\nMisto quente|16,00|Salgados\nBolo do dia|14,00|Doces\nBrigadeiro|5,00|Doces' },
     TRAFFIC: { color: DARK, text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca' },

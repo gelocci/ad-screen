@@ -1419,6 +1419,14 @@ var Ad = (function () {
     }
     return !any && /tod|di[a\u00e1]ri/i.test(words);
   }
+  // As senhas, da última para a primeira: as chamadas pelo celular ou, com api, as linhas senha|guichê.
+  function callsOf(piece, live) {
+    if (!piece.api) return (live.feeds.tickets || []).slice(0, 5);
+    var rows = rowsOf(piece, live);
+    var list = [];
+    for (var i = 0; i < rows.length && list.length < 5; i++) if (rows[i][0]) list.push({ number: rows[i][0], desk: rows[i][1] || '' });
+    return list;
+  }
   function planOf(piece, live) {
     var rows = rowsOf(piece, live);
     var today = Math.floor(live.clock / DAY) * DAY;
@@ -1591,6 +1599,10 @@ var Ad = (function () {
         var sheet = ((live.lap || 0) + i) % sheets.length; // a cada volta começa em outra, para todas passarem
         list.push({ format: 'PRICES', title: piece.text.split('\n')[0], columns: sheets[sheet], at: sheets.length > 1 ? sheet + 1 + '/' + sheets.length : '' });
       }
+    } else if (piece.what === 'TICKET') {
+      var calls = callsOf(piece, live);
+      if (!calls.length && live.preview) calls = [{ number: 'A047', desk: 'Guichê 3' }, { number: 'P012', desk: 'Guichê 1' }, { number: 'A046', desk: 'Guichê 2' }, { number: 'A045', desk: 'Guichê 3' }];
+      if (calls.length) list.push({ format: 'TICKET', title: piece.text.split('\n')[0], calls: calls, color: piece.color });
     } else if (piece.what === 'AGENDA') {
       var plan = planOf(piece, live);
       if (!plan && live.preview) plan = { main: { from: 540, to: 600, name: 'Compromisso', place: 'Lugar' }, next: [], ahead: 1, now: 0, day: Math.floor(live.clock / DAY) * DAY + DAY };
@@ -1763,6 +1775,28 @@ var Ad = (function () {
           part(line, 'ad-tab-value', item.price);
           if (item.about) part(both, 'ad-tab-about', item.about).style.fontSize = Math.min(2.1, wide / (item.about.length * 0.52)) + 'em';
         }
+      }
+    },
+    TICKET: function (el, scene, half) {
+      var now = scene.calls[0];
+      var last = scene.calls.slice(1, half ? 5 : 5);
+      if (half) el.className += ' is-tall';
+      if (!last.length) el.className += ' is-alone';
+      part(el, 'ad-call-title', scene.title).style.fontSize = fitText(scene.title, 5.4, half ? 62 : 90);
+      var card = part(el, 'ad-call-card');
+      if (/^#ff[cd]/i.test(scene.color)) card.style.background = '#ffffff';
+      var words = part(card, 'ad-call-words');
+      var room = half || last.length ? 52 : 84;
+      part(words, 'ad-call-number', now.number).style.fontSize = Math.min(half || last.length ? 20 : 24, room / (now.number.length * 0.64)) + 'em';
+      if (now.desk) part(words, 'ad-call-desk', now.desk).style.fontSize = fitText(now.desk, 7, room);
+      if (!last.length) return;
+      var box = part(el, 'ad-call-last');
+      part(box, 'ad-call-head', 'Últimas');
+      var list = part(box, 'ad-call-list');
+      for (var i = 0; i < last.length; i++) {
+        var row = part(list, 'ad-call-row');
+        part(row, 'ad-call-old', last[i].number).style.fontSize = fitText(last[i].number, 4.6, half ? 28 : 15);
+        if (last[i].desk) part(row, 'ad-call-where', last[i].desk).style.fontSize = fitText(last[i].desk, 2.6, half ? 26 : 13);
       }
     },
     AGENDA: function (el, scene, half) {

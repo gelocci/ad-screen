@@ -70,6 +70,7 @@ const FreeEditor = (function () {
     MARKET: [['DOLLAR', 'Dólar'], ['EURO', 'Euro'], ['IBOV', 'Ibovespa'], ['SELIC', 'Selic'], ['IPCA', 'Inflação']],
     HOLIDAYS: [['HOLIDAY', 'Feriados'], ['DATE', 'Datas do comércio']],
     COUNTER: [['DAYS', 'Dias'], ['YEARS', 'Anos']],
+    TICKET: [['OVER', 'Mostrar por cima de qualquer anúncio']],
     BAND: [['TEXT', 'Texto'], ['CLOCK', 'Hora e tempo'], ['NEWS', 'Notícias'], ['MARKET', 'Bolsa e moedas'], ['HOLIDAYS', 'Feriados'], ['BIRTHDAYS', 'Aniversariantes'],
       ['PHRASE', 'Frase do dia'], ['TRIVIA', 'Curiosidade'], ['HISTORY', 'Hoje na história']],
     PHRASE: [['SAYINGS', 'Ditados'], ['MOTIVATION', 'Motivação'], ['AUTHORS', 'Autores'], ['OWN', 'Minhas frases']],
@@ -102,6 +103,7 @@ const FreeEditor = (function () {
     SUN: () => ({ color: '#0a4fe0' }),
     GOAL: () => ({ text: 'Vendas do mês|86.400|120.000', show: ['MONEY'], color: '#0a4fe0' }),
     RANKING: () => ({ text: 'Vendas da semana\nAna|42\nBruno|37\nCarla|31\nDiego|28\nElisa|22\nFábio|17', show: ['NUMBER'], color: '#6a1fe0' }),
+    TICKET: () => ({ text: 'Atendimento', show: ['OVER'], color: '#0b7a3c' }),
     AGENDA: () => ({ text: 'Agenda de hoje\n08:00|09:00|Reunião de equipe|Sala 2|1234567\n10:00|11:30|Treinamento de vendas|Auditório|1234567\n12:00|13:00|Almoço||1234567\n14:00|15:00|Visita do fornecedor|Recepção|1234567\n16:30|17:30|Fechamento do dia|Sala 1|1234567', color: '#0a4fe0' }),
     PRICES: () => ({ ...several, photoSeconds: 8, text: 'Cardápio\nCafé expresso|7,00|Bebidas\nCappuccino|12,00|Bebidas\nSuco de laranja|11,00|Bebidas\nPão de queijo|8,50|Salgados\nMisto quente|16,00|Salgados\nBolo do dia|14,00|Doces\nBrigadeiro|5,00|Doces', color: '#12123a' }),
     TRAFFIC: () => ({ text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca', color: '#12123a' }),
@@ -109,7 +111,7 @@ const FreeEditor = (function () {
     COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
     COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
   };
-  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', AGENDA: 'Agenda do dia', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', GOAL: 'Meta', RANKING: 'Ranking', PRICES: 'Cardápio e preços', AGENDA: 'Agenda do dia', TICKET: 'Chamada de senha', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
   Object.entries(LABELS).forEach(([what, label]) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -980,11 +982,12 @@ const FreeEditor = (function () {
     const scored = !!SCORES[piece.what];
     const prices = piece.what === 'PRICES';
     const plan = piece.what === 'AGENDA';
+    const ticket = piece.what === 'TICKET';
     const from = sourceOf(piece);
     const sheet = from === 'SHEET' || from === 'CALENDAR';
     const written = piece.kind === 'TEXT' || piece.kind === 'BAND' && says(piece, 'TEXT') || scored;
     find('free-api-toggle-row').hidden = !written;
-    find('free-api-hint').textContent = plan ? listsOf(piece).length ? 'Toque na lista para trazer todos os compromissos.' : 'Não achei uma lista com nome e hora nessa API.' : scored ? !prices && listsOf(piece).length && piece.what === 'RANKING' ? 'Toque na lista para trazer todas as pessoas.' : prices ? listsOf(piece).length ? 'Toque na lista para trazer todos os produtos.' : 'Não achei uma lista com nome e preço nessa API.' : 'Toque em um número abaixo e depois no campo que vai no lugar dele.' : 'Toque no que vai para o texto.';
+    find('free-api-hint').textContent = plan ? listsOf(piece).length ? 'Toque na lista para trazer todos os compromissos.' : 'Não achei uma lista com nome e hora nessa API.' : scored ? !prices && listsOf(piece).length && piece.what === 'RANKING' ? 'Toque na lista para trazer todas as pessoas.' : prices ? listsOf(piece).length ? 'Toque na lista para trazer todos os produtos.' : 'Não achei uma lista com nome e preço nessa API.' : ticket ? 'Toque na senha ou no guichê abaixo e depois no campo que vai no lugar dele.' : 'Toque em um número abaixo e depois no campo que vai no lugar dele.' : 'Toque no que vai para o texto.';
     const under = find(scored ? 'free-score-field' : 'free-text-fields');
     if (scored) showScores(piece);
     if (under.previousElementSibling !== find('free-api-field')) under.before(find('free-api-toggle-row'), find('free-api-field'));
@@ -993,13 +996,14 @@ const FreeEditor = (function () {
     find('free-calendar-toggle').setAttribute('aria-pressed', String(from === 'CALENDAR'));
     find('free-sheet-toggle').hidden = !prices && !plan;
     find('free-sheet-toggle').setAttribute('aria-pressed', String(from === 'SHEET'));
-    find('free-api-toggle').textContent = prices || plan ? 'API' : scored ? 'Buscar de uma API' : 'Usar valores de uma API';
+    find('free-api-toggle').textContent = prices || plan || ticket ? 'API' : scored ? 'Buscar de uma API' : 'Usar valores de uma API';
     find('free-api-typed').hidden = !scored;
-    find('free-api-typed').textContent = prices || plan ? 'Digitar' : 'Digitar os valores';
+    find('free-api-typed').textContent = ticket ? 'Chamar pelo celular' : prices || plan ? 'Digitar' : 'Digitar os valores';
     find('free-api-typed').setAttribute('aria-pressed', String(!piece.api));
     find('free-api-example').lastElementChild.textContent = piece.what === 'GOAL' ? '{"vendas": 86400, "meta": 120000}'
       : plan ? '{"agenda": [{"nome": "Reunião", "inicio": "09:00", "fim": "10:00", "lugar": "Sala 2"}]}' : prices ? '{"produtos": [{"nome": "Café", "preco": 7, "secao": "Bebidas"}]}' : piece.what === 'RANKING' ? '{"equipe": [{"nome": "Ana", "vendas": 42}, {"nome": "Bruno", "vendas": 37}]}' : '{"senha": "A047", "guiche": "3"}';
     find('free-api-field').hidden = !written || !piece.api;
+    find('free-ticket').hidden = !ticket || !!piece.api;
     document.querySelector('label[for=free-api]').textContent = from === 'CALENDAR' ? 'Link da agenda' : sheet ? 'Link da planilha do Google' : 'Endereço da API';
     panel.querySelector('[data-api-every="5"]').hidden = sheet;
     find('free-sheet').hidden = !(prices && sheet);
@@ -1039,9 +1043,9 @@ const FreeEditor = (function () {
   // No cardápio, também a seção e a descrição.
   // Na agenda, o começo, o fim, o lugar e o dia.
   // De onde vêm as linhas do cardápio e da agenda: SHEET, CALENDAR, API ou nada, se são digitadas. Sem endereço, vale o botão tocado.
-  const LINES = { PRICES: '{*.nome}|{*.preco}|{*.secao}|{*.descricao}', AGENDA: '{*.inicio}|{*.fim}|{*.nome}|{*.lugar}|{*.dias}' };
+  const LINES = { PRICES: '{*.nome}|{*.preco}|{*.secao}|{*.descricao}', AGENDA: '{*.inicio}|{*.fim}|{*.nome}|{*.lugar}|{*.dias}', TICKET: '{senha}|{guiche}' };
   let wanted = 'SHEET';
-  const sourceOf = piece => !LINES[piece.what] || !piece.api ? null : !piece.api.address ? wanted
+  const sourceOf = piece => !LINES[piece.what] || !piece.api ? null : piece.what === 'TICKET' ? 'API' : !piece.api.address ? wanted
     : /^(https?:\/\/)?docs\.google\.com\/spreadsheets\//.test(piece.api.address) ? 'SHEET'
       : piece.what === 'AGENDA' && /\.ics($|\?)|^(https?:\/\/|webcal:\/\/)?(calendar\.google|outlook\.)/.test(piece.api.address) ? 'CALENDAR' : 'API';
   function plansOf(piece) {
@@ -1092,7 +1096,7 @@ const FreeEditor = (function () {
     say(error || '');
     if (!error) change(() => {
       now.api = { ...now.api, address };
-      const [list, more] = sourceOf(now) === 'API' ? listsOf(now) : [];
+      const [list, more] = sourceOf(now) === 'API' && now.what !== 'TICKET' ? listsOf(now) : [];
       if (list && !more) now.text = now.text.split('\n')[0] + '\n' + list.line; // só uma: já entra
     });
   }
@@ -1426,6 +1430,7 @@ const FreeEditor = (function () {
   // A meta: nome|agora|meta em cada linha. O ranking: o título na primeira linha e nome|valor nas outras.
   const SCORES = { GOAL: { fields: ['Nome', 'Agora', 'Meta'], most: 4, add: '+ Meta' }, RANKING: { fields: ['Nome', 'Valor'], most: 20, add: '+ Pessoa' },
     PRICES: { fields: ['Produto', 'Preço', 'Seção'], most: 60, add: '+ Produto' },
+    TICKET: { fields: ['Senha', 'Guichê'], most: 1, add: '' },
     AGENDA: { fields: ['Começa', 'Termina', 'Compromisso', 'Lugar'], most: 40, add: '+ Compromisso' } };
   const WEEK = [['7', 'D', 'Domingo'], ['1', 'S', 'Segunda'], ['2', 'T', 'Terça'], ['3', 'Q', 'Quarta'], ['4', 'Q', 'Quinta'], ['5', 'S', 'Sexta'], ['6', 'S', 'Sábado']];
   let scoreInput = null; // o último número tocado: é onde entra o campo da API
@@ -1438,8 +1443,12 @@ const FreeEditor = (function () {
     find('free-score-title-row').hidden = !titled;
     if (titled && find('free-score-title').value !== all[0]) find('free-score-title').value = all[0];
     find('free-score-add').textContent = add;
-    find('free-score-add').hidden = lines.length >= most || titled && !!piece.api && piece.text.includes('*');
-    box.hidden = !!LINES[piece.what] && !!piece.api;
+    find('free-score-add').hidden = lines.length >= most || piece.what === 'TICKET' || titled && !!piece.api && piece.text.includes('*');
+    box.hidden = !!LINES[piece.what] && !!piece.api && piece.what !== 'TICKET';
+    if (piece.what === 'TICKET' && !piece.api) {
+      box.hidden = true;
+      return;
+    }
     if (piece.what === 'AGENDA') return showPlan(piece, box, lines);
     if (box.contains(scoreInput) && box.dataset.what === piece.what + !!piece.api && scores().join('\n') === lines.map(l => l.split('|').concat('', '').slice(0, fields.length).join('|')).join('\n')) return;
     box.dataset.what = piece.what + !!piece.api;
@@ -1457,7 +1466,7 @@ const FreeEditor = (function () {
       });
       const remove = button('Tirar', () => change(() => { current().text = current().text.split('\n').filter((_, k) => k !== i + (titled ? 1 : 0)).join('\n'); }));
       remove.disabled = lines.length === 1;
-      row.append(remove);
+      if (piece.what !== 'TICKET') row.append(remove);
       return row;
     }));
     scoreInput = box.querySelectorAll('input')[1];
@@ -1633,7 +1642,7 @@ const FreeEditor = (function () {
       const el = button(label, () => change(() => { // sempre na mesma ordem, e nunca vazio
         const show = current().show || ['TEXT'];
         const next = ['COUNTER', 'GOAL', 'RANKING'].includes(piece.what) ? [id] : choices.map(c => c[0]).filter(c => (c === id) !== show.includes(c));
-        if (next.length) current().show = next;
+        if (next.length || piece.what === 'TICKET') current().show = next;
         if (piece.what === 'LOTTERY') current().count = current().show.length;
       }), band ? says(piece, id) : piece.show.includes(id));
       return el;
