@@ -253,7 +253,10 @@
     document.getElementById('premium-lock').hidden = true;
     const saving = form.querySelector('.actions button');
     if (saving) saving.hidden = false;
-    if (FreeEditor.show(format === 'FREE', isStanding())) return;
+    if (FreeEditor.show(format === 'FREE', isStanding())) {
+      if (gallery && FreeEditor.closedName()) document.querySelector('.admin-header h1').textContent = FreeEditor.closedName();
+      return;
+    }
     const locked = format in PREMIUM && !Extras.has('PREMIUM');
     document.getElementById('premium-lock').hidden = !locked;
     if (saving) saving.hidden = locked;
