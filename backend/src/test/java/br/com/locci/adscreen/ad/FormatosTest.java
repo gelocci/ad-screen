@@ -800,6 +800,76 @@ class FormatosTest {
         recusa(livre("#d8141c", enquete, enquete), "uma enquete");
     }
 
+    @Test
+    void fotosERecadosComAprovacao() throws Exception {
+        String mural = conteudo("\"what\":\"MURAL\",\"show\":[\"PHOTO\",\"TEXT\"],\"count\":3,\"enter\":\"SLIDE\",\"photoSeconds\":5,\"text\":\" Sua foto na TV \"");
+        envia(post("/admin/ads"), livre("#ff8a00", mural)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        adService.place(ad.getId(), tv.getId(), 10);
+        String pagina = "/send/" + br.com.locci.adscreen.common.ShortId.of(ad.getId());
+        String endereco = "/admin/ads/" + ad.getId();
+        String envios = endereco + "/posts";
+        String daTv = "$['" + ad.getId() + "']";
+        String antes = naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].feeds.mural.qr.path").value(QrCode.of("http://localhost" + pagina).path()))
+                .andExpect(jsonPath("$.slides[0].feeds.mural.posts").doesNotExist()).andReturn().getResponse().getContentAsString();
+
+        mvc.perform(get(pagina)).andExpect(status().isOk()).andExpect(content().string(containsString("Sua foto na TV")));
+        mvc.perform(multipart(pagina).file(foto("photo")).param("text", " Parabéns,\n vó! ").param("name", "Ana")).andExpect(status().isNoContent());
+        mvc.perform(post(pagina).param("text", "<b>Oi</b>").param("name", " ")).andExpect(status().isNoContent());
+        mvc.perform(post(pagina).param("text", "  ").param("name", "Ana")).andExpect(status().isBadRequest());
+        mvc.perform(post(pagina).param("text", "a".repeat(121))).andExpect(status().isBadRequest());
+        mvc.perform(multipart(pagina).file(new MockMultipartFile("photo", "x.jpg", "image/jpeg", "<svg/>".getBytes()))).andExpect(status().isBadRequest());
+
+        // nada aparece antes da aprovação
+        naTv("/tv/posts").andExpect(jsonPath(daTv + ".length()").value(0));
+        mvc.perform(get("/admin/ads").with(dono)).andExpect(content().string(containsString("2 envios para aprovar")));
+        mvc.perform(get(endereco).with(dono)).andExpect(content().string(containsString("Aprovar fotos e recados (2)")));
+        mvc.perform(get(envios).with(dono)).andExpect(content().string(containsString("Esperando você (2)")))
+                .andExpect(content().string(containsString("Parabéns, vó!"))).andExpect(content().string(containsString("&lt;b&gt;Oi")));
+        List<UUID> ids = jdbc.queryForList("SELECT id FROM mural_post WHERE ad_id = ? ORDER BY sent_at", UUID.class, ad.getId());
+        String foto = envios + "/" + ids.getFirst();
+        String fotoNaTv = "/tv/ads/" + ad.getId() + "/posts/" + ids.getFirst();
+        naTv(fotoNaTv).andExpect(status().isNotFound());
+        mvc.perform(get(foto).with(dono)).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+
+        // só quem edita os anúncios da organização vê e aprova
+        var outro = donoDe(novaLoja());
+        mvc.perform(get(envios).with(outro)).andExpect(status().isForbidden());
+        mvc.perform(get(foto).with(outro)).andExpect(status().isForbidden());
+        mvc.perform(post(foto + "/approve").with(outro)).andExpect(status().isForbidden());
+        mvc.perform(post(foto + "/remove").with(outro)).andExpect(status().isForbidden());
+        mvc.perform(get(foto)).andExpect(status().is3xxRedirection());
+
+        mvc.perform(post(foto + "/approve").with(dono)).andExpect(redirectedUrl(envios));
+        naTv("/tv/posts").andExpect(jsonPath(daTv + ".length()").value(1)).andExpect(jsonPath(daTv + "[0].photo").value(fotoNaTv))
+                .andExpect(jsonPath(daTv + "[0].text").value("Parabéns, vó!")).andExpect(jsonPath(daTv + "[0].name").value("Ana"));
+        naTv(fotoNaTv).andExpect(status().isOk());
+        mvc.perform(get(fotoNaTv)).andExpect(status().isNotFound()); // sem ser a TV
+        assertEquals(antes, naTv("/tv/playlist").andReturn().getResponse().getContentAsString()); // a programação não recomeça
+
+        // o anúncio passa a aceitar só recados: a foto some da TV e da página
+        envia(post(endereco), livre("#ff8a00", mural.replace("\"PHOTO\",", "")));
+        naTv("/tv/posts").andExpect(jsonPath(daTv + "[0].photo").isEmpty()).andExpect(jsonPath(daTv + "[0].text").value("Parabéns, vó!"));
+        mvc.perform(multipart(pagina).file(foto("photo"))).andExpect(status().isBadRequest());
+
+        mvc.perform(post(envios + "/" + ids.getLast() + "/remove").with(dono)).andExpect(redirectedUrl(envios));
+        mvc.perform(post(foto + "/remove").with(dono)).andExpect(redirectedUrl(envios));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM mural_post WHERE ad_id = ?", Integer.class, ad.getId())); // recusar e tirar apagam
+        jdbc.update("INSERT INTO mural_post (id, ad_id, message) SELECT gen_random_uuid(), ?, 'Oi' FROM generate_series(1, 100)", ad.getId());
+        mvc.perform(post(pagina).param("text", "Oi")).andExpect(status().isBadRequest()).andExpect(content().string(containsString("Tente mais tarde")));
+
+        jdbc.update("UPDATE ad SET ends_at = now() - interval '2 days' WHERE id = ?", ad.getId());
+        mvc.perform(get(pagina)).andExpect(content().string(containsString("O envio já acabou")));
+        mvc.perform(post(pagina).param("text", "Oi")).andExpect(status().isBadRequest());
+        adService.delete(ad.getId());
+        mvc.perform(post(pagina).param("text", "Oi")).andExpect(status().isGone());
+        mvc.perform(get("/send/qualquer")).andExpect(status().isOk()).andExpect(content().string(containsString("não recebe mais")));
+
+        recusa(livre("#ff8a00", mural.replace("Sua foto na TV", "")), "convite");
+        recusa(livre("#ff8a00", mural.replace("\"PHOTO\",\"TEXT\"", "")), "Não consegui ler");
+        recusa(livre("#ff8a00", mural, mural), "um mural");
+    }
+
     private String chave(String painel) throws Exception {
         String tela = mvc.perform(get(painel).with(dono)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return tela.replaceAll("(?s).*/tickets/([\\w-]{24})\".*", "$1");

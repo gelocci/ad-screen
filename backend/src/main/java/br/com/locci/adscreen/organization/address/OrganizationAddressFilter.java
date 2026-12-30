@@ -28,7 +28,7 @@ class OrganizationAddressFilter extends OncePerRequestFilter {
     /** Arquivos das telas e a saída, iguais em qualquer endereço. */
     private static final Pattern SHARED = under("css|js|img|fonts|logout|error|favicon\\.ico");
     /** Páginas que só existem no endereço principal. */
-    private static final Pattern MAIN = under("choose|login|register|invite|activate|pair|tv|tickets|vote|contact|examples|platform|landing|auth|oauth2|actuator");
+    private static final Pattern MAIN = under("choose|login|register|invite|activate|pair|tv|tickets|vote|send|contact|examples|platform|landing|auth|oauth2|actuator");
 
     /** O convite é aceito no endereço da organização, antes de a pessoa ter o painel. */
     private static final Pattern INVITE = Pattern.compile("/invite/[^/;]+");

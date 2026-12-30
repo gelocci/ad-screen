@@ -17,6 +17,7 @@ import br.com.locci.adscreen.feeds.RoadService;
 import br.com.locci.adscreen.monitor.ScreenTest;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
+import br.com.locci.adscreen.mural.MuralService;
 import br.com.locci.adscreen.poll.PollService;
 import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
@@ -88,11 +89,13 @@ public class TvController {
     private final UvService uvService;
     private final TicketService ticketService;
     private final PollService pollService;
+    private final MuralService muralService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
                         AgendaService agendaService, AdVideoResponse adVideo,
-                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService, UvService uvService, TicketService ticketService, PollService pollService) {
+                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService, UvService uvService, TicketService ticketService, PollService pollService, MuralService muralService) {
+        this.muralService = muralService;
         this.pollService = pollService;
         this.ticketService = ticketService;
         this.uvService = uvService;
@@ -277,6 +280,17 @@ public class TvController {
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
     }
 
+    /** As fotos e os recados aprovados, pelo id do anúncio. Só as TVs com esse conteúdo perguntam, a cada 10 segundos. */
+    @GetMapping("/posts")
+    @ResponseBody
+    public ResponseEntity<Map<UUID, List<MuralService.Post>>> posts(@CookieValue(name = "screenId", required = false) String screenId) {
+        return pairedScreen(screenId).map(wallService::leadOf)
+                .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(s.getStatus() != ScreenStatus.ACTIVE ? Map.<UUID, List<MuralService.Post>>of()
+                        : adService.playlist(s.getId()).stream().map(AdPlacement::getAd).filter(ad -> ad.getArt() != null && ad.getArt().mural().isPresent())
+                        .collect(Collectors.toMap(Ad::getId, ad -> muralService.onTv(ad, "/tv/ads"), (a, b) -> a))))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
+    }
+
     /** As senhas chamadas pelo celular. Só as TVs com esse anúncio perguntam, a cada 2 segundos. */
     @GetMapping("/calls")
     @ResponseBody
@@ -439,6 +453,12 @@ public class TvController {
                                            @CookieValue(name = "screenId", required = false) String screenId) {
         return isOnScreen(adId, screenId)
                 ? AdImageResponse.ofArt(adService.findArtPhoto(adId, photoId)) : ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/ads/{adId}/posts/{postId}")
+    public ResponseEntity<byte[]> postPhoto(@PathVariable UUID adId, @PathVariable UUID postId,
+                                            @CookieValue(name = "screenId", required = false) String screenId) {
+        return isOnScreen(adId, screenId) ? muralService.photo(adId, postId, true) : ResponseEntity.notFound().build();
     }
 
     private boolean isOnScreen(UUID adId, String screenId) {

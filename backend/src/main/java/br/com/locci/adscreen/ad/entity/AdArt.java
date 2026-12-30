@@ -40,6 +40,9 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     private static final int MAX_ANSWERS = 5;
     /** As barras com o resultado aparecem na TV. */
     private static final String RESULTS = "RESULTS";
+    private static final String MURAL_PHOTO = "PHOTO";
+    private static final String MURAL_TEXT = "TEXT";
+    private static final Set<String> MURAL_SHOWS = Set.of(MURAL_PHOTO, MURAL_TEXT);
     private static final Set<String> SCORE_UNITS = Set.of("MONEY", "NUMBER");
     private static final int MAX_QUESTIONS = 20;
     /** Por quantos segundos a resposta certa fica acesa. O mesmo ANSWER do ad.js. */
@@ -58,7 +61,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES, AGENDA, TICKET, POLL }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES, AGENDA, TICKET, POLL, MURAL }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -120,6 +123,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * Na chamada de senha (TICKET), a primeira linha é o título. Sem api, a outra é "Guichê|3|P": o nome do lugar, quantos são e o P da
      * fila preferencial, e quem chama usa o celular. Com api, é "{senha}|{guiche}". Em show, OVER ou nada.
      * Na enquete (POLL), a primeira linha é a pergunta, e as outras, as respostas. Em show, RESULTS ou nada.
+     * Nas fotos e recados (MURAL), text é o convite, count é quantos passam, e em show o que a TV aceita, de MURAL_SHOWS.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * As notícias e a história levam o QR code de onde ler mais, menos com plain.
@@ -230,7 +234,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 throw invalid();
             }
             boolean counted = switch (what) {
-                case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY, QUIZ, LOTTERY -> true;
+                case NEWS, HOLIDAYS, PHRASE, TRIVIA, HISTORY, QUIZ, LOTTERY, MURAL -> true;
                 default -> false;
             };
             boolean several = counted || what == What.BIRTHDAYS || what == What.PRICES;
@@ -242,6 +246,9 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 throw invalid();
             }
             if ((what == What.TICKET || what == What.POLL) && show != null && !Set.of(what == What.POLL ? RESULTS : OVER).containsAll(show)) {
+                throw invalid();
+            }
+            if (what == What.MURAL && (show == null || show.isEmpty() || !MURAL_SHOWS.containsAll(show))) {
                 throw invalid();
             }
             if (veil != 0 && !within(veil, 0.1, 0.95)) {
@@ -257,6 +264,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 case AGENDA -> validPlans();
                 case TICKET -> validTickets();
                 case POLL -> validPoll();
+                case MURAL -> validInvite();
                 case QR -> validLink();
                 case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
                 case PHRASE -> show != null && show.contains(OWN_PHRASES) ? validPhrases() : null;
@@ -356,6 +364,14 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 throw new IllegalArgumentException("A enquete tem duas respostas iguais.");
             }
             return question + "\n" + String.join("\n", answers);
+        }
+
+        private String validInvite() {
+            String invite = text == null ? "" : text.strip();
+            if (invite.isEmpty() || invite.length() > 40 || invite.contains("\n")) {
+                throw new IllegalArgumentException("Escreva o convite das fotos e recados, com até 40 letras.");
+            }
+            return invite;
         }
 
         private String validTickets() {
@@ -507,6 +523,10 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
         }
     }
 
+    /** O convite das fotos e recados, e o que a TV aceita. */
+    public record Mural(String title, boolean photos, boolean messages) {
+    }
+
     public record Poll(String question, List<String> answers) {
     }
 
@@ -548,6 +568,9 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
         if (art.all().filter(p -> p.what == What.POLL).count() > 1) {
             throw new IllegalArgumentException("O anúncio pode ter uma enquete.");
         }
+        if (art.all().filter(p -> p.what == What.MURAL).count() > 1) {
+            throw new IllegalArgumentException("O anúncio pode ter um mural de fotos e recados.");
+        }
         return art;
     }
 
@@ -559,6 +582,11 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public Optional<Poll> poll() {
         return all().filter(p -> p.what == What.POLL).map(p -> p.text.lines().toList())
                 .map(l -> new Poll(l.getFirst(), l.subList(1, l.size()))).findFirst();
+    }
+
+    public Optional<Mural> mural() {
+        return all().filter(p -> p.what == What.MURAL)
+                .map(p -> new Mural(p.text, p.show.contains(MURAL_PHOTO), p.show.contains(MURAL_TEXT))).findFirst();
     }
 
     public boolean hasVideo() {
