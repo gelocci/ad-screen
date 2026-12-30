@@ -585,8 +585,8 @@ var Ad = (function () {
     for (var i = 0; i < art.pieces.length; i++) {
       var piece = art.pieces[i];
       var piecePart = part(part(part(part(box, 'ad-stage'), 'ad-spot'), 'ad-own'), 'ad-piece');
-      if (piece.api || piece.kind === 'BAND') fed(piecePart, piece, live);
-      if (piece.api) piece = filled(piece, live);
+      if (piece.api && piece.kind === 'TEXT' || piece.kind === 'BAND') fed(piecePart, piece, live);
+      if (piece.api && piece.kind !== 'FEED') piece = filled(piece, live);
       if (piece.kind === 'TEXT') {
         drawWords(piecePart, piece, live.still ? null : gone);
       } else if (piece.kind === 'BAND') {
@@ -1276,6 +1276,60 @@ var Ad = (function () {
   function hour(minutes) { return Math.floor(minutes / 60) + ':' + ('0' + minutes % 60).slice(-2); }
   function span(minutes) { return minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + minutes % 60 + ' min' : ''); }
 
+  // O número escrito por uma pessoa ou por uma API: 1.234,5, R$ 1234 ou 1234.5
+  function amount(words) {
+    if (/[{}]/.test(words)) return null; // o campo da API ainda sem valor, na prévia
+    var clean = String(words).replace(/[^\d.,-]/g, '');
+    if (clean.indexOf(',') >= 0 || /^-?\d{1,3}(\.\d{3})+$/.test(clean)) clean = clean.replace(/\./g, '').replace(',', '.');
+    var value = parseFloat(clean);
+    return isNaN(value) ? null : value;
+  }
+  function written(value, money) {
+    var cents = Math.round(Math.abs(value) * 100) % 100;
+    var whole = String(Math.floor(Math.abs(value) + (cents ? 0 : 0.5))).replace(/\B(?=(\d{3})+$)/g, '.');
+    if (cents) whole += ',' + (money || cents % 10 ? ('0' + cents).slice(-2) : cents / 10);
+    return (value < 0 ? '-' : '') + (money ? 'R$ ' : '') + whole;
+  }
+  // Maria Fernanda Souza vira Maria S. onde o nome inteiro não cabe
+  function shortName(name, most) {
+    var words = name.split(' ');
+    return name.length <= most || words.length < 2 ? name : words[0] + ' ' + words[words.length - 1].charAt(0) + '.';
+  }
+  function filledParts(line, api, live) {
+    var parts = line.split('|');
+    for (var i = 0; i < parts.length; i++) parts[i] = fillText(parts[i], api, live) || '';
+    return parts;
+  }
+  // As metas, uma por linha: nome|agora|meta. A que não tem os dois números não aparece.
+  function goalsOf(piece, live) {
+    var lines = (piece.text || '').split('\n');
+    var list = [];
+    for (var i = 0; i < lines.length; i++) {
+      var words = filledParts(lines[i], piece.api, live);
+      var now = amount(words[1]);
+      var goal = amount(words[2]);
+      if (now !== null && goal > 0) list.push({ name: words[0], now: now, goal: goal, gone: Math.max(0, Math.floor(now / goal * 100 + 1e-9)) });
+    }
+    return list;
+  }
+  // O ranking: o título na primeira linha e, nas outras, nome|valor. O maior vem primeiro.
+  // Com a lista de uma API, {equipe.*.nome}|{equipe.*.vendas} vale por todas as pessoas dela.
+  function rankOf(piece, live) {
+    var lines = (piece.text || '').split('\n');
+    var list = [];
+    for (var i = 1; i < lines.length; i++) {
+      var many = piece.api && /\{[^{}]*\*[^{}]*\}/.test(lines[i]);
+      for (var n = 0; n < (many ? 100 : 1); n++) {
+        var words = filledParts(many ? lines[i].replace(/\*/g, n) : lines[i], piece.api, live);
+        var value = amount(words[1]);
+        if (words[0] && words[0].indexOf('{') < 0 && value !== null) list.push({ name: words[0], value: value, line: i * 100 + n });
+      }
+    }
+    list.sort(function (a, b) { return b.value - a.value || a.line - b.line; });
+    for (i = 0; i < list.length; i++) list[i].place = i && list[i].value === list[i - 1].value ? list[i - 1].place : i + 1;
+    return list;
+  }
+
   var ANSWER = 4; // os segundos da resposta na tela
   var LETTERS = [['A', '#ff8a00', '#12123a'], ['B', '#0a4fe0', '#ffffff'], ['C', '#ffd21a', '#12123a'], ['D', '#d8141c', '#ffffff']];
 
@@ -1399,6 +1453,14 @@ var Ad = (function () {
     } else if (piece.what === 'SUN') {
       var sun = live.preview ? SUN_SAMPLE : feeds.sky && feeds.sky.sun;
       if (sun) list.push({ format: 'SUN', city: live.city, sun: sun });
+    } else if (piece.what === 'GOAL') {
+      var goals = goalsOf(piece, live);
+      if (!goals.length && live.preview) goals.push({ name: 'Preencha a meta', now: 0, goal: 100, gone: 0 });
+      if (goals.length) list.push({ format: 'GOAL', goals: goals, money: piece.show[0] === 'MONEY' });
+    } else if (piece.what === 'RANKING') {
+      var rank = rankOf(piece, live);
+      if (!rank.length && live.preview) rank.push({ name: 'Nome', value: 0, place: 1 });
+      if (rank.length) list.push({ format: 'RANKING', title: piece.text.split('\n')[0], rank: rank, money: piece.show[0] === 'MONEY' });
     } else if (piece.what === 'TRAFFIC') {
       var roads = roadsOf(piece, live);
       if (roads.length) list.push({ format: 'TRAFFIC', roads: roads, at: live.preview ? null : feeds.roads.at });
@@ -1537,6 +1599,76 @@ var Ad = (function () {
       }
       var bar = part(part(el, 'ad-quiz-time'), 'ad-quiz-left');
       bar.style.webkitAnimationDuration = bar.style.animationDuration = scene.think + 's';
+    },
+    GOAL: function (el, scene, half) {
+      var one = scene.goals.length === 1;
+      var money = scene.money;
+      if (!one) part(el, 'ad-goal-title', 'Nossas metas');
+      var box = part(el, one ? 'ad-goal-one' : 'ad-goal-box');
+      for (var i = 0; i < scene.goals.length; i++) {
+        var goal = scene.goals[i];
+        var done = goal.now >= goal.goal;
+        var row = part(box, 'ad-goal' + (done ? ' is-done' : ''));
+        if (!one) row.style.height = 100 / scene.goals.length + '%';
+        part(row, 'ad-goal-name', goal.name).style.fontSize = fitText(goal.name, one ? 5.6 : half ? 4.4 : 4, one ? half ? 60 : 88 : half ? 42 : 60);
+        part(row, 'ad-goal-gone', goal.gone + '%');
+        var bar = part(part(row, 'ad-goal-bar'), 'ad-goal-now');
+        bar.style.width = Math.max(4, Math.min(100, goal.gone)) + '%';
+        var now = written(goal.now, money) + ' de ' + written(goal.goal, money);
+        var words = part(row, 'ad-goal-words', now);
+        words.style.fontSize = fitText(now, one ? 4 : 2.8, half ? 60 : 50);
+        if (one && !half) words.style.bottom = 6 / parseFloat(words.style.fontSize) + 'em';
+        if (!one) continue;
+        var left = done ? 'Meta batida!' : (money || goal.goal - goal.now !== 1 ? 'Faltam ' : 'Falta ') + written(goal.goal - goal.now, money);
+        part(row, 'ad-goal-left', left);
+        if (done) for (var c = 0; c < 26; c++) {
+          var bit = part(el, 'ad-goal-bit');
+          bit.style.left = (c * 37 + 5) % 100 + '%';
+          bit.style.backgroundColor = ['#ffd21a', '#ffffff', '#ff8a00', '#2ecc71', '#4db5ff'][c % 5];
+          bit.style.webkitAnimationDelay = bit.style.animationDelay = -(c * 0.7 % 4) + 's';
+        }
+      }
+    },
+    RANKING: function (el, scene, half) {
+      var rank = scene.rank;
+      var rest = rank.slice(3, 8);
+      part(el, 'ad-rank-title', scene.title).style.fontSize = fitText(scene.title, 5.4, half ? 60 : 88);
+      var stand = part(el, 'ad-rank-stand' + (rest.length ? '' : ' is-alone'));
+      var wide = half ? 20 : rest.length ? 16.5 : 27;
+      var look = [['#ffd21a', 100], ['#ffffff', 74], ['#ff8a00', 53]];
+      var order = [1, 0, 2];
+      for (var i = 0; i < 3; i++) {
+        var first = rank[order[i]];
+        if (!first) continue;
+        var step = part(stand, 'ad-rank-step');
+        step.style.left = i * (wide + 1) + 'em';
+        step.style.width = wide + 'em';
+        step.style.height = look[Math.min(first.place, 3) - 1][1] + '%';
+        step.style.backgroundColor = look[Math.min(first.place, 3) - 1][0];
+        step.style.webkitAnimationDelay = step.style.animationDelay = [0.5, 0.25, 0][order[i]] + 's';
+        part(step, 'ad-rank-place', first.place + 'º');
+        var called = shortName(first.name, Math.floor(wide / 1.7));
+        part(step, 'ad-rank-name', called).style.fontSize = fitText(called, half ? 4.2 : 3.8, wide + 0.5);
+        var value = written(first.value, scene.money);
+        part(step, 'ad-rank-value', value).style.fontSize = fitText(value, 3.4, wide - 1.5);
+      }
+      stand.style.width = 3 * wide + 2 + 'em';
+      if (!rest.length) stand.style.marginLeft = -(3 * wide + 2) / 2 + 'em';
+      if (!rest.length) return;
+      var box = part(el, 'ad-rank-rest');
+      for (i = 0; i < rest.length; i++) {
+        var row = part(box, 'ad-rank-row');
+        row.style.height = 100 / Math.max(rest.length, 3) - 2.5 + '%';
+        var last = written(rest[i].value, scene.money);
+        var room = (half ? 60 : 33) - 6;
+        var who = shortName(rest[i].name, Math.floor(room / 1.7) - last.length);
+        var size = Math.min(3.4, room / ((who.length + last.length + 1) * 0.6));
+        part(row, 'ad-rank-n', rest[i].place + 'º').style.fontSize = '3em';
+        var name = part(row, 'ad-rank-who', who);
+        name.style.fontSize = size + 'em';
+        name.style.left = 7 / size + 'em';
+        part(row, 'ad-rank-got', last).style.fontSize = size + 'em';
+      }
     },
     LOTTERY: function (el, scene, half, clock) {
       var draw = scene.draw;
@@ -1686,23 +1818,40 @@ var Ad = (function () {
       return qrCode(el, 'ad-piece-qr', live.feeds.qrs && live.feeds.qrs[piece.text]);
     }
     var list = scenes(piece, live);
-    if (!list.length) return void (el.style.display = 'none');
     var drawnAt = Date.now();
-    var half = piece.w < piece.h * 1.15;
-    var size = half ? Math.min(piece.w / HALF, piece.h / 80) : Math.min(piece.w / 100, piece.h / 56.25);
-    el.className += ' ad-turn';
-    el.style.backgroundColor = piece.color;
-    el.turn = { photos: list, ms: piece.photoSeconds * 1000, enter: piece.enter, now: -1, start: drawnAt - gone * 1000, own: true, paint: function (next, scene) {
-      var ad = {};
-      for (var key in scene) ad[key] = scene[key];
-      ad.background = piece.color;
-      ad.ink = ink(piece.color);
-      if (piece.figure) ad.figure = piece.figure;
-      var small = next.appendChild(FEEDS[scene.format] ? drawData(scene, ad, half, liveNow(live, drawnAt).clock) : draw(ad, liveNow(live, drawnAt), half ? 'ad-half' : ''));
-      small.className += ' ad-feed';
-      small.style.fontSize = size + 'em';
-    } };
-    turnPhoto(el);
+    if (piece.api) {
+      var last = JSON.stringify(list);
+      el.className += ' ad-fed';
+      el.refresh = function () {
+        var fresh = scenes(piece, liveNow(live, drawnAt));
+        if (JSON.stringify(fresh) === last) return;
+        last = JSON.stringify(fresh);
+        el.innerHTML = '';
+        el.className = el.className.replace(' ad-turn', '').replace(' ad-again', '') + ' ad-again'; // sem repetir a entrada
+        el.style.display = '';
+        show(fresh);
+      };
+    }
+    show(list);
+
+    function show(list) {
+      if (!list.length) return void (el.style.display = 'none');
+      var half = piece.w < piece.h * 1.15;
+      var size = half ? Math.min(piece.w / HALF, piece.h / 80) : Math.min(piece.w / 100, piece.h / 56.25);
+      el.className += ' ad-turn';
+      el.style.backgroundColor = piece.color;
+      el.turn = { photos: list, ms: piece.photoSeconds * 1000, enter: piece.enter, now: -1, start: drawnAt - gone * 1000, own: true, paint: function (next, scene) {
+        var ad = {};
+        for (var key in scene) ad[key] = scene[key];
+        ad.background = piece.color;
+        ad.ink = ink(piece.color);
+        if (piece.figure) ad.figure = piece.figure;
+        var small = next.appendChild(FEEDS[scene.format] ? drawData(scene, ad, half, liveNow(live, drawnAt).clock) : draw(ad, liveNow(live, drawnAt), half ? 'ad-half' : ''));
+        small.className += ' ad-feed';
+        small.style.fontSize = size + 'em';
+      } };
+      turnPhoto(el);
+    }
   }
 
   function turnPhoto(el) {

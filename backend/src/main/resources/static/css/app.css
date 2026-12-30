@@ -770,7 +770,7 @@ strong + .free-figures { margin-top: 8px; }
 .is-side > span { right: 8px; transform: translateY(-50%); }
 .is-side > .is-first { transform: translateY(3px); }
 .is-side > .is-last { transform: translateY(calc(-100% - 3px)); }
-.free-panel { display: grid; gap: 14px; padding: 16px; border: 1px solid #e5e7eb; border-radius: 14px; background: #ffffff; font-size: 14px; }
+.free-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; border: 1px solid #e5e7eb; border-radius: 14px; background: #ffffff; font-size: 14px; }
 .free-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .free-row > label, .free-row > span { font-weight: 700; }
 .free-row button[aria-pressed=true] { background: #0a4fe0; color: #ffffff; }
@@ -778,7 +778,7 @@ strong + .free-figures { margin-top: 8px; }
 .free-row button:disabled { opacity: .45; cursor: default; }
 #free-strike { text-decoration: line-through; }
 #free-underline { text-decoration: underline; }
-.free-piece-text { display: grid; gap: 10px; }
+.free-piece-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .free-piece-text p { margin: 0; }
 .free-show-label { font-weight: 700; }
 #free-api, #stripApi { flex: 1 1 220px; min-width: 0; width: auto; }
@@ -787,7 +787,7 @@ strong + .free-figures { margin-top: 8px; }
 .api-fields button[aria-pressed=true] { background: #0a4fe0; color: #fff; }
 .api-fields small { overflow: hidden; max-width: 220px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .free-panel textarea, #free-api, #free-place, #free-until { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
-.free-piece { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+.free-piece { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
 .free-colors { display: flex; flex-wrap: wrap; gap: 8px; }
 .free-colors button, .free-colors input { width: 34px; height: 34px; padding: 0; border: 1px solid #9ca3af; border-radius: 9px; cursor: pointer; }
 .free-colors button[aria-pressed=true] { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #111827; }
@@ -1136,6 +1136,11 @@ fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 
   .account-list .screen-thumb { width: 96px; }
 }
 
+.free-score { display: flex; gap: 8px; margin: 8px 0; }
+.free-score input, #free-score-title { min-width: 0; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+.free-score input { flex: 1; }
+.free-score input:first-child { flex: 1.4; }
+#free-score-title { box-sizing: border-box; width: 100%; margin-top: 6px; }
 .free-route { display: flex; gap: 8px; margin: 8px 0; }
 .free-route input { flex: 2; min-width: 0; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
 .free-route input:first-child { flex: 1; }

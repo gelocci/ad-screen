@@ -75,7 +75,9 @@ class FormatosTest {
     static void climaDeMentira(DynamicPropertyRegistry registry) throws IOException {
         openWeather = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         openWeather.createContext("/", exchange -> {
-            consultas.incrementAndGet();
+            if (!exchange.getRequestURI().getPath().matches("/(fila|equipe)")) { // essas são as APIs dos anúncios
+                consultas.incrementAndGet();
+            }
             boolean certa = exchange.getRequestURI().getQuery().endsWith("lat=-22.91&lon=-43.21&units=metric&appid=chave");
             String json = exchange.getRequestURI().getPath().endsWith("/forecast") ? previsaoDeMentira()
                     : "{\"weather\":[{\"icon\":\"10d\"}],\"main\":{\"temp\":26.6}}";
@@ -615,6 +617,35 @@ class FormatosTest {
 
         recusa(livre("#0a4fe0", loteria.replace("\"QUINA\"", "\"BICHO\"")), "Não consegui ler");
         recusa(livre("#0a4fe0", loteria.replace("\"count\":2", "\"count\":3")), "Não consegui ler");
+    }
+
+    @Test
+    void metaERanking() throws Exception {
+        String meta = conteudo("\"what\":\"GOAL\",\"text\":\"Vendas | 86.400|R$ 120.000\\n||\",\"show\":[\"MONEY\"]");
+        String endereco = "http://127.0.0.1:" + openWeather.getAddress().getPort() + "/equipe?lat=-22.91&lon=-43.21&units=metric&appid=chave";
+        String api = ",\"api\":{\"address\":\"" + endereco + "\",\"every\":60}";
+        String ranking = conteudo("\"what\":\"RANKING\",\"text\":\"Da semana\\n{weather.*.icon}|{main.temp}\",\"show\":[\"NUMBER\"]" + api);
+        envia(post("/admin/ads"), livre("#0a4fe0", meta, ranking)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        assertEquals("Vendas|86.400|R$ 120.000", ad.getArt().pieces().getFirst().text());
+        assertNull(ad.getArt().pieces().getFirst().api());
+        adService.place(ad.getId(), tv.getId(), 10);
+        // o endereço, que pode ter uma chave, não vai para a TV
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].art.pieces[1].text").value("Da semana\n{weather.*.icon}|{main.temp}"))
+                .andExpect(jsonPath("$.slides[0].art.pieces[1].api.address").value(br.com.locci.adscreen.feeds.ApiAddress.alias(endereco)));
+        mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk());
+        mvc.perform(get("/admin/ads").with(dono)).andExpect(status().isOk());
+        for (int i = 0; i < 100 && !naTv("/tv/values").andReturn().getResponse().getContentAsString().contains("26,6"); i++) {
+            Thread.sleep(20);
+        }
+        naTv("/tv/values").andExpect(content().string(containsString("\"weather.0.icon\":\"10d\""))); // a lista inteira
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", meta.replace("86.400", "")), "Cada meta precisa");
+        recusa(livre("#0a4fe0", meta.replace("R$ 120.000", "0")), "Cada meta precisa");
+        recusa(livre("#0a4fe0", meta.replace("MONEY", "EURO")), "Não consegui ler");
+        recusa(livre("#0a4fe0", ranking.replace(api, "")), "No ranking, cada linha");
+        recusa(livre("#0a4fe0", ranking.replace("Da semana", "")), "título do ranking");
     }
 
     @Test

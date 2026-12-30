@@ -415,7 +415,7 @@
             </div>
             <span id="free-show-label" class="free-show-label">O que passa na faixa</span>
             <div id="free-show-row" class="free-row" role="group" aria-label="O que mostrar"></div>
-            <div id="free-api-toggle-row" class="free-row" hidden><button type="button" id="free-api-toggle" class="btn btn-sm btn-secondary">Usar valores de uma API</button></div>
+            <div id="free-api-toggle-row" class="free-row" hidden><button type="button" id="free-api-typed" class="btn btn-sm btn-secondary">Digitar os valores</button><button type="button" id="free-api-toggle" class="btn btn-sm btn-secondary">Usar valores de uma API</button></div>
             <div id="free-api-field" class="free-piece-text" hidden>
               <label for="free-api">Endereço da API</label>
               <div class="free-row">
@@ -463,6 +463,14 @@
             <div id="free-place-field" class="free-piece-text">
               <label for="free-place" id="free-place-label"></label>
               <input type="text" id="free-place" maxlength="200"/>
+            </div>
+            <div id="free-score-field" class="free-piece-text" hidden>
+              <div id="free-score-title-row">
+                <label for="free-score-title">Título</label>
+                <input type="text" id="free-score-title" maxlength="40"/>
+              </div>
+              <div id="free-scores"></div>
+              <button type="button" id="free-score-add" class="btn btn-sm btn-secondary"></button>
             </div>
             <div id="free-routes-field" class="free-piece-text" hidden>
               <strong>Para onde</strong>
