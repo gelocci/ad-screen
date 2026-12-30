@@ -10,6 +10,7 @@ import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
 import br.com.locci.adscreen.poll.PollService;
 import br.com.locci.adscreen.qr.QrCode;
+import br.com.locci.adscreen.reviews.ReviewService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -38,9 +39,11 @@ public class FeedService {
     private final LotteryService lottery;
     private final PollService polls;
     private final MuralService murals;
+    private final ReviewService reviews;
 
     public FeedService(NewsService news, AgendaService agenda, MarketService market, ApiService apis,
-                       SayingService sayings, HistoryService history, LotteryService lottery, PollService polls, MuralService murals) {
+                       SayingService sayings, HistoryService history, LotteryService lottery, PollService polls, MuralService murals, ReviewService reviews) {
+        this.reviews = reviews;
         this.murals = murals;
         this.polls = polls;
         this.lottery = lottery;
@@ -69,7 +72,7 @@ public class FeedService {
                 art == null ? Map.of() : values(art.fromApis().map(AdArt.Piece::api), UnaryOperator.identity()),
                 sayings.phrases(), sayings.trivia(), history.on(today), sayings.quiz(), lottery.latest(today),
                 new Feeds.Poll(polls.qr(ad == null ? ShortId.UNSAVED : ad.getId()), art != null && art.poll().isPresent() ? polls.votes(ad) : null),
-                new Feeds.Mural(murals.qr(ad == null ? ShortId.UNSAVED : ad.getId()), art != null && art.mural().isPresent() ? murals.onTv(ad, PANEL) : null));
+                new Feeds.Mural(murals.qr(ad == null ? ShortId.UNSAVED : ad.getId()), art != null && art.mural().isPresent() ? murals.onTv(ad, PANEL) : null), places(art));
     }
 
     private Feeds of(Ad ad, LocalDate today, boolean preview) {
@@ -86,8 +89,18 @@ public class FeedService {
                 art.shows(What.QUIZ) ? sayings.quiz() : null,
                 art.shows(What.LOTTERY) ? lottery.latest(today) : null,
                 art.shows(What.POLL) ? new Feeds.Poll(polls.qr(ad.getId()), preview ? polls.votes(ad) : null) : null,
-                art.shows(What.MURAL) ? new Feeds.Mural(murals.qr(ad.getId()), preview ? murals.onTv(ad, PANEL) : null) : null);
-        return feeds.equals(new Feeds(null, null, null, null, null, null, null, null, null, null, null, null, null)) ? null : feeds;
+                art.shows(What.MURAL) ? new Feeds.Mural(murals.qr(ad.getId()), preview ? murals.onTv(ad, PANEL) : null) : null,
+                preview && art.shows(What.REVIEWS) ? places(art) : null);
+        return feeds.equals(new Feeds(null, null, null, null, null, null, null, null, null, null, null, null, null, null)) ? null : feeds;
+    }
+
+    /** Só o que já está na memória: abrir uma lista de anúncios não pode custar uma consulta. O editor busca o que faltar. */
+    private Map<String, ReviewService.Place> places(AdArt art) {
+        Map<String, ReviewService.Place> places = new HashMap<>();
+        if (art != null) {
+            art.reviewed().keySet().forEach(id -> reviews.peek(id).ifPresent(place -> places.put(id, place)));
+        }
+        return places;
     }
 
     private List<Edition.Topic> topics(Set<String> chosen) {
@@ -102,7 +115,7 @@ public class FeedService {
                 show.contains(What.HOLIDAYS.name()) ? Holidays.from(today) : null, null, null, null,
                 show.contains(What.PHRASE.name()) ? ofDay(sayings.phrases(), today) : null,
                 show.contains(What.TRIVIA.name()) ? ofDay(sayings.trivia(), today) : null,
-                show.contains(What.HISTORY.name()) ? ofDay(history.on(today), today) : null, null, null, null, null);
+                show.contains(What.HISTORY.name()) ? ofDay(history.on(today), today) : null, null, null, null, null, null);
     }
 
     /** Só a do dia, a mesma que o ad.js escolheria: o rodapé vai para a TV a toda hora. */

@@ -50,6 +50,7 @@ services:
       OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
       # trânsito por região; ligar-transito.sh preenche
       TOMTOM_API_KEY: ${TOMTOM_API_KEY:-}
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
       # convite de usuário por e-mail; em branco, o painel mostra o link para mandar
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}

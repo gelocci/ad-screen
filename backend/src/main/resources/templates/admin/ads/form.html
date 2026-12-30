@@ -344,7 +344,7 @@
         <div id="free-holder">
           <div id="free-float" class="free-float">
             <div class="free-stage">
-              <div id="live" class="ad-preview" data-shaped th:data-road-traffic="${roadTraffic}" th:data-premium-ads="${premiumAds}" th:data-week="${agendaWeek}" th:data-feeds="${feeds}" data-qr="/admin/qr" data-api="/admin/api-fields" th:data-city="${weatherCity}"
+              <div id="live" class="ad-preview" data-shaped th:data-road-traffic="${roadTraffic}" th:data-premium-ads="${premiumAds}" th:data-google-reviews="${googleReviews}" th:data-week="${agendaWeek}" th:data-feeds="${feeds}" data-qr="/admin/qr" data-places="/admin/places" data-api="/admin/api-fields" th:data-city="${weatherCity}"
                    th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
               <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
               <p id="free-empty" class="free-empty" hidden>Escolha o que incluir</p>
@@ -498,6 +498,8 @@
                 <span id="free-poll-votes"></span>
                 <button type="button" id="free-poll-clear" class="btn btn-sm btn-secondary">Zerar os votos</button>
               </div>
+              <p id="free-reviews-off" class="notice" th:unless="${reviewsOn}" hidden>As avaliações do Google ainda não estão ligadas no AdScreen, então a TV não mostra este anúncio.</p>
+              <div id="free-reviews-why" hidden><p class="notice" th:each="why : ${reviewProblems}" th:text="${why}"></p></div>
               <p id="free-poll-unsaved" class="notice" th:unless="${ad != null and ad.art != null and ad.art.poll().present}" hidden>O QR code só funciona depois de salvar o anúncio.</p>
               <div id="free-mural" hidden>
                 <a th:if="${ad != null and ad.art != null and ad.art.mural().present}" id="free-mural-open" class="btn btn-sm btn-primary" target="_blank"

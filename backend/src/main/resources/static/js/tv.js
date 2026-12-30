@@ -47,6 +47,7 @@
   var CALL_MS = 8000; // por quanto tempo a senha chamada fica por cima do que passava
   var calls = {}; // as senhas de cada anúncio, na mesma lista sempre: a peça que está na tela a relê a cada segundo
   var murals = {}; // as fotos e os recados, do mesmo jeito: { qr, posts }
+  var places = {}; // as lojas das avaliações do Google, pelo id
   var polls = {}; // as enquetes, do mesmo jeito: { qr, votes }
   var called = null; // a chamada que está na frente: { ad, until }
   var heard = {}; // a última chamada que esta TV viu de cada anúncio
@@ -206,6 +207,7 @@
       feeds.mural = mural;
     }
     if (Ad.uses(ad.art, 'NEWS')) feeds.topics = topicsNow();
+    if (Ad.uses(ad.art, 'REVIEWS')) feeds.places = places;
     if (Ad.uses(ad.art, 'TRAFFIC')) feeds.roads = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.roads : null;
     if (Ad.uses(ad.art, 'UV') || Ad.uses(ad.art, 'SUN')) feeds.sky = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.sky : null;
     if (Ad.uses(ad.art, 'MARKET')) feeds.market = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.market : [];
@@ -463,6 +465,32 @@
         }
       }
       postPhotos = kept;
+    };
+    request.send();
+  }
+
+  // As avaliações do Google. A primeira resposta do servidor pode vir vazia: ele ainda está perguntando.
+  var placesAt = 0;
+  function refreshReviews() {
+    var wanted = false;
+    for (var i = 0; i < playlist.length; i++) if (playlist[i].art && Ad.uses(playlist[i].art, 'REVIEWS')) wanted = true;
+    if (!wanted) return;
+    if (placesAt && Math.abs(ticks() - placesAt) > 2 * 60 * 60 * 1000) places = {}; // sem internet há muito tempo: o Google não deixa guardar
+    var request = new XMLHttpRequest();
+    request.open('GET', '/tv/reviews');
+    request.timeout = 8000;
+    request.onload = function () {
+      if (request.status !== 200) return;
+      try {
+        places = JSON.parse(request.responseText);
+        placesAt = ticks();
+      } catch (e) {
+        return;
+      }
+      var any = false;
+      for (var id in places) any = true;
+      if (!any) return;
+      if (!wall && idle.style.display !== 'none' && playlist.length) next();
     };
     request.send();
   }
@@ -913,6 +941,8 @@
         refreshValues();
         refreshVotes();
         refreshPosts();
+        refreshReviews();
+        setTimeout(refreshReviews, 5000);
       }
       refreshNews();
     };
@@ -940,6 +970,7 @@
   setInterval(refreshCalls, 2000);
   setInterval(refreshVotes, 5000);
   setInterval(refreshPosts, 10000);
+  setInterval(refreshReviews, 60000);
   setInterval(function () {
     if (wall && !wall.number && drawn.tile) showTile(); // o tempo da cidade pode ter mudado
     showFixed();

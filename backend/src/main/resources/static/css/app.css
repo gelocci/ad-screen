@@ -1230,3 +1230,15 @@ fieldset.tv-box legend { float: left; padding: 0; font-size: 18px; font-weight: 
 .mural-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #free-mural-open { display: block; margin: 12px 0 0; text-align: center; }
 .ad-waiting { padding: 8px 10px; border-radius: 8px; background: #e6eeff; color: #0a3aa8; font-size: 14px; font-weight: 600; }
+
+/* As avaliações do Google */
+.free-place { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.free-place strong { min-width: 0; overflow-wrap: anywhere; }
+.free-place input { box-sizing: border-box; flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+.free-place-list button { display: block; width: 100%; height: auto; margin-top: 6px; padding: 10px; text-align: left; white-space: normal; }
+.free-place-list strong, .free-place-list span { display: block; }
+.free-place-list span { font-weight: 400; }
+.free-review { display: flex; gap: 10px; margin-top: 8px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 10px; font-weight: 400; cursor: pointer; }
+.free-review input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; }
+.free-review span { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.free-review strong { display: block; }

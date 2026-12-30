@@ -1,9 +1,9 @@
 // Os serviços à parte: aparecem hachurados para a organização que não contratou.
 const Extras = (() => {
   // o mapa ainda não existe: fica hachurado para todo mundo
-  const NAMES = { TRAFFIC: 'Trânsito', MAP: 'Mapa' };
+  const NAMES = { TRAFFIC: 'Trânsito', REVIEWS: 'Avaliações do Google', MAP: 'Mapa' };
   const having = service => (document.getElementById('live')?.dataset[service] || '').split(' ').filter(Boolean);
-  const SERVICES = { TRAFFIC: having('roadTraffic'), PREMIUM: having('premiumAds') };
+  const SERVICES = { TRAFFIC: having('roadTraffic'), REVIEWS: having('googleReviews'), PREMIUM: having('premiumAds') };
   const client = document.getElementById('organizationId');
   // o admin da plataforma escolhe o cliente no formulário
   const has = service => !!SERVICES[service] && !!(client && client.value ? SERVICES[service].includes(client.value) : SERVICES[service].length);
@@ -35,7 +35,7 @@ const Extras = (() => {
       if (!el || !isLocked(kindOf(el))) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      note.innerHTML = '<strong></strong> é um serviço à parte. <a href="/contact" target="_blank" rel="noopener">Fale conosco</a>';
+      note.innerHTML = '<strong></strong>: serviço à parte. <a href="/contact" target="_blank" rel="noopener">Fale conosco</a>';
       note.firstChild.textContent = NAMES[kindOf(el)];
       note.hidden = false;
     }, true);

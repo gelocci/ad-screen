@@ -1132,3 +1132,44 @@
 .is-invite .ad-mural-qr { top: 50%; right: 0; bottom: auto; left: auto; width: 32em; height: 32em; margin-top: -16em; padding: 2.2em; border-radius: 2em; }
 .is-tall.is-invite .ad-mural-ask { top: 26%; right: 0; }
 .is-tall.is-invite .ad-mural-qr { top: auto; right: 50%; bottom: 7em; width: 38em; height: 38em; margin: 0 -19em 0 0; }
+
+/* As avaliações do Google */
+.ad-stars { position: relative; width: 5.48em; height: 1em; }
+.ad-stars svg { display: block; width: 5.48em; height: 1em; fill: currentColor; }
+.ad-stars > svg { opacity: .25; }
+.ad-stars > div { position: absolute; top: 0; bottom: 0; left: 0; overflow: hidden; }
+.ad-review-side { position: absolute; top: 4em; left: 5em; width: 28em; }
+.ad-review-score { font-size: 11.5em; font-weight: 800; line-height: .9; letter-spacing: -.04em; }
+.ad-review-sum { margin-top: 3.4em; }
+.ad-review-sum .ad-stars { margin: 0 0 .35em; font-size: 4em; }
+.ad-review-total { font-size: 2.4em; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+.ad-review-card { position: absolute; top: 4.3em; right: 4.3em; bottom: 4.3em; left: 37em; border-radius: 2.4em; background: #fff; color: #12123a; }
+.ad-review-words { position: absolute; top: 3.6em; right: 4em; left: 4em; }
+.ad-review-words .ad-stars { margin-bottom: .6em; color: #ff8a00; font-size: 3.4em; }
+.ad-review-text { font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.ad-review-who { position: absolute; right: 4em; bottom: 3.2em; left: 4em; height: 6.4em; padding-left: 8.2em; white-space: nowrap; }
+.ad-review-face { position: absolute; top: 0; left: 0; width: 2em; height: 2em; border-radius: 50%; background: #0a4fe0 center / cover; color: #fff; font-size: 3.2em; font-weight: 700; line-height: 2; text-align: center; }
+.ad-review-name { padding-top: .1em; font-weight: 700; line-height: 1.2; }
+.ad-review-when { margin-top: .15em; font-size: 2em; line-height: 1.3; }
+.ad-review-ask { position: absolute; bottom: 4.3em; left: 5em; width: 28em; height: 14.5em; }
+.ad-review-qr { position: absolute; bottom: 0; left: 0; box-sizing: border-box; width: 14.5em; height: 14.5em; padding: 1em; border-radius: 1.2em; background: #fff; }
+.ad-review-qr svg { display: block; width: 100%; height: 100%; }
+.ad-review-call { position: absolute; top: 50%; left: 6em; width: 4.4em; font-size: 2.8em; font-weight: 800; line-height: 1.15; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.no-qr .ad-review-side { top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.is-tall .ad-review-side { right: 4.6em; width: auto; height: 14em; }
+.is-tall .ad-review-score { font-size: 13em; }
+.is-tall .ad-review-sum { position: absolute; top: 1em; margin: 0; left: 31em; }
+.is-tall .ad-review-card { top: 21em; right: 4.6em; bottom: 23em; left: 4.6em; }
+.is-tall .ad-review-ask { width: auto; right: 4.6em; }
+.is-tall .ad-review-call { left: 4.5em; width: auto; font-size: 4em; }
+.is-tall.no-qr .ad-review-side { top: 4.5em; -webkit-transform: none; transform: none; }
+.is-tall.no-qr .ad-review-card { bottom: 4.6em; }
+.is-asking .ad-review-side { top: 50%; width: 34em; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.is-asking .ad-review-ask { top: 50%; right: 5em; bottom: auto; left: 44em; width: auto; height: 30em; margin-top: -15em; }
+.is-asking .ad-review-qr { width: 30em; height: 30em; padding: 2em; border-radius: 2em; }
+.is-asking .ad-review-call { left: 7.8em; width: 4.6em; font-size: 4.2em; }
+.is-asking.no-qr .ad-review-side { left: 36em; }
+.is-tall.is-asking .ad-review-side { top: 16%; -webkit-transform: none; transform: none; }
+.is-tall.is-asking .ad-review-ask { top: 42%; left: 4.6em; margin: 0; text-align: center; }
+.is-tall.is-asking .ad-review-qr { left: 50%; width: 36em; height: 36em; margin-left: -18em; top: 0; }
+.is-tall.is-asking .ad-review-call { top: 7.8em; right: 0; width: auto; font-size: 5em; left: 0; -webkit-transform: none; transform: none; }

@@ -44,6 +44,10 @@ public class Organization extends BaseAuditableEntity {
     @Column(name = "premium_ads", nullable = false)
     private boolean premiumAds;
 
+    /** Serviço à parte: as avaliações do Google nos anúncios. */
+    @Column(name = "google_reviews", nullable = false)
+    private boolean googleReviews;
+
     protected Organization() {
     }
 
@@ -95,6 +99,14 @@ public class Organization extends BaseAuditableEntity {
 
     public void allowPremiumAds(final boolean allowed) {
         this.premiumAds = allowed;
+    }
+
+    public void allowGoogleReviews(final boolean allowed) {
+        this.googleReviews = allowed;
+    }
+
+    public boolean isGoogleReviews() {
+        return googleReviews;
     }
 
     public boolean isPremiumAds() {

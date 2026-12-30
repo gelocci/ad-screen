@@ -879,6 +879,34 @@ class FormatosTest {
         mvc.perform(post("/send/" + novo).param("text", "Oi")).andExpect(status().isGone());
     }
 
+    @Test
+    void avaliacoesDoGoogleSoParaQuemContratou() throws Exception {
+        String avaliacoes = conteudo("\"what\":\"REVIEWS\",\"text\":\"loja-1|Padaria Boa\",\"show\":[\"abcdefgh12345678\"],\"count\":3,\"enter\":\"SLIDE\",\"photoSeconds\":8");
+        recusa(livre("#ffd21a", avaliacoes), "serviço à parte");
+        UUID loja = tv.getOrganization().getId();
+        mvc.perform(get("/admin/places").param("q", "padaria").with(dono)).andExpect(status().isForbidden());
+        establishmentService.changeServices(loja, false, false, true);
+        try {
+            envia(post("/admin/ads"), livre("#ffd21a", avaliacoes)).andExpect(flash().attributeExists("success"));
+            Ad ad = unico();
+            assertEquals(Map.of("loja-1", List.of("abcdefgh12345678")), ad.getArt().reviewed());
+            adService.place(ad.getId(), tv.getId(), 10);
+            naTv("/tv/reviews").andExpect(status().isOk()).andExpect(content().json("{}"));
+            // sem a chave, ninguém consulta, e o motivo aparece
+            mvc.perform(get("/admin/places").param("q", "padaria").with(dono)).andExpect(status().isServiceUnavailable())
+                    .andExpect(content().string(containsString("ainda não estão ligadas")));
+            mvc.perform(get("/admin/places/loja-1").with(dono)).andExpect(status().isServiceUnavailable());
+            mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("data-google-reviews=\"" + loja + "\"")))
+                    .andExpect(content().string(containsString("ainda não estão ligadas no AdScreen")));
+            mvc.perform(get("/admin/ads").with(dono)).andExpect(content().string(containsString("Não passa na TV. As avaliações do Google ainda não estão ligadas")));
+            adService.delete(ad.getId());
+            recusa(livre("#ffd21a", avaliacoes.replace("loja-1|Padaria Boa", "|")), "Procure a loja");
+        } finally {
+            establishmentService.changeServices(loja, false, false, false);
+        }
+    }
+
     private String chave(String painel) throws Exception {
         String tela = mvc.perform(get(painel).with(dono)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return tela.replaceAll("(?s).*/tickets/([\\w-]{24})\".*", "$1");
@@ -889,7 +917,7 @@ class FormatosTest {
         String transito = conteudo("\"what\":\"TRAFFIC\",\"text\":\"Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá\"");
         recusa(livre("#0a4fe0", transito), "serviço à parte");
         UUID loja = tv.getOrganization().getId();
-        establishmentService.changeServices(loja, true, false);
+        establishmentService.changeServices(loja, true, false, false);
         try {
             envia(post("/admin/ads"), livre("#0a4fe0", transito)).andExpect(flash().attributeExists("success"));
             Ad ad = unico();
@@ -905,7 +933,7 @@ class FormatosTest {
             recusa(livre("#0a4fe0", transito.replace("Praça Mauá", "")), "nome na TV");
             recusa(livre("#0a4fe0", transito.replace("Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá", "")), "1 a 5 destinos");
         } finally {
-            establishmentService.changeServices(loja, false, false);
+            establishmentService.changeServices(loja, false, false, false);
         }
     }
 
