@@ -35,7 +35,7 @@ var Ad = (function () {
    * Os campos de ad vêm de AdView.java e os de live, do TvController: { clock, city, temperature, icon, forecast }.
    * live.since: no painel, a hora em que o anúncio entrou.
    * shape: 'ad-short' com rodapé embaixo, 'ad-half' em meia tela, 'ad-wall' dividido em duas fileiras de TVs ou nada.
-   * height: a altura do espaço, na medida do anúncio. Só o formato livre e o animado precisam, para caberem inteiros.
+   * height: a altura do espaço, na medida do anúncio. Só o formato livre, o animado e os premium precisam, para caberem inteiros.
    */
   function draw(ad, live, shape, height) {
     var el = document.createElement('div');
@@ -71,6 +71,8 @@ var Ad = (function () {
       drawBirthdays(el, ad, shape);
     } else if (ad.format === 'MOTION') {
       drawMotion(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25));
+    } else if (Premium.has(ad.format)) {
+      Premium.draw(el, ad, live, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25), { icon: icon, time: time, day: day, date: date });
     } else if (ad.format === 'FREE') {
       drawFree(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25), live);
     } else {
@@ -468,10 +470,7 @@ var Ad = (function () {
     var size = title.length > 110 ? 4 : title.length > 75 ? 4.5 : title.length > 45 ? 5.4 : 6.4;
     part(text, 'ad-news-title', title).style.fontSize = size + 'em';
     if (news) part(text, 'ad-news-source', news.source);
-    if (!qr) return;
-    var more = part(el, 'ad-news-more');
-    qrCode(more, 'ad-news-qr', qr);
-    part(more, 'ad-news-call', 'Leia no celular');
+    if (qr) readMore(el, qr);
   }
 
   // Cores dos aniversariantes, na mesma ordem de AdColor.SHOWCASE, sem repetir vizinhas.
@@ -1266,13 +1265,25 @@ var Ad = (function () {
     var list = [];
     var i;
     for (i = 0; i < all.length; i++) {
-      if (piece.what === 'HISTORY' || !show.length || show.indexOf(all[i].group) >= 0) list.push({ format: piece.what, text: all[i].text, who: all[i].who, year: all[i].year, day: date(live.clock) });
+      if (piece.what === 'HISTORY' || !show.length || show.indexOf(all[i].group) >= 0) list.push({ format: piece.what, text: all[i].text, who: all[i].who, year: all[i].year, day: date(live.clock), qr: piece.what === 'HISTORY' && fitsQr(piece) && !piece.plain && live.feeds.qrs ? live.feeds.qrs.HISTORY : null });
     }
     if (piece.what === 'PHRASE' && show.indexOf('OWN') >= 0) {
       var own = (piece.text || '').split('\n');
       for (i = 0; i < own.length; i++) if (own[i].trim()) list.push({ format: 'PHRASE', text: own[i].trim() });
     }
     return list;
+  }
+
+  // Na peça pequena, o celular não lê o QR code de longe.
+  function fitsQr(piece) {
+    return (piece.w < piece.h * 1.15 ? Math.min(piece.w / HALF, piece.h / 80) * 17 : Math.min(piece.w / 100, piece.h / 56.25) * 20) >= 9;
+  }
+
+  // O QR code de onde ler mais, ao lado ou embaixo.
+  function readMore(el, qr) {
+    var more = part(el, 'ad-news-more');
+    qrCode(more, 'ad-news-qr', qr);
+    part(more, 'ad-news-call', 'Leia no celular');
   }
 
   // O que uma peça que se atualiza passa, uma cena de cada vez. Vazio quando não há o que mostrar.
@@ -1285,7 +1296,7 @@ var Ad = (function () {
       var news = headlines(feeds.topics, piece.show);
       for (i = 0; i < Math.min(piece.count, news.length); i++) {
         var chosen = news[(live.lap * piece.count + i) % news.length];
-        list.push({ format: 'NEWS', news: { topic: chosen.topic, title: chosen.title, source: chosen.source } });
+        list.push({ format: 'NEWS', news: { topic: chosen.topic, title: chosen.title, source: chosen.source, qr: fitsQr(piece) && !piece.plain ? chosen.qr : null } });
       }
     } else if (piece.what === 'BIRTHDAYS') {
       var pages = feeds.agenda && !(feeds.agenda.until <= live.clock) ? birthdayPages(feeds) : [];
@@ -1387,11 +1398,13 @@ var Ad = (function () {
       part(part(el, 'ad-say is-low'), 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 46 : 32, 8);
     },
     HISTORY: function (el, scene, half) {
+      if (scene.qr) el.className += ' ad-more';
       part(el, 'ad-say-day', 'Hoje na história, ' + scene.day);
       var box = part(el, 'ad-say is-low');
       if (scene.year) part(box, 'ad-say-year', scene.year);
-      part(box, 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half, half ? 32 : 20, 6);
+      part(box, 'ad-say-text', scene.text).style.fontSize = sayingSize(scene.text, half || scene.qr, half ? scene.qr ? 22 : 32 : 20, 6);
       part(el, 'ad-say-from', 'Fonte: Wikipédia');
+      if (scene.qr) readMore(el, scene.qr);
     },
     TRAFFIC: function (el, scene, half) {
       part(el, 'ad-road-title', 'Trânsito agora');
@@ -1554,7 +1567,7 @@ var Ad = (function () {
 
   // O que precisa estar carregado antes de o anúncio entrar.
   function images(ad) {
-    var list = ad.image && / (TEXT|PRICE|IMAGE|PHOTO|FLASH|MOTION) /.test(' ' + ad.format + ' ') ? [ad.image] : [];
+    var list = ad.image && / (TEXT|PRICE|IMAGE|PHOTO|FLASH|MOTION|STAGE) /.test(' ' + ad.format + ' ') ? [ad.image] : [];
     for (var i = 0; ad.items && i < ad.items.length; i++) if (ad.items[i].image) list.push(ad.items[i].image);
     return ad.art ? list.concat(photosOf(ad.art.pieces)) : list;
   }
@@ -1931,10 +1944,10 @@ var Ad = (function () {
 
   // O que dá para anunciar em "A seguir". Os outros formatos não têm um nome feito para o público.
   function teaser(ad) {
-    if (ad.format === 'SHOWCASE' || ad.format === 'MENU') {
+    if (ad.format === 'SHOWCASE' || ad.format === 'MENU' || ad.format === 'CAROUSEL') {
       return { title: ad.items[0].name, price: ad.items[0].price, image: ad.items[0].image };
     }
-    if (ad.format === 'IMAGE' || ad.format === 'CLOCK' || ad.format === 'FREE') return null;
+    if (ad.format === 'IMAGE' || ad.format === 'CLOCK' || ad.format === 'SKY' || ad.format === 'FREE') return null;
     if (ad.format === 'NEWS') return { title: 'Notícias do dia' };
     if (ad.format === 'BIRTHDAYS') return { title: 'Aniversariantes' };
     return { title: ad.title, price: ad.price, image: ad.image };
@@ -1949,6 +1962,8 @@ var Ad = (function () {
     for (i = 0; i < counts.length; i++) countdown(counts[i], clock);
     counts = root.getElementsByClassName('ad-count-now');
     for (i = 0; i < counts.length; i++) counting(counts[i], clock);
+    counts = root.getElementsByClassName('ad-ticks');
+    for (i = 0; i < counts.length; i++) counts[i].tick(clock);
     var changing = root.getElementsByClassName('ad-fed');
     for (i = 0; i < changing.length; i++) if (changing[i].refresh) changing[i].refresh();
   }
@@ -2023,6 +2038,6 @@ var Ad = (function () {
   if (document.fonts && document.fonts.load) document.fonts.load('900 1em "Archivo Ads"');
   return {
     ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, usesApi: usesApi, strips: strips, feed: feed, worth: worth, tick: tick, images: images, clip: clip, release: release,
-    placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
+    fitsQr: fitsQr, placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();

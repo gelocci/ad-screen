@@ -47,6 +47,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
@@ -557,9 +558,16 @@ class FormatosTest {
                 .andExpect(jsonPath("$.slides[0].feeds.phrases[0].group").value("SAYINGS"))
                 .andExpect(jsonPath("$.slides[0].feeds.phrases[1].group").value("MOTIVATION")) // um assunto por vez
                 .andExpect(jsonPath("$.slides[0].feeds.trivia[0].text").exists())
-                .andExpect(jsonPath("$.slides[0].feeds.history").isEmpty());
+                .andExpect(jsonPath("$.slides[0].feeds.history").isEmpty())
+                .andExpect(jsonPath("$.slides[0].feeds.qrs.HISTORY.path").exists());
         mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk());
         adService.delete(ad.getId());
+
+        // o QR code só se tira de quem tem onde ler mais
+        envia(post("/admin/ads"), livre("#0a4fe0", frase.replace("\"count\":2", "\"count\":2,\"plain\":true"),
+                historia.replace("\"count\":1", "\"count\":1,\"plain\":true"))).andExpect(flash().attributeExists("success"));
+        assertEquals(List.of(false, true), unico().getArt().pieces().stream().map(AdArt.Piece::plain).toList());
+        adService.delete(unico().getId());
 
         recusa(livre("#0a4fe0", frase.replace(" Bom dia! \\n\\nVolte sempre.", " \\n ")), "pelo menos uma frase");
         recusa(livre("#0a4fe0", frase.replace("Volte sempre.", "a".repeat(201))), "até 200 letras");
@@ -571,7 +579,7 @@ class FormatosTest {
         String transito = conteudo("\"what\":\"TRAFFIC\",\"text\":\"Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá\"");
         recusa(livre("#0a4fe0", transito), "serviço à parte");
         UUID loja = tv.getOrganization().getId();
-        establishmentService.changeServices(loja, true);
+        establishmentService.changeServices(loja, true, false);
         try {
             envia(post("/admin/ads"), livre("#0a4fe0", transito)).andExpect(flash().attributeExists("success"));
             Ad ad = unico();
@@ -586,7 +594,7 @@ class FormatosTest {
             recusa(livre("#0a4fe0", transito.replace("Praça Mauá", "")), "nome na TV");
             recusa(livre("#0a4fe0", transito.replace("Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá", "")), "1 a 5 destinos");
         } finally {
-            establishmentService.changeServices(loja, false);
+            establishmentService.changeServices(loja, false, false);
         }
     }
 

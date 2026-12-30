@@ -25,7 +25,15 @@ public enum AdFormat {
     /** A imagem ou o vídeo do cliente ocupa a tela toda, e o título só identifica o anúncio no painel. */
     IMAGE("Minha imagem ou vídeo", 0),
     /** A pessoa arruma textos, fotos e cores como quiser. O título só identifica o anúncio no painel. */
-    FREE("Formato livre", 0);
+    FREE("Formato livre", 0),
+    /** Daqui em diante, os anúncios premium: cenas prontas, só para a organização que contratou. O céu muda com o tempo da cidade da TV. */
+    SKY("Tempo vivo", 0),
+    STAGE("Produto no palco", 0),
+    FIREWORKS("Contagem com fogos", 0),
+    FLAPS("Painel de aeroporto", 4),
+    /** O título só identifica o anúncio no painel. */
+    CAROUSEL("Vitrine que gira", 4),
+    NEON("Letreiro neon", 0);
 
     private final String label;
     private final int maxItems;
@@ -37,6 +45,8 @@ public enum AdFormat {
 
     public String getLabel() { return label; }
     public int getMaxItems() { return maxItems; }
+
+    public boolean isPremium() { return compareTo(SKY) >= 0; }
 
     /** Mostra dados da empresa, que mudam sem nova aprovação: só passa nas TVs dela. */
     public boolean isInternal() { return this == BIRTHDAYS; }

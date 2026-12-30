@@ -9,11 +9,11 @@ import br.com.locci.adscreen.qr.QrCode;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -53,7 +53,7 @@ public class FeedService {
     /** Tudo, para o editor. Sem o cliente escolhido, vem sem os aniversariantes. */
     public Feeds forEditor(AdArt art, UUID organizationId, LocalDate today) {
         return new Feeds(topics(Set.of()), organizationId == null ? null : agenda.week(organizationId, today),
-                Holidays.from(today), market.now(), art == null ? Map.of() : qrs(art),
+                Holidays.from(today), market.now(), qrs(art, true, today),
                 art == null ? Map.of() : values(art.fromApis().map(AdArt.Piece::api), UnaryOperator.identity()),
                 sayings.phrases(), sayings.trivia(), history.on(today));
     }
@@ -63,7 +63,7 @@ public class FeedService {
                 art.shows(What.BIRTHDAYS) ? agenda.week(organizationId, today) : null,
                 art.shows(What.HOLIDAYS) ? Holidays.from(today) : null,
                 preview && art.shows(What.MARKET) ? market.now() : null,
-                art.shows(What.QR) ? qrs(art) : null,
+                art.shows(What.QR) || art.shows(What.HISTORY) ? qrs(art, art.shows(What.HISTORY), today) : null,
                 preview && art.fromApis().findAny().isPresent() ? values(art.fromApis().map(AdArt.Piece::api), ApiAddress::alias) : null,
                 art.shows(What.PHRASE) ? sayings.phrases() : null,
                 art.shows(What.TRIVIA) ? sayings.trivia() : null,
@@ -74,7 +74,7 @@ public class FeedService {
     private List<Edition.Topic> topics(Set<String> chosen) {
         return news.latest().map(Edition::topics).orElse(List.of()).stream()
                 .filter(t -> chosen.isEmpty() || chosen.contains(t.id()))
-                .map(t -> new Edition.Topic(t.id(), t.name(), null, t.headlines().stream().limit(PREVIEWED).toList())).toList();
+                .map(t -> new Edition.Topic(t.id(), t.name(), t.qr(), t.headlines().stream().limit(PREVIEWED).toList())).toList();
     }
 
     /** O que o rodapé da TV mostra. As notícias, a bolsa e as APIs a TV recebe à parte. */
@@ -97,7 +97,14 @@ public class FeedService {
                 .collect(Collectors.toMap(e -> name.apply(e.getKey()), e -> apis.now(e.getKey(), e.getValue())));
     }
 
-    private static Map<String, QrCode> qrs(AdArt art) {
-        return art.links().stream().collect(Collectors.toMap(Function.identity(), QrCode::of));
+    private static Map<String, QrCode> qrs(AdArt art, boolean history, LocalDate today) {
+        Map<String, QrCode> qrs = new HashMap<>();
+        if (art != null) {
+            art.links().forEach(link -> qrs.put(link, QrCode.of(link)));
+        }
+        if (history) {
+            qrs.put(What.HISTORY.name(), QrCode.of(HistoryService.page(today)));
+        }
+        return qrs;
     }
 }

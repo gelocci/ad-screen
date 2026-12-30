@@ -155,9 +155,10 @@ public class AdminOrganizationController {
     }
 
     @PostMapping("/{id}/services")
-    public String services(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean roadTraffic, RedirectAttributes flash) {
+    public String services(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean roadTraffic,
+                           @RequestParam(defaultValue = "false") boolean premiumAds, RedirectAttributes flash) {
         find(id);
-        establishmentService.changeServices(id, roadTraffic);
+        establishmentService.changeServices(id, roadTraffic, premiumAds);
         flash.addFlashAttribute("success", "Serviços à parte salvos.");
         return "redirect:/platform/organizations/" + id;
     }

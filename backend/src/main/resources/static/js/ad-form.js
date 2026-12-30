@@ -15,6 +15,7 @@
   const start = document.getElementById('start');
   const kinds = document.getElementById('kinds');
   const gallery = document.getElementById('gallery');
+  const premium = document.getElementById('premium');
   const request = document.getElementById('request'); // só para o cliente: quem é do AdScreen cria direto
   const ask = document.getElementById('ask');
   const makeFree = document.getElementById('make-free');
@@ -57,6 +58,10 @@
   const FIGURED = { TEXT: 'ARCHES', QR: 'ARCHES', NOTICE: 'ARCHES', NEWS: 'ARCHES', PRICE: 'PLAIN', FLASH: 'PLAIN', CLOCK: 'PLAIN' };
   const chosenFigure = () => form.querySelector('[name=figure]:checked');
 
+  // Os anúncios premium: o que cada um chama de título, texto e destaque. Os outros usam os nomes de sempre.
+  const PREMIUM = { SKY: {}, STAGE: { title: 'Produto', subtitle: 'Frase (opcional)' }, FIREWORKS: { title: 'Frase' }, FLAPS: {}, CAROUSEL: {},
+    NEON: { title: 'Letreiro', subtitle: 'Frase (opcional)', badge: 'Destaque, como o preço (opcional)' } };
+
   // Mostra os campos do formato. Os escondidos ficam desligados, para não serem enviados nem cobrados.
   function applyFormat(format, maxItems) {
     const hiddenByFormat = el => {
@@ -82,27 +87,29 @@
       show('badge-entrance-group', !big && !!stamp);
       show('title-entrance-group', effect() !== 'LETTER');
     }
-    document.getElementById('subtitle-label').textContent = format === 'MOTION' ? 'Faixa (opcional)' : 'Texto de apoio';
-    document.getElementById('badge-label').textContent = format === 'MOTION' ? 'Texto do selo' : 'Destaque, como preço ou desconto';
+    document.getElementById('subtitle-label').textContent = PREMIUM[format]?.subtitle || (format === 'MOTION' ? 'Faixa (opcional)' : 'Texto de apoio');
+    document.getElementById('badge-label').textContent = PREMIUM[format]?.badge || (format === 'MOTION' ? 'Texto do selo' : 'Destaque, como preço ou desconto');
     form.title.maxLength = format === 'MOTION' ? 30 : 60;
     form.subtitle.maxLength = format === 'MOTION' ? 40 : 90;
-    const nameOnly = ['IMAGE', 'SHOWCASE', 'MENU', 'CLOCK', 'NEWS', 'BIRTHDAYS', 'FREE'].includes(format);
-    document.getElementById('color-group').hidden = format === 'FREE' || format === 'IMAGE';
+    const nameOnly = ['IMAGE', 'SHOWCASE', 'MENU', 'CLOCK', 'NEWS', 'BIRTHDAYS', 'FREE', 'SKY', 'CAROUSEL'].includes(format);
+    document.getElementById('color-group').hidden = format === 'FREE' || format === 'IMAGE' || format in PREMIUM && format !== 'STAGE' && format !== 'CAROUSEL';
     customColor.name = ownColor.checked ? 'customColor' : ''; // sem nome, não é enviada
     const figured = format in FIGURED && !(format === 'NOTICE' && form.eventDate.value);
     document.getElementById('figure-group').hidden = !figured;
     form.querySelectorAll('[name=figure]').forEach(el => { el.disabled = !figured; });
     if (figured && !chosenFigure()) form.querySelector(`[name=figure][value=${FIGURED[format]}]`).checked = true;
-    document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : format === 'MOTION' ? 'Palavra grande' : 'Título';
+    document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : format === 'MOTION' ? 'Palavra grande' : PREMIUM[format]?.title || 'Título';
     document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG) ou vídeo (MP4)' : 'Foto (JPG ou PNG, até 5 MB)';
     image.accept = format === 'IMAGE' ? 'image/jpeg,image/png,video/mp4,video/quicktime' : 'image/jpeg,image/png';
-    image.required = (format === 'IMAGE' || format === 'PHOTO' || format === 'MOTION') && !image.dataset.saved && !(format === 'IMAGE' && currentVideo());
-    form.price.required = format === 'PRICE' || format === 'FLASH' || format === 'MOTION' && !form.price.disabled;
-    form.endsAt.required = format === 'FLASH';
+    image.required = (format === 'IMAGE' || format === 'PHOTO' || format === 'MOTION' || format === 'STAGE') && !image.dataset.saved && !(format === 'IMAGE' && currentVideo());
+    form.price.required = format === 'PRICE' || format === 'FLASH' || format === 'STAGE' || format === 'MOTION' && !form.price.disabled;
+    form.endsAt.required = format === 'FLASH' || format === 'FIREWORKS';
     form.badge.required = format === 'MOTION' && !form.badge.disabled;
     items.forEach((item, i) => {
       const used = i < maxItems && (i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
       field(item, 'name').required = field(item, 'price').required = !!used;
+      const picture = item.querySelector('[data-photo]');
+      picture.required = !!used && format === 'CAROUSEL' && !picture.dataset.saved;
     });
     form.querySelectorAll('[data-price]').forEach(el => {
       el.setCustomValidity(!el.value || PRICE.test(el.value) ? '' : 'Escreva o preço como 49,90.');
@@ -245,7 +252,13 @@
     drawFigures();
     if (makeFree) makeFree.hidden = !CAN_BE_FREE.includes(format);
     document.getElementById('image-size').textContent = isStanding() ? '1080 x 1920' : '1920 x 1080';
+    document.getElementById('premium-lock').hidden = true;
+    const saving = form.querySelector('.actions button');
+    if (saving) saving.hidden = false;
     if (FreeEditor.show(format === 'FREE', isStanding())) return;
+    const locked = format in PREMIUM && !Extras.has('PREMIUM');
+    document.getElementById('premium-lock').hidden = !locked;
+    if (saving) saving.hidden = locked;
     const own = photoOf(image, document.getElementById('removeImage'));
     const animated = format === 'MOTION';
     const picture = own || (animated && sample ? sample.url : null);
@@ -267,6 +280,7 @@
       motion: animated ? { effect: effect(), title: form.titleEntrance.value, badge: form.badgeEntrance.value, cutout: own ? isCutout(own) : !!sample && sample.cutout } : null,
       color: form.querySelector('[name=color]:checked').value,
       customColor: ownColor.checked ? customColor.value : null,
+      neon: form.querySelector('[name=neon]:checked').value,
       figure: chosenFigure() && !chosenFigure().disabled ? chosenFigure().value : null,
       image: picture,
       video: clip,
@@ -331,7 +345,7 @@
     try {
       const small = await (file.closest('[data-item]') // até seis no mesmo envio
         ? shrink(await load(), Number(file.dataset.photo), 900 * 1024, true)
-        : shrink(await load(), Number(file.dataset.photo), MAX_BYTES, form.querySelector('[name=format]:checked').value === 'MOTION'));
+        : shrink(await load(), Number(file.dataset.photo), MAX_BYTES, ['MOTION', 'STAGE'].includes(form.querySelector('[name=format]:checked').value)));
       if (turn === file.photoTurn) {
         const transfer = new DataTransfer();
         transfer.items.add(small);
@@ -453,6 +467,7 @@
       form.badgeEntrance.value = template.motion.badge;
       form.querySelector(`[name=stamp][value="${template.badge ? 'badge' : template.price || template.motion.effect === 'PRICE' ? 'price' : ''}"]`).checked = true;
     }
+    form.querySelector(`[name=neon][value=${template.neon || 'NONE'}]`).checked = true;
     form.querySelector('[name=itemSeconds]').checked = true;
     setPhoto(image, template.art);
     if (template.free) openFree(...(isStanding() ? [template.tall, template.free] : [template.free, template.tall]));
@@ -475,26 +490,31 @@
       return;
     }
     const template = blank ? Templates.blank(blank) : Templates.find(id);
-    start.hidden = !!template || ['criar', 'modelos', 'animados', 'pedir'].includes(id);
+    start.hidden = !!template || ['criar', 'modelos', 'animados', 'premium', 'pedir'].includes(id);
     kinds.hidden = id !== 'criar';
     gallery.hidden = id !== 'modelos' && id !== 'animados';
+    premium.hidden = id !== 'premium';
+    if (premium.hidden) premium.querySelectorAll('.ad-preview').forEach(box => box.replaceChildren());
     if (request) {
       request.hidden = id !== 'pedir';
-      ask.hidden = start.hidden && gallery.hidden;
+      ask.hidden = start.hidden && gallery.hidden && premium.hidden;
     }
     document.getElementById('editor').hidden = !template;
+    if (!template) live.replaceChildren();
     window.scrollTo(0, 0);
     if (!template) {
-      document.querySelector('.admin-header h1').textContent = id === 'criar' ? 'Criar anúncio' : id === 'modelos' ? 'Modelos prontos' : id === 'animados' ? 'Anúncio animado' : id === 'pedir' ? 'Nossa equipe cria pra você' : 'Novo anúncio';
+      document.querySelector('.admin-header h1').textContent = id === 'criar' ? 'Criar anúncio' : id === 'modelos' ? 'Modelos prontos' : id === 'animados' ? 'Anúncio animado' : id === 'premium' ? 'Anúncios premium' : id === 'pedir' ? 'Nossa equipe cria pra você' : 'Novo anúncio';
       if (!start.hidden) drawStart();
+      else start.querySelectorAll('.ad-preview').forEach(box => box.replaceChildren()); // as cenas não ficam rodando escondidas
+      if (!premium.hidden) drawPremium();
       if (!kinds.hidden) drawKinds();
       if (!gallery.hidden) drawGallery(id === 'animados' ? 'animated' : null);
       return;
     }
-    document.getElementById('leave').href = blank ? '#criar' : '#modelos';
+    document.getElementById('leave').href = blank ? '#criar' : template.format in PREMIUM ? '#premium' : '#modelos';
     if (current !== id) {
       showFormats(false);
-      changeFormat.hidden = !!blank || template.format === 'FREE'; // os formatos antigos ficam só para os modelos que já os usam
+      changeFormat.hidden = !!blank || template.format === 'FREE' || template.format in PREMIUM; // os formatos antigos ficam só para os modelos que já os usam
       fill(template);
     }
     current = id;
@@ -516,11 +536,34 @@
         ids.forEach(() => {
           const box = document.createElement('span');
           box.className = 'ad-preview';
+          if (ids[0].startsWith('premium-')) box.dataset.shaped = ''; // esses se mexem
           samples.append(box);
         });
       }
       ids.forEach((id, i) => drawTemplate(samples.children[i], Templates.find(id), false));
     });
+  }
+
+  function drawPremium() {
+    const grid = premium.querySelector('.ad-grid');
+    grid.classList.toggle('is-standing', isStanding());
+    grid.replaceChildren(...Templates.premium().map(template => {
+      const card = document.createElement('a');
+      card.className = 'ad-card';
+      card.href = '#' + template.id;
+      card.innerHTML = '<div class="ad-preview" data-shaped></div><strong class="premium-name"><span></span></strong>';
+      card.querySelector('span').textContent = labelOf(template.format);
+      if (!Extras.has('PREMIUM')) card.lastChild.append(paidTag());
+      return card;
+    }));
+    Templates.premium().forEach((template, i) => drawTemplate(grid.children[i].firstChild, template, isStanding()));
+  }
+
+  function paidTag() {
+    const tag = document.createElement('small');
+    tag.className = 'paid-tag';
+    tag.textContent = 'Pago';
+    return tag;
   }
 
   // Só o que não dá para montar à mão. O resto é formato livre ou modelo pronto.
@@ -666,7 +709,7 @@
   let typing;
   form.addEventListener('input', event => {
     clearTimeout(typing);
-    if (form.querySelector('[name=format]:checked').value === 'MOTION' && /^(title|subtitle|badge|price)$/.test(event.target.name)) typing = setTimeout(refresh, 400);
+    if (form.querySelector('[name=format]:checked').value in { MOTION: 1, ...PREMIUM } && /^(title|subtitle|badge|price|oldPrice|items.*(name|price))$/.test(event.target.name)) typing = setTimeout(refresh, 400);
     else refresh();
   });
   document.getElementById('replay').addEventListener('click', refresh);
@@ -675,6 +718,7 @@
     if (window.innerWidth === width) return; // só a altura mudou, como quando a barra do navegador some
     width = window.innerWidth;
     if (gallery && !gallery.hidden) drawCards();
+    else if (premium && !premium.hidden) drawPremium();
     else if (start && !start.hidden) drawStart();
     else if (!kinds || kinds.hidden) refresh();
   });
@@ -682,6 +726,7 @@
     window.addEventListener('hashchange', openChoice);
     openChoice();
   } else {
+    if (form.querySelector('[name=format]:checked').value in PREMIUM) changeFormat.hidden = true;
     refresh();
   }
 })();

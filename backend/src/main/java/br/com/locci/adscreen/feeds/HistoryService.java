@@ -90,6 +90,16 @@ public class HistoryService {
         return known.getOrDefault(wanted.getFirst(), List.of());
     }
 
+    /** O artigo do dia, para ler no celular. */
+    public static String page(LocalDate date) {
+        return "https://pt.wikipedia.org/wiki/" + title(date).replace(' ', '_');
+    }
+
+    /** O artigo do primeiro dia do mês é "1 de janeiro", sem o ordinal. */
+    private static String title(LocalDate date) {
+        return date.getDayOfMonth() + " de " + date.getMonth().getDisplayName(TextStyle.FULL, BRAZIL);
+    }
+
     void refresh(LocalDate today) {
         // a véspera fica, porque no Acre e no Amazonas o dia vira depois
         known.keySet().retainAll(Stream.of(-1, 0, 1).map(today::plusDays).map(MonthDay::from).toList());
@@ -103,8 +113,7 @@ public class HistoryService {
     }
 
     private boolean read(LocalDate date) {
-        // o artigo do primeiro dia do mês é "1 de janeiro", sem o ordinal
-        String title = date.getDayOfMonth() + " de " + date.getMonth().getDisplayName(TextStyle.FULL, BRAZIL);
+        String title = title(date);
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(url
                             + "?action=query&prop=extracts&explaintext=1&redirects=1&format=json&formatversion=2&titles="

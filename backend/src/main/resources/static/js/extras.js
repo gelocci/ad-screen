@@ -2,10 +2,12 @@
 const Extras = (() => {
   // o mapa ainda não existe: fica hachurado para todo mundo
   const NAMES = { TRAFFIC: 'Trânsito', MAP: 'Mapa' };
-  const allowed = (document.getElementById('live')?.dataset.roadTraffic || '').split(' ').filter(Boolean);
+  const having = service => (document.getElementById('live')?.dataset[service] || '').split(' ').filter(Boolean);
+  const SERVICES = { TRAFFIC: having('roadTraffic'), PREMIUM: having('premiumAds') };
   const client = document.getElementById('organizationId');
   // o admin da plataforma escolhe o cliente no formulário
-  const isLocked = kind => !!NAMES[kind] && !(kind === 'TRAFFIC' && (client && client.value ? allowed.includes(client.value) : allowed.length));
+  const has = service => !!SERVICES[service] && !!(client && client.value ? SERVICES[service].includes(client.value) : SERVICES[service].length);
+  const isLocked = kind => !!NAMES[kind] && !has(kind);
 
   // box tem um botão ou link para cada conteúdo, e kindOf diz qual é.
   function watch(box, kindOf) {
@@ -40,5 +42,5 @@ const Extras = (() => {
     mark();
   }
 
-  return { NAMES, isLocked, watch };
+  return { NAMES, has, isLocked, watch };
 })();

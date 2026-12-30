@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * O que as peças que se atualizam mostram no formato livre. Cada campo é nulo quando nenhuma peça usa.
  * topics e market só vêm nas prévias: a TV os recebe em /tv/news e /tv/info, para a programação não recomeçar a cada mudança.
- * qrs: o QR code de cada endereço.
+ * qrs: o QR code de cada endereço e, em HISTORY, o do artigo do dia.
  * apis: os campos de cada API, com o valor de agora. No editor, por endereço, e nas prévias, pelo apelido dela.
  */
 public record Feeds(List<Edition.Topic> topics, Agenda agenda, List<Holiday> holidays, List<Quote> market,

@@ -36,7 +36,7 @@ class AuditBatch {
             "color", "Cor", "customColor", "Cor escolhida", "figure", "Figura", "priceCents", "Preço", "oldPriceCents", "Preço antigo",
             "endsAt", "Acaba em", "link", "Link", "eventDate", "Data", "transition", "Transição", "itemSeconds", "Segundos por produto",
             "standing", "Em pé", "topics", "!Assuntos trocados", "imageVersion", "!Foto trocada", "videoVersion", "!Vídeo trocado",
-            "motion", "!Animação mudada", "art", "!Desenho mudado");
+            "motion", "!Animação mudada", "neon", "!Desenho do letreiro trocado", "art", "!Desenho mudado");
     private static final Map<String, String> ITEM = fields("name", "nome", "priceCents", "preço", "detail", "unidade", "code", "código",
             "imageVersion", "!foto trocada");
     private static final Map<String, String> SCREEN = fields("name", "Nome", "place", "Onde fica", "city", "Cidade", "address", "Endereço", "opensAt", "Começa às",
@@ -356,7 +356,7 @@ class AuditBatch {
         } else if (c.isUpdate() && !created.contains(id)) {
             changed(id, AuditKind.OTHER, id, null, "Mudou a organização " + o.getName(), describe(c, fields("name", "Nome", "logoVersion", "!Logo trocado")));
             changed(List.of("limit", id), AuditKind.MONEY, id, null, "Mudou a quantidade de TVs de " + o.getName(), describe(c, fields("screenLimit", "TVs")));
-            changed(List.of("services", id), AuditKind.MONEY, id, null, "Mudou os serviços à parte de " + o.getName(), describe(c, fields("roadTraffic", "Trânsito por região")));
+            changed(List.of("services", id), AuditKind.MONEY, id, null, "Mudou os serviços à parte de " + o.getName(), describe(c, fields("roadTraffic", "Trânsito por região", "premiumAds", "Anúncios premium")));
             if (c.touched("alertMinutes")) {
                 changed(List.of("alert", id), AuditKind.SCREEN, id, null, ALERT, List.of(o.getAlertMinutes() == null ? "Desligado"
                         : "Depois de " + (o.getAlertMinutes() == 60 ? "1 hora" : o.getAlertMinutes() + " minutos")));

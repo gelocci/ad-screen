@@ -135,6 +135,20 @@ const Templates = (function () {
     { id: 'any-image', group: 'any', format: 'IMAGE', color: 'BLUE', title: 'Minha imagem' }
   ];
 
+  // As cenas de premium.js. O recorte sem fundo fica melhor no palco e na vitrine.
+  const PREMIUM = [
+    { id: 'premium-sky', format: 'SKY', title: 'Tempo vivo' },
+    { id: 'premium-stage', format: 'STAGE', color: 'RED', title: 'Smash duplo', subtitle: 'Só hoje, no balcão', oldPrice: '39,90', price: '29,90', art: 'cut/hamburguer' },
+    { id: 'premium-fireworks', format: 'FIREWORKS', title: '' },
+    { id: 'premium-flaps', format: 'FLAPS', title: 'Saindo do forno', items: [item('Pão francês', '0,90'), item('Croissant', '8,50'), item('Bolo de fubá', '12,00'), item('Café coado', '4,50')] },
+    { id: 'premium-carousel', format: 'CAROUSEL', color: 'PURPLE', title: 'Vitrine que gira', items: [item('Tênis de corrida', '249,90', { art: 'cut/tenis' }),
+      item('Camiseta', '59,90', { art: 'cut/camiseta' }), item('Kettlebell', '139,90', { art: 'cut/kettlebell' }), item('Garrafa', '44,90', { art: 'cut/garrafa' })] },
+    { id: 'premium-neon', format: 'NEON', title: 'Aberto', subtitle: 'Happy hour até as 20h', badge: '2 por R$ 25', neon: 'BEER' }
+  ];
+  // Em dezembro, a contagem é para o ano novo. No resto do ano, para daqui a uma semana.
+  const party = () => new Date().getMonth() === 11 ? { title: 'Falta pouco para ' + (new Date().getFullYear() + 1), endsAt: new Date().getFullYear() + 1 + '-01-01T00:00' }
+    : { title: 'A festa vai começar', endsAt: dateIn(7) + 'T19:00' };
+
   // o formato que não pede texto já vem com nome
   const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', MENU: 'Cardápio',
     PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', TRAFFIC: 'Trânsito' };
@@ -186,7 +200,8 @@ const Templates = (function () {
       motion: template.motion && { effect, title, badge, cutout: !!template.cutout },
       sample: template.sample && '/img/photos/' + template.sample,
       eventDate: template.days ? dateIn(template.days) : template.weekday ? dateIn(next(template.weekday)) : '',
-      endsAt: template.format === 'FLASH' ? dateIn(new Date().getHours() < 17 ? 0 : 1) + 'T20:00' : ''
+      endsAt: template.format === 'FLASH' ? dateIn(new Date().getHours() < 17 ? 0 : 1) + 'T20:00' : '',
+      ...(template.format === 'FIREWORKS' && party())
     };
   }
 
@@ -194,7 +209,8 @@ const Templates = (function () {
     groups: GROUPS,
     kinds: KINDS,
     all: () => ALL.map(fresh),
-    find: id => ALL.filter(t => t.id === id).map(fresh)[0],
+    premium: () => PREMIUM.map(fresh),
+    find: id => [...ALL, ...PREMIUM].filter(t => t.id === id).map(fresh)[0],
     blank: format => format === 'FREE' ? BLANK_FREE : FEEDS[format] ? { ...BLANK_FREE, title: NAMES[format], free: alone(format, 100, 56.25), tall: alone(format, 56.25, 100) } : format === 'MOTION' ? { ...fresh(ALL[0]), title: '', subtitle: '', price: '' } : fresh({ format, title: NAMES[format] || '' }),
     // no lugar da imagem que a pessoa ainda não enviou
     imageSample: standing => ({ format: 'FREE', standing, background: '#cdeee9', ink: DARK, items: [], art: { background: '#cdeee9', pieces: standing

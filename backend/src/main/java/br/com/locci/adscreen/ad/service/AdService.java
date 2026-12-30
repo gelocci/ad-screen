@@ -71,7 +71,11 @@ public class AdService {
     }
 
     private Ad fill(Ad target, AdDraft draft) {
-        boolean priced = draft.format() == AdFormat.PRICE || draft.format() == AdFormat.FLASH || draft.format() == AdFormat.MOTION;
+        boolean priced = draft.format() == AdFormat.PRICE || draft.format() == AdFormat.FLASH || draft.format() == AdFormat.MOTION
+                || draft.format() == AdFormat.STAGE;
+        if (draft.format() != null && draft.format().isPremium() && !target.getOrganization().isPremiumAds()) {
+            throw new IllegalArgumentException("Os anúncios premium são um serviço à parte. Fale conosco para contratar.");
+        }
         target.update(draft.format(), draft.title(), draft.subtitle(), draft.badge(), draft.color(),
                 priced ? Money.parse(draft.price()) : null);
         target.changeTransition(draft.transition());
@@ -84,6 +88,9 @@ public class AdService {
             case NOTICE -> target.updateEventDate(draft.details().eventDate());
             case NEWS -> target.updateTopics(draft.details().topics());
             case MENU -> target.updateItemSeconds(draft.details().itemSeconds());
+            case STAGE -> target.updateOldPrice(Money.parse(draft.details().oldPrice()));
+            case FIREWORKS -> target.updateCountdown(draft.details().endsAt());
+            case NEON -> target.updateNeon(draft.details().neon());
             case MOTION -> target.updateMotion(draft.details().motion());
             case FREE -> {
                 target.updateEnd(draft.details().endsAt());

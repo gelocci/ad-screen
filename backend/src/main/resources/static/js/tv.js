@@ -371,7 +371,7 @@
     var now = live();
     now.since = time - left;
     var weather = [now.city, now.temperature, now.icon, now.forecast, new Date(now.clock).getUTCDate()];
-    var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, ad.format === 'CLOCK' && weather, moment, ad.agenda]);
+    var key = Ad.isInfoTile(wall) ? JSON.stringify(weather) : JSON.stringify([ad.id, (ad.format === 'CLOCK' || ad.format === 'SKY') && weather, moment, ad.agenda]);
     var missing = ad ? JSON.stringify(only(ad, photos, moment)) : '';
     if (drawn.tile === key && drawn.photos === missing) return;
     var entering = drawn.tile !== key;

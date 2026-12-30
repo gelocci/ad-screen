@@ -1,0 +1,134 @@
+/* As cenas dos anúncios premium, desenhadas por premium.js. */
+.ad-premium { color: #fff; }
+.ad-p-back, .ad-p-sky, .ad-p-shade, .ad-p-night, .ad-p-board, .ad-p-wall, .ad-p-glow, .ad-p-canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
+.ad-p-canvas { width: 100%; height: 100%; }
+.ad-p-strong { font-weight: 800; }
+.ad-p-center { text-align: center; }
+.ad-p-words { position: absolute; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-premium .ad-free-box > div { position: absolute; }
+
+/* Tempo vivo */
+.ad-p-sky { opacity: 0; -webkit-transition: opacity 1.6s; transition: opacity 1.6s; }
+.ad-p-sky.is-on { opacity: 1; }
+.ad-p-sky-sun, .ad-p-sky-partly { background: linear-gradient(#1e7be6, #5fb2f7 62%, #ffd98a); }
+.ad-p-sky-cloud { background: linear-gradient(#4f6784, #8ea3b9); }
+.ad-p-sky-rain { background: linear-gradient(#26324f, #4d6386 60%, #71819f); }
+.ad-p-sky-storm { background: linear-gradient(#141a30, #2f3b5c 65%, #4b5876); }
+.ad-p-sky-moon { background: linear-gradient(#070b2b, #1d2466 65%, #4a3a8c); }
+.ad-p-sun { position: absolute; top: 3em; right: 10em; width: 21em; height: 21em; border-radius: 50%; }
+.ad-p-sun-core { background: radial-gradient(#fff6c2, #ffd21a 60%, #ffb300); box-shadow: 0 0 9em 4em rgba(255, 214, 60, .6); }
+.ad-p-sun-rays { position: absolute; top: -14em; left: -14em; width: 49em; height: 49em; background: url(/img/rays.svg) center / 100% 100%; -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); -webkit-animation: ad-spin 40s linear infinite; animation: ad-spin 40s linear infinite; }
+.ad-p-cloud { position: absolute; left: 0; width: 26em; height: 8em; border-radius: 8em; background: #fff; opacity: .93; -webkit-animation: ad-p-drift 34s linear infinite; animation: ad-p-drift 34s linear infinite; }
+.ad-p-cloud::before, .ad-p-cloud::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
+.ad-p-cloud::before { top: -5em; left: 4em; width: 11em; height: 11em; }
+.ad-p-cloud::after { top: -3.5em; left: 12em; width: 9em; height: 9em; }
+.ad-p-sky-cloud .ad-p-cloud { background: #d5dde6; }
+.ad-p-sky-rain .ad-p-cloud { background: #a4b0c4; }
+.ad-p-sky-storm .ad-p-cloud { background: #6b7690; }
+.ad-p-drop { position: absolute; top: -8em; width: .24em; height: 3.6em; border-radius: 1em; background: #cfe6ff; -webkit-animation: ad-p-rain 1.2s linear infinite; animation: ad-p-rain 1.2s linear infinite; }
+.ad-p-bolt { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #fff; opacity: 0; -webkit-animation: ad-p-bolt 6s linear infinite; animation: ad-p-bolt 6s linear infinite; }
+.ad-p-star { position: absolute; width: .5em; height: .5em; border-radius: 50%; background: #fff; -webkit-animation: ad-p-blink 2.6s ease-in-out infinite; animation: ad-p-blink 2.6s ease-in-out infinite; }
+.ad-p-moon { position: absolute; top: 5em; right: 11em; width: 15em; height: 15em; border-radius: 50%; box-shadow: inset -4em -1.5em 0 0 #ffeeb5; }
+.ad-p-tall .ad-p-sun, .ad-p-tall .ad-p-moon { top: 17em; right: 4em; }
+.ad-p-tall .ad-p-sun .ad-p-sun-rays { top: -14em; }
+.ad-p-weather { text-shadow: 0 .06em .5em rgba(0, 10, 40, .45); }
+.ad-p-degrees { font-size: 17em; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.ad-p-hour { font-size: 15em; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.ad-p-says { font-size: 3.4em; font-weight: 600; }
+.ad-p-credit { margin-top: .4em; font-size: 1.5em; opacity: .85; }
+.ad-p-days { right: 4em; bottom: 3em; left: 4em; border-radius: 2.4em; background: rgba(10, 20, 60, .62); }
+.ad-p-days-tall { bottom: 5em; }
+.ad-p-day { float: left; height: 14.5em; }
+.ad-p-day-in { position: relative; width: 17em; height: 100%; margin: 0 auto; }
+.ad-p-day-in > div { position: absolute; white-space: nowrap; }
+.ad-p-day-icon { top: 3.6em; left: 0; width: 7.4em; height: 7.4em; }
+.ad-p-day-icon svg { display: block; width: 100%; height: 100%; }
+.ad-p-day-name { top: 1.45em; left: 3.4em; font-size: 2.6em; font-weight: 500; }
+.ad-p-day-high { top: 2.05em; left: 2.5em; font-size: 3.5em; font-weight: 800; }
+.ad-p-day-low { top: 3.05em; left: 6.3em; font-size: 2.5em; }
+
+/* Produto no palco e vitrine que gira: a cor escolhida, escurecida nas beiradas */
+.ad-p-shade { background: radial-gradient(circle at 68% 45%, rgba(0, 0, 0, .1), rgba(0, 0, 0, .62) 62%, rgba(0, 0, 0, .86)); }
+.ad-p-tall .ad-p-shade { background: radial-gradient(circle at 50% 30%, rgba(0, 0, 0, .1), rgba(0, 0, 0, .62) 62%, rgba(0, 0, 0, .86)); }
+.ad-premium .ad-p-shade-low { background: radial-gradient(circle at 50% 66%, rgba(255, 255, 255, .22), rgba(0, 0, 0, .3) 45%, rgba(0, 0, 0, .72)); }
+.ad-p-beam { background: linear-gradient(rgba(255, 240, 190, .5), rgba(255, 240, 190, 0) 88%); -webkit-clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); -webkit-transform-origin: 50% 0; transform-origin: 50% 0; -webkit-animation: ad-p-beam 5s ease-in-out infinite alternate; animation: ad-p-beam 5s ease-in-out infinite alternate; }
+.ad-p-disc { border-radius: 50%; background: radial-gradient(#ffdf7a, #e08a00 60%, #7a3a00); box-shadow: 0 2em 0 #5a2600, 0 0 5em rgba(255, 190, 40, .55); }
+.ad-p-hero { -webkit-perspective: 120em; perspective: 120em; }
+.ad-p-hero-in { position: absolute; top: 0; right: 0; bottom: 0; left: 0; -webkit-animation: ad-p-sway 6s ease-in-out infinite; animation: ad-p-sway 6s ease-in-out infinite; }
+.ad-p-hero-in img { position: absolute; bottom: 0; left: 50%; max-width: 100%; max-height: 100%; border-radius: 1.5em; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+.ad-p-ember { width: .7em; height: .7em; border-radius: 50%; background: #ffd21a; -webkit-animation: ad-p-ember 5s linear infinite; animation: ad-p-ember 5s linear infinite; }
+.ad-p-line { margin-top: .35em; }
+.ad-p-old { margin-top: .5em; font-size: 3.4em; text-decoration: line-through; opacity: .85; }
+.ad-p-cost { display: inline-block; margin-top: .12em; padding: .12em .35em; border-radius: .2em; background: #ffd21a; color: #12123a; font-weight: 800; white-space: nowrap; }
+.ad-p-shine { position: absolute; top: -20%; left: -40%; width: 14%; height: 150%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); -webkit-animation: ad-p-shine 6s ease-in-out infinite; animation: ad-p-shine 6s ease-in-out infinite; }
+.ad-p-rise { -webkit-animation: ad-p-rise .8s .3s ease-out backwards; animation: ad-p-rise .8s .3s ease-out backwards; }
+.ad-p-pop { -webkit-animation: ad-p-pop .7s 1s ease-out backwards, ad-p-beat 1.6s 2s ease-in-out infinite alternate; animation: ad-p-pop .7s 1s ease-out backwards, ad-p-beat 1.6s 2s ease-in-out infinite alternate; }
+.ad-p-floor { border: .25em solid rgba(255, 255, 255, .3); border-radius: 50%; box-shadow: 0 0 4em rgba(255, 255, 255, .25), inset 0 0 4em rgba(255, 255, 255, .2); }
+.ad-p-product { -webkit-transition: -webkit-transform 1s ease-in-out, opacity 1s; transition: transform 1s ease-in-out, opacity 1s; }
+.ad-p-product img { position: absolute; top: 50%; left: 50%; max-width: 100%; max-height: 100%; border-radius: 1.5em; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
+.ad-p-front { z-index: 30; }
+
+/* Contagem com fogos */
+.ad-p-night { background: linear-gradient(#050720, #1a1a5e 75%, #3a1d6e); }
+.ad-p-city { position: absolute; right: 0; bottom: 0; left: 0; height: 11em; }
+.ad-p-house { position: absolute; bottom: 0; width: 5.7%; background: #04051a; }
+.ad-p-unit { float: left; }
+.ad-p-unit-in { margin: 0 1em 2em; padding: 1.5em 0 1.3em; border: .12em solid rgba(255, 255, 255, .35); border-radius: 1.8em; background: rgba(40, 40, 110, .55); }
+.ad-p-number { font-size: 9em; font-weight: 800; line-height: 1; }
+.ad-p-name { font-size: 2.4em; }
+
+/* Painel de aeroporto */
+.ad-p-board { background: linear-gradient(#23262e, #0d0f14); }
+.ad-p-gold { color: #ffd21a; }
+.ad-p-clock { top: .9em; font-size: 4.4em; font-weight: 800; }
+.ad-p-flap { overflow: hidden; border-radius: .4em; background: linear-gradient(#2f333d 49%, #000 49%, #000 51%, #272a33 51%); text-align: center; }
+.ad-p-flap-in { font-weight: 700; }
+.ad-p-flap.is-turning .ad-p-flap-in { -webkit-animation: ad-p-flip .18s linear infinite; animation: ad-p-flip .18s linear infinite; }
+
+/* Letreiro neon */
+.ad-p-wall { background-color: #1b1020; background-image: linear-gradient(#0c0710 .3em, transparent .3em), linear-gradient(90deg, #0c0710 .3em, transparent .3em); background-size: 10em 4em; }
+.ad-p-glow { background: radial-gradient(circle at 34% 45%, rgba(255, 40, 140, .38), rgba(255, 40, 140, 0) 50%), radial-gradient(circle at 82% 50%, rgba(0, 200, 255, .3), rgba(0, 200, 255, 0) 42%); }
+.ad-p-neon { font-weight: 300; }
+.ad-p-neon + .ad-p-neon { margin-top: .35em; }
+.ad-p-pink { color: #ffe3f1; text-shadow: 0 0 .06em #fff, 0 0 .18em #ff2d92, 0 0 .4em #ff2d92, 0 0 .8em #ff2d92; }
+.ad-p-blue { color: #e2fbff; text-shadow: 0 0 .06em #fff, 0 0 .18em #00c8ff, 0 0 .4em #00c8ff, 0 0 .8em #00c8ff; }
+.ad-p-yellow { color: #fffbe0; text-shadow: 0 0 .06em #fff, 0 0 .2em #ffc400, 0 0 .5em #ffc400; }
+.ad-p-tube svg { overflow: visible; -webkit-filter: drop-shadow(0 0 5px #00c8ff) drop-shadow(0 0 14px #00c8ff); filter: drop-shadow(0 0 5px #00c8ff) drop-shadow(0 0 14px #00c8ff); }
+.ad-p-flick { -webkit-animation: ad-p-flick 7s linear infinite; animation: ad-p-flick 7s linear infinite; }
+
+/* Nas listas a cena fica parada */
+.ad-premium.is-still * { -webkit-animation: none; animation: none; -webkit-transition: none; transition: none; }
+.ad-premium.is-still .ad-p-cloud { left: 45%; }
+.ad-premium.is-still .ad-p-cloud ~ .ad-p-cloud { left: 72%; }
+.ad-premium.is-still .ad-p-drop:nth-child(3n) { top: 20%; }
+.ad-premium.is-still .ad-p-drop:nth-child(3n + 1) { top: 65%; }
+.ad-premium.is-still .ad-p-ember { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ad-preview .ad-premium * { -webkit-animation: none; animation: none; }
+}
+@-webkit-keyframes ad-p-drift { from { -webkit-transform: translateX(-32em); } to { -webkit-transform: translateX(105em); } }
+@keyframes ad-p-drift { from { transform: translateX(-32em); } to { transform: translateX(105em); } }
+@-webkit-keyframes ad-p-rain { from { -webkit-transform: translate(4em, 0) rotate(5deg); } to { -webkit-transform: translate(-6em, 112em) rotate(5deg); } }
+@keyframes ad-p-rain { from { transform: translate(4em, 0) rotate(5deg); } to { transform: translate(-6em, 112em) rotate(5deg); } }
+@-webkit-keyframes ad-p-bolt { 0%, 60%, 63%, 66%, 100% { opacity: 0; } 61%, 64% { opacity: .75; } }
+@keyframes ad-p-bolt { 0%, 60%, 63%, 66%, 100% { opacity: 0; } 61%, 64% { opacity: .75; } }
+@-webkit-keyframes ad-p-blink { 50% { opacity: .2; } }
+@keyframes ad-p-blink { 50% { opacity: .2; } }
+@-webkit-keyframes ad-p-beam { from { -webkit-transform: rotate(-14deg); } to { -webkit-transform: rotate(14deg); } }
+@keyframes ad-p-beam { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@-webkit-keyframes ad-p-sway { 0%, 100% { -webkit-transform: rotateY(-34deg); } 50% { -webkit-transform: rotateY(34deg) translateY(-1.4em); } }
+@keyframes ad-p-sway { 0%, 100% { transform: rotateY(-34deg); } 50% { transform: rotateY(34deg) translateY(-1.4em); } }
+@-webkit-keyframes ad-p-shine { 0%, 35% { -webkit-transform: translateX(0) rotate(18deg); } 75%, 100% { -webkit-transform: translateX(1250%) rotate(18deg); } }
+@keyframes ad-p-shine { 0%, 35% { transform: translateX(0) rotate(18deg); } 75%, 100% { transform: translateX(1250%) rotate(18deg); } }
+@-webkit-keyframes ad-p-ember { from { -webkit-transform: translateY(8em); opacity: 0; } 15% { opacity: 1; } to { -webkit-transform: translate(3em, -55em); opacity: 0; } }
+@keyframes ad-p-ember { from { transform: translateY(8em); opacity: 0; } 15% { opacity: 1; } to { transform: translate(3em, -55em); opacity: 0; } }
+@-webkit-keyframes ad-p-rise { from { -webkit-transform: translateY(1em); opacity: 0; } }
+@keyframes ad-p-rise { from { transform: translateY(1em); opacity: 0; } }
+@-webkit-keyframes ad-p-pop { from { -webkit-transform: scale(0); } 70% { -webkit-transform: scale(1.18); } }
+@keyframes ad-p-pop { from { transform: scale(0); } 70% { transform: scale(1.18); } }
+@-webkit-keyframes ad-p-beat { to { -webkit-transform: scale(1.05); } }
+@keyframes ad-p-beat { to { transform: scale(1.05); } }
+@-webkit-keyframes ad-p-flip { 50% { -webkit-transform: scaleY(.1); } }
+@keyframes ad-p-flip { 50% { transform: scaleY(.1); } }
+@-webkit-keyframes ad-p-flick { 0%, 4%, 6%, 46%, 49%, 100% { opacity: 1; } 5%, 7%, 47%, 48% { opacity: .25; } }
+@keyframes ad-p-flick { 0%, 4%, 6%, 46%, 49%, 100% { opacity: 1; } 5%, 7%, 47%, 48% { opacity: .25; } }

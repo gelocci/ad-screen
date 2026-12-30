@@ -106,6 +106,11 @@ public class Ad extends BaseAuditableEntity {
     @Embedded
     private AdMotion motion;
 
+    /** Só no letreiro neon. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "neon", length = 20)
+    private AdNeon neon;
+
     /** Feito para TV em pé. */
     @Column(name = "standing", nullable = false)
     private boolean standing;
@@ -152,7 +157,7 @@ public class Ad extends BaseAuditableEntity {
             throw new IllegalArgumentException("Escolha uma cor.");
         }
         this.color = color;
-        boolean priced = format == AdFormat.PRICE || format == AdFormat.FLASH;
+        boolean priced = format == AdFormat.PRICE || format == AdFormat.FLASH || format == AdFormat.STAGE;
         if (priced && priceCents == null) {
             throw new IllegalArgumentException("Escreva o preço.");
         }
@@ -166,17 +171,34 @@ public class Ad extends BaseAuditableEntity {
         this.itemSeconds = null;
         this.art = null;
         this.motion = null;
+        this.neon = null;
         this.revision++;
     }
 
-    public void updateFlash(Integer oldPriceCents, LocalDateTime endsAt) {
+    public void updateOldPrice(Integer oldPriceCents) {
         if (oldPriceCents != null && validPrice(oldPriceCents) <= priceCents) {
             throw new IllegalArgumentException("O preço antigo precisa ser maior que o da oferta.");
         }
+        this.oldPriceCents = oldPriceCents;
+    }
+
+    public void updateNeon(AdNeon neon) {
+        this.neon = neon == null ? AdNeon.NONE : neon;
+    }
+
+    /** Até quando vai a contagem com fogos. */
+    public void updateCountdown(LocalDateTime endsAt) {
+        if (endsAt == null || isPast(endsAt)) {
+            throw new IllegalArgumentException("Escolha até quando a contagem vai, de agora em diante.");
+        }
+        this.endsAt = endsAt;
+    }
+
+    public void updateFlash(Integer oldPriceCents, LocalDateTime endsAt) {
+        updateOldPrice(oldPriceCents);
         if (endsAt == null || isPast(endsAt)) {
             throw new IllegalArgumentException("Escolha quando a oferta acaba, de agora em diante.");
         }
-        this.oldPriceCents = oldPriceCents;
         this.endsAt = endsAt;
     }
 
@@ -328,7 +350,12 @@ public class Ad extends BaseAuditableEntity {
         if (format.getMaxItems() > 0 && items.isEmpty()) {
             throw new IllegalArgumentException("Coloque pelo menos um produto.");
         }
-        if (format == AdFormat.MOTION && imageVersion == null) {
+        if (format == AdFormat.CAROUSEL) {
+            items.stream().filter(i -> i.getImageVersion() == null).findFirst().ifPresent(i -> {
+                throw new IllegalArgumentException("Falta a foto de " + i.getName() + ".");
+            });
+        }
+        if ((format == AdFormat.MOTION || format == AdFormat.STAGE) && imageVersion == null) {
             throw new IllegalArgumentException("Envie a foto do anúncio.");
         }
         if ((format == AdFormat.IMAGE && videoVersion == null || format == AdFormat.PHOTO) && imageVersion == null) {
@@ -346,6 +373,7 @@ public class Ad extends BaseAuditableEntity {
     public String getLink() { return link; }
     public List<String> getTopics() { return topics == null ? List.of() : List.of(topics.split(",")); }
     public AdMotion getMotion() { return motion; }
+    public AdNeon getNeon() { return neon; }
     public AdArt getArt() { return art; }
 
     /** Mostra dados da empresa, que mudam sem nova aprovação: só passa nas TVs dela. */

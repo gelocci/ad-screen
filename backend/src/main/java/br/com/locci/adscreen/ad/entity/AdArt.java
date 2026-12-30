@@ -90,6 +90,7 @@ public record AdArt(String background, List<Piece> pieces) {
      * Nas frases (PHRASE) e nas curiosidades (TRIVIA), show são os assuntos. Com OWN, valem também as frases de text, uma por linha.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
+     * As notícias e a história levam o QR code de onde ler mais, menos com plain.
      * Quadro com telas (BOARD): screens, enter e round. Cada tela é um desenho de 100 de largura, com o tempo dela.
      * Vídeo (VIDEO): round. Só um, fora do quadro com telas, e o arquivo é o vídeo do anúncio.
      * Em todas, tilt é a inclinação em graus, para a direita.
@@ -104,12 +105,12 @@ public record AdArt(String background, List<Piece> pieces) {
                         List<String> photos, Transition enter, int photoSeconds,
                         Arrive arrive, double arriveAt, Leave leave, double leaveAt,
                         double crooked, double straightAt, double straightSeconds,
-                        What what, int count, List<String> show, String until, List<Screen> screens, Api api) {
+                        What what, int count, List<String> show, String until, List<Screen> screens, Api api, boolean plain) {
 
         private static Piece simple(Kind kind, double x, double y, double w, double h, String color, double round,
                                     String photo, Shape shape, Motion motion, double tilt) {
             return new Piece(kind, x, y, w, h, null, 0, false, null, color, round, photo, shape, motion,
-                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null);
+                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false);
         }
 
         private Piece checked() {
@@ -126,7 +127,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     p.speed, p.tilt, p.photos, p.enter, p.photoSeconds,
                     arrive, arrive == null ? 0 : arriveAt, leave, leave == null ? 0 : leaveAt,
                     crooked, crooked == 0 ? 0 : straightAt, crooked == 0 ? 0 : straightSeconds,
-                    p.what, p.count, p.show, p.until, p.screens, p.api);
+                    p.what, p.count, p.show, p.until, p.screens, p.api, p.plain);
         }
 
         private Piece shaped() {
@@ -144,7 +145,7 @@ public record AdArt(String background, List<Piece> pieces) {
                             validColor(color), 0, null, null, motion, underline,
                             strike, strike == null ? null : validColor(strikeColor),
                             outline, shadow, outline || shadow ? validColor(edgeColor) : null, null, null,
-                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, api == null ? null : api.checked());
+                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, api == null ? null : api.checked(), false);
                 }
                 case PHOTO -> {
                     if (photos != null && photos.size() > 1) {
@@ -172,7 +173,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     yield new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), 0, null, null, null,
                             false, null, null, false, false, null, validColor(ink), speed,
                             tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, free ? show.stream().distinct().toList() : null,
-                            null, null, written && api != null ? api.checked() : null);
+                            null, null, written && api != null ? api.checked() : null, false);
                 }
                 case VIDEO -> simple(kind, x, y, w, h, null, round, null, null, motion, tilt);
                 case FEED -> feed();
@@ -186,7 +187,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     }
                     yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, null, null, motion,
                             false, null, null, false, false, null, null, null, tilt, null, enter, 0,
-                            null, 0, null, 0, 0, 0, 0, null, 0, null, null, clean, null);
+                            null, 0, null, 0, 0, 0, 0, null, 0, null, null, clean, null, false);
                 }
             };
         }
@@ -213,7 +214,8 @@ public record AdArt(String background, List<Piece> pieces) {
             };
             return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
                     false, null, null, false, false, null, null, null, tilt, null, several ? enter : null, several ? photoSeconds : 0,
-                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, null);
+                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, null,
+                    plain && (what == What.NEWS || what == What.HISTORY));
         }
 
         private String validRoutes() {
@@ -279,7 +281,7 @@ public record AdArt(String background, List<Piece> pieces) {
             }
             return new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photos.getFirst(), null, motion,
                     false, null, null, false, false, null, null, null, tilt, List.copyOf(photos), enter, photoSeconds,
-                    null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null);
+                    null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false);
         }
 
         private int roundSeconds() {
@@ -302,7 +304,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     what, count, show, until,
                     screens == null ? null : screens.stream().map(s -> new Screen(s.background, s.seconds,
                             s.pieces.stream().map(p -> p.map(photoChange, apiChange)).toList())).toList(),
-                    api == null ? null : new Api(apiChange.apply(api.address), api.every));
+                    api == null ? null : new Api(apiChange.apply(api.address), api.every), plain);
         }
 
         private boolean shows(What wanted) {
