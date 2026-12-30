@@ -748,7 +748,14 @@ class FormatosTest {
         recusaVideo(video(0, "avc1"), "MP4 (H.264)");
         recusaVideo(new MockMultipartFile("video", "v.mp4", "video/mp4", "isto não é um vídeo".getBytes()), "MP4 (H.264)");
         recusaVideo(new MockMultipartFile("video", "v.mp4", "video/mp4", new byte[40 * 1024 * 1024 + 1]), "até 40 MB");
-        recusa(Map.of("format", "IMAGE", "title", "Vazio"), "imagem ou o vídeo");
+    }
+
+    @Test
+    void semImagemFicaGuardadoEATvPula() throws Exception {
+        envia(post("/admin/ads"), Map.of("format", "IMAGE", "title", "Vazio")).andExpect(flash().attributeExists("success"));
+        adService.place(unico().getId(), tv.getId(), 10);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides.length()").value(0));
+        mvc.perform(get("/admin/ads").with(dono)).andExpect(content().string(containsString("Falta a imagem ou o vídeo.")));
     }
 
     private void recusaVideo(MockMultipartFile video, String motivo) throws Exception {
@@ -891,7 +898,6 @@ class FormatosTest {
 
     @Test
     void fotoComLegendaAvisoEHora() throws Exception {
-        recusa(Map.of("format", "PHOTO", "title", "Forno aceso"), "Envie a imagem");
         envia(post("/admin/ads"), Map.of("format", "NOTICE", "title", "Feriado", "eventDate", "2027-01-01"));
         adService.place(unico().getId(), tv.getId(), 10);
         naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].day").value("1º"))

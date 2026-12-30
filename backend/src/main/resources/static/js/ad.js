@@ -56,7 +56,7 @@ var Ad = (function () {
       drawShowcase(el, ad, half);
     } else if (ad.format === 'MENU') {
       drawMenu(el, ad, live, half, wall);
-    } else if (ad.format === 'PHOTO') {
+    } else if (ad.format === 'PHOTO' && ad.image) {
       drawPhoto(el, ad);
     } else if (ad.format === 'FLASH') {
       drawFlash(el, ad, live, half);
@@ -79,6 +79,7 @@ var Ad = (function () {
     } else {
       drawText(el, ad);
     }
+    if (ad.credit && ad.image) part(el, 'ad-credit', ad.credit);
     return el;
   }
 
@@ -371,7 +372,7 @@ var Ad = (function () {
 
   function drawPhoto(el, ad) {
     el.className += ' ad-caption';
-    if (ad.image) photo(el, 'ad-caption-photo', ad.image);
+    photo(el, 'ad-caption-photo', ad.image);
     var strip = part(el, 'ad-caption-strip');
     color(strip, ad.background, ad.ink);
     part(strip, 'ad-title' + titleSize(ad.title), ad.title);

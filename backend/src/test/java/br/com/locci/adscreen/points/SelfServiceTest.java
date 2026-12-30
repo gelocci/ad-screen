@@ -233,14 +233,9 @@ class SelfServiceTest {
         Organization org = cadastra(1);
         Screen tv = screenService.assignOrganization(screenService.createPending("TV", null).getId(), org.getId());
 
-        assertThrows(IllegalArgumentException.class,
-                () -> adService.create(org, AdDraft.image("Banner", AdColor.BLUE, null)));
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(32, 18, BufferedImage.TYPE_INT_RGB), "png", png);
         UUID banner = adService.create(org, AdDraft.image("Banner", AdColor.BLUE, png.toByteArray())).getId();
-        assertThrows(IllegalArgumentException.class,
-                () -> adService.update(banner,
-                        new AdDraft(AdFormat.IMAGE, "Banner", null, null, AdColor.BLUE, null, List.of(), null, true, null, AdDraft.Details.NONE)));
         adService.place(banner, tv.getId(), 10);
 
         mvc.perform(post("/admin/screens/{id}/ads", tv.getId()).with(dono())

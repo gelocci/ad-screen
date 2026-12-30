@@ -22,7 +22,6 @@
   const CAN_BE_FREE = ['TEXT', 'PRICE', 'TABLE', 'SHOWCASE', 'PHOTO', 'NOTICE'];
 
   const field = (item, name) => item.querySelector(`[data-field=${name}]`);
-  let sample = null; // a foto do exemplo animado: { url, cutout }. Aparece até a pessoa enviar a dela
   const effect = () => form.querySelector('[name=effect]:checked').value;
   const cutouts = new Map(); // endereço da foto -> se ela não tem fundo
 
@@ -101,15 +100,12 @@
     document.getElementById('title-label').textContent = nameOnly ? 'Nome do anúncio (não aparece na TV)' : format === 'MOTION' ? 'Palavra grande' : PREMIUM[format]?.title || 'Título';
     document.getElementById('image-label').textContent = format === 'IMAGE' ? 'Imagem (JPG ou PNG) ou vídeo (MP4)' : 'Foto (JPG ou PNG, até 5 MB)';
     image.accept = format === 'IMAGE' ? 'image/jpeg,image/png,video/mp4,video/quicktime' : 'image/jpeg,image/png';
-    image.required = (format === 'IMAGE' || format === 'PHOTO' || format === 'MOTION' || format === 'STAGE') && !image.dataset.saved && !(format === 'IMAGE' && currentVideo());
     form.price.required = format === 'PRICE' || format === 'FLASH' || format === 'STAGE' || format === 'MOTION' && !form.price.disabled;
     form.endsAt.required = format === 'FLASH' || format === 'FIREWORKS';
     form.badge.required = format === 'MOTION' && !form.badge.disabled;
     items.forEach((item, i) => {
       const used = i < maxItems && (i === 0 || field(item, 'name').value.trim() || field(item, 'price').value.trim());
       field(item, 'name').required = field(item, 'price').required = !!used;
-      const picture = item.querySelector('[data-photo]');
-      picture.required = !!used && format === 'CAROUSEL' && !picture.dataset.saved;
     });
     form.querySelectorAll('[data-price]').forEach(el => {
       el.setCustomValidity(!el.value || PRICE.test(el.value) ? '' : 'Escreva o preço como 49,90.');
@@ -263,7 +259,7 @@
     if (saving) saving.hidden = locked;
     const own = photoOf(image, document.getElementById('removeImage'));
     const animated = format === 'MOTION';
-    const picture = own || (animated && sample ? sample.url : null);
+    const picture = own;
     if (animated && own) form.cutout.value = isCutout(own);
     document.getElementById('replay').hidden = !animated;
     const round = format === 'MENU' ? roundSeconds(maxItems) : 0;
@@ -279,12 +275,13 @@
       title: form.title.value,
       subtitle: form.subtitle.value,
       badge: form.badge.disabled ? '' : form.badge.value,
-      motion: animated ? { effect: effect(), title: form.titleEntrance.value, badge: form.badgeEntrance.value, cutout: own ? isCutout(own) : !!sample && sample.cutout } : null,
+      motion: animated ? { effect: effect(), title: form.titleEntrance.value, badge: form.badgeEntrance.value, cutout: !!own && isCutout(own) } : null,
       color: form.querySelector('[name=color]:checked').value,
       customColor: ownColor.checked ? customColor.value : null,
       neon: form.querySelector('[name=neon]:checked').value,
       figure: chosenFigure() && !chosenFigure().disabled ? chosenFigure().value : null,
       image: picture,
+      credit: picture && form.imageCredit.value,
       video: clip,
       price: form.price.disabled ? '' : form.price.value,
       oldPrice: form.oldPrice.value,
@@ -318,7 +315,7 @@
       canvas.height = Math.round(img.naturalHeight * scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       const encode = type => new Promise(done => canvas.toBlob(done, type, 0.88));
-      let blob = await encode(/png|svg/.test(original.type) ? 'image/png' : 'image/jpeg');
+      let blob = await encode(/png|svg|webp/.test(original.type) ? 'image/png' : 'image/jpeg');
       if (blob.size > maxBytes && keepClear && blob.type === 'image/png' && maxSide > 500) {
         return shrink(original, maxSide * 0.7, maxBytes, true);
       }
@@ -337,7 +334,8 @@
 
   // Põe a foto no campo, já reduzida, e segura o envio enquanto ela não está pronta.
   let working = 0;
-  async function usePhoto(file, load) {
+  // Uma foto de modelo pronto que não abriu não segura ninguém: o anúncio fica sem ela.
+  async function usePhoto(file, load, ready) {
     const button = form.querySelector('.actions button');
     const turn = file.photoTurn = (file.photoTurn || 0) + 1;
     if (chosen.has(file)) URL.revokeObjectURL(chosen.get(file));
@@ -355,7 +353,7 @@
         chosen.set(file, URL.createObjectURL(small));
       }
     } catch (e) {
-      if (turn === file.photoTurn) {
+      if (turn === file.photoTurn && !ready) {
         file.setCustomValidity('Não consegui abrir esta foto. Use JPG ou PNG.');
         file.reportValidity();
       }
@@ -407,6 +405,7 @@
   form.querySelectorAll('[data-photo]').forEach(file => file.addEventListener('change', () => {
     const original = file.files[0];
     if (file === image) {
+      form.imageCredit.value = ''; // era da foto do modelo
       if (original && original.type.startsWith('video/')) return useVideo(original);
       clearPhoto(video);
       document.getElementById('video-name').textContent = '';
@@ -448,8 +447,7 @@
 
   function fill(template) {
     const button = form.querySelector('.actions button');
-    const setPhoto = (file, art) => art
-      ? usePhoto(file, async () => (await fetch(Templates.artUrl(art))).blob()) : clearPhoto(file);
+    const setPhoto = (file, url) => url ? usePhoto(file, async () => (await fetch(url)).blob(), true) : clearPhoto(file);
     form.querySelector(`[name=format][value=${template.format}]`).checked = true;
     form.querySelector(`.swatches [name=color][value=${template.color}]`).checked = true;
     form.querySelectorAll('[name=figure]').forEach(el => { el.checked = el.value === (template.figure || FIGURED[template.format]); });
@@ -458,11 +456,12 @@
     items.forEach((el, i) => {
       const item = template.items[i] || {};
       ['name', 'price', 'detail', 'code'].forEach(name => { field(el, name).value = item[name] || ''; });
-      setPhoto(el.querySelector('[data-photo]'), item.art);
+      setPhoto(el.querySelector('[data-photo]'), Templates.artUrl(item.art));
     });
     ownColor.checked = !!template.customColor;
     if (template.customColor) customColor.value = template.customColor;
-    sample = template.sample ? { url: template.sample, cutout: template.motion.cutout } : null;
+    form.cutout.value = !!template.motion?.cutout;
+    form.imageCredit.value = template.credit || '';
     if (template.motion) {
       form.querySelector(`[name=effect][value=${template.motion.effect}]`).checked = true;
       form.titleEntrance.value = template.motion.title;
@@ -471,7 +470,7 @@
     }
     form.querySelector(`[name=neon][value=${template.neon || 'NONE'}]`).checked = true;
     form.querySelector('[name=itemSeconds]').checked = true;
-    setPhoto(image, template.art);
+    setPhoto(image, template.sample || Templates.artUrl(template.art));
     if (template.free) openFree(...(isStanding() ? [template.tall, template.free] : [template.free, template.tall]));
     button.disabled = working > 0;
   }

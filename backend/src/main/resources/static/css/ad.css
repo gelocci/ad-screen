@@ -904,3 +904,8 @@
 @keyframes ad-quiz-pop { 0%{transform:none}50%{transform:scale(1.07)}100%{transform:scale(1.03)} }
 @-webkit-keyframes ad-quiz-time { 0%{-webkit-transform:none}100%{-webkit-transform:scaleX(0)} }
 @keyframes ad-quiz-time { 0%{transform:none}100%{transform:scaleX(0)} }
+
+/* O crédito da foto de um modelo pronto */
+.ad-credit { position: absolute; z-index: 30; right: .6em; bottom: .4em; padding: .1em .5em; border-radius: .4em; background: rgba(18, 18, 58, .6); color: #fff; font-size: 1.5em; font-weight: 400; line-height: 1.3; }
+/* Produto sem foto na vitrine que gira */
+.ad-p-blank { position: absolute; top: 50%; left: 50%; width: 1.5em; height: 1.5em; margin: -.75em 0 0 -.75em; border-radius: .25em; background: #fff; color: #12123a; font-size: 14em; font-weight: 800; line-height: 1.5; text-align: center; }

@@ -110,7 +110,7 @@ public class AdService {
 
         if (draft.image() != null) {
             imageRepository.save(new AdImage(ad.getId(), PhotoType.detect(draft.image()), draft.image()));
-            ad.changeImage();
+            ad.changeImage(draft.details().imageCredit());
         } else if (draft.removeImage() && ad.getImageVersion() != null) {
             imageRepository.deleteById(ad.getId());
             ad.removeImage();

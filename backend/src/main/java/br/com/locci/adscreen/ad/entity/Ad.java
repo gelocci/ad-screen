@@ -95,6 +95,10 @@ public class Ad extends BaseAuditableEntity {
     @Column(name = "item_seconds")
     private Integer itemSeconds;
 
+    /** De quem é a foto, quando a licença pede o crédito. */
+    @Column(name = "image_credit", length = 60)
+    private String imageCredit;
+
     /** No lugar da imagem em tela cheia. */
     @Column(name = "video_version")
     private UUID videoVersion;
@@ -329,11 +333,13 @@ public class Ad extends BaseAuditableEntity {
         return value;
     }
 
-    public void changeImage() {
+    public void changeImage(String credit) {
+        this.imageCredit = optional(credit, 60, "O crédito da foto");
         this.imageVersion = UUID.randomUUID();
     }
 
     public void removeImage() {
+        this.imageCredit = null;
         this.imageVersion = null;
     }
 
@@ -355,20 +361,14 @@ public class Ad extends BaseAuditableEntity {
         if (format.getMaxItems() > 0 && items.isEmpty()) {
             throw new IllegalArgumentException("Coloque pelo menos um produto.");
         }
-        if (format == AdFormat.CAROUSEL) {
-            items.stream().filter(i -> i.getImageVersion() == null).findFirst().ifPresent(i -> {
-                throw new IllegalArgumentException("Falta a foto de " + i.getName() + ".");
-            });
-        }
-        if ((format == AdFormat.MOTION || format == AdFormat.STAGE) && imageVersion == null) {
-            throw new IllegalArgumentException("Envie a foto do anúncio.");
-        }
-        if ((format == AdFormat.IMAGE && videoVersion == null || format == AdFormat.PHOTO) && imageVersion == null) {
-            throw new IllegalArgumentException(format == AdFormat.IMAGE ? "Envie a imagem ou o vídeo que vai ocupar a tela."
-                    : "Envie a imagem que vai ocupar a tela.");
-        }
     }
 
+    /** O anúncio é só a imagem ou o vídeo, e nenhum dos dois chegou. Fica guardado, e a TV o pula. */
+    public boolean isMissingImage() {
+        return format == AdFormat.IMAGE && imageVersion == null && videoVersion == null;
+    }
+
+    public String getImageCredit() { return imageCredit; }
     public AdFormat getFormat() { return format; }
     public Integer getPriceCents() { return priceCents; }
     public Integer getOldPriceCents() { return oldPriceCents; }

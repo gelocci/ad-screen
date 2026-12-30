@@ -25,15 +25,15 @@ const Templates = (function () {
 
   const ALL = [
     ...FreeTemplates,
-    // sample: a foto do exemplo só aparece na prévia, e a pessoa envia a dela. cutout: a foto não tem fundo.
+    // sample: a foto do modelo, que vai junto até a pessoa trocar. credit: de quem ela é, quando a licença pede. cutout: a foto não tem fundo.
     { id: 'motion-price', group: 'market', format: 'MOTION', color: 'GREEN', title: 'Melancia', subtitle: 'O quilo, geladinha', price: '2,99', sample: 'melancia.webp', cutout: true, motion: ['PRICE', 'DROP', 'FAST'] },
-    { id: 'motion-rain', group: 'bakery', format: 'MOTION', color: 'RED', title: 'Pão quente', subtitle: 'Saindo agora', price: '9,90', sample: 'croissants.webp', cutout: true, motion: ['RAIN', 'FAST', 'FAST'] },
-    { id: 'motion-letter', group: 'market', format: 'MOTION', color: 'BLUE', title: 'Laranja', subtitle: 'O quilo', price: '4,99', sample: 'laranja.jpg', motion: ['LETTER', 'DROP', 'SPIN'] },
-    { id: 'motion-jump', group: 'bakery', format: 'MOTION', customColor: '#ff4d8d', title: 'Bolo', subtitle: 'A fatia', price: '16,90', sample: 'bolo.webp', cutout: true, motion: ['JUMP', 'DROP', 'PULSE'] },
+    { id: 'motion-rain', group: 'bakery', format: 'MOTION', color: 'RED', title: 'Pão quente', subtitle: 'Saindo agora', price: '9,90', sample: 'croissants.webp', credit: 'Foto: jules, CC BY 2.0', cutout: true, motion: ['RAIN', 'FAST', 'FAST'] },
+    { id: 'motion-letter', group: 'market', format: 'MOTION', color: 'BLUE', title: 'Laranja', subtitle: 'O quilo', price: '4,99', sample: 'laranja.jpg', credit: 'Foto: kellywritershouse, CC BY 2.0', motion: ['LETTER', 'DROP', 'SPIN'] },
+    { id: 'motion-jump', group: 'bakery', format: 'MOTION', customColor: '#ff4d8d', title: 'Bolo', subtitle: 'A fatia', price: '16,90', sample: 'bolo.webp', credit: 'Foto: Ralph Daily, CC BY 2.0', cutout: true, motion: ['JUMP', 'DROP', 'PULSE'] },
     { id: 'motion-cross', group: 'gym', format: 'MOTION', color: 'YELLOW', title: 'Corre', subtitle: 'Grupo de corrida, 6h30', badge: '1ª aula grátis', sample: 'corredora.webp', cutout: true, motion: ['CROSS', 'DROP', 'FAST'] },
     { id: 'motion-bubbles', group: 'pet', format: 'MOTION', customColor: '#12c2e9', title: 'Banho!', subtitle: 'Hoje, sem hora marcada', price: '59,90', sample: 'banho.webp', cutout: true, motion: ['BUBBLES', 'RISE', 'DROP'] },
-    { id: 'motion-slices', group: 'bakery', format: 'MOTION', customColor: '#4a1c00', title: 'Saiu do forno', subtitle: 'Todo dia, às 7h e às 17h', sample: 'baguetes.jpg', motion: ['SLICES', 'RISE', 'FAST'] },
-    { id: 'motion-cover', group: 'pet', format: 'MOTION', color: 'PURPLE', title: 'Sorriso de banho', subtitle: 'Banho e tosa', price: '99,90', sample: 'sorriso.jpg', motion: ['COVER', 'FAST', 'SPIN'] },
+    { id: 'motion-slices', group: 'bakery', format: 'MOTION', customColor: '#4a1c00', title: 'Saiu do forno', subtitle: 'Todo dia, às 7h e às 17h', sample: 'baguetes.jpg', credit: 'Foto: Yukiko Matsuoka, CC BY 2.0', motion: ['SLICES', 'RISE', 'FAST'] },
+    { id: 'motion-cover', group: 'pet', format: 'MOTION', color: 'PURPLE', title: 'Sorriso de banho', subtitle: 'Banho e tosa', price: '99,90', sample: 'sorriso.jpg', credit: 'Foto: Thamy Cavassani, CC BY 2.0', motion: ['COVER', 'FAST', 'SPIN'] },
 
     { id: 'free-training', group: 'gym', format: 'FREE', title: 'Bora treinar', free: { background: DARK, pieces: [
       box(56, 0, 44, 56.25, '#ffd21a'), figure('kettlebell', 60, 7, 34, 42.25, 5),
