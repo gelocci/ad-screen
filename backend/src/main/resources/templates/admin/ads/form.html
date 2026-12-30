@@ -94,7 +94,7 @@
       </form>
     </section>
 
-    <div class="ad-editor" id="editor">
+    <div class="ad-editor" id="editor" hidden><!-- o ad-form.js mostra, já com os campos do formato -->
       <form id="ad-form" class="admin-form" method="post" enctype="multipart/form-data"
             th:action="${ad == null} ? @{/admin/ads} : @{/admin/ads/{id}(id=${ad?.id})}">
         <fieldset th:disabled="${!canEdit}">
