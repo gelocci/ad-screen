@@ -68,6 +68,7 @@ const FreeEditor = (function () {
     BAND: [['TEXT', 'Texto'], ['CLOCK', 'Hora e tempo'], ['NEWS', 'Notícias'], ['MARKET', 'Bolsa e moedas'], ['HOLIDAYS', 'Feriados'], ['BIRTHDAYS', 'Aniversariantes'],
       ['PHRASE', 'Frase do dia'], ['TRIVIA', 'Curiosidade'], ['HISTORY', 'Hoje na história']],
     PHRASE: [['SAYINGS', 'Ditados'], ['MOTIVATION', 'Motivação'], ['AUTHORS', 'Autores'], ['OWN', 'Minhas frases']],
+    LOTTERY: [['MEGA', 'Mega-Sena'], ['QUINA', 'Quina'], ['LOTOFACIL', 'Lotofácil']],
     QUIZ: [['GENERAL', 'Gerais'], ['BRAZIL', 'Brasil'], ['SPORTS', 'Esportes'], ['FOOD', 'Comida'], ['SCIENCE', 'Ciência'], ['OWN', 'Minhas perguntas']],
     TRIVIA: [['ANIMALS', 'Animais'], ['SCIENCE', 'Ciência'], ['FOOD', 'Comida'], ['BRAZIL', 'Brasil'], ['SPORTS', 'Esportes']]
   };
@@ -89,12 +90,15 @@ const FreeEditor = (function () {
     TRIVIA: () => ({ ...several, photoSeconds: 8, count: 1, show: CHOICES.TRIVIA.map(c => c[0]), color: '#6a1fe0' }),
     HISTORY: () => ({ ...several, photoSeconds: 8, count: 1, color: '#12123a' }),
     QUIZ: () => ({ ...several, photoSeconds: 12, count: 2, show: CHOICES.QUIZ.map(c => c[0]).filter(c => c !== 'OWN'), color: '#6a1fe0' }),
+    LOTTERY: () => ({ ...several, photoSeconds: 8, count: 3, show: ['MEGA', 'QUINA', 'LOTOFACIL'], color: '#0b7a3c' }),
+    UV: () => ({ color: '#12123a' }),
+    SUN: () => ({ color: '#0a4fe0' }),
     TRAFFIC: () => ({ text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca', color: '#12123a' }),
     QR: () => ({ text: 'www.sualoja.com.br', color: '#ffffff' }),
     COUNTDOWN: () => ({ text: 'Faltam', until: dateIn(7) + 'T18:00', color: '#ff8a00' }),
     COUNTER: () => ({ text: 'sem acidentes', until: dateIn(-30), show: ['DAYS'], color: '#0b7a3c' })
   };
-  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
+  const LABELS = { NEWS: 'Notícias', CLOCK: 'Hora e tempo', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', BIRTHDAYS: 'Aniversariantes', PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', QR: 'QR code', COUNTDOWN: 'Contagem regressiva', COUNTER: 'Contador', TRAFFIC: Extras.NAMES.TRAFFIC, MAP: Extras.NAMES.MAP };
   Object.entries(LABELS).forEach(([what, label]) => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -1355,7 +1359,7 @@ const FreeEditor = (function () {
     find('free-ground-field').hidden = !feed || ['QR', 'HOLIDAYS', 'BIRTHDAYS'].includes(piece.what);
     if (feed) markGround(find('free-piece-grounds'), piece.color, piece.figure || (piece.what === 'NEWS' ? 'ARCHES' : null));
     if (board) showScreens(piece);
-    find('free-count-row').hidden = !feed || !piece.count;
+    find('free-count-row').hidden = !feed || !piece.count || piece.what === 'LOTTERY';
     const more = feed && (piece.what === 'NEWS' || piece.what === 'HISTORY');
     find('free-plain-row').hidden = !more;
     if (more) {
@@ -1380,6 +1384,7 @@ const FreeEditor = (function () {
         const show = current().show || ['TEXT'];
         const next = piece.what === 'COUNTER' ? [id] : choices.map(c => c[0]).filter(c => (c === id) !== show.includes(c));
         if (next.length) current().show = next;
+        if (piece.what === 'LOTTERY') current().count = current().show.length;
       }), band ? says(piece, id) : piece.show.includes(id));
       return el;
     }));
@@ -1387,6 +1392,8 @@ const FreeEditor = (function () {
     find('free-own-field').hidden = !own;
     if (own && find('free-own').value !== (piece.text || '')) find('free-own').value = piece.text || '';
     find('free-weather-field').hidden = !feed || piece.what !== 'CLOCK';
+    find('free-lottery-note').hidden = piece.what !== 'LOTTERY' || !!(content().feeds.lottery || []).length;
+    find('free-city-field').hidden = !['UV', 'SUN'].includes(piece.what);
     find('free-routes-field').hidden = piece.what !== 'TRAFFIC';
     if (piece.what === 'TRAFFIC') showRoutes(piece);
     const counts = feed && piece.what.startsWith('COUNT');

@@ -486,6 +486,15 @@
                   th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.
               </p>
             </div>
+            <p id="free-lottery-note" class="notice" hidden>Os resultados da Caixa ainda não chegaram. Até lá, a TV pula as loterias.</p>
+            <div id="free-city-field" class="free-piece-text" hidden>
+              <p class="text-muted">Vale a cidade de cada TV. Aqui é um exemplo.</p>
+              <p class="notice" th:unless="${#lists.isEmpty(screensWithoutCity)}">
+                Falta a cidade:
+                <th:block th:each="s, it : ${screensWithoutCity}"><a th:href="@{/admin/screens/{s}(s=${s.id})} + '#city'"
+                  th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.
+              </p>
+            </div>
             <div id="free-until-field" class="free-piece-text">
               <label for="free-until" id="free-until-label"></label>
               <input type="datetime-local" id="free-until"/>

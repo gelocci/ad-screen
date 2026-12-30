@@ -1246,6 +1246,36 @@ var Ad = (function () {
   // Frase do dia, curiosidade e hoje na história. Cada uma vem em feeds como { group, text, who } ou { year, text }.
   var SAYINGS = { PHRASE: 'phrases', TRIVIA: 'trivia', HISTORY: 'history' };
 
+  // As loterias, com a cor de cada uma
+  var GAMES = { MEGA: ['Mega-Sena', '#209869'], QUINA: ['Quina', '#4b2a9b'], LOTOFACIL: ['Lotofácil', '#930089'] };
+  // Os exemplos das prévias, enquanto não chega o de verdade
+  var DRAWS = [
+    { game: 'MEGA', number: 9001, balls: [4, 11, 23, 37, 45, 58], rolled: true, nextPrize: 32000000 },
+    { game: 'QUINA', number: 9002, balls: [8, 19, 42, 63, 77], rolled: false, nextPrize: 600000 },
+    { game: 'LOTOFACIL', number: 9003, balls: [1, 2, 4, 5, 7, 9, 10, 12, 14, 15, 18, 20, 21, 23, 25], rolled: false, nextPrize: 1800000 }];
+  // As faixas do índice UV, da Organização Mundial da Saúde: até onde vai, nome, cor, letra e o que fazer
+  var SUNS = [[2, 'Baixo', '#1fa34a', '#ffffff', 'Pode aproveitar o dia lá fora'], [5, 'Moderado', '#ffd21a', '#12123a', 'Use protetor e procure a sombra ao meio-dia'],
+    [7, 'Alto', '#ff8a00', '#12123a', 'Use protetor, chapéu e óculos escuros'], [10, 'Muito alto', '#d8141c', '#ffffff', 'Evite o sol das 10h às 16h'], [99, 'Extremo', '#7a1fd0', '#ffffff', 'Fique na sombra e reforce o protetor']];
+  var UV_SAMPLE = [0, 0, 0, 0, 0, 0, 1, 2, 4, 7, 9, 11, 12, 11, 9, 7, 4, 2, 1, 0, 0, 0, 0, 0];
+  var SUN_SAMPLE = { rise: 309, set: 1121 }; // em minutos do dia
+  function sunLevel(value) { for (var i = 0; i < SUNS.length; i++) if (value <= SUNS[i][0]) return SUNS[i]; }
+  // 32000000 vira "R$ 32 milhões", e 1850000, "R$ 1,8 milhão"
+  function prize(value) {
+    if (value < 1000000) return 'R$ ' + Math.floor(value / 1000) + ' mil';
+    var millions = Math.floor(value / 100000) / 10;
+    if (millions >= 10) millions = Math.floor(millions);
+    return 'R$ ' + String(millions).replace('.', ',') + (millions < 2 ? ' milhão' : ' milhões');
+  }
+  function drawDay(iso, clock) {
+    var at = Date.parse(iso);
+    var days = Math.round((at - Math.floor(clock / DAY) * DAY) / DAY);
+    var date = new Date(at);
+    return days < 0 ? null : days === 0 ? 'Hoje' : days === 1 ? 'Amanhã' : days < 7 ? ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][date.getUTCDay()] : shortDate(iso);
+  }
+  function shortDate(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
+  function hour(minutes) { return Math.floor(minutes / 60) + ':' + ('0' + minutes % 60).slice(-2); }
+  function span(minutes) { return minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + minutes % 60 + ' min' : ''); }
+
   var ANSWER = 4; // os segundos da resposta na tela
   var LETTERS = [['A', '#ff8a00', '#12123a'], ['B', '#0a4fe0', '#ffffff'], ['C', '#ffd21a', '#12123a'], ['D', '#d8141c', '#ffffff']];
 
@@ -1354,6 +1384,21 @@ var Ad = (function () {
       var from = (Math.floor(live.clock / DAY) + (live.lap || 0)) * piece.count;
       for (i = 0; i < Math.min(piece.count, asked.length); i++) list.push(quizScene(asked[(from + i) % asked.length], piece, live));
       if (!list.length && live.preview) list.push(quizScene(['Escreva a sua pergunta', 'Resposta certa', 'Outra', 'Outra'], piece, live));
+    } else if (piece.what === 'LOTTERY') {
+      var draws = feeds.lottery || [];
+      for (i = 0; i < DRAWS.length; i++) {
+        var game = DRAWS[i].game;
+        if (piece.show.indexOf(game) < 0) continue;
+        var draw = live.preview ? DRAWS[i] : null;
+        for (var d = 0; d < draws.length; d++) if (draws[d].game === game) draw = draws[d];
+        if (draw) list.push({ format: 'LOTTERY', draw: draw });
+      }
+    } else if (piece.what === 'UV') {
+      var hours = live.preview ? UV_SAMPLE : feeds.sky && feeds.sky.uv;
+      if (hours) list.push({ format: 'UV', city: live.city, hours: hours, sample: live.preview });
+    } else if (piece.what === 'SUN') {
+      var sun = live.preview ? SUN_SAMPLE : feeds.sky && feeds.sky.sun;
+      if (sun) list.push({ format: 'SUN', city: live.city, sun: sun });
     } else if (piece.what === 'TRAFFIC') {
       var roads = roadsOf(piece, live);
       if (roads.length) list.push({ format: 'TRAFFIC', roads: roads, at: live.preview ? null : feeds.roads.at });
@@ -1492,6 +1537,86 @@ var Ad = (function () {
       }
       var bar = part(part(el, 'ad-quiz-time'), 'ad-quiz-left');
       bar.style.webkitAnimationDuration = bar.style.animationDuration = scene.think + 's';
+    },
+    LOTTERY: function (el, scene, half, clock) {
+      var draw = scene.draw;
+      var game = GAMES[draw.game];
+      var many = draw.balls.length > 6;
+      part(el, 'ad-draw-name', game[0]);
+      part(el, 'ad-draw-number', 'Concurso ' + draw.number + (draw.date ? ', ' + shortDate(draw.date) : ''));
+      var box = part(part(el, 'ad-draw-box'), 'ad-draw-balls');
+      var across = half ? many ? 5 : 3 : many ? 8 : draw.balls.length;
+      var size = (half ? 62 : 90) / across;
+      size = Math.min(size, many ? 11 : half ? 19 : 14.5);
+      box.style.width = across * size + 'em';
+      for (var i = 0; i < draw.balls.length; i++) {
+        var cell = part(box, 'ad-draw-cell');
+        cell.style.width = cell.style.height = size + 'em';
+        var ball = part(cell, 'ad-draw-ball', ('0' + draw.balls[i]).slice(-2));
+        ball.style.fontSize = size * 0.46 + 'em';
+        ball.style.color = game[1];
+        ball.style.webkitAnimationDelay = ball.style.animationDelay = i * (many ? 0.08 : 0.18) + 's';
+      }
+      part(el, 'ad-draw-from', (draw.date ? '' : 'Resultado de exemplo. ') + 'Fonte: Loterias Caixa');
+      var when = draw.date ? draw.nextDate && drawDay(draw.nextDate, clock) : 'Amanhã';
+      if (!when || !draw.nextPrize) return;
+      var next = part(el, 'ad-draw-next');
+      part(next, 'ad-draw-rolled', draw.rolled ? 'Acumulou!' : 'Próximo');
+      part(next, 'ad-draw-prize', prize(draw.nextPrize));
+      part(next, 'ad-draw-when', when);
+    },
+    UV: function (el, scene, half, clock) {
+      var now = new Date(clock).getUTCHours();
+      var value = scene.hours[now];
+      var level = sunLevel(value);
+      var top = Math.max.apply(null, scene.hours);
+      part(el, 'ad-uv-title', 'Índice UV agora');
+      part(el, 'ad-uv-city', scene.city).style.fontSize = fitText(scene.city, 3.2, half ? 58 : 42);
+      var badge = part(el, 'ad-uv-now');
+      color(badge, level[2], level[3]);
+      part(badge, 'ad-uv-value', String(value));
+      part(badge, 'ad-uv-level', level[1]);
+      part(el, 'ad-uv-tip', now < 6 ? 'O máximo de hoje será ' + top : now > 18 ? 'O máximo de hoje foi ' + top : level[4]);
+      var bars = part(el, 'ad-uv-hours');
+      for (var i = 6; i <= 18; i++) {
+        var slot = part(bars, 'ad-uv-slot');
+        var bar = part(slot, 'ad-uv-bar' + (i === now ? ' is-now' : ''));
+        bar.style.height = 6 + 74 * scene.hours[i] / Math.max(top, 11) + '%';
+        bar.style.backgroundColor = sunLevel(scene.hours[i])[2];
+        if (i % 3 === 0) part(slot, 'ad-uv-hour', i + 'h');
+      }
+      part(el, 'ad-uv-from', (scene.sample ? 'Valores de exemplo. ' : '') + 'Fonte: currentuvindex.com');
+    },
+    SUN: function (el, scene, half, clock) {
+      var width = half ? 60 : 84;
+      var height = half ? 26 : 27;
+      part(el, 'ad-sun-title', scene.city).style.fontSize = fitText(scene.city, half ? 5.6 : 4.4, half ? 60 : 88);
+      var box = part(el, 'ad-sun-sky');
+      box.style.width = width + 'em';
+      box.style.height = height + 'em';
+      box.style.marginLeft = -width / 2 + 'em';
+      var arc = 'M0 ' + height + 'Q' + width / 2 + ' ' + -height + ' ' + width + ' ' + height;
+      box.innerHTML = '<svg viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true"><path d="' + arc + 'z" fill="#fff" fill-opacity=".14"/><path d="' + arc + '" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".5" stroke-dasharray="1.4 1.2"/></svg>';
+      var sun = part(box, 'ad-sun-dot');
+      part(el, 'ad-sun-line');
+      var rise = part(el, 'ad-sun-side is-rise');
+      part(rise, 'ad-sun-hour', hour(scene.sun.rise));
+      part(rise, 'ad-sun-label', 'Nascer do sol');
+      var set = part(el, 'ad-sun-side is-set');
+      part(set, 'ad-sun-hour', hour(scene.sun.set));
+      part(set, 'ad-sun-label', 'Pôr do sol');
+      var left = part(el, 'ad-sun-left ad-ticks');
+      left.tick = function (at) {
+        var minute = Math.floor(at / 60000) % 1440;
+        var day = minute >= scene.sun.rise && minute < scene.sun.set;
+        var gone = Math.min(1, Math.max(0, (minute - scene.sun.rise) / (scene.sun.set - scene.sun.rise)));
+        var text = day ? 'Faltam ' + span(scene.sun.set - minute) + ' para o pôr do sol' : 'O sol nasce em ' + span((scene.sun.rise - minute + 1440) % 1440);
+        if (left.textContent !== text) left.textContent = text;
+        sun.style.left = gone * width + 'em';
+        sun.style.top = height * (1 - 4 * gone * (1 - gone)) + 'em';
+        sun.style.display = day ? '' : 'none';
+      };
+      left.tick(clock);
     },
     COUNTDOWN: function (el, scene, half, clock) {
       count(el, scene, half, clock);

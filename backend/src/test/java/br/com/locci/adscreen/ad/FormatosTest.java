@@ -596,6 +596,28 @@ class FormatosTest {
     }
 
     @Test
+    void loteriaIndiceUvESol() throws Exception {
+        String loteria = conteudo("\"what\":\"LOTTERY\",\"enter\":\"SLIDE\",\"photoSeconds\":8,\"count\":2,\"show\":[\"MEGA\",\"QUINA\"]");
+        String uv = conteudo("\"what\":\"UV\"");
+        String sol = conteudo("\"what\":\"SUN\"");
+        envia(post("/admin/ads"), livre("#0a4fe0", loteria, uv, sol)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        assertEquals(16, ad.getRoundSeconds()); // dois jogos de oito segundos
+        naTv("/tv/info").andExpect(jsonPath("$.sky").isEmpty()); // o anúncio ainda não está na TV
+        adService.place(ad.getId(), tv.getId(), 16);
+        naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].feeds.lottery").isEmpty());
+        naTv("/tv/info").andExpect(jsonPath("$.sky").isEmpty()); // a TV está sem a cidade
+        configura(Map.of("city", "Campinas, SP"));
+        naTv("/tv/info").andExpect(jsonPath("$.sky.sun.rise").isNumber()).andExpect(jsonPath("$.sky.uv").isEmpty());
+        mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk());
+        mvc.perform(get("/admin/ads").with(dono)).andExpect(status().isOk());
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", loteria.replace("\"QUINA\"", "\"BICHO\"")), "Não consegui ler");
+        recusa(livre("#0a4fe0", loteria.replace("\"count\":2", "\"count\":3")), "Não consegui ler");
+    }
+
+    @Test
     void transitoSoParaQuemContratou() throws Exception {
         String transito = conteudo("\"what\":\"TRAFFIC\",\"text\":\"Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá\"");
         recusa(livre("#0a4fe0", transito), "serviço à parte");

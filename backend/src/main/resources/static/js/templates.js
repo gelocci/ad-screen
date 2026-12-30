@@ -151,7 +151,7 @@ const Templates = (function () {
 
   // o formato que não pede texto já vem com nome
   const NAMES = { NEWS: 'Notícias do dia', CLOCK: 'Hora e tempo', BIRTHDAYS: 'Aniversariantes', MARKET: 'Bolsa e moedas', HOLIDAYS: 'Feriados', MENU: 'Cardápio',
-    PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', TRAFFIC: 'Trânsito' };
+    PHRASE: 'Frase do dia', TRIVIA: 'Curiosidade', HISTORY: 'Hoje na história', QUIZ: 'Quiz', LOTTERY: 'Loterias', UV: 'Índice UV', SUN: 'Nascer e pôr do sol', TRAFFIC: 'Trânsito' };
   const BLANK_FREE = { format: 'FREE', color: 'BLUE', title: '', items: [], free: { background: '#0a4fe0', pieces: [
     text('Escreva aqui', 10, 22, 80, 10, '#ffffff', { align: 'CENTER' })] },
     tall: { background: '#0a4fe0', pieces: [text('Escreva aqui', 4, 40, 48.25, 9, '#ffffff', { align: 'CENTER' })] } };
@@ -161,6 +161,7 @@ const Templates = (function () {
     HOLIDAYS: { color: '#6a1fe0', count: 3, photoSeconds: 4, enter: 'SLIDE', show: ['HOLIDAY'] }, BIRTHDAYS: { color: '#d8141c', photoSeconds: 4, enter: 'SLIDE' },
     PHRASE: { color: '#ff8a00', count: 1, photoSeconds: 8, enter: 'SLIDE', show: ['SAYINGS', 'MOTIVATION', 'AUTHORS'] },
     QUIZ: { color: '#6a1fe0', count: 2, photoSeconds: 12, enter: 'SLIDE', show: ['GENERAL', 'BRAZIL', 'SPORTS', 'FOOD', 'SCIENCE'] },
+    LOTTERY: { color: '#0b7a3c', photoSeconds: 8, count: 3, enter: 'SLIDE', show: ['MEGA', 'QUINA', 'LOTOFACIL'] }, UV: { color: '#12123a' }, SUN: { color: '#0a4fe0' },
     TRAFFIC: { color: DARK, text: 'Zona Sul|Copacabana\nCentro|Praça Mauá\nZona Norte|Tijuca' },
     TRIVIA: { color: '#6a1fe0', count: 1, photoSeconds: 8, enter: 'SLIDE', show: ['ANIMALS', 'SCIENCE', 'FOOD', 'BRAZIL', 'SPORTS'] }, HISTORY: { color: '#12123a', count: 1, photoSeconds: 8, enter: 'SLIDE' }
   };
