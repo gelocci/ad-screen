@@ -1082,3 +1082,31 @@
 .is-tall.is-alone .ad-call-card { bottom: 4.3em; }
 @-webkit-keyframes ad-call-in { 50% { background: #fff; -webkit-transform: scale(1.03); } }
 @keyframes ad-call-in { 50% { background: #fff; transform: scale(1.03); } }
+
+/* A enquete */
+.ad-poll-ask { position: absolute; top: 4em; left: 4.3em; width: 58em; height: 14.5em; }
+.ad-poll-text { position: absolute; top: 50%; right: 0; left: 0; font-weight: 800; line-height: 1.12; letter-spacing: -.02em; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-poll-box { position: absolute; top: 20.5em; bottom: 3.6em; left: 4.3em; width: 58em; }
+.ad-poll-row { position: relative; white-space: nowrap; }
+.ad-poll-name, .ad-poll-share, .ad-poll-letter { position: absolute; font-weight: 700; line-height: 1.2; }
+.ad-poll-name { bottom: 50%; left: 0; }
+.ad-poll-share { right: 0; bottom: 50%; font-size: 3.2em; font-weight: 800; }
+.ad-poll-bar { position: absolute; top: 56%; right: 0; left: 0; height: 1.7em; overflow: hidden; border-radius: 1em; background: rgba(128, 128, 128, .35); }
+.ad-poll-fill { height: 100%; border-radius: 1em; }
+.is-plain .ad-poll-name { top: 50%; bottom: auto; left: 7.2em; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-poll-letter { top: 50%; left: 0; width: 1.7em; height: 1.7em; border-radius: 50%; font-size: 3.1em; font-weight: 800; line-height: 1.7; text-align: center; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-poll-side { position: absolute; top: 0; right: 4.3em; bottom: 0; width: 27em; text-align: center; white-space: nowrap; }
+.ad-poll-qr { position: absolute; top: 9em; left: 0; box-sizing: border-box; width: 27em; height: 27em; padding: 2em; border-radius: 2em; background: #fff; }
+.ad-poll-qr svg { display: block; width: 100%; height: 100%; }
+.ad-poll-words { position: absolute; top: 38em; right: 0; left: 0; }
+.ad-poll-call { font-size: 3.1em; font-weight: 800; line-height: 1.25; }
+.ad-poll-votes { font-size: 2.6em; line-height: 1.3; opacity: .85; }
+.is-tall .ad-poll-ask { width: auto; right: 4.3em; height: 16em; }
+.is-tall .ad-poll-box { top: 22em; right: 4.3em; bottom: 28em; width: auto; }
+.is-tall .ad-poll-side { top: auto; right: 4.3em; bottom: 4.3em; left: 4.3em; width: auto; height: 21em; text-align: left; }
+.is-tall .ad-poll-qr { top: 0; width: 21em; height: 21em; padding: 1.6em; }
+.is-tall .ad-poll-words { top: 50%; left: 25em; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.is-tall .ad-poll-share { font-size: 3.8em; }
+.is-tall .ad-poll-bar { height: 2.1em; }
+.is-tall .ad-poll-call { font-size: 4em; }
+.is-tall .ad-poll-votes { font-size: 3em; }

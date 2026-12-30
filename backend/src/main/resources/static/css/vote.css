@@ -1,0 +1,15 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #12123a; font: 17px Arial, sans-serif; }
+main { max-width: 460px; margin: 0 auto; padding: 28px 20px 40px; }
+h1 { margin: 0 0 20px; font-size: 26px; line-height: 1.2; overflow-wrap: anywhere; }
+.answer { display: block; width: 100%; min-height: 60px; margin-top: 12px; padding: 10px 16px; border: 2px solid #d1d5db; border-radius: 12px; background: #fff; color: #12123a; font: inherit; font-size: 18px; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.answer:active { border-color: #0a4fe0; }
+.answer:disabled { opacity: .5; }
+:focus-visible { outline: 3px solid #0a4fe0; outline-offset: 2px; }
+.result { margin-top: 18px; font-weight: 600; }
+.result div { display: flex; justify-content: space-between; gap: 12px; }
+.result div span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.bar { display: block; height: 14px; margin-top: 7px; overflow: hidden; border-radius: 7px; background: #e5e7eb; }
+.bar i { display: block; height: 100%; border-radius: 7px; background: #9ca3af; transition: width .5s; }
+.is-mine .bar i { background: #0a4fe0; }
+#note { min-height: 1.4em; margin: 22px 0 0; }
