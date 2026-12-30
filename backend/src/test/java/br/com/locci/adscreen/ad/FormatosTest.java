@@ -668,6 +668,25 @@ class FormatosTest {
     }
 
     @Test
+    void agendaDigitadaEPorLink() throws Exception {
+        String agenda = conteudo("\"what\":\"AGENDA\",\"text\":\"Hoje\\n09:00|10:00| Reunião |Sala 2|12345\\n||||1234567\\n14:00||Visita||7\"");
+        String link = conteudo("\"what\":\"AGENDA\",\"text\":\"Hoje\\n{*.inicio}|{*.fim}|{*.nome}|{*.lugar}|{*.dias}\",\"api\":{\"address\":\"https://calendar.google.com/calendar/ical/segredo/basic.ics\",\"every\":60}");
+        envia(post("/admin/ads"), livre("#0a4fe0", agenda, link)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        assertEquals("Hoje\n09:00|10:00|Reunião|Sala 2|12345\n14:00||Visita||7", ad.getArt().pieces().getFirst().text());
+        adService.place(ad.getId(), tv.getId(), 10);
+        String tela = naTv("/tv/playlist").andReturn().getResponse().getContentAsString();
+        assertFalse(tela.contains("segredo"), tela);
+        assertTrue(tela.contains("AGENDA"), tela); // quem tem o link lê a agenda inteira
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", agenda.replace("Hoje", "")), "título da agenda");
+        recusa(livre("#0a4fe0", agenda.replace(" Reunião ", "")), "precisa de um nome");
+        recusa(livre("#0a4fe0", agenda.replace("09:00", "9 horas")), "Na agenda");
+        recusa(livre("#0a4fe0", agenda.replace("12345", "89")), "Na agenda");
+    }
+
+    @Test
     void transitoSoParaQuemContratou() throws Exception {
         String transito = conteudo("\"what\":\"TRAFFIC\",\"text\":\"Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá\"");
         recusa(livre("#0a4fe0", transito), "serviço à parte");

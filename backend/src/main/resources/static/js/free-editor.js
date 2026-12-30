@@ -1025,8 +1025,8 @@ const FreeEditor = (function () {
     find('free-api-hint').hidden = !some;
     find('free-api-example').hidden = some || sheet;
     if (sheet) {
-      const rows = new Set(Object.keys(ApiFields.known[address] || {}).map(k => k.split('.')[0])).size;
-      find('free-api-hint').textContent = plan ? `${rows} ${rows === 1 ? 'compromisso' : 'compromissos'} ${from === 'SHEET' ? 'na planilha' : 'hoje e amanhã'}.` : rows === 1 ? '1 produto na planilha.' : `${rows} produtos na planilha.`;
+      const rows = new Set(Object.keys(ApiFields.known[address] || {}).map(k => k.split('.')[0]).filter(n => /^\d+$/.test(n))).size;
+      find('free-api-hint').textContent = plan ? `${rows || 'Nenhum'} ${rows < 2 ? 'compromisso' : 'compromissos'} ${from === 'SHEET' ? 'na planilha' : rows ? 'hoje e amanhã' : 'hoje nem amanhã'}.` : rows === 1 ? '1 produto na planilha.' : `${rows} produtos na planilha.`;
       ['free-sheet', 'free-plan-sheet', 'free-calendar'].forEach(id => { find(id).hidden ||= some; });
     }
     if (address && !some && !asked.has(address)) { // aberto de novo: o servidor ainda não tinha os valores
@@ -1081,7 +1081,7 @@ const FreeEditor = (function () {
   async function readApi() {
     const piece = current();
     let address = find('free-api').value.trim();
-    if (LINES[piece.what] && address && !address.includes('://')) address = 'https://' + address;
+    if (LINES[piece.what] && address) address = address.replace(/^webcal:/i, 'https:').replace(/^(?![\w-]+:\/\/)/, 'https://');
     const read = find('free-api-read');
     asked.add(address);
     read.disabled = true;

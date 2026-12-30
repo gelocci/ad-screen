@@ -81,6 +81,14 @@ class ApisDosClientesTest {
     }
 
     @Test
+    void aPlanilhaDaAgenda() {
+        planilha = true;
+        resposta = "Dia da semana,Hora de início,Término,Aula,Local\nseg a sex,07:00,08:00,Spinning,Sala 3\n30/12,9:00,,Yoga,";
+        assertEquals(Map.of("0.dias", "seg a sex", "0.inicio", "07:00", "0.fim", "08:00", "0.nome", "Spinning", "0.lugar", "Sala 3",
+                "1.dias", "30/12", "1.inicio", "9:00", "1.nome", "Yoga"), apis.read(endereco));
+    }
+
+    @Test
     void dizOQueDeuErrado() {
         for (String ruim : new String[]{"<html>", "{\"a\": \"" + "x".repeat(600_000) + "\"}", null}) {
             resposta = ruim;

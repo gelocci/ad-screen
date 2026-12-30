@@ -68,6 +68,16 @@
             <artifactId>httpclient5</artifactId>
         </dependency>
 
+        <!-- lê as agendas do Google e do Outlook, com as repetições e os fusos -->
+        <dependency>
+            <groupId>net.sf.biweekly</groupId>
+            <artifactId>biweekly</artifactId>
+            <version>0.6.8</version>
+            <exclusions>
+                <exclusion><groupId>com.fasterxml.jackson.core</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>

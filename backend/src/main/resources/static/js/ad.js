@@ -1402,9 +1402,22 @@ var Ad = (function () {
     var day = new Date(at);
     var iso = day.toISOString().slice(0, 10);
     if (/^\d{4}-\d\d-\d\d/.test(words)) return words.slice(0, 10) === iso;
-    if (/^\d\d\/\d\d/.test(words)) return words.slice(0, 5) === shortDate(iso) && (words.length < 10 || words.slice(6, 10) === iso.slice(0, 4));
-    if (/^[1-7]+$/.test(words)) return words.indexOf(day.getUTCDay() || 7) >= 0;
-    return words.toLowerCase().indexOf(['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 's\u00e1b'][day.getUTCDay()]) >= 0;
+    var date = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(words);
+    if (date) return Number(date[1]) === day.getUTCDate() && Number(date[2]) === day.getUTCMonth() + 1 && (!date[3] || Number(date[3]) % 100 === day.getUTCFullYear() % 100);
+    var today = day.getUTCDay();
+    if (/^[1-7]+$/.test(words)) return words.indexOf(today || 7) >= 0;
+    // "seg, qua", "segunda a sexta" ou "todo dia"
+    var names = /(dom|seg|ter|qua|qui|sex|s[a\u00e1]b)[a-z\u00e7]*(?:-feira)?(\s*(?:a|\u00e0|at\u00e9|-)\s*(?=dom|seg|ter|qua|qui|sex|s[a\u00e1]b))?/gi;
+    var from = -1;
+    var found;
+    var any = false;
+    while ((found = names.exec(words))) {
+      var one = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'].indexOf(found[1].toLowerCase().replace('\u00e1', 'a'));
+      any = true;
+      if (one === today || from >= 0 && (today - from + 7) % 7 <= (one - from + 7) % 7) return true;
+      from = found[2] ? one : -1;
+    }
+    return !any && /tod|di[a\u00e1]ri/i.test(words);
   }
   function planOf(piece, live) {
     var rows = rowsOf(piece, live);
@@ -1412,19 +1425,26 @@ var Ad = (function () {
     var now = Math.floor((live.clock - today) / 60000);
     for (var ahead = 0; ahead < 2; ahead++) { // acabou o de hoje, já mostra o de amanhã
       var list = [];
-      for (var i = 0; i < rows.length; i++) {
-        if (!rows[i][2] || !onDay(rows[i][4] || (/^\d{4}-/.test(rows[i][0]) ? rows[i][0] : ''), today + ahead * DAY)) continue;
-        var from = minutesOf(rows[i][0]);
-        var to = minutesOf(rows[i][1]);
-        if (from !== null && to !== null && to <= from) to += 1440; // passa da meia-noite
-        var item = { from: from, to: to, end: to === null ? from + 60 : to, name: rows[i][2], place: rows[i][3] || '' };
+      for (var i = 0; i < rows.length * (ahead ? 1 : 2); i++) {
+        var row = rows[i % rows.length];
+        var late = i >= rows.length; // o de ontem que passa da meia-noite
+        if (!row[2] || !onDay(row[4] || (/^\d{4}-/.test(row[0]) ? row[0] : ''), today + (late ? -1 : ahead) * DAY)) continue;
+        var from = minutesOf(row[0]);
+        var to = minutesOf(row[1]);
+        if (from !== null && to !== null && to <= from) to += 1440; else if (late) continue;
+        if (late) {
+          if (from === null) continue;
+          from -= 1440;
+          to -= 1440;
+        }
+        var item = { from: from, to: to, end: to === null ? from + 60 : to, name: row[2], place: row[3] || '' };
         if (from !== null && !ahead && item.end <= now) continue;
         item.on = from !== null && !ahead && from <= now;
         list.push(item);
       }
       list.sort(function (a, b) { return (a.from === null ? -1 : a.from) - (b.from === null ? -1 : b.from); });
       var main = 0; // no destaque, o que acontece agora ou o próximo com hora
-      while (main < list.length && !list[main].on && list[main].from === null) main++;
+      while (main < list.length && list[main].from === null) main++;
       for (i = 0; i < list.length; i++) if (list[i].on) { main = i; break; }
       if (main === list.length) main = 0;
       if (list.length) return { main: list.splice(main, 1)[0], next: list, ahead: ahead, now: now, day: today + ahead * DAY };
@@ -1759,7 +1779,7 @@ var Ad = (function () {
       part(card, 'ad-plan-tag', main.from === null ? 'O dia todo' : main.on ? 'Agora' : plan.ahead ? 'Começa com' : 'A seguir');
       var wide = half ? 55 : plan.next.length ? 38 : 82;
       var words = part(card, 'ad-plan-words');
-      if (main.from !== null) part(words, 'ad-plan-hour', clockOf(main.from) + (main.to === null ? '' : ' às ' + clockOf(main.to % 1440)));
+      if (main.from !== null) part(words, 'ad-plan-hour', clockOf((main.from + 1440) % 1440) + (main.to === null ? '' : ' às ' + clockOf(main.to % 1440)));
       part(words, 'ad-plan-name', main.name).style.fontSize = Math.max(3.4, Math.min(half ? 5.6 : plan.next.length ? 6 : 8, Math.sqrt(wide * 13 / (main.name.length * 0.66)), wide / (longestWord(main.name) * 0.62))) + 'em';
       if (main.place) part(words, 'ad-plan-place', main.place).style.fontSize = fitText(main.place, 3.2, wide);
       if (main.from !== null && !plan.ahead) {
