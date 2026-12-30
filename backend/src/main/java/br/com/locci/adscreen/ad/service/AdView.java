@@ -8,6 +8,7 @@ import br.com.locci.adscreen.ad.entity.AdFigure;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdItem;
 import br.com.locci.adscreen.ad.entity.AdMotion;
+import br.com.locci.adscreen.ad.entity.AdNeon;
 import br.com.locci.adscreen.agenda.Agenda;
 import br.com.locci.adscreen.feeds.Feeds;
 import br.com.locci.adscreen.news.Edition.News;
@@ -33,7 +34,7 @@ import java.util.stream.IntStream;
 public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean standing, String title, String subtitle, String badge,
                      String background, String ink, AdFigure figure, String image, String video, String price, String oldPrice,
                      Long endsAt, QrCode qr, String day, String month, List<String> topics, News news,
-                     Agenda agenda, List<Item> items, Integer itemSeconds, AdArt art, Feeds feeds, AdMotion motion) {
+                     Agenda agenda, List<Item> items, Integer itemSeconds, AdArt art, Feeds feeds, AdMotion motion, AdNeon neon) {
 
     public record Item(UUID id, String name, String price, String detail, String code,
                        String background, String ink, String image) {
@@ -54,22 +55,22 @@ public record AdView(UUID id, AdFormat format, boolean fullScreen, boolean stand
                 IntStream.range(0, ad.getItems().size())
                         .mapToObj(i -> item(ad, i, base)).toList(), ad.getItemSeconds(),
                 ad.getArt() == null ? null : ad.getArt().withAddresses(base + "/photos/").withoutAddresses(), null,
-                ad.getMotion());
+                ad.getMotion(), ad.getNeon());
     }
 
     public AdView withNews(News news) {
         return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, video, price, oldPrice,
-                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion);
+                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion, neon);
     }
 
     public AdView withAgenda(Agenda agenda) {
         return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, video, price, oldPrice,
-                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion);
+                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion, neon);
     }
 
     public AdView withFeeds(Feeds feeds) {
         return new AdView(id, format, fullScreen, standing, title, subtitle, badge, background, ink, figure, image, video, price, oldPrice,
-                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion);
+                endsAt, qr, day, month, topics, news, agenda, items, itemSeconds, art, feeds, motion, neon);
     }
 
     /** Na vitrine, a cor escolhida é a do primeiro produto. */

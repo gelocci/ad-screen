@@ -4,6 +4,7 @@ import br.com.locci.adscreen.ad.entity.AdColor;
 import br.com.locci.adscreen.ad.entity.AdFigure;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdMotion;
+import br.com.locci.adscreen.ad.entity.AdNeon;
 import br.com.locci.adscreen.ad.service.AdDraft;
 import br.com.locci.adscreen.screen.entity.Transition;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -26,7 +27,7 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
                      List<String> topics, Transition transition, String art, List<String> photoKeys, List<MultipartFile> photos,
                      Boolean standing, String customColor, AdFigure figure, Integer itemSeconds, MultipartFile video,
                      AdMotion.Effect effect, AdMotion.TitleEntrance titleEntrance, AdMotion.BadgeEntrance badgeEntrance,
-                     Boolean cutout) {
+                     Boolean cutout, AdNeon neon) {
 
     private static final long MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
@@ -49,7 +50,7 @@ public record AdForm(AdFormat format, String title, String subtitle, String badg
                 new AdDraft.Details(oldPrice, endsAt, link, eventDate, topics == null ? List.of() : topics,
                         new AdDraft.Free(art, newPhotos()), itemSeconds,
                         video == null || video.isEmpty() ? null : new AdDraft.Video(video, video.getSize()),
-                        new AdMotion(effect, titleEntrance, badgeEntrance, cutout)), Boolean.TRUE.equals(standing), customColor, figure);
+                        new AdMotion(effect, titleEntrance, badgeEntrance, cutout), neon), Boolean.TRUE.equals(standing), customColor, figure);
     }
 
     private Map<String, byte[]> newPhotos() throws IOException {

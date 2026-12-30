@@ -15,11 +15,13 @@ const FreeEditor = (function () {
   const panel = document.getElementById('free-panel');
   const films = new Map(); // chave -> { clip, file, seconds }: sem file, o vídeo já está guardado
   const photos = new Map(); // chave -> { url, file }: sem file, a foto já está guardada
-  const BLANK = { x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, video: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, what: null, count: 0, show: null, until: null, screens: null, api: null };
+  const BLANK = { x: 0, y: 0, w: 10, h: 0, text: null, size: 0, bold: false, align: 'LEFT', color: null, round: 0, photo: null, shape: null, motion: null, underline: false, strike: null, strikeColor: null, outline: false, shadow: false, edgeColor: null, ink: null, speed: null, photos: null, video: null, enter: null, photoSeconds: 0, tilt: 0, arrive: null, arriveAt: 0, leave: null, leaveAt: 0, crooked: 0, straightAt: 0, straightSeconds: 1, what: null, count: 0, show: null, until: null, screens: null, api: null, plain: false };
   let art = { background: '#0a4fe0', pieces: [] };
   let twin = null; // { now, other }: enquanto o desenho for now, virar a TV mostra other
   let selected = -1;
   let history = [];
+  let future = []; // o que foi desfeito, para o Refazer
+  let origin = { now: JSON.stringify(art), twin: null }; // { now, twin }: o desenho como foi aberto, para o Recomeçar
   let active = false;
   let keys = 0;
   let shrink; // estes vêm do ad-form.js
@@ -113,7 +115,7 @@ const FreeEditor = (function () {
   function enter(index, at) {
     if (inside) leave();
     const board = art.pieces[index];
-    inside = { ad: art, board, index, screen: at, history, width: WIDTH, height: HEIGHT, before: JSON.stringify(art) };
+    inside = { ad: art, board, index, screen: at, history, width: WIDTH, height: HEIGHT, before: JSON.stringify(art), origin: JSON.stringify(board.screens[at]) };
     board.only = at;
     art = board.screens[at];
     HEIGHT = round(100 * board.h / board.w);
@@ -131,6 +133,7 @@ const FreeEditor = (function () {
 
   function reopen(index = -1) {
     if (inside) history = [];
+    future = [];
     selected = index;
     say('');
     dock();
@@ -424,7 +427,12 @@ const FreeEditor = (function () {
 
   function remember() {
     const now = JSON.stringify(art);
-    if (history.at(-1) !== now) history.push(now);
+    if (history.at(-1) !== now) keep(now);
+  }
+
+  function keep(before) {
+    history.push(before);
+    future = [];
     if (history.length > 60) history.shift();
   }
 
@@ -437,11 +445,30 @@ const FreeEditor = (function () {
   }
 
   function undo() {
-    if (!history.length) return;
-    if (inside) Object.assign(art, JSON.parse(history.pop())); // a tela continua sendo a do quadro
-    else art = JSON.parse(history.pop());
-    selected = -1;
+    travel(history, future);
+  }
+
+  function redo() {
+    travel(future, history);
+  }
+
+  function travel(from, to) {
+    if (!from.length) return;
+    to.push(JSON.stringify(art));
+    restore(from.pop());
     draw();
+  }
+
+  function restore(design) {
+    if (inside) Object.assign(art, JSON.parse(design)); // a tela continua sendo a do quadro
+    else art = JSON.parse(design);
+    selected = -1;
+  }
+
+  // Volta a como o anúncio foi aberto. O Desfazer traz de volta o que havia.
+  const first = () => inside ? inside.origin : origin.now;
+  function restart() {
+    if (JSON.stringify(art) !== first()) change(() => restore(first()));
   }
 
   // ── Arrastar e mudar o tamanho ──
@@ -492,7 +519,7 @@ const FreeEditor = (function () {
     const twice = !drag.moved && !drag.side && tapped.index === selected && Date.now() - tapped.at < 400; // o toque duplo abre a tela do quadro
     tapped = { index: drag.moved ? -1 : selected, at: Date.now() };
     if (drag.moved) {
-      history.push(drag.before);
+      keep(drag.before);
       if (current().kind === 'BOARD') reshape(current(), drag.from);
     }
     drag = null;
@@ -586,11 +613,17 @@ const FreeEditor = (function () {
     horizontal.forEach(y => guide('is-horizontal', 'top', y / HEIGHT * 100));
   }
 
+  // Ctrl+Z e Ctrl+Y valem na página toda, menos onde se escreve.
+  document.addEventListener('keydown', event => {
+    const key = event.key.toLowerCase();
+    if (!active || !(event.ctrlKey || event.metaKey) || key !== 'z' && key !== 'y') return;
+    if (event.target.matches('textarea, input:not([type=range], [type=radio], [type=checkbox])')) return;
+    event.preventDefault();
+    if (key === 'y' || event.shiftKey) redo();
+    else undo();
+  });
+
   layer.addEventListener('keydown', event => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-      event.preventDefault();
-      return undo();
-    }
     if (selected < 0) return;
     const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (steps) {
@@ -985,6 +1018,9 @@ const FreeEditor = (function () {
   panel.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => chooseRulers({ step: Number(b.dataset.step) })));
 
   click('free-undo', undo);
+  click('free-redo', redo);
+  click('free-restart', restart);
+  click('free-plain', () => change(() => { current().plain = !current().plain; }));
   click('free-center', center);
   click('free-replace', () => { replacing = true; find('free-file').click(); });
   click('free-delete', remove);
@@ -1053,7 +1089,7 @@ const FreeEditor = (function () {
       draw();
     });
     find(id).addEventListener('change', () => {
-      if (before) history.push(before);
+      if (before) keep(before);
       before = null;
       showPanel();
     });
@@ -1133,6 +1169,8 @@ const FreeEditor = (function () {
   function showPanel() {
     const piece = current();
     find('free-undo').disabled = !history.length;
+    find('free-redo').disabled = !future.length;
+    find('free-restart').disabled = JSON.stringify(art) === first();
     find('free-hint').hidden = !!piece;
     find('free-piece').hidden = !piece;
     markSwatch(find('free-background'), art.background);
@@ -1162,6 +1200,14 @@ const FreeEditor = (function () {
     find('free-board-field').hidden = !board;
     if (board) showScreens(piece);
     find('free-count-row').hidden = !feed || !piece.count;
+    const more = feed && (piece.what === 'NEWS' || piece.what === 'HISTORY');
+    find('free-plain-row').hidden = !more;
+    if (more) {
+      const fits = Ad.fitsQr(piece);
+      find('free-plain').disabled = !fits;
+      find('free-plain').setAttribute('aria-pressed', String(fits && !piece.plain));
+      find('free-plain-hint').hidden = fits;
+    }
     const changes = feed && !!piece.enter;
     find('free-stay-row').hidden = !changes;
     find('free-change-row').hidden = !board && !changes;
@@ -1310,12 +1356,14 @@ const FreeEditor = (function () {
     }));
     if (inside) leave();
     history = [];
+    future = [];
     selected = -1;
     const filled = pieces => pieces.map(({ url, ...p }) => ({ ...BLANK, ...p, photo: url ? byUrl[url] : p.photo || null,
       screens: p.screens ? p.screens.map(s => ({ ...s, pieces: filled(s.pieces) })) : null }));
     const ready = design => ({ background: design.background, pieces: filled(design.pieces) });
     art = ready(source);
     twin = other ? { now: JSON.stringify(art), other: JSON.stringify(ready(other)) } : null;
+    origin = { now: JSON.stringify(art), twin };
     setSize(standing);
   }
 
@@ -1325,6 +1373,16 @@ const FreeEditor = (function () {
 
   // Passa o desenho para a TV na outra posição: tudo encolhe por igual e se espalha pela tela nova.
   function turn(standing) {
+    const [now, itsTwin, was] = [JSON.stringify(art), twin, isTall()];
+    [art, twin] = [JSON.parse(origin.now), origin.twin]; // o desenho do Recomeçar vira junto
+    flip(standing);
+    origin = { now: JSON.stringify(art), twin };
+    setSize(was);
+    [art, twin] = [JSON.parse(now), itsTwin];
+    flip(standing);
+  }
+
+  function flip(standing) {
     const before = JSON.stringify(art);
     if (twin && twin.now === before) {
       art = JSON.parse(twin.other);
@@ -1355,7 +1413,8 @@ const FreeEditor = (function () {
     }
     twin = { now: JSON.stringify(art), other: before };
     selected = -1;
-    history = []; // o que veio antes era da outra posição
+    history = [];
+    future = []; // o que veio antes era da outra posição
   }
 
   // Sem a moldura da peça, que ainda não existe.
@@ -1369,7 +1428,7 @@ const FreeEditor = (function () {
   // film: o vídeo guardado, se houver
   function open(saved, base, standing, film) {
     if (inside) leave();
-    [selected, history] = [-1, []];
+    [selected, history, future] = [-1, [], []];
     setSize(standing);
     inner(saved.pieces).forEach(p => {
       (p.photos || [p.photo]).forEach(key => { if (key && !photos.has(key)) photos.set(key, { url: base + key }); });
@@ -1379,6 +1438,7 @@ const FreeEditor = (function () {
       keepFilm('saved', film.url, { seconds: film.seconds });
     });
     art = saved;
+    origin = { now: JSON.stringify(art), twin: null };
   }
 
   /** Mostra ou esconde o editor. Devolve false quando o formato não é o livre. */
@@ -1387,7 +1447,7 @@ const FreeEditor = (function () {
     dock();
     active = on;
     if (on && standing !== isTall()) turn(standing);
-    layer.hidden = panel.hidden = find('free-play').hidden = !on;
+    layer.hidden = panel.hidden = find('free-play').hidden = find('free-past').hidden = !on;
     document.getElementById('editor').classList.toggle('is-free', on);
     drawRulers();
     if (on) draw();

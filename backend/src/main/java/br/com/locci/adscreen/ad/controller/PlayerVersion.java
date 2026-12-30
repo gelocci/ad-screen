@@ -15,7 +15,7 @@ public class PlayerVersion {
 
     public PlayerVersion() throws IOException {
         CRC32 crc = new CRC32();
-        for (String file : List.of("static/js/ad.js", "static/js/tv.js", "static/css/ad.css", "static/css/tv.css",
+        for (String file : List.of("static/js/premium.js", "static/js/ad.js", "static/js/tv.js", "static/css/ad.css", "static/css/premium.css", "static/css/tv.css",
                 "templates/tv/player.html")) {
             crc.update(new ClassPathResource(file).getContentAsByteArray());
         }

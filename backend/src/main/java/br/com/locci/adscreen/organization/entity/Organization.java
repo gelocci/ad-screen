@@ -41,6 +41,9 @@ public class Organization extends BaseAuditableEntity {
     @Column(name = "road_traffic", nullable = false)
     private boolean roadTraffic;
 
+    @Column(name = "premium_ads", nullable = false)
+    private boolean premiumAds;
+
     protected Organization() {
     }
 
@@ -88,6 +91,14 @@ public class Organization extends BaseAuditableEntity {
 
     public void allowRoadTraffic(final boolean allowed) {
         this.roadTraffic = allowed;
+    }
+
+    public void allowPremiumAds(final boolean allowed) {
+        this.premiumAds = allowed;
+    }
+
+    public boolean isPremiumAds() {
+        return premiumAds;
     }
 
     public boolean isRoadTraffic() {

@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
   <link rel="stylesheet" th:href="@{/css/app.css}"/>
   <link rel="stylesheet" th:href="@{/css/ad.css}"/>
+  <link rel="stylesheet" th:href="@{/css/premium.css}"/>
 </head>
 <body>
 <div class="admin-layout">
@@ -39,6 +40,11 @@
           <strong>Usar modelo pronto</strong>
           <span class="text-muted">Já vem montado, é só trocar</span>
         </a>
+        <a class="ad-card" href="#premium">
+          <span class="ad-samples" data-templates="premium-sky premium-stage premium-fireworks premium-carousel"></span>
+          <strong class="premium-name"><span>Anúncios premium</span><small class="paid-tag" th:if="${#strings.isEmpty(premiumAds)}">Pago</small></strong>
+          <span class="text-muted">Cenas prontas, com muito movimento</span>
+        </a>
       </div>
     </section>
 
@@ -53,6 +59,11 @@
       <div class="chips" id="group-chips" role="group" aria-label="Tipo de negócio"></div>
       <div class="ad-grid"></div>
       <p class="text-muted" id="no-templates" hidden>Nenhum modelo com essa combinação.</p>
+    </section>
+
+    <section id="premium" th:if="${ad == null and canEdit}" hidden>
+      <a class="back" href="#">Voltar</a>
+      <div class="ad-grid"></div>
     </section>
 
     <a class="ask-team" id="ask" href="#pedir" th:if="${ad == null and canEdit and !superAdmin}" hidden>
@@ -107,7 +118,7 @@
             <span id="format-label" class="sr-only">Formato</span>
             <button type="button" id="change-format" class="btn btn-secondary" aria-expanded="false" aria-controls="formats">Trocar o formato</button>
             <div class="format" id="formats" hidden>
-              <label th:each="f : ${formats}">
+              <label th:each="f : ${formats}" th:hidden="${f.premium}">
                 <input type="radio" name="format" th:value="${f}" th:data-max-items="${f.maxItems}"
                        th:checked="${ad == null ? f.name() == 'TEXT' : ad.format == f}"/>
                 <span th:text="${f.label}"></span>
@@ -131,7 +142,7 @@
               <option th:each="t : ${titleEntrances}" th:value="${t}" th:text="${t.label}" th:selected="${t == ad?.motion?.title}"></option>
             </select>
           </div>
-          <div class="form-group" data-formats="TEXT PRICE TABLE PHOTO FLASH QR NOTICE MOTION">
+          <div class="form-group" data-formats="TEXT PRICE TABLE PHOTO FLASH QR NOTICE MOTION STAGE NEON">
             <label for="subtitle" id="subtitle-label">Texto de apoio</label>
             <input id="subtitle" name="subtitle" maxlength="90" th:value="${ad?.subtitle}"/>
           </div>
@@ -143,11 +154,11 @@
               <label><input type="radio" name="stamp" value="" th:checked="${ad?.motion != null and ad.priceCents == null and ad.badge == null}"/>Nenhum</label>
             </div>
           </div>
-          <div class="form-group" data-formats="TEXT MOTION" id="badge-group">
+          <div class="form-group" data-formats="TEXT MOTION NEON" id="badge-group">
             <label for="badge" id="badge-label">Destaque, como preço ou desconto</label>
             <input id="badge" name="badge" maxlength="24" th:value="${ad?.badge}"/>
           </div>
-          <div class="form-group" data-formats="PRICE FLASH MOTION" id="price-group">
+          <div class="form-group" data-formats="PRICE FLASH MOTION STAGE" id="price-group">
             <label for="price">Preço em reais</label>
             <input id="price" name="price" inputmode="decimal" maxlength="12" placeholder="12,90"
                    data-price th:value="${ad?.priceCents == null ? '' : @adPreviews.price(ad.priceCents)}"/>
@@ -158,16 +169,23 @@
               <option th:each="t : ${badgeEntrances}" th:value="${t}" th:text="${t.label}" th:selected="${t == ad?.motion?.badge}"></option>
             </select>
           </div>
-          <div class="form-group" data-formats="FLASH">
+          <div class="form-group" data-formats="NEON" role="radiogroup" aria-labelledby="neon-label">
+            <label id="neon-label">Desenho</label>
+            <div class="positions effects">
+              <label th:each="n : ${neons}"><input type="radio" name="neon" th:value="${n}"
+                th:checked="${n == (ad?.neon ?: neons[0])}"/><th:block th:text="${n.label}"></th:block></label>
+            </div>
+          </div>
+          <div class="form-group" data-formats="FLASH STAGE">
             <label for="oldPrice">Preço de antes (opcional)</label>
             <input id="oldPrice" name="oldPrice" inputmode="decimal" maxlength="12" placeholder="19,90"
                    data-price th:value="${ad?.oldPriceCents == null ? '' : @adPreviews.price(ad.oldPriceCents)}"/>
           </div>
-          <div class="form-group" data-formats="FLASH FREE">
-            <label for="endsAt"><span data-formats="FLASH">Quando a oferta acaba</span><span data-formats="FREE">Sai da TV em (opcional)</span></label>
+          <div class="form-group" data-formats="FLASH FREE FIREWORKS">
+            <label for="endsAt"><span data-formats="FLASH">Quando a oferta acaba</span><span data-formats="FREE">Sai da TV em (opcional)</span><span data-formats="FIREWORKS">Conta até</span></label>
             <input id="endsAt" name="endsAt" type="datetime-local"
                    th:value="${ad?.endsAt == null ? '' : #strings.substring(ad.endsAt, 0, 16)}"/>
-            <span class="text-muted" data-formats="FLASH">A TV mostra a contagem e tira o anúncio do ar nessa hora.</span>
+            <span class="text-muted" data-formats="FLASH FIREWORKS">A TV mostra a contagem e tira o anúncio do ar nessa hora.</span>
           </div>
           <div class="form-group" data-formats="QR">
             <label for="link">Endereço que o QR code abre</label>
@@ -183,14 +201,15 @@
             Mostra a hora e o dia e, nas TVs com a cidade escolhida, a temperatura e os próximos dias.
             <th:block th:if="${weatherCity != null}">Aqui o tempo é um exemplo.</th:block>
           </p>
-          <p class="notice" data-formats="CLOCK" th:unless="${weatherOn}">
+          <p class="notice" data-formats="CLOCK SKY" th:unless="${weatherOn}">
             A temperatura ainda não está ligada no AdScreen, então a TV mostra só a hora e o dia.
           </p>
-          <p class="notice" data-formats="CLOCK" th:if="${weatherOn and !#lists.isEmpty(screensWithoutCity)}">
+          <p class="notice" data-formats="CLOCK SKY" th:if="${weatherOn and !#lists.isEmpty(screensWithoutCity)}">
             Falta a cidade para a temperatura aparecer:
             <th:block th:each="s, it : ${screensWithoutCity}"><a th:href="@{/admin/screens/{s}(s=${s.id})} + '#city'"
               th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.
           </p>
+          <p class="text-muted" data-formats="SKY">O céu acompanha o tempo da cidade da TV. Aqui ele muda sozinho, de exemplo.</p>
           <p class="text-muted" data-formats="BIRTHDAYS">
             Mostra quem faz aniversário na semana e, no dia, uma tela de parabéns para cada um. Se ninguém fizer
             aniversário na semana, a TV pula este anúncio e aqui aparece um exemplo.
@@ -212,7 +231,7 @@
               Você já pode criar: elas entram sozinhas.</span>
             <span class="text-muted">Cada vez que o anúncio aparece, a TV mostra uma notícia diferente, com a fonte.</span>
           </div>
-          <div class="form-group" data-formats="TABLE SHOWCASE MENU" role="group" aria-labelledby="items-label">
+          <div class="form-group" data-formats="TABLE SHOWCASE MENU FLAPS CAROUSEL" role="group" aria-labelledby="items-label">
             <label id="items-label">Produtos</label>
             <div class="ad-item" th:each="n : ${#numbers.sequence(0, 5)}" data-item
                  th:with="item=${ad != null and n < ad.items.size() ? ad.items[n] : null},field=${'items[' + n + '].'}">
@@ -225,7 +244,7 @@
                      th:aria-label="${'Unidade do produto ' + (n + 1)}" placeholder="kg, un." th:value="${item?.detail}"/>
               <input th:name="${field + 'code'}" data-field="code" data-formats="SHOWCASE" maxlength="6"
                      th:aria-label="${'Código do produto ' + (n + 1)}" placeholder="Código" th:value="${item?.code}"/>
-              <label class="ad-item-photo" data-formats="SHOWCASE MENU">Foto
+              <label class="ad-item-photo" data-formats="SHOWCASE MENU CAROUSEL">Foto
                 <input type="file" th:name="${field + 'image'}" data-photo="900" accept="image/jpeg,image/png"
                        th:data-saved="${item?.imageVersion == null ? null : '/admin/ads/' + ad.id + '/items/' + item.id + '/image?v=' + item.imageVersion}"/>
               </label>
@@ -270,12 +289,12 @@
               </label>
             </div>
           </div>
-          <div data-formats="TEXT PRICE IMAGE PHOTO FLASH MOTION">
+          <div data-formats="TEXT PRICE IMAGE PHOTO FLASH MOTION STAGE">
             <div class="form-group">
               <label for="image" id="image-label">Foto (JPG ou PNG, até 5 MB)</label>
               <input id="image" name="image" type="file" accept="image/jpeg,image/png" data-photo="1920"
                      th:data-saved="${ad?.imageVersion == null ? null : '/admin/ads/' + ad.id + '/image?v=' + ad.imageVersion}"/>
-              <span class="text-muted" data-formats="MOTION">Com PNG sem fundo, o produto fica solto na tela.</span>
+              <span class="text-muted" data-formats="MOTION STAGE">Com PNG sem fundo, o produto fica solto na tela.</span>
               <div data-formats="MOTION"><input id="cutout" name="cutout" type="hidden" th:value="${ad?.motion?.cutout ?: false}"/></div>
               <span class="text-muted" data-formats="IMAGE">Use <strong id="image-size">1920 x 1080</strong> para preencher a TV.
                 Fez no Canva? Baixe em JPG, PNG ou MP4 e envie aqui.</span>
@@ -308,6 +327,7 @@
             <label for="seconds">Segundos na tela, de 4 a 60</label>
             <input id="seconds" name="seconds" type="number" min="4" max="60" value="10" required/>
           </div>
+          <p class="notice" id="premium-lock" hidden>Experimente à vontade. Para passar na TV, é preciso contratar. <a href="/contact" target="_blank" rel="noopener">Fale conosco</a></p>
           <div class="actions" th:if="${canEdit}">
             <button class="btn btn-primary" th:text="${ad == null} ? 'Criar anúncio' : 'Salvar'"></button>
             <a class="btn btn-secondary" id="leave" th:href="@{/admin/ads}">Voltar</a>
@@ -321,7 +341,7 @@
         <div id="free-holder">
           <div id="free-float" class="free-float">
             <div class="free-stage">
-              <div id="live" class="ad-preview" data-shaped th:data-road-traffic="${roadTraffic}" th:data-week="${agendaWeek}" th:data-feeds="${feeds}" data-qr="/admin/qr" data-api="/admin/api-fields" th:data-city="${weatherCity}"
+              <div id="live" class="ad-preview" data-shaped th:data-road-traffic="${roadTraffic}" th:data-premium-ads="${premiumAds}" th:data-week="${agendaWeek}" th:data-feeds="${feeds}" data-qr="/admin/qr" data-api="/admin/api-fields" th:data-city="${weatherCity}"
                    th:data-art="${ad?.art == null ? null : @adPreviews.art(ad)}" th:data-photos="${ad == null ? null : '/admin/ads/' + ad.id + '/photos/'}"></div>
               <div id="free-layer" class="free-layer" tabindex="0" aria-label="Peças do anúncio. As setas movem a peça escolhida." hidden></div>
             </div>
@@ -330,6 +350,11 @@
               <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Play</span>
               <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/></svg>Stop</span>
             </button>
+            <div id="free-past" class="free-past" role="group" aria-label="Histórico" hidden>
+              <button type="button" id="free-undo" class="btn btn-sm btn-secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Desfazer</span></button>
+              <button type="button" id="free-redo" class="btn btn-sm btn-secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg><span>Refazer</span></button>
+              <button type="button" id="free-restart" class="btn btn-sm btn-secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 3.5v5h5"/></svg><span>Recomeçar</span></button>
+            </div>
           </div>
         </div>
         <button type="button" id="replay" class="btn btn-sm btn-secondary" hidden>Ver de novo</button>
@@ -348,7 +373,6 @@
             <button type="button" id="free-add-turn" class="btn btn-sm btn-secondary">+ Quadro de fotos</button>
             <button type="button" id="free-add-board" class="btn btn-sm btn-secondary">+ Quadro com telas</button>
             <button type="button" id="free-center" class="btn btn-sm btn-secondary">Centralizar</button>
-            <button type="button" id="free-undo" class="btn btn-sm btn-secondary">Desfazer</button>
             <input id="free-video-file" type="file" accept="video/mp4,video/quicktime" hidden/>
             <input id="free-files" type="file" accept="image/jpeg,image/png" multiple hidden/>
             <input id="free-file" type="file" accept="image/jpeg,image/png" hidden/>
@@ -443,6 +467,8 @@
               <label for="free-until" id="free-until-label"></label>
               <input type="datetime-local" id="free-until"/>
             </div>
+            <div id="free-plain-row" class="free-row"><button type="button" id="free-plain" class="btn btn-sm btn-secondary">QR code</button>
+              <span id="free-plain-hint" class="text-muted">Aumente a peça para caber o QR code.</span></div>
             <div id="free-count-row" class="free-row" role="group" aria-label="Quantas"><span>Quantas</span>
               <button type="button" data-count="1" class="btn btn-sm btn-secondary">1</button>
               <button type="button" data-count="2" class="btn btn-sm btn-secondary">2</button>
@@ -616,6 +642,7 @@
     </div>
   </main>
 </div>
+<script th:src="@{/js/premium.js}"></script>
 <script th:src="@{/js/ad.js}"></script>
 <script th:src="@{/js/free-templates.js}"></script>
 <script th:src="@{/js/templates.js}"></script>

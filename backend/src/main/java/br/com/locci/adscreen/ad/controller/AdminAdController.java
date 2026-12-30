@@ -6,6 +6,7 @@ import br.com.locci.adscreen.ad.entity.AdColor;
 import br.com.locci.adscreen.ad.entity.AdFigure;
 import br.com.locci.adscreen.ad.entity.AdFormat;
 import br.com.locci.adscreen.ad.entity.AdMotion;
+import br.com.locci.adscreen.ad.entity.AdNeon;
 import br.com.locci.adscreen.ad.entity.AdPlacement;
 import br.com.locci.adscreen.ad.service.AdPreviews;
 import br.com.locci.adscreen.ad.service.AdService;
@@ -35,6 +36,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Controller
@@ -102,7 +104,8 @@ public class AdminAdController {
         List<Organization> organizations = org == null ? organizationService.findAll() : List.of(org);
         model.addAttribute("organizations", organizations);
         model.addAttribute("ownScreens", adService.screensOf(organizations));
-        model.addAttribute("roadTraffic", roadTraffic(organizations));
+        model.addAttribute("roadTraffic", having(organizations, Organization::isRoadTraffic));
+        model.addAttribute("premiumAds", having(organizations, Organization::isPremiumAds));
         fillChoices(model, List.of());
         model.addAttribute("agendaWeek", adPreviews.week(org == null ? null : org.getId()));
         model.addAttribute("feeds", adPreviews.feeds(null, org == null ? null : org.getId()));
@@ -147,7 +150,8 @@ public class AdminAdController {
         // a cidade das TVs de outros locais quem escolhe é o local
         fillWeather(model, placements.stream().filter(p -> !p.isThirdParty()).map(AdPlacement::getScreen).toList());
         model.addAttribute("availableScreens", adService.screensAvailableFor(ad));
-        model.addAttribute("roadTraffic", roadTraffic(List.of(ad.getOrganization())));
+        model.addAttribute("roadTraffic", having(List.of(ad.getOrganization()), Organization::isRoadTraffic));
+        model.addAttribute("premiumAds", having(List.of(ad.getOrganization()), Organization::isPremiumAds));
         return "admin/ads/form";
     }
 
@@ -255,9 +259,9 @@ public class AdminAdController {
         model.addAttribute("screensWithoutCity", own.stream().filter(s -> s.getCity() == null).toList());
     }
 
-    /** As organizações que contrataram o trânsito por região. */
-    private static String roadTraffic(List<Organization> organizations) {
-        return organizations.stream().filter(Organization::isRoadTraffic).map(o -> o.getId().toString()).collect(Collectors.joining(" "));
+    /** As organizações que contrataram um serviço à parte. */
+    private static String having(List<Organization> organizations, Predicate<Organization> service) {
+        return organizations.stream().filter(service).map(o -> o.getId().toString()).collect(Collectors.joining(" "));
     }
 
     private void fillChoices(Model model, List<String> chosenTopics) {
@@ -267,6 +271,7 @@ public class AdminAdController {
         model.addAttribute("missingTopics", chosenTopics.stream()
                 .filter(id -> topics.stream().noneMatch(t -> t.id().equals(id))).toList());
         model.addAttribute("formats", AdFormat.values());
+        model.addAttribute("neons", AdNeon.values());
         model.addAttribute("transitions", Transition.values());
         model.addAttribute("colors", AdColor.values());
         model.addAttribute("figures", AdFigure.values());

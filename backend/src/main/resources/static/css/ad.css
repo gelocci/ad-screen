@@ -818,8 +818,8 @@
 /* O quadro com telas, e as notícias, os aniversariantes e a hora dentro do formato livre */
 .ad-board-box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .ad-feed { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.ad-feed.ad-news .ad-text { right: 5em; width: auto; }
-.ad-feed.ad-news .ad-news-main { right: 0; bottom: 0; }
+.ad-feed.ad-news-plain .ad-text { right: 5em; width: auto; }
+.ad-feed.ad-news-plain .ad-news-main { right: 0; bottom: 0; }
 .ad-feed.ad-half.ad-party .ad-text { right: 5em; width: auto; }
 
 /* Frase do dia, curiosidade e hoje na história */
@@ -833,6 +833,10 @@
 .ad-say-day { position: absolute; top: 1.4em; right: 1em; left: 1.7em; font-size: 3.4em; font-weight: 600; }
 .ad-half .ad-say-tag, .ad-half .ad-say-day { left: 1.4em; }
 .ad-say-year { margin-bottom: .12em; color: #ffd21a; font-size: 13em; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.ad-more .ad-say { right: 32em; }
+.ad-more .ad-say-from { right: 14.2em; }
+.ad-half.ad-more .ad-say { top: 41%; right: 5em; }
+.ad-half.ad-more .ad-say-from { right: 1.6em; bottom: 10.1em; }
 .ad-say-from { position: absolute; right: 1.6em; bottom: 1em; font-size: 2.2em; opacity: .75; }
 
 /* Bolsa, feriados, QR code e contagens */

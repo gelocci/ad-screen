@@ -395,6 +395,7 @@ public class TvController {
         }
         LocalDateTime now = now(screen).toLocalDateTime();
         return adService.playlist(screen.getId()).stream()
+                .filter(p -> !p.getAd().getFormat().isPremium() || p.getAd().getOrganization().isPremiumAds())
                 // no painel a oferta encerrada continua na lista, e cada TV a pula: tirar daqui mudaria o compasso
                 .filter(p -> screen.getWall() != null || !p.getAd().hasEnded(now)).map(p -> Slide.of(p, view(p.getAd(), now.toLocalDate()))).toList();
     }
