@@ -116,6 +116,7 @@
     stage.style.fontSize = side.style.fontSize = bar.style.fontSize =
       (standing ? Math.min(width / 56.25, height / 100) : Math.min(width / 100, height / 56.25)) + 'px';
     cover.style.fontSize = Math.min(width / 100, height / 56.25) + 'px';
+    if (!wall) Ad.fill(stage);
   }
 
   // não anda para trás nem pula quando a TV acerta o próprio relógio
@@ -492,6 +493,7 @@
     entrance = ads[0].transition || another();
     el.className += ' ' + entrance;
     stage.appendChild(el);
+    Ad.fill(el);
     document.body.style.backgroundColor = ads[0].background;
     leave(old);
   }

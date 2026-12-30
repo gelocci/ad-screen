@@ -384,13 +384,14 @@
             <button type="button" data-rulers="off" class="btn btn-sm btn-secondary">Esconder</button>
           </div>
           <div class="free-row" id="free-steps" role="group" aria-label="Largura entre as linhas"><span>Largura entre as linhas</span>
-            <button type="button" data-step="5" class="btn btn-sm btn-secondary">Estreita</button>
-            <button type="button" data-step="10" class="btn btn-sm btn-secondary">Média</button>
-            <button type="button" data-step="20" class="btn btn-sm btn-secondary">Larga</button>
+            <button type="button" data-step="60" class="btn btn-sm btn-secondary">Estreita</button>
+            <button type="button" data-step="120" class="btn btn-sm btn-secondary">Média</button>
+            <button type="button" data-step="240" class="btn btn-sm btn-secondary">Larga</button>
           </div>
           <div class="free-row"><span>Fundo</span><div id="free-background" class="free-colors"></div></div>
+          <div id="free-grounds" class="free-grounds" role="group" aria-label="Desenho do fundo"></div>
           <p id="free-message" class="free-message" role="status"></p>
-          <p id="free-hint" class="text-muted">Toque em uma peça para escolher. Arraste para mover e puxe as bolinhas para mudar o tamanho.</p>
+          <p id="free-hint" class="text-muted">Toque em uma peça para escolher. Arraste para mover e puxe qualquer lado ou canto para mudar o tamanho.</p>
           <div id="free-piece" class="free-piece" hidden>
             <span id="free-show-label" class="free-show-label">O que passa na faixa</span>
             <div id="free-show-row" class="free-row" role="group" aria-label="O que mostrar"></div>
@@ -546,6 +547,7 @@
               <button type="button" data-speed="FAST" class="btn btn-sm btn-secondary">Rápida</button>
             </div>
             <div class="free-row" id="free-color-field"><span id="free-color-label">Cor</span><div id="free-color" class="free-colors"></div></div>
+            <div id="free-ground-field"><div id="free-piece-grounds" class="free-grounds" role="group" aria-label="Desenho do fundo"></div></div>
             <div class="free-row" id="free-ink-field"><span>Cor da letra</span><div id="free-ink" class="free-colors"></div></div>
             <div class="free-tab">
               <div class="free-row" role="group" aria-label="Efeitos">
