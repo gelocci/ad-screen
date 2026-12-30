@@ -18,9 +18,10 @@ import java.util.stream.Stream;
 
 /**
  * O desenho do formato livre: a cor de fundo e as peças, da que fica atrás para a que fica na frente.
+ * figure é o desenho sobre a cor de fundo, também nas telas do quadro e nos conteúdos automáticos. Nulo: o de sempre.
  * As medidas são em centésimos do lado maior da TV: 100 por 56,25 deitada, e 56,25 por 100 em pé.
  */
-public record AdArt(String background, List<Piece> pieces) {
+public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
 
     public static final int MAX_PIECES = 30;
     public static final int MAX_PHOTOS = 12;
@@ -110,12 +111,12 @@ public record AdArt(String background, List<Piece> pieces) {
                         List<String> photos, Transition enter, int photoSeconds,
                         Arrive arrive, double arriveAt, Leave leave, double leaveAt,
                         double crooked, double straightAt, double straightSeconds,
-                        What what, int count, List<String> show, String until, List<Screen> screens, Api api, boolean plain) {
+                        What what, int count, List<String> show, String until, List<Screen> screens, Api api, boolean plain, AdFigure figure) {
 
         private static Piece simple(Kind kind, double x, double y, double w, double h, String color, double round,
                                     String photo, Shape shape, Motion motion, double tilt) {
             return new Piece(kind, x, y, w, h, null, 0, false, null, color, round, photo, shape, motion,
-                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false);
+                    false, null, null, false, false, null, null, null, tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false, null);
         }
 
         private Piece checked() {
@@ -132,7 +133,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     p.speed, p.tilt, p.photos, p.enter, p.photoSeconds,
                     arrive, arrive == null ? 0 : arriveAt, leave, leave == null ? 0 : leaveAt,
                     crooked, crooked == 0 ? 0 : straightAt, crooked == 0 ? 0 : straightSeconds,
-                    p.what, p.count, p.show, p.until, p.screens, p.api, p.plain);
+                    p.what, p.count, p.show, p.until, p.screens, p.api, p.plain, p.figure);
         }
 
         private Piece shaped() {
@@ -150,7 +151,7 @@ public record AdArt(String background, List<Piece> pieces) {
                             validColor(color), 0, null, null, motion, underline,
                             strike, strike == null ? null : validColor(strikeColor),
                             outline, shadow, outline || shadow ? validColor(edgeColor) : null, null, null,
-                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, api == null ? null : api.checked(), false);
+                            tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, api == null ? null : api.checked(), false, null);
                 }
                 case PHOTO -> {
                     if (photos != null && photos.size() > 1) {
@@ -178,7 +179,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     yield new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), 0, null, null, null,
                             false, null, null, false, false, null, validColor(ink), speed,
                             tilt, null, null, 0, null, 0, null, 0, 0, 0, 0, null, 0, free ? show.stream().distinct().toList() : null,
-                            null, null, written && api != null ? api.checked() : null, false);
+                            null, null, written && api != null ? api.checked() : null, false, null);
                 }
                 case VIDEO -> simple(kind, x, y, w, h, null, round, null, null, motion, tilt);
                 case FEED -> feed();
@@ -192,7 +193,7 @@ public record AdArt(String background, List<Piece> pieces) {
                     }
                     yield new Piece(kind, x, y, w, h, null, 0, false, null, null, round, null, null, motion,
                             false, null, null, false, false, null, null, null, tilt, null, enter, 0,
-                            null, 0, null, 0, 0, 0, 0, null, 0, null, null, clean, null, false);
+                            null, 0, null, 0, 0, 0, 0, null, 0, null, null, clean, null, false, null);
                 }
             };
         }
@@ -221,7 +222,7 @@ public record AdArt(String background, List<Piece> pieces) {
             return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
                     false, null, null, false, false, null, null, null, tilt, null, several ? enter : null, several ? photoSeconds : 0,
                     null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, null,
-                    plain && (what == What.NEWS || what == What.HISTORY));
+                    plain && (what == What.NEWS || what == What.HISTORY), what == What.QR ? null : figure);
         }
 
         private String validRoutes() {
@@ -305,7 +306,7 @@ public record AdArt(String background, List<Piece> pieces) {
             }
             return new Piece(kind, x, y, w, h, null, 0, false, null, null, round, photos.getFirst(), null, motion,
                     false, null, null, false, false, null, null, null, tilt, List.copyOf(photos), enter, photoSeconds,
-                    null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false);
+                    null, 0, null, 0, 0, 0, 0, null, 0, null, null, null, null, false, null);
         }
 
         private int roundSeconds() {
@@ -326,9 +327,9 @@ public record AdArt(String background, List<Piece> pieces) {
                     shadow, edgeColor, ink, speed, tilt, photos == null ? null : photos.stream().map(photoChange).toList(),
                     enter, photoSeconds, arrive, arriveAt, leave, leaveAt, crooked, straightAt, straightSeconds,
                     what, count, show, until,
-                    screens == null ? null : screens.stream().map(s -> new Screen(s.background, s.seconds,
+                    screens == null ? null : screens.stream().map(s -> new Screen(s.background, s.figure, s.seconds,
                             s.pieces.stream().map(p -> p.map(photoChange, apiChange)).toList())).toList(),
-                    api == null ? null : new Api(apiChange.apply(api.address), api.every), plain);
+                    api == null ? null : new Api(apiChange.apply(api.address), api.every), plain, figure);
         }
 
         private boolean shows(What wanted) {
@@ -337,14 +338,14 @@ public record AdArt(String background, List<Piece> pieces) {
     }
 
     /** Uma tela do quadro. As medidas das peças são em centésimos da largura dele. */
-    public record Screen(String background, int seconds, List<Piece> pieces) {
+    public record Screen(String background, AdFigure figure, int seconds, List<Piece> pieces) {
 
         private Screen checked() {
             if (!within(seconds, 3, MAX_ROUND) || pieces == null || pieces.size() > MAX_PIECES
                     || pieces.stream().anyMatch(p -> p == null || p.kind == Kind.BOARD || p.kind == Kind.VIDEO)) {
                 throw invalid();
             }
-            return new Screen(validColor(background), seconds, pieces.stream().map(Piece::checked).toList());
+            return new Screen(validColor(background), figure, seconds, pieces.stream().map(Piece::checked).toList());
         }
     }
 
@@ -356,7 +357,7 @@ public record AdArt(String background, List<Piece> pieces) {
         if (pieces.size() > MAX_PIECES) {
             throw new IllegalArgumentException("O anúncio pode ter até " + MAX_PIECES + " peças.");
         }
-        AdArt art = new AdArt(validColor(background), pieces.stream().map(p -> {
+        AdArt art = new AdArt(validColor(background), figure, pieces.stream().map(p -> {
             if (p == null) {
                 throw invalid();
             }
@@ -392,12 +393,12 @@ public record AdArt(String background, List<Piece> pieces) {
     }
 
     private AdArt mapPhotos(UnaryOperator<String> change) {
-        return new AdArt(background, pieces.stream().map(p -> p.map(change, UnaryOperator.identity())).toList());
+        return new AdArt(background, figure, pieces.stream().map(p -> p.map(change, UnaryOperator.identity())).toList());
     }
 
     /** Para fora do editor: no lugar do endereço de cada API, o apelido. */
     public AdArt withoutAddresses() {
-        return new AdArt(background, pieces.stream().map(p -> p.map(UnaryOperator.identity(), ApiAddress::alias)).toList());
+        return new AdArt(background, figure, pieces.stream().map(p -> p.map(UnaryOperator.identity(), ApiAddress::alias)).toList());
     }
 
     /** Os textos que usam uma API. */

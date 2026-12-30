@@ -576,11 +576,12 @@ class FormatosTest {
 
     @Test
     void quiz() throws Exception {
-        String pronto = conteudo("\"what\":\"QUIZ\",\"enter\":\"SLIDE\",\"photoSeconds\":12,\"count\":2,\"show\":[\"BRAZIL\"],\"text\":\"x\"");
+        String pronto = conteudo("\"what\":\"QUIZ\",\"figure\":\"DOTS\",\"enter\":\"SLIDE\",\"photoSeconds\":12,\"count\":2,\"show\":[\"BRAZIL\"],\"text\":\"x\"");
         String meu = conteudo("\"what\":\"QUIZ\",\"enter\":\"SLIDE\",\"photoSeconds\":24,\"count\":1,\"show\":[\"OWN\"],\"text\":\" Quantos anos? |25| 10||\\n||||\"");
         envia(post("/admin/ads"), livre("#0a4fe0", pronto, meu)).andExpect(flash().attributeExists("success"));
         Ad ad = unico();
         assertNull(ad.getArt().pieces().getFirst().text());
+        assertEquals(AdFigure.DOTS, ad.getArt().pieces().getFirst().figure());
         assertEquals("Quantos anos?|25|10", ad.getArt().pieces().get(1).text());
         assertEquals(24, ad.getRoundSeconds());
         adService.place(ad.getId(), tv.getId(), 24);

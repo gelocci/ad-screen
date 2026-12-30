@@ -319,7 +319,7 @@ const FreeEditor = (function () {
         grips = document.createElement('div');
         grips.className = 'free-grips';
         grips.dataset.piece = i;
-        const sides = piece.kind === 'TEXT' ? ['e', 'se'] : ['e', 's', 'se'];
+        const sides = piece.kind === 'TEXT' ? ['e', 'w', 'nw', 'ne', 'sw', 'se'] : ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se'];
         sides.forEach(side => {
           const handle = document.createElement('span');
           handle.className = 'free-handle free-' + side;
@@ -339,6 +339,7 @@ const FreeEditor = (function () {
       layer.append(grips);
       place(selected);
     }
+    markRulers();
     showPanel();
     if (inside) art.seconds = Math.max(art.seconds, longestRound());
     else needSeconds(longestRound());
@@ -372,7 +373,13 @@ const FreeEditor = (function () {
     const grips = i === selected && layer.querySelector('.free-grips');
     if (!grips) return;
     grips.style.cssText = frame.style.cssText;
-    grips.classList.toggle('is-short', frame.offsetHeight < 40); // separa as bolinhas
+    grips.classList.toggle('is-short', frame.offsetHeight < 48); // separa as bolinhas
+    grips.classList.toggle('is-narrow', frame.offsetWidth < 48);
+    // a de inclinar fica por cima. Sem lugar, por baixo, e na peça que toma a tela toda, dentro dela
+    const unit = live.clientWidth / WIDTH;
+    grips.classList.toggle('is-under', piece.y * unit < 44 && (HEIGHT - piece.y - heightOf(i)) * unit >= 44);
+    grips.classList.toggle('is-inside', piece.y * unit < 44 && (HEIGHT - piece.y - heightOf(i)) * unit < 44);
+    markRulers();
   }
 
   // ── Dentro da tela ──
@@ -462,7 +469,7 @@ const FreeEditor = (function () {
   }
 
   function restore(design) {
-    if (inside) Object.assign(art, JSON.parse(design)); // a tela continua sendo a do quadro
+    if (inside) Object.assign(art, { figure: null }, JSON.parse(design)); // a tela continua sendo a do quadro
     else art = JSON.parse(design);
     selected = -1;
   }
@@ -507,7 +514,7 @@ const FreeEditor = (function () {
     if (drag.side === 'tilt') tilt(piece, event);
     else if (drag.side) {
       const [alongX, alongY] = rotate(dx, dy, -(piece.tilt || 0)); // na direção da peça
-      resize(piece, drag, alongX, alongY);
+      resize(piece, drag, ...snapSide(drag, alongX, alongY));
       place(selected);
       keepCorner(piece, drag);
     } else move(piece, drag, dx, dy);
@@ -538,24 +545,23 @@ const FreeEditor = (function () {
     return [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)];
   }
 
-  // A peça gira pelo meio. Ao mudar o tamanho, o canto de cima à esquerda fica onde estava.
-  function keepCorner(piece, { from, height }) {
-    if (!piece.tilt) return;
+  // A peça gira pelo meio. Ao mudar o tamanho, o canto oposto ao que a pessoa puxa fica onde estava.
+  function keepCorner(piece, { side, from, height }) {
+    const [alongX, alongY] = pulled(side).map(n => n || 1);
     const now = heightOf(selected);
-    const [x0, y0] = rotate(-from.w / 2, -height / 2, piece.tilt);
-    const [x1, y1] = rotate(-piece.w / 2, -now / 2, piece.tilt);
+    const [x0, y0] = rotate(-alongX * from.w / 2, -alongY * height / 2, piece.tilt || 0);
+    const [x1, y1] = rotate(-alongX * piece.w / 2, -alongY * now / 2, piece.tilt || 0);
     piece.x = round(from.x + from.w / 2 + x0 - x1 - piece.w / 2);
     piece.y = round(from.y + height / 2 + y0 - y1 - now / 2);
   }
 
-  // A bolinha de inclinar fica no canto de baixo à esquerda.
+  // Quanto a mão girou em volta do meio da peça, desde que pegou a bolinha.
   function tilt(piece, event) {
     const box = live.getBoundingClientRect();
     const unit = box.width / WIDTH;
     const [x, y] = middle(selected);
-    const pointer = Math.atan2(event.clientY - box.top - y * unit, event.clientX - box.left - x * unit);
-    const corner = Math.atan2(heightOf(selected) / 2, -piece.w / 2);
-    let degrees = Math.round((pointer - corner) * 180 / Math.PI);
+    const angle = (clientX, clientY) => Math.atan2(clientY - box.top - y * unit, clientX - box.left - x * unit);
+    let degrees = Math.round((drag.from.tilt || 0) + (angle(event.clientX, event.clientY) - angle(drag.x, drag.y)) * 180 / Math.PI);
     degrees = ((degrees + 180) % 360 + 360) % 360 - 180;
     piece.tilt = Math.abs(degrees) < 3 ? 0 : clamp(degrees, -90, 90);
     showTilt(piece);
@@ -566,22 +572,39 @@ const FreeEditor = (function () {
     find('free-tilt-now').textContent = (piece.tilt || 0) + '°';
   }
 
+  // side: os lados que a pessoa puxa, como em 'n', 'se' ou 'w'. O lado oposto fica onde estava.
+  const pulled = side => [side.includes('e') ? 1 : side.includes('w') ? -1 : 0, side.includes('s') ? 1 : side.includes('n') ? -1 : 0];
+
   function resize(piece, { side, from, height }, dx, dy) {
-    if (side === 'e') {
+    const [alongX, alongY] = pulled(side);
+    dx *= alongX;
+    dy *= alongY;
+    if (!alongY) {
       piece.w = round(clamp(from.w + dx, 3, WIDTH * 1.2));
-    } else if (side === 's') {
+    } else if (!alongX) {
       piece.h = round(clamp(from.h + dy, 1, HEIGHT * 1.2));
     } else {
       // no canto, a peça cresce inteira, sem mudar a proporção
       const smallest = from.kind === 'TEXT' ? 1.5 / from.size : Math.max(3 / from.w, 1 / from.h);
       const largest = from.kind === 'TEXT' ? 40 / from.size : WIDTH * 1.2 / from.w;
       // e para na borda da tela, se estava dentro dela
-      const room = [(WIDTH - from.x) / from.w, (HEIGHT - from.y) / height].filter(n => n >= 1);
+      const room = [(alongX > 0 ? WIDTH - from.x : from.x + from.w) / from.w, (alongY > 0 ? HEIGHT - from.y : from.y + height) / height].filter(n => n >= 1);
       const scale = clamp(Math.max((from.w + dx) / from.w, (height + dy) / height), smallest, Math.min(largest, ...room));
       piece.w = round(from.w * scale);
       if (from.kind === 'TEXT') piece.size = round(from.size * scale);
       else piece.h = round(from.h * scale);
     }
+  }
+
+  // Quanto falta para o lado puxado encostar em uma borda, no meio ou em uma linha das réguas.
+  function snapSide({ side, from, height }, dx, dy) {
+    const [alongX, alongY] = pulled(side);
+    if (from.tilt || alongX && alongY) return [dx, dy];
+    const [at, size] = alongX ? [(alongX > 0 ? from.x + from.w : from.x) + dx, WIDTH] : [(alongY > 0 ? from.y + height : from.y) + dy, HEIGHT];
+    const stop = [0, size, size / 2, 5, size - 5, ...linesUpTo(size)].find(line => Math.abs(line - at) < 0.8);
+    showGuides(alongX && stop !== undefined ? [stop] : [], alongY && stop !== undefined ? [stop] : []);
+    if (stop === undefined) return [dx, dy];
+    return alongX ? [dx + stop - at, dy] : [dx, dy + stop - at];
   }
 
   // Gruda no centro e nas bordas da tela, nas margens de 5 e nas linhas das réguas.
@@ -846,6 +869,34 @@ const FreeEditor = (function () {
   const current = () => art.pieces[selected];
 
   swatches(find('free-background'), color => change(() => { art.background = color; }));
+  // Os desenhos de fundo, na cor de agora. O do conteúdo escolhido fica com ele.
+  const GROUNDS = [['PLAIN', 'Liso'], ['ARCHES', 'Arcos'], ['RAYS', 'Raios'], ['DOTS', 'Bolinhas'], ['STRIPES', 'Listras'], ['WAVES', 'Ondas'], ['CIRCLES', 'Círculos'], ['CONFETTI', 'Confete']];
+  function grounds(box, pick) {
+    GROUNDS.forEach(([name, label]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'free-ground';
+      button.dataset.figure = name;
+      button.innerHTML = '<span class="figure-sample"></span>' + label;
+      button.addEventListener('click', () => change(() => { pick(name); }));
+      box.append(button);
+    });
+  }
+
+  function markGround(box, background, figure) {
+    box.querySelectorAll('button').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.figure === (figure || 'PLAIN')));
+      if (button.dataset.on === background) return;
+      button.dataset.on = background;
+      const sample = button.firstChild;
+      sample.style.backgroundColor = background;
+      sample.replaceChildren();
+      Ad.figure(sample, { background, figure: button.dataset.figure });
+    });
+  }
+
+  grounds(find('free-grounds'), name => { art.figure = name; });
+  grounds(find('free-piece-grounds'), name => { current().figure = name; });
   swatches(find('free-color'), color => change(() => { current().color = color; }));
   click('free-add-text', () => {
     add({ kind: 'TEXT', text: 'Escreva aqui', size: 6, bold: true, w: 50, x: round((WIDTH - 50) / 2), y: round(HEIGHT / 2 - 4), align: 'CENTER', color: ink() });
@@ -963,20 +1014,22 @@ const FreeEditor = (function () {
 
   // ── Réguas ──
 
-  // step: a distância entre as linhas. A escolha fica guardada neste navegador.
-  let rulers = { on: false, step: 10 };
+  // As réguas contam os pontos da TV: 1920 por 1080. step: de quantos em quantos vai uma linha. A escolha fica guardada neste navegador.
+  const POINT = LONG / 1920;
+  let rulers = { on: false, step: 120 };
   try {
-    rulers = { ...rulers, ...JSON.parse(localStorage.getItem('free-rulers')) };
+    const saved = JSON.parse(localStorage.getItem('free-rulers')) || {};
+    rulers = { on: !!saved.on, step: [60, 120, 240].includes(saved.step) ? saved.step : 120 };
   } catch (e) { /* sem acesso ao navegador, começam escondidas */ }
 
   function linesUpTo(size) {
     const lines = [];
-    for (let at = rulers.step; rulers.on && at < size; at += rulers.step) lines.push(at);
+    for (let at = rulers.step * POINT; rulers.on && at < size - 0.01; at += rulers.step * POINT) lines.push(at);
     return lines;
   }
 
   function drawRulers() {
-    stage.querySelectorAll('.free-ruler, .free-lines').forEach(el => el.remove());
+    stage.querySelectorAll('.free-ruler, .free-lines, .free-corner').forEach(el => el.remove());
     stage.classList.toggle('has-rulers', active && rulers.on);
     if (!active || !rulers.on) return;
     const grid = document.createElement('div');
@@ -996,13 +1049,39 @@ const FreeEditor = (function () {
       const ruler = document.createElement('div');
       ruler.className = 'free-ruler ' + side;
       ruler.setAttribute('aria-hidden', 'true');
-      for (let at = 0; at < size; at += 10) {
-        const mark = document.createElement('span');
-        mark.textContent = at;
-        mark.style[property] = at / size * 100 + '%';
+      ruler.append(document.createElement('b')); // onde está a peça escolhida
+      const points = Math.round(size / POINT);
+      for (let at = 0; at <= points; at += 60) {
+        const mark = document.createElement('i');
+        mark.className = at % 240 ? at % 120 ? '' : 'is-half' : 'is-whole';
+        mark.style[property] = at / points * 100 + '%';
         ruler.append(mark);
+        if (at % 240 && at !== points) continue;
+        const number = document.createElement('span');
+        number.textContent = at;
+        number.className = !at ? 'is-first' : at === points ? 'is-last' : '';
+        number.style[property] = at / points * 100 + '%';
+        if (at === points || points - at > 119) ruler.append(number);
       }
       stage.append(ruler);
+    });
+    const corner = document.createElement('div');
+    corner.className = 'free-corner';
+    corner.setAttribute('aria-hidden', 'true');
+    corner.textContent = 'px';
+    stage.append(corner);
+    markRulers();
+  }
+
+  function markRulers() {
+    const piece = art.pieces[selected];
+    stage.querySelectorAll('.free-ruler > b').forEach(band => {
+      const top = band.parentNode.classList.contains('is-top');
+      band.hidden = !piece;
+      if (!piece) return;
+      const [at, size, whole] = top ? [piece.x, piece.w, WIDTH] : [piece.y, heightOf(selected), HEIGHT];
+      band.style[top ? 'left' : 'top'] = at / whole * 100 + '%';
+      band.style[top ? 'width' : 'height'] = size / whole * 100 + '%';
     });
   }
 
@@ -1204,6 +1283,7 @@ const FreeEditor = (function () {
     find('free-hint').hidden = !!piece;
     find('free-piece').hidden = !piece;
     markSwatch(find('free-background'), art.background);
+    markGround(find('free-grounds'), art.background, art.figure);
     panel.querySelectorAll('[data-rulers]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.rulers === 'on') === rulers.on)));
     panel.querySelectorAll('[data-step]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.step) === rulers.step)));
     find('free-steps').hidden = !rulers.on;
@@ -1228,6 +1308,8 @@ const FreeEditor = (function () {
     const board = piece.kind === 'BOARD';
     const feed = piece.kind === 'FEED';
     find('free-board-field').hidden = !board;
+    find('free-ground-field').hidden = !feed || ['QR', 'HOLIDAYS', 'BIRTHDAYS'].includes(piece.what);
+    if (feed) markGround(find('free-piece-grounds'), piece.color, piece.figure || (piece.what === 'NEWS' ? 'ARCHES' : null));
     if (board) showScreens(piece);
     find('free-count-row').hidden = !feed || !piece.count;
     const more = feed && (piece.what === 'NEWS' || piece.what === 'HISTORY');
@@ -1395,7 +1477,7 @@ const FreeEditor = (function () {
     selected = -1;
     const filled = pieces => pieces.map(({ url, ...p }) => ({ ...BLANK, ...p, photo: url ? byUrl[url] : p.photo || null,
       screens: p.screens ? p.screens.map(s => ({ ...s, pieces: filled(s.pieces) })) : null }));
-    const ready = design => ({ background: design.background, pieces: filled(design.pieces) });
+    const ready = design => ({ background: design.background, figure: design.figure || null, pieces: filled(design.pieces) });
     art = ready(source);
     twin = other ? { now: JSON.stringify(art), other: JSON.stringify(ready(other)) } : null;
     origin = { now: JSON.stringify(art), twin };

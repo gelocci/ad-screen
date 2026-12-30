@@ -569,6 +569,7 @@ var Ad = (function () {
     live.feeds = ad.feeds || {};
     live.lap = ad.lap || 0;
     live.film = ad;
+    figure(el, { background: ad.background, figure: art.figure });
     var box = part(el, 'ad-free-box' + (ad.standing ? ' ad-free-tall' : ''));
     box.style.fontSize = Math.min(width / (ad.standing ? 56.25 : 100), height / (ad.standing ? 100 : 56.25)) + 'em';
     if (ad.deep) { // uma tela do quadro, sozinha no editor: 100 de largura e a altura do quadro
@@ -1148,7 +1149,7 @@ var Ad = (function () {
     var size = piece.h * 0.5;
     var round = 0;
     for (var i = 0; i < phrases.length; i++) round += phrases[i].length * 0.6 + 1.6;
-    var times = Math.ceil((piece.tilt || piece.crooked ? 115 + piece.h : piece.w) / size / round) + 1;
+    var times = Math.ceil((piece.tilt || piece.crooked ? 115 + piece.h : piece.w * 1.7) / size / round) + 1;
     var track = part(el, 'ad-band-track');
     track.style.fontSize = size + 'em';
     for (var turn = 0; turn < times * 2; turn++) {
@@ -1193,6 +1194,7 @@ var Ad = (function () {
     el.className += ' ad-turn';
     el.turn = { photos: screens, ends: ends, ms: total, enter: piece.enter, now: -1, start: drawnAt - gone * 1000, own: true, only: piece.only, paint: function (next, screen, inside) {
       next.style.backgroundColor = screen.background;
+      figure(next, screen);
       var box = part(next, 'ad-board-box');
       box.style.fontSize = piece.w / 100 + 'em';
       drawPieces(box, screen, inside, liveNow(live, drawnAt));
@@ -1546,6 +1548,7 @@ var Ad = (function () {
     var el = document.createElement('div');
     el.className = 'ad ad-data' + (half ? ' ad-half' : '');
     color(el, ad.background, ad.ink);
+    figure(el, ad);
     FEEDS[scene.format](el, scene, half, clock);
     return el;
   }
@@ -1568,6 +1571,7 @@ var Ad = (function () {
       for (var key in scene) ad[key] = scene[key];
       ad.background = piece.color;
       ad.ink = ink(piece.color);
+      if (piece.figure) ad.figure = piece.figure;
       var small = next.appendChild(FEEDS[scene.format] ? drawData(scene, ad, half, liveNow(live, drawnAt).clock) : draw(ad, liveNow(live, drawnAt), half ? 'ad-half' : ''));
       small.className += ' ad-feed';
       small.style.fontSize = size + 'em';
@@ -1607,6 +1611,7 @@ var Ad = (function () {
   function placePiece(el, piece) {
     var spot = el.parentNode.parentNode;
     var width = drawnWidth(piece, spot.parentNode.parentNode.className.indexOf('ad-free-tall') >= 0);
+    spot.piece = piece;
     spot.style.left = piece.x - (width - piece.w) / 2 + 'em';
     spot.style.top = piece.y + 'em';
     spot.style.width = width + 'em';
@@ -1618,6 +1623,35 @@ var Ad = (function () {
     } else {
       el.style.height = piece.h + 'em';
       el.style.borderRadius = piece.round + 'em';
+    }
+  }
+
+  // Em tela que não é 16:9, ou ao lado da coluna, sobra espaço em volta do desenho livre.
+  // O que vai de uma borda à outra dele estica até a borda da tela. root já está na página.
+  function fill(root) {
+    var boxes = root.querySelectorAll('.ad-free-box');
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      var unit = parseFloat(window.getComputedStyle(box).fontSize);
+      if (!unit || !box.offsetWidth) continue;
+      var wide = box.offsetWidth / unit;
+      var high = box.offsetHeight / unit;
+      var beside = Math.max(0, (box.parentNode.offsetWidth / unit - wide) / 2);
+      var above = Math.max(0, (box.parentNode.offsetHeight / unit - high) / 2);
+      for (var j = 0; j < box.children.length; j++) {
+        var spot = box.children[j].firstChild;
+        var piece = spot && spot.piece;
+        if (!piece || piece.tilt || piece.crooked || !/^(BOX|PHOTO|FEED|BAND|VIDEO)$/.test(piece.kind)) continue;
+        var el = spot.querySelector('.ad-piece');
+        if (piece.x < 0.2 && piece.x + piece.w > wide - 0.2) {
+          spot.style.left = piece.x - beside + 'em';
+          spot.style.width = piece.w + 2 * beside + 'em';
+        }
+        if (piece.kind !== 'BAND' && piece.y < 0.2 && piece.y + piece.h > high - 0.2) {
+          spot.style.top = piece.y - above + 'em';
+          el.style.height = piece.h + 2 * above + 'em';
+        }
+      }
     }
   }
 
@@ -2046,10 +2080,11 @@ var Ad = (function () {
   }
 
   function sample(city) {
+    var ahead = function (days) { return DAYS[(new Date().getDay() + days) % 7].slice(0, 3); };
     return {
       clock: localClock(), city: city || 'Sua cidade', temperature: 27, icon: 'sun',
-      forecast: [{ day: 'Seg', high: 31, low: 23, icon: 'sun' }, { day: 'Ter', high: 29, low: 22, icon: 'partly' },
-        { day: 'Qua', high: 25, low: 21, icon: 'rain' }, { day: 'Qui', high: 28, low: 21, icon: 'partly' }]
+      forecast: [{ day: ahead(1), high: 31, low: 23, icon: 'sun' }, { day: ahead(2), high: 29, low: 22, icon: 'partly' },
+        { day: ahead(3), high: 25, low: 21, icon: 'rain' }, { day: ahead(4), high: 28, low: 21, icon: 'partly' }]
     };
   }
 
@@ -2105,7 +2140,7 @@ var Ad = (function () {
   // a letra do anúncio animado já fica pronta para quando ele entrar
   if (document.fonts && document.fonts.load) document.fonts.load('900 1em "Archivo Ads"');
   return {
-    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, usesApi: usesApi, strips: strips, feed: feed, worth: worth, tick: tick, images: images, clip: clip, release: release,
+    ink: ink, figure: figure, slide: slide, standingSlide: standingSlide, below: below, footerHeight: footerHeight, columnHeight: columnHeight, shapeSvg: shapeSvg, fill: fill, tile: tile, varied: varied, isInfoTile: isInfoTile, number: number, identity: identity, column: column, footer: footer, teaser: teaser, birthdayPages: birthdayPages, headlines: headlines, uses: uses, usesApi: usesApi, strips: strips, feed: feed, worth: worth, tick: tick, images: images, clip: clip, release: release,
     fitsQr: fitsQr, placePiece: placePiece, preview: preview, sample: sample, tickPreviews: tickPreviews
   };
 })();
