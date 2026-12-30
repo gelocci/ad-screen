@@ -46,6 +46,7 @@
   var plays = {}; // quantas vezes cada anúncio passou desde o último aviso que deu certo
   var CALL_MS = 8000; // por quanto tempo a senha chamada fica por cima do que passava
   var calls = {}; // as senhas de cada anúncio, na mesma lista sempre: a peça que está na tela a relê a cada segundo
+  var polls = {}; // as enquetes, do mesmo jeito: { qr, votes }
   var called = null; // a chamada que está na frente: { ad, until }
   var heard = {}; // a última chamada que esta TV viu de cada anúncio
   var ending = 0; // quando o anúncio da tela dá a vez
@@ -193,6 +194,11 @@
     var feeds = {};
     for (var key in ad.feeds) feeds[key] = ad.feeds[key];
     if (Ad.uses(ad.art, 'TICKET')) feeds.tickets = calls[ad.id] = calls[ad.id] || [];
+    if (Ad.uses(ad.art, 'POLL') && feeds.poll) {
+      var poll = polls[ad.id] = polls[ad.id] || {};
+      poll.qr = feeds.poll.qr;
+      feeds.poll = poll;
+    }
     if (Ad.uses(ad.art, 'NEWS')) feeds.topics = topicsNow();
     if (Ad.uses(ad.art, 'TRAFFIC')) feeds.roads = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.roads : null;
     if (Ad.uses(ad.art, 'UV') || Ad.uses(ad.art, 'SUN')) feeds.sky = info && Math.abs(ticks() - infoAt) < MAX_AGE_MS ? info.sky : null;
@@ -402,6 +408,24 @@
         hear(ad, piece, fresh.length ? String(fresh[0].serial) : '');
       }
       if (!wall && idle.style.display !== 'none' && playlist.length) next(); // só faltava alguém ser chamado
+    };
+    request.send();
+  }
+
+  // Os votos das enquetes. A peça que está na tela redesenha as barras no próximo segundo.
+  function refreshVotes() {
+    var wanted = false;
+    for (var i = 0; i < playlist.length; i++) if (playlist[i].art && Ad.uses(playlist[i].art, 'POLL')) wanted = true;
+    if (!wanted) return;
+    var request = new XMLHttpRequest();
+    request.open('GET', '/tv/votes');
+    request.timeout = 5000;
+    request.onload = function () {
+      if (request.status !== 200) return;
+      try {
+        var votes = JSON.parse(request.responseText);
+        for (var id in votes) (polls[id] = polls[id] || {}).votes = votes[id];
+      } catch (e) { /* tenta de novo daqui a pouco */ }
     };
     request.send();
   }
@@ -850,6 +874,7 @@
         start();
         valuesFull = false;
         refreshValues();
+        refreshVotes();
       }
       refreshNews();
     };
@@ -875,6 +900,7 @@
   refreshIdentity();
   setInterval(refreshIdentity, 4000);
   setInterval(refreshCalls, 2000);
+  setInterval(refreshVotes, 5000);
   setInterval(function () {
     if (wall && !wall.number && drawn.tile) showTile(); // o tempo da cidade pode ter mudado
     showFixed();

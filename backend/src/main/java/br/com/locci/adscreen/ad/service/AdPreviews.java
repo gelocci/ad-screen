@@ -49,7 +49,7 @@ public class AdPreviews {
         return mapper.writeValueAsString(switch (ad.getFormat()) {
             case NEWS -> view.withNews(newsService.first(ad.getTopics()).orElse(null));
             case BIRTHDAYS -> view.withAgenda(agendaService.week(owner, LocalDate.now(BRASILIA)));
-            case FREE -> view.withFeeds(feedService.forPreview(ad.getArt(), owner, LocalDate.now(BRASILIA)));
+            case FREE -> view.withFeeds(feedService.forPreview(ad, LocalDate.now(BRASILIA)));
             default -> view;
         });
     }
@@ -62,7 +62,7 @@ public class AdPreviews {
 
     /** O que as peças que se atualizam mostram no editor. ad nulo é um anúncio novo. */
     public String feeds(Ad ad, UUID organizationId) {
-        return mapper.writeValueAsString(feedService.forEditor(ad == null ? null : ad.getArt(), organizationId, LocalDate.now(BRASILIA)));
+        return mapper.writeValueAsString(feedService.forEditor(ad, organizationId, LocalDate.now(BRASILIA)));
     }
 
     /** O desenho do formato livre, com o id de cada foto. */

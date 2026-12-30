@@ -1601,11 +1601,15 @@ var Ad = (function () {
       }
     } else if (piece.what === 'POLL') {
       var lines = piece.text.split('\n');
-      var poll = feeds.poll || { votes: live.preview ? [48, 31, 27, 12] : [] };
+      var poll = feeds.poll || {};
       var choices = [];
       var votes = 0;
-      for (i = 1; i < lines.length; i++) votes += poll.votes[i - 1] || 0;
-      for (i = 1; i < lines.length; i++) if (lines[i] || live.preview) choices.push({ text: lines[i], votes: poll.votes[i - 1] || 0 });
+      for (i = 1; i < lines.length; i++) {
+        if (!lines[i] && !live.preview) continue;
+        var got = poll.votes ? poll.votes[lines[i]] || 0 : live.preview ? [48, 31, 27, 12, 9][i - 1] || 0 : 0;
+        choices.push({ text: lines[i], votes: got });
+        votes += got;
+      }
       if (choices.length && (poll.qr || live.preview)) list.push({ format: 'POLL', text: lines[0], choices: choices, votes: votes, results: !!piece.show && piece.show.indexOf('RESULTS') >= 0, qr: poll.qr, color: piece.color });
     } else if (piece.what === 'TICKET') {
       var calls = callsOf(piece, live);
@@ -2096,7 +2100,7 @@ var Ad = (function () {
     }
     var list = scenes(piece, live);
     var drawnAt = Date.now();
-    if (piece.api || piece.what === 'TICKET') {
+    if (piece.api || piece.what === 'TICKET' || piece.what === 'POLL') {
       var last = JSON.stringify(list);
       el.className += ' ad-fed';
       el.refresh = function () {

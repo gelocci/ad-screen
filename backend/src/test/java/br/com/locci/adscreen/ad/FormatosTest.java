@@ -751,6 +751,55 @@ class FormatosTest {
         recusa(livre("#0b7a3c", senha.replace("{senha}", "")), "campo da API");
     }
 
+    @Test
+    void enquetePorQrCode() throws Exception {
+        String enquete = conteudo("\"what\":\"POLL\",\"show\":[\"RESULTS\"],\"text\":\"Qual sabor você quer?\\nPistache\\n\\n Limão \"");
+        envia(post("/admin/ads"), livre("#d8141c", enquete)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        assertEquals("Qual sabor você quer?\nPistache\nLimão", ad.getArt().pieces().getFirst().text());
+        adService.place(ad.getId(), tv.getId(), 10);
+        java.nio.ByteBuffer id = ByteBuffer.allocate(16).putLong(ad.getId().getMostSignificantBits()).putLong(ad.getId().getLeastSignificantBits());
+        String pagina = "/vote/" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(id.array());
+        String antes = naTv("/tv/playlist").andExpect(jsonPath("$.slides[0].feeds.poll.qr.path").value(QrCode.of("http://localhost" + pagina).path()))
+                .andExpect(jsonPath("$.slides[0].feeds.poll.votes").doesNotExist()).andReturn().getResponse().getContentAsString();
+
+        mvc.perform(get(pagina)).andExpect(status().isOk()).andExpect(content().string(containsString("Qual sabor")));
+        mvc.perform(get(pagina + "/ballot")).andExpect(jsonPath("$.mine").doesNotExist()).andExpect(jsonPath("$.votes.Pistache").value(0));
+        Cookie ana = mvc.perform(post(pagina).param("answer", "Limão")).andExpect(jsonPath("$.mine").value("Limão")).andReturn().getResponse().getCookie("voter");
+        mvc.perform(post(pagina).param("answer", "Pistache").cookie(ana)).andExpect(jsonPath("$.mine").value("Limão"))
+                .andExpect(jsonPath("$.votes.Pistache").value(0)).andExpect(jsonPath("$.votes.Limão").value(1));
+        mvc.perform(post(pagina).param("answer", "Limão")).andExpect(jsonPath("$.votes.Limão").value(2));
+        mvc.perform(post(pagina).param("answer", "Uva")).andExpect(status().isBadRequest());
+        naTv("/tv/votes").andExpect(jsonPath("$['" + ad.getId() + "'].Limão").value(2));
+        assertEquals(antes, naTv("/tv/playlist").andReturn().getResponse().getContentAsString()); // a programação não recomeça a cada voto
+
+        // corrigir a pontuação guarda os votos; a resposta que saiu deixa a pessoa votar de novo; outra pergunta começa do zero
+        String endereco = "/admin/ads/" + ad.getId();
+        envia(post(endereco), livre("#d8141c", enquete.replace("quer?", "quer").replace("Pistache", "Café")));
+        naTv("/tv/votes").andExpect(jsonPath("$['" + ad.getId() + "'].Limão").value(2));
+        envia(post(endereco), livre("#d8141c", enquete.replace("Limão", "Uva")));
+        mvc.perform(post(pagina).param("answer", "Uva").cookie(ana)).andExpect(jsonPath("$.mine").value("Uva")).andExpect(jsonPath("$.votes.Uva").value(1));
+        envia(post(endereco), livre("#d8141c", enquete.replace("sabor", "doce")));
+        mvc.perform(get(pagina + "/ballot").cookie(ana)).andExpect(jsonPath("$.mine").doesNotExist()).andExpect(jsonPath("$.votes.Limão").value(0));
+
+        mvc.perform(post(pagina).param("answer", "Limão").cookie(ana)).andExpect(status().isOk());
+        mvc.perform(post(endereco + "/votes/clear").with(donoDe(novaLoja()))).andExpect(status().isForbidden());
+        mvc.perform(post(endereco + "/votes/clear").with(dono)).andExpect(status().isNoContent());
+        mvc.perform(get(pagina + "/ballot").cookie(ana)).andExpect(jsonPath("$.mine").doesNotExist());
+        jdbc.update("UPDATE ad SET ends_at = now() - interval '2 days' WHERE id = ?", ad.getId());
+        mvc.perform(get(pagina + "/ballot")).andExpect(jsonPath("$.closed").value(true));
+        mvc.perform(post(pagina).param("answer", "Limão")).andExpect(status().isBadRequest());
+        adService.delete(ad.getId());
+        mvc.perform(get(pagina + "/ballot")).andExpect(status().isGone());
+        mvc.perform(get("/vote/qualquer")).andExpect(status().isOk()).andExpect(content().string(containsString("não existe mais")));
+
+        recusa(livre("#d8141c", enquete.replace("Qual sabor você quer?", "")), "pergunta da enquete");
+        recusa(livre("#d8141c", enquete.replace("Pistache", "")), "2 a 5 respostas");
+        recusa(livre("#d8141c", enquete.replace("Pistache", "limão")), "duas respostas iguais");
+        recusa(livre("#d8141c", enquete.replace("RESULTS", "OVER")), "Não consegui ler");
+        recusa(livre("#d8141c", enquete, enquete), "uma enquete");
+    }
+
     private String chave(String painel) throws Exception {
         String tela = mvc.perform(get(painel).with(dono)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return tela.replaceAll("(?s).*/tickets/([\\w-]{24})\".*", "$1");

@@ -37,6 +37,9 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     private static final int MAX_DESKS = 30;
     /** A senha entra por cima de qualquer anúncio da TV, assim que é chamada. */
     private static final String OVER = "OVER";
+    private static final int MAX_ANSWERS = 5;
+    /** As barras com o resultado aparecem na TV. */
+    private static final String RESULTS = "RESULTS";
     private static final Set<String> SCORE_UNITS = Set.of("MONEY", "NUMBER");
     private static final int MAX_QUESTIONS = 20;
     /** Por quantos segundos a resposta certa fica acesa. O mesmo ANSWER do ad.js. */
@@ -55,7 +58,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES, AGENDA, TICKET }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES, AGENDA, TICKET, POLL }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -116,6 +119,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * dias, de 1, segunda, a 7, domingo. Com api, que também pode ser uma planilha ou uma agenda em iCal, os cinco são {campo}.
      * Na chamada de senha (TICKET), a primeira linha é o título. Sem api, a outra é "Guichê|3|P": o nome do lugar, quantos são e o P da
      * fila preferencial, e quem chama usa o celular. Com api, é "{senha}|{guiche}". Em show, OVER ou nada.
+     * Na enquete (POLL), a primeira linha é a pergunta, e as outras, as respostas. Em show, RESULTS ou nada.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * As notícias e a história levam o QR code de onde ler mais, menos com plain.
@@ -237,7 +241,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             if (what == What.LOTTERY && (show == null || show.isEmpty() || count != show.size() || Set.copyOf(show).size() != count || !GAMES.containsAll(show))) {
                 throw invalid();
             }
-            if (what == What.TICKET && show != null && !Set.of(OVER).containsAll(show)) {
+            if ((what == What.TICKET || what == What.POLL) && show != null && !Set.of(what == What.POLL ? RESULTS : OVER).containsAll(show)) {
                 throw invalid();
             }
             if (veil != 0 && !within(veil, 0.1, 0.95)) {
@@ -252,6 +256,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 case PRICES -> validPrices();
                 case AGENDA -> validPlans();
                 case TICKET -> validTickets();
+                case POLL -> validPoll();
                 case QR -> validLink();
                 case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
                 case PHRASE -> show != null && show.contains(OWN_PHRASES) ? validPhrases() : null;
@@ -335,6 +340,22 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
                 throw new IllegalArgumentException("A agenda pode ter de 1 a " + MAX_PLANS + " compromissos.");
             }
             return title + "\n" + String.join("\n", rows);
+        }
+
+        private String validPoll() {
+            List<String> lines = (text == null ? "" : text).lines().map(String::strip).toList();
+            String question = lines.isEmpty() ? "" : lines.getFirst();
+            if (question.isEmpty() || question.length() > 80) {
+                throw new IllegalArgumentException("Escreva a pergunta da enquete, com até 80 letras.");
+            }
+            List<String> answers = lines.stream().skip(1).filter(l -> !l.isEmpty()).toList();
+            if (answers.size() < 2 || answers.size() > MAX_ANSWERS || answers.stream().anyMatch(a -> a.length() > 30 || a.contains("|"))) {
+                throw new IllegalArgumentException("A enquete precisa de 2 a " + MAX_ANSWERS + " respostas, com até 30 letras cada.");
+            }
+            if (answers.stream().map(String::toLowerCase).distinct().count() < answers.size()) {
+                throw new IllegalArgumentException("A enquete tem duas respostas iguais.");
+            }
+            return question + "\n" + String.join("\n", answers);
         }
 
         private String validTickets() {
@@ -486,6 +507,9 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
         }
     }
 
+    public record Poll(String question, List<String> answers) {
+    }
+
     /** Uma tela do quadro. As medidas das peças são em centésimos da largura dele. */
     public record Screen(String background, AdFigure figure, int seconds, List<Piece> pieces) {
 
@@ -521,12 +545,20 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
         if (art.all().filter(p -> p.what == What.TICKET).count() > 1) {
             throw new IllegalArgumentException("O anúncio pode ter uma chamada de senha.");
         }
+        if (art.all().filter(p -> p.what == What.POLL).count() > 1) {
+            throw new IllegalArgumentException("O anúncio pode ter uma enquete.");
+        }
         return art;
     }
 
     /** Os lugares da chamada de senha pelo celular. Vazio sem ela, ou quando as senhas vêm de uma API. */
     public Optional<Desks> desks() {
         return all().filter(p -> p.what == What.TICKET && p.api == null).map(p -> Desks.of(p.text)).findFirst();
+    }
+
+    public Optional<Poll> poll() {
+        return all().filter(p -> p.what == What.POLL).map(p -> p.text.lines().toList())
+                .map(l -> new Poll(l.getFirst(), l.subList(1, l.size()))).findFirst();
     }
 
     public boolean hasVideo() {

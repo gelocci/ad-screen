@@ -14,9 +14,14 @@ import java.util.Map;
  * topics e market só vêm nas prévias: a TV os recebe em /tv/news e /tv/info, para a programação não recomeçar a cada mudança.
  * qrs: o QR code de cada endereço e, em HISTORY, o do artigo do dia.
  * apis: os campos de cada API, com o valor de agora. No editor, por endereço, e nas prévias, pelo apelido dela.
+ * poll: a enquete do anúncio. Para a TV os votos vêm em /tv/votes.
  */
 public record Feeds(List<Edition.Topic> topics, Agenda agenda, List<Holiday> holidays, List<Quote> market,
                     Map<String, QrCode> qrs, Map<String, Map<String, String>> apis,
                     List<Saying> phrases, List<Saying> trivia, List<Saying> history,
-                    List<Question> quiz, List<LotteryService.Draw> lottery) {
+                    List<Question> quiz, List<LotteryService.Draw> lottery, Poll poll) {
+
+    /** qr abre a página de votar. votes nulo: ainda sem votos para mostrar, e as prévias usam um exemplo. */
+    public record Poll(QrCode qr, Map<String, Integer> votes) {
+    }
 }

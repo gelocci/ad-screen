@@ -494,6 +494,10 @@
                    th:href="@{/admin/ads/{id}/tickets(id=${ad.id})}">Abrir a tela de chamar</a>
                 <p class="text-muted" th:unless="${ad != null and ad.art != null and ad.art.desks().present}">Salve o anúncio para abrir a tela de chamar no celular.</p>
               </div>
+              <div id="free-poll" class="free-poll" th:data-clear="${ad == null} ? null : @{/admin/ads/{id}/votes/clear(id=${ad.id})}" hidden>
+                <span id="free-poll-votes"></span>
+                <button type="button" id="free-poll-clear" class="btn btn-sm btn-secondary">Zerar os votos</button>
+              </div>
               <button type="button" id="free-score-add" class="btn btn-sm btn-secondary"></button>
             </div>
             <div id="free-routes-field" class="free-piece-text" hidden>

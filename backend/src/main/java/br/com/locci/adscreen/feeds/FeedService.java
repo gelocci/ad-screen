@@ -1,10 +1,12 @@
 package br.com.locci.adscreen.feeds;
 
+import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdArt;
 import br.com.locci.adscreen.ad.entity.AdArt.What;
 import br.com.locci.adscreen.agenda.AgendaService;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
+import br.com.locci.adscreen.poll.PollService;
 import br.com.locci.adscreen.qr.QrCode;
 import org.springframework.stereotype.Service;
 
@@ -31,9 +33,11 @@ public class FeedService {
     private final SayingService sayings;
     private final HistoryService history;
     private final LotteryService lottery;
+    private final PollService polls;
 
     public FeedService(NewsService news, AgendaService agenda, MarketService market, ApiService apis,
-                       SayingService sayings, HistoryService history, LotteryService lottery) {
+                       SayingService sayings, HistoryService history, LotteryService lottery, PollService polls) {
+        this.polls = polls;
         this.lottery = lottery;
         this.sayings = sayings;
         this.history = history;
@@ -44,25 +48,28 @@ public class FeedService {
     }
 
     /** Só o que o desenho usa. Nulo quando ele não tem nenhuma peça dessas. */
-    public Feeds forTv(AdArt art, UUID organizationId, LocalDate today) {
-        return of(art, organizationId, today, false);
+    public Feeds forTv(Ad ad, LocalDate today) {
+        return of(ad, today, false);
     }
 
-    public Feeds forPreview(AdArt art, UUID organizationId, LocalDate today) {
-        return of(art, organizationId, today, true);
+    public Feeds forPreview(Ad ad, LocalDate today) {
+        return of(ad, today, true);
     }
 
-    /** Tudo, para o editor. Sem o cliente escolhido, vem sem os aniversariantes. */
-    public Feeds forEditor(AdArt art, UUID organizationId, LocalDate today) {
+    /** Tudo, para o editor. ad nulo é um anúncio novo. Sem o cliente escolhido, vem sem os aniversariantes. */
+    public Feeds forEditor(Ad ad, UUID organizationId, LocalDate today) {
+        AdArt art = ad == null ? null : ad.getArt();
         return new Feeds(topics(Set.of()), organizationId == null ? null : agenda.week(organizationId, today),
                 Holidays.from(today), market.now(), qrs(art, true, today),
                 art == null ? Map.of() : values(art.fromApis().map(AdArt.Piece::api), UnaryOperator.identity()),
-                sayings.phrases(), sayings.trivia(), history.on(today), sayings.quiz(), lottery.latest(today));
+                sayings.phrases(), sayings.trivia(), history.on(today), sayings.quiz(), lottery.latest(today),
+                new Feeds.Poll(polls.qr(ad == null ? new UUID(0, 0) : ad.getId()), art != null && art.poll().isPresent() ? polls.votes(ad) : null));
     }
 
-    private Feeds of(AdArt art, UUID organizationId, LocalDate today, boolean preview) {
+    private Feeds of(Ad ad, LocalDate today, boolean preview) {
+        AdArt art = ad.getArt();
         Feeds feeds = new Feeds(preview && art.shows(What.NEWS) ? topics(art.topics()) : null,
-                art.shows(What.BIRTHDAYS) ? agenda.week(organizationId, today) : null,
+                art.shows(What.BIRTHDAYS) ? agenda.week(ad.getOrganization().getId(), today) : null,
                 art.shows(What.HOLIDAYS) ? Holidays.from(today) : null,
                 preview && art.shows(What.MARKET) ? market.now() : null,
                 art.shows(What.QR) || art.shows(What.HISTORY) ? qrs(art, art.shows(What.HISTORY), today) : null,
@@ -71,8 +78,9 @@ public class FeedService {
                 art.shows(What.TRIVIA) ? sayings.trivia() : null,
                 art.shows(What.HISTORY) ? history.on(today) : null,
                 art.shows(What.QUIZ) ? sayings.quiz() : null,
-                art.shows(What.LOTTERY) ? lottery.latest(today) : null);
-        return feeds.equals(new Feeds(null, null, null, null, null, null, null, null, null, null, null)) ? null : feeds;
+                art.shows(What.LOTTERY) ? lottery.latest(today) : null,
+                art.shows(What.POLL) ? new Feeds.Poll(polls.qr(ad.getId()), preview ? polls.votes(ad) : null) : null);
+        return feeds.equals(new Feeds(null, null, null, null, null, null, null, null, null, null, null, null)) ? null : feeds;
     }
 
     private List<Edition.Topic> topics(Set<String> chosen) {
@@ -87,7 +95,7 @@ public class FeedService {
                 show.contains(What.HOLIDAYS.name()) ? Holidays.from(today) : null, null, null, null,
                 show.contains(What.PHRASE.name()) ? ofDay(sayings.phrases(), today) : null,
                 show.contains(What.TRIVIA.name()) ? ofDay(sayings.trivia(), today) : null,
-                show.contains(What.HISTORY.name()) ? ofDay(history.on(today), today) : null, null, null);
+                show.contains(What.HISTORY.name()) ? ofDay(history.on(today), today) : null, null, null, null);
     }
 
     /** Só a do dia, a mesma que o ad.js escolheria: o rodapé vai para a TV a toda hora. */

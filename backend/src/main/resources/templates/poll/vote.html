@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="robots" content="noindex"/>
+  <title th:text="${question ?: 'Enquete'}"></title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/vote.css}"/>
+</head>
+<body>
+<main>
+  <h1 id="question" th:text="${question ?: 'Esta enquete não existe mais'}"></h1>
+  <div id="answers" th:unless="${question == null}"></div>
+  <p id="note" role="status"></p>
+</main>
+<script th:unless="${question == null}" th:src="@{/js/vote.js}"></script>
+</body>
+</html>

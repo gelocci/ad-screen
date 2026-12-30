@@ -17,6 +17,7 @@ import br.com.locci.adscreen.feeds.RoadService;
 import br.com.locci.adscreen.monitor.ScreenTest;
 import br.com.locci.adscreen.news.Edition;
 import br.com.locci.adscreen.news.NewsService;
+import br.com.locci.adscreen.poll.PollService;
 import br.com.locci.adscreen.qr.QrCode;
 import br.com.locci.adscreen.screen.entity.ScreenFooter;
 import br.com.locci.adscreen.screen.entity.ScreenLayout;
@@ -86,11 +87,13 @@ public class TvController {
     private final RoadService roadService;
     private final UvService uvService;
     private final TicketService ticketService;
+    private final PollService pollService;
 
     public TvController(ScreenService screenService, AdService adService, Cities cities, WeatherService weatherService,
                         PlayerVersion version, WallService wallService, NewsService newsService,
                         AgendaService agendaService, AdVideoResponse adVideo,
-                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService, UvService uvService, TicketService ticketService) {
+                        FeedService feedService, MarketService marketService, ScreenTest screenTest, RoadService roadService, UvService uvService, TicketService ticketService, PollService pollService) {
+        this.pollService = pollService;
         this.ticketService = ticketService;
         this.uvService = uvService;
         this.roadService = roadService;
@@ -261,6 +264,17 @@ public class TvController {
             any[i] = "*";
             return all.contains("{" + String.join(".", any) + "}");
         });
+    }
+
+    /** Os votos das enquetes desta TV, pelo id do anúncio. Só as TVs com alguma perguntam, a cada 5 segundos. */
+    @GetMapping("/votes")
+    @ResponseBody
+    public ResponseEntity<Map<UUID, Map<String, Integer>>> votes(@CookieValue(name = "screenId", required = false) String screenId) {
+        return pairedScreen(screenId).map(wallService::leadOf)
+                .map(s -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(s.getStatus() != ScreenStatus.ACTIVE ? Map.<UUID, Map<String, Integer>>of()
+                        : adService.playlist(s.getId()).stream().map(AdPlacement::getAd).filter(ad -> ad.getArt() != null && ad.getArt().poll().isPresent())
+                        .collect(Collectors.toMap(Ad::getId, pollService::votes, (a, b) -> a))))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.GONE).build());
     }
 
     /** As senhas chamadas pelo celular. Só as TVs com esse anúncio perguntam, a cada 2 segundos. */
@@ -450,7 +464,7 @@ public class TvController {
         AdView view = AdView.of(ad, "/tv/ads");
         return switch (ad.getFormat()) {
             case BIRTHDAYS -> view.withAgenda(agendaService.week(ad.getOrganization().getId(), today));
-            case FREE -> view.withFeeds(feedService.forTv(ad.getArt(), ad.getOrganization().getId(), today));
+            case FREE -> view.withFeeds(feedService.forTv(ad, today));
             default -> view;
         };
     }

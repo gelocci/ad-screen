@@ -1452,6 +1452,13 @@ const FreeEditor = (function () {
     find('free-score-add').textContent = add;
     find('free-score-add').hidden = lines.length >= most || piece.what === 'TICKET' || titled && !!piece.api && piece.text.includes('*');
     box.hidden = !!LINES[piece.what] && !!piece.api && piece.what !== 'TICKET';
+    const votes = piece.what === 'POLL' && content().feeds.poll?.votes;
+    find('free-poll').hidden = !votes;
+    if (votes) {
+      const total = lines.reduce((sum, l) => sum + (votes[l.trim()] || 0), 0);
+      find('free-poll-votes').textContent = total === 1 ? '1 voto' : total + ' votos';
+      find('free-poll-clear').disabled = !total;
+    }
     if (piece.what === 'TICKET' && !piece.api) {
       box.hidden = true;
       const [place, many, priority] = (lines[0] || '').split('|');
@@ -1484,6 +1491,14 @@ const FreeEditor = (function () {
     }));
     scoreInput = box.querySelectorAll('input')[1];
   }
+  click('free-poll-clear', async () => {
+    if (!confirm('Apagar todos os votos desta enquete?')) return;
+    const answer = await fetch(find('free-poll').dataset.clear, { method: 'POST' }).catch(() => null);
+    say(answer?.ok ? '' : 'Não consegui zerar. Tente de novo.');
+    if (!answer?.ok) return;
+    content().feeds.poll.votes = {};
+    draw();
+  });
   // Quem chama pelo celular: "Guichê|3|P" na segunda linha.
   ['free-desk', 'free-desks', 'free-priority'].forEach(id => find(id).addEventListener(id === 'free-desks' ? 'input' : 'change', () => change(() => {
     const many = Math.min(30, Math.max(1, Math.round(Number(find('free-desks').value)) || 1));

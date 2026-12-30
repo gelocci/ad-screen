@@ -38,6 +38,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         ADDRESS(300, Duration.ofMinutes(10)),
         REGISTER(10, Duration.ofHours(1)),
         CONTACT(10, Duration.ofHours(1)),
+        VOTE(300, Duration.ofMinutes(10)), // muita gente no mesmo Wi-Fi vota pelo mesmo endereço
         NEW_SCREEN(60, Duration.ofHours(1));
 
         final int limit;
@@ -89,6 +90,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         if ("POST".equals(request.getMethod())) {
             if (path.startsWith("/invite/")) return Door.INVITE;
+            if (path.startsWith("/vote/")) return Door.VOTE;
             if (TEAM.matcher(path).matches()) return Door.TEAM;
             return switch (path) {
                 case "/auth/login" -> Door.LOGIN;
