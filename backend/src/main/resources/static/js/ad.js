@@ -1599,6 +1599,14 @@ var Ad = (function () {
         var sheet = ((live.lap || 0) + i) % sheets.length; // a cada volta começa em outra, para todas passarem
         list.push({ format: 'PRICES', title: piece.text.split('\n')[0], columns: sheets[sheet], at: sheets.length > 1 ? sheet + 1 + '/' + sheets.length : '' });
       }
+    } else if (piece.what === 'POLL') {
+      var lines = piece.text.split('\n');
+      var poll = feeds.poll || { votes: live.preview ? [48, 31, 27, 12] : [] };
+      var choices = [];
+      var votes = 0;
+      for (i = 1; i < lines.length; i++) votes += poll.votes[i - 1] || 0;
+      for (i = 1; i < lines.length; i++) if (lines[i] || live.preview) choices.push({ text: lines[i], votes: poll.votes[i - 1] || 0 });
+      if (choices.length && (poll.qr || live.preview)) list.push({ format: 'POLL', text: lines[0], choices: choices, votes: votes, results: !!piece.show && piece.show.indexOf('RESULTS') >= 0, qr: poll.qr, color: piece.color });
     } else if (piece.what === 'TICKET') {
       var calls = callsOf(piece, live);
       if (!calls.length && live.preview) calls = [{ number: 'A047', desk: 'Guichê 3' }, { number: 'P012', desk: 'Guichê 1' }, { number: 'A046', desk: 'Guichê 2' }, { number: 'A045', desk: 'Guichê 3' }];
@@ -1776,6 +1784,32 @@ var Ad = (function () {
           if (item.about) part(both, 'ad-tab-about', item.about).style.fontSize = Math.min(2.1, wide / (item.about.length * 0.52)) + 'em';
         }
       }
+    },
+    // Sem o resultado, só as respostas, com a letra de cada uma.
+    POLL: function (el, scene, half) {
+      var most = 0;
+      if (half) el.className += ' is-tall';
+      part(part(el, 'ad-poll-ask'), 'ad-poll-text', scene.text).style.fontSize = Math.min(6, Math.sqrt((half ? 61 * 15 : 58 * 14) / ((scene.text.length || 1) * 0.72)), (half ? 61 : 58) / (longestWord(scene.text) * 0.62)) + 'em';
+      var box = part(el, 'ad-poll-box');
+      for (var i = 0; i < scene.choices.length; i++) most = Math.max(most, scene.choices[i].votes);
+      for (i = 0; i < scene.choices.length; i++) {
+        var choice = scene.choices[i];
+        var first = most > 0 && choice.votes === most;
+        var row = part(box, 'ad-poll-row' + (scene.results ? '' : ' is-plain') + (first ? ' is-first' : ''));
+        row.style.height = 100 / Math.max(4, scene.choices.length) + '%';
+        if (!scene.results) color(part(row, 'ad-poll-letter', 'ABCDE'.charAt(i)), ink(scene.color), ink(ink(scene.color)));
+        part(part(row, 'ad-poll-name'), '', choice.text).style.fontSize = fitText(choice.text || ' ', half ? scene.results ? 3.8 : 4.8 : scene.results ? 3.2 : 4, scene.results ? 47 : 49);
+        if (!scene.results) continue;
+        part(row, 'ad-poll-share', (scene.votes ? Math.round(choice.votes * 100 / scene.votes) : 0) + '%');
+        var bar = part(part(row, 'ad-poll-bar'), 'ad-poll-fill');
+        bar.style.width = (scene.votes ? choice.votes * 100 / scene.votes : 0) + '%';
+        bar.style.backgroundColor = ink(scene.color) !== '#ffffff' ? '#12123a' : first ? '#ffd21a' : '#ffffff';
+      }
+      var side = part(el, 'ad-poll-side');
+      qrCode(side, 'ad-poll-qr', scene.qr);
+      var words = part(side, 'ad-poll-words');
+      part(words, 'ad-poll-call', 'Vote pelo celular');
+      if (scene.results && scene.votes) part(words, 'ad-poll-votes', scene.votes === 1 ? '1 voto' : scene.votes + ' votos');
     },
     TICKET: function (el, scene, half) {
       var now = scene.calls[0];
