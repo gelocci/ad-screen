@@ -101,6 +101,9 @@ public class AdService {
             }
             default -> { }
         }
+        if (draft.format() == AdFormat.IMAGE || draft.format().isPremium()) {
+            target.updateOptionalLink(draft.details().link());
+        }
         List<AdDraft.Item> typedItems = fillItems(target, draft);
         // anúncio novo: o save devolve outra instância, que é a que o banco acompanha
         Ad ad = adRepository.saveAndFlush(target);

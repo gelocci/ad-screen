@@ -47,6 +47,7 @@ var Ad = (function () {
     if (ad.format === 'IMAGE') {
       if (ad.video) drawVideo(el, ad, live);
       else if (ad.image) photo(el, 'ad-full', ad.image);
+      if (ad.qr) qrCode(el, 'ad-scan ad-scan-corner', ad.qr);
     } else if (ad.format === 'PRICE') {
       drawPrice(el, ad, half, wall);
     } else if (ad.format === 'TABLE') {
@@ -72,7 +73,7 @@ var Ad = (function () {
     } else if (ad.format === 'MOTION') {
       drawMotion(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25));
     } else if (Premium.has(ad.format)) {
-      Premium.draw(el, ad, live, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25), { icon: icon, time: time, day: day, date: date });
+      Premium.draw(el, ad, live, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25), { icon: icon, time: time, day: day, date: date, qrCode: qrCode });
     } else if (ad.format === 'FREE') {
       drawFree(el, ad, half ? HALF : 100, height || (shape === 'ad-short' ? 46.25 : half ? 80 : 56.25), live);
     } else {

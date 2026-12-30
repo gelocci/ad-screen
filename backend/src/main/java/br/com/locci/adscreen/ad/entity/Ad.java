@@ -223,8 +223,13 @@ public class Ad extends BaseAuditableEntity {
         this.standing = standing;
     }
 
-    public void updateLink(String link) {
+    /** O endereço que o QR code abre. Em branco, o anúncio fica sem QR code. */
+    public void updateOptionalLink(String link) {
         this.link = Links.normalize(link);
+    }
+
+    public void updateLink(String link) {
+        updateOptionalLink(link);
         if (this.link == null) {
             throw new IllegalArgumentException("Escreva o endereço que o QR code abre.");
         }

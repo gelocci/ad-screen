@@ -187,9 +187,9 @@
                    th:value="${ad?.endsAt == null ? '' : #strings.substring(ad.endsAt, 0, 16)}"/>
             <span class="text-muted" data-formats="FLASH FIREWORKS">A TV mostra a contagem e tira o anúncio do ar nessa hora.</span>
           </div>
-          <div class="form-group" data-formats="QR">
-            <label for="link">Endereço que o QR code abre</label>
-            <input id="link" name="link" inputmode="url" maxlength="300" required placeholder="www.sualoja.com.br"
+          <div class="form-group" data-formats="QR IMAGE SKY STAGE FIREWORKS FLAPS CAROUSEL NEON">
+            <label for="link">Endereço que o QR code abre<span data-formats="IMAGE SKY STAGE FIREWORKS FLAPS CAROUSEL NEON"> (opcional)</span></label>
+            <input id="link" name="link" inputmode="url" maxlength="300" placeholder="www.sualoja.com.br"
                    th:data-qr="@{/admin/qr}" th:value="${ad?.link}"/>
           </div>
           <div class="form-group" data-formats="NOTICE">

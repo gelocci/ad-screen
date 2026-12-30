@@ -343,6 +343,9 @@
 .ad-flash-price { margin-top: .3em; font-size: 3.2em; font-weight: 700; white-space: nowrap; }
 
 /* QR code */
+.ad-scan { position: absolute; box-sizing: border-box; width: 17em; height: 17em; padding: 1.4em; border-radius: 1.6em; background: #fff; }
+.ad-scan svg { display: block; width: 100%; height: 100%; }
+.ad-scan-corner { right: 3em; bottom: 3em; }
 .ad-qr .ad-text { width: 46em; }
 .ad-qr-card { position: absolute; top: 50%; right: 6em; box-sizing: border-box; width: 38em; height: 38em; margin-top: -19em; padding: 3em; border-radius: 3em; background: #fff; }
 .ad-qr-card svg, .ad-side-qr svg { display: block; width: 100%; height: 100%; }

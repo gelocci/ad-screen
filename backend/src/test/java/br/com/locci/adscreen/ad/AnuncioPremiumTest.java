@@ -101,6 +101,23 @@ class AnuncioPremiumTest {
     }
 
     @Test
+    void oEnderecoViraQrCodeEEOpcional() throws Exception {
+        recusa(premium("NEON", "Aberto").param("link", "javascript:alert(1)"), "Esse endereço não parece um site. Escreva como www.sualoja.com.br.");
+        mvc.perform(premium("NEON", "Aberto").param("link", "loja.example/cardapio")).andExpect(flash().attributeExists("success"));
+        assertEquals("https://loja.example/cardapio", unico().getLink());
+        Screen tv = screenService.assignOrganization(screenService.createPending("Balcão", null).getId(), loja.getId());
+        adService.place(unico().getId(), tv.getId(), 10);
+        naTv(tv, containsString("\"qr\":{\"size\""));
+        adService.delete(unico().getId());
+
+        mvc.perform(premium("IMAGE", "Minha arte").file(foto("image")).param("link", "loja.example")).andExpect(flash().attributeExists("success"));
+        assertEquals("https://loja.example", unico().getLink());
+        adService.delete(unico().getId());
+        mvc.perform(premium("IMAGE", "Minha arte").file(foto("image")).param("link", " ")).andExpect(flash().attributeExists("success"));
+        assertNull(unico().getLink());
+    }
+
+    @Test
     void semOServicoNaoCria() throws Exception {
         establishmentService.changeServices(loja.getId(), true, false);
         recusa(premium("SKY", "Tempo"), "Os anúncios premium são um serviço à parte. Fale conosco para contratar.");

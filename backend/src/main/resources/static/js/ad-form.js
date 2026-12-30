@@ -135,9 +135,10 @@
   let search;
   function refreshQr() {
     const link = form.link.value.trim();
-    if (link === qrLink) return;
+    if (link === (qrLink || '')) return;
     qrLink = link;
     clearTimeout(search);
+    if (!link) return void (qr = null);
     search = setTimeout(async () => {
       const answer = await fetch(form.link.dataset.qr + '?link=' + encodeURIComponent(link));
       if (link !== qrLink) return;
@@ -247,7 +248,8 @@
     const format = choice.value;
     const maxItems = Number(choice.dataset.maxItems);
     applyFormat(format, maxItems);
-    if (format === 'QR') refreshQr();
+    form.link.required = format === 'QR';
+    if (format === 'QR' || format === 'IMAGE' || format in PREMIUM) refreshQr();
     if (gallery) document.querySelector('.admin-header h1').textContent = labelOf(format);
     drawFigures();
     if (makeFree) makeFree.hidden = !CAN_BE_FREE.includes(format);
@@ -588,7 +590,7 @@
 
   function drawTemplate(box, template, standing) {
     Ad.preview(box, template.format === 'IMAGE' ? Templates.imageSample(standing) : toAd({
-      ...template, standing, qr: sampleQr, agenda: agenda(), news: news(), image: template.sample || Templates.artUrl(template.art),
+      ...template, standing, qr: template.format === 'QR' ? sampleQr : null, agenda: agenda(), news: news(), image: template.sample || Templates.artUrl(template.art),
       free: template.free && Templates.drawable(standing ? template.tall : template.free),
       items: template.items.map(item => ({ ...item, image: Templates.artUrl(item.art) }))
     }), CITY);

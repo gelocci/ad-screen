@@ -359,13 +359,21 @@ var Premium = (function () {
 
   var SCENES = { SKY: drawSky, STAGE: drawStage, FIREWORKS: drawFireworks, FLAPS: drawFlaps, CAROUSEL: drawCarousel, NEON: drawNeon };
 
-  // help: { icon, time, day, date }, de ad.js. A cena fica no meio, e o fundo ocupa o espaço todo.
+  // help: { icon, time, day, date, qrCode }, de ad.js. Com QR code, a cena encolhe para dar lugar a ele. A cena fica no meio, e o fundo ocupa o espaço todo.
   function draw(el, ad, live, width, height, help) {
     var tall = width < height;
     el.className += ' ad-premium' + (tall ? ' ad-p-tall' : '') + (live.still ? ' is-still' : '');
     var back = part(el, 'ad-p-back');
     var box = part(el, 'ad-free-box' + (tall ? ' ad-free-tall' : ''));
-    box.style.fontSize = Math.min(width / (tall ? 56.25 : 100), height / (tall ? 100 : 56.25)) + 'em';
+    var size = Math.min(width / (tall ? 56.25 : 100), height / (tall ? 100 : 56.25));
+    box.style.fontSize = size * (ad.qr ? tall ? 0.82 : 0.78 : 1) + 'em';
+    if (ad.qr) {
+      box.className += ' ad-p-beside';
+      var side = part(el, 'ad-free-box' + (tall ? ' ad-free-tall' : ''));
+      side.style.fontSize = size + 'em';
+      help.qrCode(side, 'ad-scan', ad.qr);
+      part(side, 'ad-scan-call', 'Aponte a câmera');
+    }
     SCENES[ad.format](back, box, ad, live, tall, help);
   }
 
