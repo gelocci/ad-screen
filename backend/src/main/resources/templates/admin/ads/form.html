@@ -415,7 +415,7 @@
             </div>
             <span id="free-show-label" class="free-show-label">O que passa na faixa</span>
             <div id="free-show-row" class="free-row" role="group" aria-label="O que mostrar"></div>
-            <div id="free-api-toggle-row" class="free-row" hidden><button type="button" id="free-api-typed" class="btn btn-sm btn-secondary">Digitar os valores</button><button type="button" id="free-sheet-toggle" class="btn btn-sm btn-secondary">Planilha</button><button type="button" id="free-api-toggle" class="btn btn-sm btn-secondary">Usar valores de uma API</button></div>
+            <div id="free-api-toggle-row" class="free-row" hidden><button type="button" id="free-api-typed" class="btn btn-sm btn-secondary">Digitar os valores</button><button type="button" id="free-calendar-toggle" class="btn btn-sm btn-secondary">Google ou Outlook</button><button type="button" id="free-sheet-toggle" class="btn btn-sm btn-secondary">Planilha</button><button type="button" id="free-api-toggle" class="btn btn-sm btn-secondary">Usar valores de uma API</button></div>
             <div id="free-api-field" class="free-piece-text" hidden>
               <label for="free-api">Endereço da API</label>
               <div class="free-row">
@@ -427,6 +427,16 @@
                 <table><thead><tr><th>Produto</th><th>Preço</th><th>Seção</th><th>Descrição</th></tr></thead>
                   <tbody><tr><td>Café</td><td>7,00</td><td>Bebidas</td><td>Com leite</td></tr><tr><td>Bolo</td><td>Esgotado</td><td>Doces</td><td></td></tr></tbody></table>
                 <p class="text-muted">A primeira linha tem o nome das colunas. Só produto e preço são obrigatórios. Compartilhe com "Qualquer pessoa com o link".</p>
+              </div>
+              <div id="free-plan-sheet" class="free-sheet" hidden>
+                <table><thead><tr><th>Início</th><th>Fim</th><th>Nome</th><th>Lugar</th><th>Dia</th></tr></thead>
+                  <tbody><tr><td>09:00</td><td>10:00</td><td>Reunião</td><td>Sala 2</td><td>seg, qua</td></tr><tr><td>14:00</td><td></td><td>Visita</td><td></td><td>30/12</td></tr></tbody></table>
+                <p class="text-muted">A primeira linha tem o nome das colunas. Só início e nome são obrigatórios. Compartilhe com "Qualquer pessoa com o link".</p>
+              </div>
+              <div id="free-calendar" class="text-muted" hidden>
+                <p><strong>Google:</strong> Configurações da agenda, "Integrar agenda", "Endereço secreto no formato iCal".</p>
+                <p><strong>Outlook:</strong> Configurações, "Calendários compartilhados", "Publicar um calendário", link ICS.</p>
+                <p>Os compromissos aparecem na TV com nome e lugar. Use uma agenda só para isso.</p>
               </div>
               <p id="free-api-hint" class="text-muted">Toque no que vai para o texto.</p>
               <div id="free-api-fields" class="free-row api-fields" role="group" aria-label="Campos da API"></div>

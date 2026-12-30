@@ -31,6 +31,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     private static final int MAX_GOALS = 4;
     private static final int MAX_RANKED = 20;
     private static final int MAX_PRICES = 60;
+    private static final int MAX_PLANS = 40;
     private static final Set<String> SCORE_UNITS = Set.of("MONEY", "NUMBER");
     private static final int MAX_QUESTIONS = 20;
     /** Por quantos segundos a resposta certa fica acesa. O mesmo ANSWER do ad.js. */
@@ -49,7 +50,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
     public enum Kind { TEXT, PHOTO, BOX, SHAPE, BAND, FEED, BOARD, VIDEO }
 
     /** O que a peça FEED mostra. Quem desenha cada um é o ad.js. */
-    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES }
+    public enum What { NEWS, BIRTHDAYS, CLOCK, HOLIDAYS, MARKET, QR, COUNTDOWN, COUNTER, PHRASE, TRIVIA, HISTORY, TRAFFIC, QUIZ, LOTTERY, UV, SUN, GOAL, RANKING, PRICES, AGENDA }
 
     public enum Shape { CIRCLE, TRIANGLE, STAR, HEART, ARROW, BALLOON, SEAL }
 
@@ -94,7 +95,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * Forma: shape e color.
      * Faixa: text, com uma frase por linha, color, ink (a cor da letra) e speed. Sem speed, o texto fica parado.
      * Em show, o que passa nela, de BAND_SHOWS. Nulo é só o texto.
-     * No texto, na faixa, na meta, no ranking e no cardápio, api é de onde vêm os valores do texto. Nulo quando ele não usa nenhuma.
+     * No texto, na faixa, na meta, no ranking, no cardápio e na agenda, api é de onde vêm os valores do texto. Nulo quando ele não usa nenhuma.
      * Conteúdo que se atualiza (FEED): what, color (o fundo) e round. enter e photoSeconds são a troca de uma notícia ou página
      * para a outra, e count, quantas passam. show são os assuntos das notícias, ou o que aparece da bolsa e dos feriados.
      * Nas frases (PHRASE) e nas curiosidades (TRIVIA), show são os assuntos. Com OWN, valem também as frases de text, uma por linha.
@@ -106,6 +107,8 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
      * "{equipe.*.nome}|{equipe.*.vendas}" vale por todas as pessoas da lista.
      * No cardápio (PRICES), a primeira linha é o título, e as outras, "produto|preço|seção|descrição". Com api, que também pode ser uma
      * planilha do Google, "{*.nome}|{*.preco}|{*.secao}|{*.descricao}" vale por todas as linhas dela.
+     * Na agenda (AGENDA), a primeira linha é o título, e as outras, "09:00|10:00|Reunião|Sala 2|12345": início, fim, nome, lugar e os
+     * dias, de 1, segunda, a 7, domingo. Com api, que também pode ser uma planilha ou uma agenda em iCal, os cinco são {campo}.
      * No trânsito (TRAFFIC), text tem um destino por linha: "Zona Sul|Copacabana", o nome que aparece e o lugar de verdade.
      * Em text, o endereço do QR code ou a frase da contagem, que vai até until (ou, no COUNTER, conta desde until).
      * As notícias e a história levam o QR code de onde ler mais, menos com plain.
@@ -237,6 +240,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             String words = switch (what) {
                 case GOAL, RANKING -> validScores();
                 case PRICES -> validPrices();
+                case AGENDA -> validPlans();
                 case QR -> validLink();
                 case COUNTDOWN, COUNTER -> text == null || text.isBlank() ? null : validText();
                 case PHRASE -> show != null && show.contains(OWN_PHRASES) ? validPhrases() : null;
@@ -246,7 +250,7 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             };
             return new Piece(kind, x, y, w, h, words, 0, false, null, validColor(color), round, null, null, motion,
                     false, null, null, false, false, null, null, null, tilt, null, several ? enter : null, several ? photoSeconds : 0,
-                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, (scored || what == What.PRICES) && api != null ? api.checked() : null,
+                    null, 0, null, 0, 0, 0, 0, what, counted ? count : 0, show == null ? List.of() : List.copyOf(show), validUntil(), null, (scored || what == What.PRICES || what == What.AGENDA) && api != null ? api.checked() : null,
                     plain && (what == What.NEWS || what == What.HISTORY), what == What.QR ? null : figure, what == What.QR ? 0 : veil);
         }
 
@@ -292,6 +296,32 @@ public record AdArt(String background, AdFigure figure, List<Piece> pieces) {
             }).toList();
             if (rows.isEmpty() || rows.size() > MAX_PRICES) {
                 throw new IllegalArgumentException("O cardápio pode ter de 1 a " + MAX_PRICES + " produtos.");
+            }
+            return title + "\n" + String.join("\n", rows);
+        }
+
+        private String validPlans() {
+            List<String> lines = (text == null ? "" : text).lines().map(String::strip).toList();
+            String title = lines.isEmpty() ? "" : lines.getFirst();
+            if (title.isEmpty() || title.length() > 40 || title.contains("|")) {
+                throw new IllegalArgumentException("Escreva o título da agenda, com até 40 letras.");
+            }
+            List<String> rows = lines.stream().skip(1).map(l -> Stream.of(l.split("\\|", -1)).map(String::strip).toList())
+                    .filter(p -> p.stream().limit(4).anyMatch(v -> !v.isEmpty())).map(parts -> {
+                        if (parts.size() < 3 || parts.size() > 5 || parts.get(2).isEmpty()) {
+                            throw new IllegalArgumentException("Cada compromisso precisa de um nome.");
+                        }
+                        boolean valid = api != null ? parts.stream().allMatch(p -> p.length() <= 100)
+                                : parts.stream().limit(2).allMatch(p -> p.matches("(([01]\\d|2[0-3]):[0-5]\\d)?"))
+                                && parts.get(2).length() <= 60 && (parts.size() < 4 || parts.get(3).length() <= 40)
+                                && (parts.size() < 5 || parts.get(4).matches("[1-7]{0,7}"));
+                        if (!valid) {
+                            throw new IllegalArgumentException("Na agenda, o nome pode ter até 60 letras, e o lugar, 40.");
+                        }
+                        return String.join("|", parts);
+                    }).toList();
+            if (rows.isEmpty() || rows.size() > MAX_PLANS) {
+                throw new IllegalArgumentException("A agenda pode ter de 1 a " + MAX_PLANS + " compromissos.");
             }
             return title + "\n" + String.join("\n", rows);
         }
