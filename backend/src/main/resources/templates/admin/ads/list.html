@@ -46,6 +46,7 @@
         <div class="ad-preview" th:data-ad="${@adPreviews.json(ad)}"></div>
         <strong th:text="${ad.title}"></strong>
         <span class="text-muted" th:if="${@adPreviews.ended(ad)}">Encerrado, fora do ar</span>
+        <th:block th:with="waiting=${@muralService.waiting(ad)}"><span class="ad-waiting" th:if="${waiting > 0}" th:text="${waiting == 1 ? '1 envio para aprovar' : waiting + ' envios para aprovar'}"></span></th:block>
         <span th:with="places=${placements.get(ad.id)}">
           <span class="text-muted" th:if="${#lists.isEmpty(places)}">Em nenhuma TV</span>
           <span class="badge" th:each="p : ${places}" th:classappend="${p.status.cssClass}"

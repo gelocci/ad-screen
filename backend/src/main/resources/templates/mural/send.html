@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="robots" content="noindex"/>
+  <title th:text="${invite == null ? 'Fotos e recados' : invite.title}"></title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/send.css}"/>
+</head>
+<body>
+<main th:with="open=${invite != null and !invite.closed}">
+  <h1 th:text="${invite == null ? 'Este endereço não recebe mais fotos e recados' : invite.title}"></h1>
+  <p th:if="${invite != null and invite.closed}">O envio já acabou.</p>
+  <form id="send" th:if="${open}">
+    <label class="photo" id="frame" th:if="${invite.photos}"><span>Escolher ou tirar foto</span><input type="file" id="photo" accept="image/*"/></label>
+    <label th:if="${invite.messages}">Recado<textarea id="text" maxlength="120" rows="3"></textarea></label>
+    <label>Seu nome<input type="text" id="name" maxlength="30" autocomplete="name"/></label>
+    <button>Enviar</button>
+    <p id="note" role="status"></p>
+    <small th:with="what=${!invite.messages ? 'a foto' : invite.photos ? 'a foto e o recado' : 'o recado'}" th:text="|Ao enviar, você autoriza mostrar ${what} nesta TV.|"></small>
+  </form>
+  <div id="done" th:if="${open}" hidden>
+    <p role="status" tabindex="-1">Recebido! Aparece na TV depois da aprovação.</p>
+    <button type="button" id="another">Mandar outra</button>
+  </div>
+</main>
+<script th:if="${invite != null and !invite.closed}" th:src="@{/js/send.js}"></script>
+</body>
+</html>

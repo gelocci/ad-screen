@@ -3,17 +3,16 @@ package br.com.locci.adscreen.poll;
 import br.com.locci.adscreen.ad.entity.Ad;
 import br.com.locci.adscreen.ad.entity.AdArt;
 import br.com.locci.adscreen.ad.service.AdService;
+import br.com.locci.adscreen.common.ShortId;
 import br.com.locci.adscreen.organization.address.OrganizationAddress;
 import br.com.locci.adscreen.qr.QrCode;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.ByteBuffer;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -87,25 +86,13 @@ public class PollService {
         jdbc.sql("DELETE FROM poll_vote WHERE ad_id = ?").param(adId).update();
     }
 
-    /** O endereço de votar. O id vai em base 64, para o QR code ter menos quadradinhos. */
+    /** O endereço de votar. */
     public QrCode qr(UUID adId) {
-        return QrCode.of(address.main() + "/vote/" + code(adId));
-    }
-
-    static String code(UUID id) {
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(ByteBuffer.allocate(16)
-                .putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits()).array());
+        return QrCode.of(address.main() + "/vote/" + ShortId.of(adId));
     }
 
     private static UUID idOf(String code) {
-        try {
-            ByteBuffer bytes = ByteBuffer.wrap(Base64.getUrlDecoder().decode(code));
-            if (bytes.remaining() == 16) {
-                return new UUID(bytes.getLong(), bytes.getLong());
-            }
-        } catch (IllegalArgumentException e) { // não é um código nosso
-        }
-        throw gone();
+        return ShortId.read(code).orElseThrow(PollService::gone);
     }
 
     private Ad find(String code) {

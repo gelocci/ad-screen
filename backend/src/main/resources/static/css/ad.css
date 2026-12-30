@@ -1110,3 +1110,25 @@
 .is-tall .ad-poll-bar { height: 2.1em; }
 .is-tall .ad-poll-call { font-size: 4em; }
 .is-tall .ad-poll-votes { font-size: 3em; }
+
+/* As fotos e os recados de quem está no lugar */
+.ad-mural-frame { position: absolute; top: 4.3em; bottom: 4.3em; left: 4.6em; width: 50em; box-sizing: border-box; padding: 1.4em; border-radius: 1.4em; background: #fff; box-shadow: 0 .6em 2.4em rgba(0, 0, 0, .28); -webkit-transform: rotate(-1.5deg); transform: rotate(-1.5deg); }
+.ad-mural-photo { width: 100%; height: 100%; border-radius: .7em; background-position: center; background-size: cover; }
+.ad-mural-said { position: absolute; top: 4.5em; right: 4.3em; bottom: 21em; left: 59.5em; }
+.ad-mural-words { position: absolute; top: 50%; right: 0; left: 0; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.ad-mural-text { font-weight: 800; line-height: 1.14; letter-spacing: -.02em; }
+.ad-mural-name { margin-top: .5em; line-height: 1.2; white-space: nowrap; }
+.ad-mural-invite { position: absolute; right: 4.3em; bottom: 4.3em; left: 59.5em; height: 14.5em; }
+.ad-mural-qr { position: absolute; bottom: 0; left: 0; box-sizing: border-box; width: 14.5em; height: 14.5em; padding: 1em; border-radius: 1.2em; background: #fff; }
+.ad-mural-qr svg { display: block; width: 100%; height: 100%; }
+.ad-mural-ask { position: absolute; top: 50%; right: 0; left: 17em; font-weight: 700; line-height: 1.18; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.is-words .ad-mural-said, .is-words .ad-mural-invite { left: 5.6em; }
+.is-tall .ad-mural-frame { right: 4.6em; bottom: 43em; width: auto; }
+.is-tall .ad-mural-said { top: auto; bottom: 21em; left: 5em; height: 20em; }
+.is-tall .ad-mural-invite { left: 5em; }
+.is-tall.is-words .ad-mural-said { top: 5em; height: auto; }
+.is-invite .ad-mural-invite { top: 0; bottom: 0; left: 5em; height: auto; }
+.is-invite .ad-mural-ask { right: 38em; left: 0; font-weight: 800; }
+.is-invite .ad-mural-qr { top: 50%; right: 0; bottom: auto; left: auto; width: 32em; height: 32em; margin-top: -16em; padding: 2.2em; border-radius: 2em; }
+.is-tall.is-invite .ad-mural-ask { top: 26%; right: 0; }
+.is-tall.is-invite .ad-mural-qr { top: auto; right: 50%; bottom: 7em; width: 38em; height: 38em; margin: 0 -19em 0 0; }

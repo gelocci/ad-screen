@@ -77,6 +77,7 @@ public class SecurityConfig {
                     "/tickets/**",
                     "/vote/*",
                     "/vote/*/ballot",
+                    "/send/*",
                     "/contact",
                     "/examples"
                 ).permitAll()

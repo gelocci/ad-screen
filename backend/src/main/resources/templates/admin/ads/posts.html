@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fotos e recados — AdScreen</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}"/>
+  <link rel="stylesheet" th:href="@{/css/app.css}"/>
+</head>
+<body>
+<div class="admin-layout">
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar('ads')}"></aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1>Fotos e recados</h1>
+      <p><a th:href="@{/admin/ads/{id}(id=${ad.id})}" th:text="${ad.title}"></a></p>
+    </div>
+    <div th:replace="~{admin/fragments/sidebar :: messages}"></div>
+    <div id="posts">
+      <section class="card mural-posts">
+        <h2 th:text="|Esperando você (${#lists.size(waiting)})|"></h2>
+        <p class="text-muted" th:if="${#lists.isEmpty(waiting)}">Nada para aprovar.</p>
+        <article th:each="p : ${waiting}">
+          <a th:if="${p.photo != null}" th:href="@{${p.photo}}" target="_blank"><img th:src="@{${p.photo}}" alt="Ver a foto inteira"/></a>
+          <div>
+            <p th:if="${p.text != null}" th:text="${p.text}"></p>
+            <strong th:if="${p.name != null}" th:text="${p.name}"></strong>
+            <div class="mural-actions">
+              <form method="post" th:action="@{/admin/ads/{id}/posts/{post}/approve(id=${ad.id},post=${p.id})}"><button class="btn btn-sm btn-primary">Aprovar</button></form>
+              <form method="post" th:action="@{/admin/ads/{id}/posts/{post}/remove(id=${ad.id},post=${p.id})}"><button class="btn btn-sm btn-secondary">Recusar</button></form>
+            </div>
+          </div>
+        </article>
+      </section>
+      <section class="card mural-posts">
+        <h2 th:text="|Na TV (${#lists.size(approved)})|"></h2>
+        <p class="text-muted" th:if="${#lists.isEmpty(approved)}">Só o convite com o QR code.</p>
+        <article th:each="p : ${approved}">
+          <a th:if="${p.photo != null}" th:href="@{${p.photo}}" target="_blank"><img th:src="@{${p.photo}}" alt="Ver a foto inteira"/></a>
+          <div>
+            <p th:if="${p.text != null}" th:text="${p.text}"></p>
+            <strong th:if="${p.name != null}" th:text="${p.name}"></strong>
+            <div class="mural-actions">
+              <form method="post" th:action="@{/admin/ads/{id}/posts/{post}/remove(id=${ad.id},post=${p.id})}" onsubmit="return confirm('Tirar da TV e apagar?')"><button class="btn btn-sm btn-secondary">Tirar</button></form>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+  // O que chega aparece sozinho.
+  setInterval(async () => {
+    if (document.hidden) return;
+    const response = await fetch(location.pathname).catch(() => null);
+    if (!response || !response.ok || response.redirected) return;
+    const fresh = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('posts');
+    const now = document.getElementById('posts');
+    if (fresh && !fresh.isEqualNode(now)) now.replaceWith(fresh);
+  }, 10000);
+</script>
+</body>
+</html>
