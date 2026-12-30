@@ -448,7 +448,9 @@
               <div id="free-routes"></div>
               <button type="button" id="free-route-add" class="btn btn-sm btn-secondary">+ Destino</button>
               <p class="text-muted">A partida é o endereço da TV.</p>
-              <p class="notice" th:unless="${#lists.isEmpty(screensWithoutAddress)}">
+              <p class="notice" th:unless="${roadsOn}">O trânsito ainda não está ligado no AdScreen, então a TV não mostra este anúncio.</p>
+              <p class="notice" th:each="why : ${roadProblems}" th:if="${roadsOn}" th:text="${why}"></p>
+              <p class="notice" th:if="${roadsOn and !#lists.isEmpty(screensWithoutAddress)}">
                 Falta o endereço:
                 <th:block th:each="s, it : ${screensWithoutAddress}"><a th:href="@{/admin/screens/{s}(s=${s.id})} + '#address'"
                   th:text="${s.placeName}"></a><th:block th:unless="${it.last}">, </th:block></th:block>.

@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -58,12 +59,23 @@ public class RoadService {
     }
 
     private static class NotFound extends IOException {
+        private final String address;
+
         NotFound(String address) {
             super("não achei " + address);
+            this.address = address;
+        }
+    }
+
+    private static class Refused extends IOException {
+        Refused(int status) {
+            super("chave recusada, resposta " + status);
         }
     }
 
     private final Map<Way, Trip> known = new ConcurrentHashMap<>();
+    /** Por que o último pedido falhou, para dizer a quem fez o anúncio. */
+    private final Map<Way, String> problems = new ConcurrentHashMap<>();
     private final Map<Way, Instant> nextCall = new ConcurrentHashMap<>();
     private final Map<Way, Point> points = new ConcurrentHashMap<>();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -75,6 +87,20 @@ public class RoadService {
         this.mapper = mapper;
         this.url = url;
         this.apiKey = apiKey;
+    }
+
+    public boolean isOn() {
+        return !apiKey.isBlank();
+    }
+
+    /** Por que a TV desse endereço está sem o trânsito. Vazio quando algum caminho tem o tempo, ou quando ainda não se sabe. */
+    public Optional<String> problem(String address, Collection<String> places) {
+        Instant old = Instant.now().minus(MAX_AGE);
+        List<Way> ways = places.stream().map(place -> new Way(address, place)).toList();
+        if (ways.stream().map(known::get).anyMatch(trip -> trip != null && trip.at().isAfter(old))) {
+            return Optional.empty();
+        }
+        return ways.stream().map(problems::get).filter(Objects::nonNull).findFirst();
     }
 
     /** Os lugares que ainda não se sabe, ou que a TomTom não achou, ficam de fora. */
@@ -113,15 +139,18 @@ public class RoadService {
                 Point from = find(new Way(null, way.from()), null);
                 Trip trip = ask(from, find(way, from));
                 known.put(way, trip);
+                problems.remove(way);
                 nextCall.put(way, trip.at().plus(REFRESH));
             } catch (NotFound e) {
                 log.warn("Trânsito: {}", e.getMessage());
+                problems.put(way, "A TomTom não achou o endereço \"" + e.address + "\".");
                 nextCall.put(way, Instant.now().plus(UNKNOWN));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return;
             } catch (IOException | RuntimeException e) {
                 log.warn("Sem o trânsito até {}: {}", way.to(), e.toString());
+                problems.put(way, e instanceof Refused ? "A TomTom recusou a chave do AdScreen." : "A TomTom não respondeu. O AdScreen tenta de novo em alguns minutos.");
             }
         }
     }
@@ -131,6 +160,7 @@ public class RoadService {
         Instant old = Instant.now().minus(Duration.ofDays(1));
         nextCall.values().removeIf(next -> next.isBefore(old));
         known.values().removeIf(trip -> trip.at().isBefore(old));
+        problems.keySet().retainAll(nextCall.keySet());
         points.keySet().removeIf(way -> way.from() != null && !nextCall.containsKey(way));
     }
 
@@ -171,6 +201,9 @@ public class RoadService {
         // a chave vai no endereço: nada daqui pode ir para o log
         HttpRequest request = HttpRequest.newBuilder(URI.create(url + path + "&key=" + encode(apiKey))).timeout(Duration.ofSeconds(15)).build();
         HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == 401 || response.statusCode() == 403) {
+            throw new Refused(response.statusCode());
+        }
         if (response.statusCode() != 200) {
             throw new IOException("resposta " + response.statusCode());
         }
