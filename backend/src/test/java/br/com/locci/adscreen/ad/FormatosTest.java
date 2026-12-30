@@ -649,6 +649,25 @@ class FormatosTest {
     }
 
     @Test
+    void cardapioDigitadoEPorPlanilha() throws Exception {
+        String cardapio = conteudo("\"what\":\"PRICES\",\"enter\":\"SLIDE\",\"photoSeconds\":8,\"veil\":0.6,\"text\":\"Cardápio\\nCafé | 7,00|Bebidas\\n||\\nBolo|Esgotado\"");
+        String api = ",\"api\":{\"address\":\"https://docs.google.com/spreadsheets/d/1a/edit#gid=0\",\"every\":60}";
+        String planilha = conteudo("\"what\":\"PRICES\",\"enter\":\"SLIDE\",\"photoSeconds\":8,\"text\":\"Preços\\n{*.nome}|{*.preco}|{*.secao}|{*.descricao}\"" + api);
+        envia(post("/admin/ads"), livre("#0a4fe0", cardapio, planilha)).andExpect(flash().attributeExists("success"));
+        Ad ad = unico();
+        assertEquals("Cardápio\nCafé|7,00|Bebidas\nBolo|Esgotado", ad.getArt().pieces().getFirst().text());
+        assertEquals(0.6, ad.getArt().pieces().getFirst().veil());
+        assertEquals("https://docs.google.com/spreadsheets/d/1a/edit#gid=0", ad.getArt().pieces().getLast().api().address());
+        mvc.perform(get("/admin/ads/{id}", ad.getId()).with(dono)).andExpect(status().isOk());
+        adService.delete(ad.getId());
+
+        recusa(livre("#0a4fe0", cardapio.replace("0.6", "3")), "Não consegui ler");
+        recusa(livre("#0a4fe0", cardapio.replace("Cardápio", "")), "título do cardápio");
+        recusa(livre("#0a4fe0", cardapio.replace("Café ", "")), "nome do produto");
+        recusa(livre("#0a4fe0", planilha.replace("https://docs.google.com/spreadsheets/d/1a/edit#gid=0", "")), "endereço da API");
+    }
+
+    @Test
     void transitoSoParaQuemContratou() throws Exception {
         String transito = conteudo("\"what\":\"TRAFFIC\",\"text\":\"Zona Sul| Copacabana\\n|\\nCentro|Praça Mauá\"");
         recusa(livre("#0a4fe0", transito), "serviço à parte");

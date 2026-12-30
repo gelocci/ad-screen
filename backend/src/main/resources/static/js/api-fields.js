@@ -20,7 +20,7 @@ const ApiFields = (function () {
   // Um botão por campo, com o valor de agora. Tocar coloca {campo} onde está o cursor do texto.
   // input: onde se escreve. fresh: o texto ainda é o de exemplo, e sai para o campo entrar. write recebe o texto novo.
   function show(box, address, input, fresh, write) {
-    const fields = Object.entries(known[address] || {});
+    const fields = Object.entries(known[address] || {}).slice(0, 100);
     box.replaceChildren(...fields.map(([name, value]) => {
       const el = document.createElement('button');
       const now = document.createElement('small');
